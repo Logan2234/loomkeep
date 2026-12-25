@@ -20,6 +20,7 @@
     DELETION_REASONS,
   } from "#lib/constants/deletion-reasons.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { formatDate } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -153,7 +154,7 @@
 
   const DAY_LABEL: Intl.DateTimeFormatOptions = {
     day: "numeric",
-    month: "short",
+    month: isUiV2() ? "long" : "short",
   };
 
   const reduced = prefersReducedMotion();
@@ -255,7 +256,7 @@
   {@const isOpen = openStep === key}
   <li class="relative">
     <span
-      class="bg-surface absolute top-3.5 -left-[1.35rem] h-2.5 w-2.5 rounded-full border-2 transition-colors {tone} {isOpen
+      class="bg-surface v2:bg-current absolute top-3.5 -left-[1.35rem] h-2.5 w-2.5 rounded-full border-2 transition-colors {tone} {isOpen
         ? 'bg-current'
         : ''}"
       aria-hidden="true"></span>
@@ -265,7 +266,7 @@
       class="hover:bg-surface-2 flex w-full items-baseline gap-3 rounded-lg px-2 py-2 text-left transition-colors"
       onclick={() => toggle(key)}>
       <span
-        class="timecode text-micro w-24 shrink-0 tracking-wide uppercase {tone}">
+        class="timecode text-micro v2:w-26 v2:text-sm v2:tracking-normal v2:normal-case w-24 shrink-0 tracking-wide uppercase {tone}">
         {label}
       </span>
       <span class="min-w-0 flex-1 text-sm font-semibold">{title}</span>
@@ -304,7 +305,8 @@
     </p>
     {#each DELETED_GROUPS as group (group.title)}
       <div>
-        <p class="timecode text-micro mb-1 tracking-wide uppercase">
+        <p
+          class="timecode text-micro v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case mb-1 tracking-wide uppercase">
           {group.title}
         </p>
         {@render counts(
@@ -361,13 +363,14 @@
 
 <SettingsSection slug="delete-account">
   <section
-    class="border-danger/50 bg-danger/5 overflow-hidden rounded-xl border">
-    <div class="p-5 md:p-6">
-      <h2 class="font-display text-danger text-lg font-bold">
+    class="border-danger/50 bg-danger/5 v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 overflow-hidden rounded-xl border">
+    <div class="v2:p-0 p-5 md:p-6">
+      <h2 class="font-display text-danger v2:hidden text-lg font-bold">
         {m.settings_danger_zone_title()}
       </h2>
       {#if scheduledFor}
-        <p class="mt-2 max-w-2xl text-sm">
+        <p
+          class="v2:mt-0 v2:text-base v2:leading-relaxed mt-2 max-w-2xl text-sm">
           {m.settings_delete_account_scheduled({
             date: formatDate(scheduledFor),
           })}
@@ -383,7 +386,8 @@
           })}
         </p>
       {:else}
-        <p class="text-dim mt-2 max-w-2xl text-sm">
+        <p
+          class="text-dim v2:mt-0 v2:text-base v2:leading-relaxed mt-2 max-w-2xl text-sm">
           {m.settings_delete_account_modal_description({
             days: ACCOUNT_DELETION_GRACE_DAYS,
           })}
@@ -391,7 +395,7 @@
       {/if}
     </div>
     <div
-      class="border-danger/30 flex flex-wrap items-center gap-2 border-t px-5 py-4 md:px-6">
+      class="border-danger/30 v2:mt-6 v2:border-0 v2:p-0 flex flex-wrap items-center gap-2 border-t px-5 py-4 md:px-6">
       {#if scheduledFor}
         <button
           class="btn btn-primary"
@@ -426,9 +430,11 @@
         }}>
         <a
           href="/app/settings/export"
-          class="border-accent/40 bg-accent/8 hover:bg-accent/14 flex items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors"
+          class="border-accent/40 bg-accent/8 hover:bg-accent/14 v2:rounded-[14px] v2:border-transparent v2:bg-surface-2 v2:hover:bg-surface-2-hover flex items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors"
           onclick={closeModal}>
-          <Icon name="download" class="text-accent h-5 w-5 shrink-0" />
+          <Icon
+            name="download"
+            class="text-accent v2:text-soft h-5 w-5 shrink-0" />
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-semibold">
               {m.settings_delete_account_export_title()}
@@ -514,7 +520,9 @@
                   m.settings_delete_account_transferred_title({
                     count: summary.transferredLists.length,
                   }),
-                  "text-accent border-accent",
+                  isUiV2()
+                    ? "text-dim border-dim"
+                    : "text-accent border-accent",
                   transferredBody,
                 )}
               {/if}

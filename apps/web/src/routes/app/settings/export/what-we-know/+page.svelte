@@ -13,6 +13,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Banner from "#lib/ui/Banner.svelte";
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import { formatNumber } from "#lib/ui/format.js";
@@ -30,6 +31,7 @@
 
   const shownDomains = $derived<Domain[]>(auth.user?.enabledDomains ?? []);
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
 
   function domainNames(group: ReachGroup): string {
     return group.domains.map((domain) => DOMAINS[domain].label).join(", ");
@@ -52,7 +54,9 @@
     </span>
   {:else}
     <span class="text-dim">
-      —<span class="sr-only">{m.settings_data_overview_not_seen()}</span>
+      {v2 ? m.common_no().toLowerCase() : "—"}<span class="sr-only">
+        {m.settings_data_overview_not_seen()}
+      </span>
     </span>
   {/if}
 {/snippet}
@@ -98,25 +102,31 @@
 {#snippet question(n: number, title: string, answer: string)}
   <header class="flex items-baseline gap-3">
     <span
-      class="bg-accent text-accent-fg inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-sm font-bold"
+      class="bg-accent text-accent-fg v2:hidden inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-sm font-bold"
       aria-hidden="true">
       {n}
     </span>
-    <h2 class="font-display text-lg font-bold text-balance">{title}</h2>
+    <h2 class="font-display v2:text-xl text-lg font-bold text-balance">
+      {title}
+    </h2>
   </header>
-  <p class="text-dim mt-2 max-w-2xl">{answer}</p>
+  <p class="text-dim v2:mt-1 v2:text-soft mt-2 max-w-2xl">{answer}</p>
 {/snippet}
 
 {#snippet countRow(label: string, count: number)}
-  <li class="flex items-center justify-between gap-3 px-4 py-3">
+  <li class="v2:px-0 v2:py-2 flex items-center justify-between gap-3 px-4 py-3">
     <span>{label}</span>
     <span class="timecode text-sm">{formatNumber(count)}</span>
   </li>
 {/snippet}
 
 {#snippet keepRow(when: string, what: string, hint?: string)}
-  <li class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3 px-4 py-3">
-    <span class="timecode text-accent text-sm font-bold">{when}</span>
+  <li
+    class="v2:px-0 v2:py-2 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3 px-4 py-3">
+    <span
+      class="timecode text-accent v2:text-fg v2:text-base text-sm font-bold">
+      {when}
+    </span>
     <span>
       {what}
       {#if hint}<span class="text-dim block text-sm">{hint}</span>{/if}
@@ -146,12 +156,15 @@
         </div>
 
         {#if appConfig.socialEnabled}
-          <div class="inset-card mt-4 overflow-x-auto px-4">
+          <div
+            class="inset-card v2:rounded-none v2:border-0 v2:bg-transparent v2:px-0 mt-4 overflow-x-auto px-4">
             <table class="w-full text-sm md:text-base">
               <thead>
-                <tr class="border-border border-b">
+                <tr class="border-border v2:border-b-0 v2:text-dim border-b">
                   <th scope="col" class="text-dim py-2 pr-3 text-left text-sm">
-                    {m.settings_data_overview_col_data()}
+                    <span class="v2:sr-only">
+                      {m.settings_data_overview_col_data()}
+                    </span>
                   </th>
                   <th scope="col" class="px-2 py-2 text-center text-sm">
                     {m.settings_data_overview_col_members()}
@@ -194,9 +207,11 @@
                   {#snippet members()}{@render seen(group.members)}{/snippet}
                   {#snippet friends()}{@render seen(group.friends)}{/snippet}
                   {@render row(
-                    m.settings_data_overview_row_library({
-                      domains: domainNames(group),
-                    }),
+                    v2 && library.length === 1
+                      ? m.common_library()
+                      : m.settings_data_overview_row_library({
+                          domains: domainNames(group),
+                        }),
                     m.settings_data_overview_row_library_hint(),
                     group.count,
                     members,
@@ -208,9 +223,11 @@
                   {#snippet members()}{@render seen(group.members)}{/snippet}
                   {#snippet friends()}{@render seen(group.friends)}{/snippet}
                   {@render row(
-                    m.settings_data_overview_row_activity({
-                      domains: domainNames(group),
-                    }),
+                    v2 && activity.length === 1
+                      ? m.common_activity()
+                      : m.settings_data_overview_row_activity({
+                          domains: domainNames(group),
+                        }),
                     m.settings_data_overview_row_activity_hint(),
                     group.count,
                     members,
@@ -282,7 +299,16 @@
                   connectionsFriends,
                 )}
 
-                {#if appConfig.chatEnabled}
+                {#snippet never()}{@render seen(false)}{/snippet}
+                {#if appConfig.chatEnabled && v2}
+                  {@render row(
+                    m.settings_data_overview_row_messages(),
+                    m.settings_data_overview_messages_hint(),
+                    shared.messages,
+                    never,
+                    never,
+                  )}
+                {:else if appConfig.chatEnabled}
                   <tr>
                     <th scope="row" class="py-3 pr-3 text-left font-normal">
                       <span class="block font-semibold">
@@ -355,7 +381,7 @@
           )}
         </div>
         <div class="mt-4 grid gap-3 md:grid-cols-2">
-          <div class="inset-card p-4">
+          <div class="inset-card v2:border-0 v2:bg-transparent v2:p-0 p-4">
             <h3 class="font-semibold">
               {m.settings_data_overview_admin_sees()}
             </h3>
@@ -367,7 +393,7 @@
               <li>{m.settings_data_overview_admin_export()}</li>
             </ul>
           </div>
-          <div class="inset-card p-4">
+          <div class="inset-card v2:border-0 v2:bg-transparent v2:p-0 p-4">
             <h3 class="font-semibold">
               {m.settings_data_overview_admin_not_sees()}
             </h3>
@@ -440,8 +466,10 @@
             }),
           )}
         </div>
-        <div class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div class="inset-card border-danger border-t-4 p-4">
+        <div
+          class="v2:gap-x-7 v2:gap-y-8 mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div
+            class="inset-card border-danger v2:rounded-none v2:border-x-0 v2:border-t-2 v2:border-b-0 v2:bg-transparent v2:p-0 v2:pt-3 border-t-4 p-4">
             <h3 class="font-semibold">
               {m.settings_data_overview_fate_deleted()}
             </h3>
@@ -458,7 +486,8 @@
               {/if}
             </ul>
           </div>
-          <div class="inset-card border-warning border-t-4 p-4">
+          <div
+            class="inset-card border-warning v2:rounded-none v2:border-x-0 v2:border-t-2 v2:border-b-0 v2:bg-transparent v2:p-0 v2:pt-3 border-t-4 p-4">
             <h3 class="font-semibold">
               {m.settings_data_overview_fate_anonymized()}
             </h3>
@@ -486,7 +515,8 @@
               </li>
             </ul>
           </div>
-          <div class="inset-card border-success border-t-4 p-4">
+          <div
+            class="inset-card border-success v2:rounded-none v2:border-x-0 v2:border-t-2 v2:border-b-0 v2:bg-transparent v2:p-0 v2:pt-3 border-t-4 p-4">
             <h3 class="font-semibold">
               {m.settings_data_overview_fate_transferred()}
             </h3>
@@ -502,7 +532,8 @@
               </li>
             </ul>
           </div>
-          <div class="inset-card border-accent border-t-4 p-4">
+          <div
+            class="inset-card border-accent v2:rounded-none v2:border-x-0 v2:border-t-2 v2:border-b-0 v2:bg-transparent v2:p-0 v2:pt-3 border-t-4 p-4">
             <h3 class="font-semibold">
               {m.settings_data_overview_fate_kept()}
             </h3>

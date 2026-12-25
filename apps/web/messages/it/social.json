@@ -80,7 +80,7 @@
   "activity_season_finished": "ha finito la stagione {season} di",
   "activity_updated": "ha aggiornato",
   "list_members_title": "Collaboratori",
-  "list_members_description": "Le persone aggiunte qui possono modificare questa lista (aggiungere, togliere, riordinare opere) ma non possono eliminarla, cambiarne la visibilità o gestire i collaboratori.",
+  "list_members_description": "Un editor aggiunge, rimuove e riordina le opere. Non può eliminare la lista, cambiarne la visibilità né gestire gli editor.",
   "list_members_empty": "Ancora nessun collaboratore.",
   "list_members_add_friend": "Aggiungi un amico",
   "list_members_search": "Cerca tra i tuoi amici",
@@ -221,8 +221,8 @@
   "profile_avatar_delete": "Elimina l'avatar",
   "profile_bio_placeholder": "Qualche parola su di te, mostrata sul tuo profilo…",
   "lists_title_placeholder": "La mia top 10…",
-  "lists_ranked_hint": "Mostrata come classifica riordinabile (tipo una top 10).",
-  "lists_collection_hint": "Una griglia senza un ordine particolare.",
+  "lists_ranked_hint": "Numerata, da riordinare.",
+  "lists_collection_hint": "Senza un ordine particolare.",
   "profile_recent_activity": "Attività recente",
   "reviews_my_rating": "Il mio voto",
   "reviews_rating_out_of_ten": "Voto su 10",
@@ -563,5 +563,11 @@
   "reviews_stat_public": "pubbliche",
   "chat_pins_of": "1 di {count}",
   "chat_commands_open": "Allega qualcosa",
-  "share_unknown_title": "Loomkeep non conosce questo link"
+  "share_unknown_title": "Loomkeep non conosce questo link",
+  "list_error_title": "Questa lista non si apre",
+  "reviews_mine_title": "La tua recensione",
+  "reviews_useful_score": "Utile {score}",
+  "lists_create_submit": "Crea la lista",
+  "chat_shared_by": "Da {name}, il {date}",
+  "chat_shared_by_me": "Da te, il {date}"
 }

@@ -156,13 +156,16 @@
               {m.settings_api_keys_all_read()}
             </button>
           </div>
-          <div class="border-border overflow-hidden rounded-lg border">
+          <div
+            class="border-border v2:rounded-none v2:border-0 overflow-hidden rounded-lg border">
             <table class="w-full text-sm">
-              <thead class="bg-surface-2">
+              <thead class="bg-surface-2 v2:bg-transparent">
                 <tr
-                  class="text-dim font-mono text-[0.7rem] tracking-wider uppercase">
-                  <th class="px-3 py-2 text-left font-normal">
-                    {m.settings_api_keys_resource()}
+                  class="text-dim v2:font-sans v2:text-sm v2:tracking-normal v2:normal-case font-mono text-[0.7rem] tracking-wider uppercase">
+                  <th class="v2:px-0 px-3 py-2 text-left font-normal">
+                    <span class="v2:sr-only">
+                      {m.settings_api_keys_resource()}
+                    </span>
                   </th>
                   <th class="w-20 px-2 py-2 font-normal">
                     {m.settings_api_keys_read()}
@@ -176,16 +179,20 @@
                 {#each API_KEY_RESOURCES as resource (resource)}
                   {@const labels = RESOURCE_LABELS[resource]}
                   <tr>
-                    <td class="px-3 py-2">
-                      <span class="block font-medium">{labels.label()}</span>
-                      <span class="text-dim block text-xs">
+                    <td class="v2:px-0 v2:py-2.5 px-3 py-2">
+                      <span
+                        class="v2:text-base v2:font-semibold block font-medium">
+                        {labels.label()}
+                      </span>
+                      <span
+                        class="text-dim v2:text-soft v2:text-sm block text-xs">
                         {labels.description()}
                       </span>
                     </td>
                     <td class="px-2 py-2 text-center">
                       <input
                         type="checkbox"
-                        class="accent-accent h-4 w-4"
+                        class="accent-accent v2:h-5 v2:w-5 h-4 w-4"
                         aria-label="{labels.label()} — {m.settings_api_keys_read()}"
                         checked={readable.has(resource)}
                         onchange={() => toggle(resource)} />
@@ -193,7 +200,7 @@
                     <td class="px-2 py-2 text-center opacity-40">
                       <input
                         type="checkbox"
-                        class="h-4 w-4"
+                        class="v2:h-5 v2:w-5 h-4 w-4"
                         disabled
                         aria-label="{labels.label()} — {m.settings_api_keys_write()}" />
                     </td>
@@ -202,7 +209,9 @@
               </tbody>
             </table>
           </div>
-          <p class="text-dim text-xs">{m.settings_api_keys_access_hint()}</p>
+          <p class="text-dim v2:text-soft v2:text-sm text-xs">
+            {m.settings_api_keys_access_hint()}
+          </p>
         </div>
 
         <div class="flex flex-col gap-2">

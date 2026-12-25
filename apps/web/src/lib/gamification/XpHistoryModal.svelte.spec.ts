@@ -72,8 +72,11 @@ describe("XpHistoryModal", () => {
 
     // Cut in two by the level mark.
     expect(
-      await screen.findAllByText(m.gamification_xp_reason_episode_watched()),
-    ).toHaveLength(2);
+      await screen.findByText(m.gamification_xp_reason_episode_watched()),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(m.gamification_xp_episodes_watched({ count: 2 })),
+    ).toBeTruthy();
     expect(
       screen.getByText(
         m.gamification_xp_history_revoked({

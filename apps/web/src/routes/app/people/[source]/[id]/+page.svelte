@@ -7,8 +7,7 @@
   import { getPersonPage } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { goBack } from "#lib/shell/back-nav.svelte.js";
-  import Banner from "#lib/ui/Banner.svelte";
+  import PageError from "#lib/ui/PageError.svelte";
   import ClampedText from "#lib/ui/ClampedText.svelte";
   import DetailsCard from "#lib/work/DetailsCard.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
@@ -281,12 +280,11 @@
 {/snippet}
 
 {#if personQuery.error}
-  <div class="mx-auto max-w-5xl px-5 py-6 md:px-8">
-    <Banner variant="error">{personQuery.error}</Banner>
-    <a href={home} onclick={goBack} class="btn btn-ghost mt-4">
-      ← {m.common_back()}
-    </a>
-  </div>
+  <PageError
+    message={personQuery.error}
+    icon="user"
+    backHref={home}
+    backLabel={m.common_back()} />
 {:else if person && isUiV2()}
   <PersonPage
     {person}

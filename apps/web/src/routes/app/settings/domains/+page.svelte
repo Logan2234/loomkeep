@@ -10,6 +10,8 @@
   import Icon from "#lib/ui/Icon.svelte";
   import EarlyAccessBadge from "#lib/premium/EarlyAccessBadge.svelte";
   import PremiumLockBadge from "#lib/premium/PremiumLockBadge.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import Switch from "#lib/ui/Switch.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
   import { createDomainToggle } from "#lib/work/domain-toggle.svelte.js";
@@ -25,6 +27,7 @@
   import { cubicOut } from "svelte/easing";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
 
+  const v2 = isUiV2();
   const premiumLocked = $derived(auth.isPremiumLocked);
   const reduced = prefersReducedMotion();
   const flipDurationMs = $derived(reduced ? 0 : 220);
@@ -100,7 +103,9 @@
   }
 
   function highlightDraggedTile(element: HTMLElement | undefined) {
-    const tile = element?.querySelector<HTMLElement>(".domain-tile");
+    const tile = element?.querySelector<HTMLElement>(
+      ".domain-tile, .domain-row",
+    );
     if (tile) tile.dataset.dragging = "true";
   }
 </script>
@@ -108,7 +113,7 @@
 <SettingsSection slug="domains">
   {#if auth.user}
     <div
-      class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      class="grid {v2 ? '' : 'gap-3 sm:grid-cols-2 lg:grid-cols-3'}"
       use:dragHandleZone={{
         items: dragItems,
         dragDisabled: reorderMut.loading,
@@ -129,6 +134,54 @@
         <div
           class="min-w-0"
           animate:flip={{ duration: flipDurationMs, easing: cubicOut }}>
+          {#snippet domainRow()}
+            <div
+              id={`domain-${id}`}
+              use:flashAnchor={{ anchor: `domain-${id}`, hash: page.url.hash }}
+              style:--domain-color={DOMAIN_ACCENT[domain]}
+              style:--drag-scale={reduced ? 1 : 1.02}
+              style:--drag-duration={reduced ? "0ms" : "150ms"}
+              data-dragging="false"
+              class="domain-row bg-bg flex min-h-17.5 items-center gap-3 rounded-2xl md:gap-4">
+              <span
+                use:dragHandle
+                aria-label={m.common_reorder()}
+                class="btn-icon -ml-2 shrink-0 cursor-grab touch-none active:cursor-grabbing">
+                <Icon name="grip" class="h-4 w-4" />
+              </span>
+              <span
+                class="domain-mark grid h-11 w-11 shrink-0 place-items-center rounded-[13px]"
+                class:off={!on}>
+                <Icon name={d.icon} class="h-5.5 w-5.5" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold">
+                  {d.label}
+                  {#if d.earlyAccess || d.comingSoon}
+                    <span class="text-dim ml-1.5 text-xs font-normal">
+                      {(d.comingSoon
+                        ? m.common_coming_soon()
+                        : m.common_early_access()
+                      ).toLowerCase()}
+                    </span>
+                  {/if}
+                </p>
+                <p class="text-soft text-sm">
+                  {DOMAIN_DESCRIPTIONS[domain]}{(counts[id] ?? 0) > 0
+                    ? `, ${trackedLabel(counts[id] ?? 0)}`
+                    : ""}
+                </p>
+              </div>
+              <span
+                title={isLast ? m.settings_domain_last_required() : undefined}>
+                <Switch
+                  label={d.label}
+                  checked={on}
+                  disabled={isLast || showLock}
+                  onChange={() => domainToggle.toggle(id)} />
+              </span>
+            </div>
+          {/snippet}
           {#snippet domainButton()}
             <div
               id={`domain-${id}`}
@@ -181,7 +234,14 @@
               </button>
             </div>
           {/snippet}
-          {#if showLock}
+          {#if v2 && showLock}
+            <Tooltip text={m.premium_locked()}>
+              {@render domainRow()}
+              <PremiumLockBadge />
+            </Tooltip>
+          {:else if v2}
+            {@render domainRow()}
+          {:else if showLock}
             <Tooltip text={m.premium_locked()}>
               {@render domainButton()}
               <PremiumLockBadge />
@@ -200,7 +260,20 @@
   {/if}
 
   <style>
-    .domain-tile:global([data-dragging="true"]) {
+    .domain-mark {
+      background: color-mix(in srgb, var(--domain-color) 18%, transparent);
+      color: var(--domain-color);
+      transition:
+        background-color 0.2s,
+        color 0.2s;
+    }
+
+    .domain-mark.off {
+      background: var(--hover);
+      color: var(--dim);
+    }
+
+    :is(.domain-tile, .domain-row):global([data-dragging="true"]) {
       box-shadow: 0 8px 24px color-mix(in srgb, var(--fg) 18%, transparent);
       animation: drag-lift var(--drag-duration) ease-out both;
     }

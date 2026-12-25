@@ -4,13 +4,14 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import QueryHarness from "#lib/test/QueryHarness.svelte";
 import { QueryClient } from "@tanstack/svelte-query";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import ChatSharedWorkRow from "./ChatSharedWorkRow.svelte";
 
 const OUTER_WILDS: ConversationWorkDto = {
@@ -103,5 +104,33 @@ describe("ChatSharedWorkRow", () => {
         name: m.chat_work_add({ title: "Outer Wilds" }),
       }),
     ).toBe(null);
+  });
+});
+
+describe("ChatSharedWorkRow, V2", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  it("starts a work in its domain's words, then marks it as tracked", async () => {
+    server.use(
+      http.put(apiUrl("/games"), () =>
+        HttpResponse.json({ id: "entry-1", game: { id: "game-1" } }),
+      ),
+    );
+    auth.user = { enabledDomains: ["GAMES"] } as unknown as UserDto;
+    renderRow(OUTER_WILDS);
+
+    expect(
+      screen.getByText(m.chat_shared_by({ name: "Léa", date: "October 8" })),
+    ).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: `${m.game_status_backlog()}, Outer Wilds`,
+      }),
+    );
+
+    expect(
+      await screen.findByRole("img", { name: m.chat_work_in_library() }),
+    ).toBeTruthy();
   });
 });

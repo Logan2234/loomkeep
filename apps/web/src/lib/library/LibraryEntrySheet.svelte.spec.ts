@@ -1,8 +1,9 @@
 import type { LibraryItemView } from "#lib/library/library-view.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LibraryEntrySheet from "./LibraryEntrySheet.svelte";
 
 const item: LibraryItemView = {
@@ -82,5 +83,23 @@ describe("LibraryEntrySheet", () => {
     expect(
       screen.getByRole("button", { name: m.common_select() }),
     ).toBeTruthy();
+  });
+});
+
+describe("LibraryEntrySheet, V2", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  // A series is "in progress" by what was watched: not a choice, still shown.
+  it("shows the status in use beside the ones to pick", async () => {
+    const props = renderSheet({
+      item: { ...item, status: { value: "WATCHING", label: "Watching" } },
+    });
+
+    const current = screen.getByRole("button", { name: "Watching" });
+    expect(current.getAttribute("aria-pressed")).toBe("true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Read" }));
+    expect(props.onStatus).toHaveBeenCalledWith("READ");
   });
 });

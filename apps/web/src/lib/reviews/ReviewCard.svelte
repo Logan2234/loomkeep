@@ -13,7 +13,8 @@
     type ReviewVoteValue,
   } from "@loomkeep/shared/enums";
   import { levelProgress, profilePath } from "@loomkeep/shared/rules";
-  import { untrack } from "svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import { untrack, type Snippet } from "svelte";
   import Avatar from "../ui/Avatar.svelte";
   import Dropdown from "../ui/Dropdown.svelte";
   import Icon from "../ui/Icon.svelte";
@@ -64,42 +65,15 @@
   );
   const masked = $derived(spoilerApplies && !revealed);
 
+  const v2 = isUiV2();
+
   const xp = $derived(review.author?.xp);
   const level = $derived(
     xp === undefined || xp === null ? null : levelProgress(xp).level,
   );
 </script>
 
-<article
-  id={anchor}
-  use:flashAnchor={{ anchor, hash: page.url.hash }}
-  class="card flex flex-col gap-2 px-3.5 py-3"
-  class:border-accent-mix={mine}>
-  <div class="flex items-center gap-2">
-    <span
-      class="bg-accent text-accent-fg rounded-[5px] px-[7px] py-px font-mono text-[0.8rem] font-bold tabular-nums">
-      {formatRating(review.rating)}
-    </span>
-    <span class="text-[0.85rem] font-semibold">
-      {ratingWord(review.rating)}
-    </span>
-    {#if mine}
-      <span
-        class="text-accent text-micro ml-1 font-mono tracking-[0.14em] uppercase">
-        {m.common_you()}
-      </span>
-    {/if}
-    {#if review.spoilerTag && mine}
-      <span
-        class="border-border text-dim rounded border px-1.5 font-mono text-[0.6rem] tracking-[0.08em] uppercase">
-        {m.reviews_spoiler_tag()}
-      </span>
-    {/if}
-    <RelativeTime
-      iso={review.updatedAt}
-      class="timecode text-micro ml-auto shrink-0" />
-  </div>
-
+{#snippet text()}
   {#if review.text}
     <div class="relative overflow-hidden rounded-lg">
       <p
@@ -127,154 +101,319 @@
       {/if}
     </div>
   {/if}
+{/snippet}
 
-  {#if !mine}
-    <hr class="border-border my-0.5" />
+{#snippet reportMenu()}
+  {#if onReport}
+    <Dropdown placement="bottom-end" class="min-w-40">
+      {#snippet trigger({ open, toggle, onkeydown })}
+        <button
+          type="button"
+          class="btn-icon"
+          aria-label={m.common_more_actions()}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          {onkeydown}
+          onclick={toggle}>
+          <Icon name="dots-horizontal" class="h-4 w-4" />
+        </button>
+      {/snippet}
+      {#snippet children({ close })}
+        <button
+          role="menuitem"
+          class="menu-item menu-item-danger"
+          onclick={() => {
+            close();
+            onReport();
+          }}>
+          <Icon name="flag" class="h-4 w-4" />
+          {m.common_report()}
+        </button>
+      {/snippet}
+    </Dropdown>
   {/if}
+{/snippet}
 
-  <div class="flex items-center gap-1">
-    {#if mine}
-      {#if appConfig.socialEnabled}
-        <span class="timecode flex items-center gap-1.5 text-[0.7rem]">
-          <Icon
-            name={review.visibility === "PUBLIC" ? "globe" : "users"}
-            class="h-3.5 w-3.5" />
-          {review.visibility === "PUBLIC"
-            ? m.common_public()
-            : m.common_friends()}
-          {#if review.voteScore !== 0}
-            <span aria-hidden="true">·</span>
-            <span aria-label={m.reviews_section_vote_score_label()}>
-              {review.voteScore > 0 ? `+${review.voteScore}` : review.voteScore}
-            </span>
-          {/if}
-        </span>
+{#snippet vote(value: ReviewVoteValue, label: string, children: Snippet)}
+  <button
+    type="button"
+    class="hover:text-accent relative inline-flex items-center gap-1 transition-colors after:absolute after:-inset-x-2 after:-inset-y-2.5 active:scale-95 disabled:pointer-events-none"
+    class:opacity-40={voting}
+    class:text-accent={review.myVote === value}
+    aria-label={label}
+    title={label}
+    aria-pressed={review.myVote === value}
+    disabled={voting || votesLocked}
+    onclick={() => onVote?.(value)}>
+    {@render children()}
+  </button>
+{/snippet}
+
+{#snippet byline(name: string, italic = false)}
+  <span class="block truncate font-semibold" class:italic>{name}</span>
+{/snippet}
+
+{#if v2}
+  <!-- As on one's own reviews page: who, what they say, the rating large. -->
+  <article
+    id={anchor}
+    use:flashAnchor={{ anchor, hash: page.url.hash }}
+    class="py-4 first:pt-1">
+    <div class="mb-2.5 flex items-center gap-3">
+      {#if mine}
+        <Avatar
+          seed={auth.user?.username ?? ""}
+          url={auth.user?.avatarUrl}
+          size={38} />
+      {:else if !review.author}
+        <Avatar seed="utilisateur-supprime" size={38} />
+      {:else if review.author.anonymized}
+        <Avatar seed={review.author.displayName} size={38} />
+      {:else}
+        <a href={profilePath(review.author.username)} tabindex="-1">
+          <Avatar
+            seed={review.author.username}
+            url={review.author.avatarUrl}
+            size={38} />
+        </a>
       {/if}
-    {:else}
-      <div class="flex min-w-0 items-center gap-2 text-[0.78rem]">
-        {#if !review.author}
-          <Avatar seed="utilisateur-supprime" size={20} />
-          <span class="text-dim truncate italic">
-            {m.common_deleted_user()}
-          </span>
+      <div class="min-w-0 flex-1">
+        {#if mine}
+          {@render byline(m.reviews_mine_title())}
+        {:else if !review.author}
+          {@render byline(m.common_deleted_user(), true)}
         {:else if review.author.anonymized}
-          <!-- Seeded on the derived pseudonym, never the real id — a stable
-             seed would let the same identicon resurface across unrelated
-             works and quietly de-anonymize the author. -->
-          <Avatar seed={review.author.displayName} size={20} />
-          <span class="timecode truncate font-semibold">
-            {review.author.displayName}
-          </span>
+          {@render byline(review.author.displayName)}
         {:else}
           <a
             href={profilePath(review.author.username)}
-            class="group flex min-w-0 items-center gap-2">
-            <Avatar
-              seed={review.author.username}
-              url={review.author.avatarUrl}
-              size={20} />
-            <span
-              class="truncate font-semibold underline decoration-transparent underline-offset-2 transition-colors group-hover:decoration-current">
-              {review.author.displayName}
-            </span>
+            class="block hover:underline">
+            {@render byline(review.author.displayName)}
           </a>
-          {#if appConfig.gamificationEnabled && level !== null}
-            <span
-              class="border-border text-dim text-micro shrink-0 rounded border px-[5px] font-mono font-bold"
-              title={m.gamification_level({ level })}>
-              {level}
-            </span>
-          {/if}
         {/if}
+        <p class="text-soft truncate text-sm">
+          <RelativeTime
+            iso={review.updatedAt} />{#if mine && appConfig.socialEnabled},
+            {(review.visibility === "PUBLIC"
+              ? m.common_public()
+              : m.common_friends()
+            ).toLowerCase()}{:else if appConfig.gamificationEnabled && level !== null && !review.author?.anonymized},
+            {m
+              .gamification_level({ level })
+              .toLowerCase()}{/if}{#if review.spoilerTag && mine},
+            {m.reviews_spoiler_tag().toLowerCase()}{/if}
+        </p>
       </div>
-    {/if}
+      <span
+        class="font-display text-accent text-2xl font-extrabold"
+        title={ratingWord(review.rating)}>
+        {formatRating(review.rating)}
+      </span>
+    </div>
 
-    <span class="flex-1"></span>
+    {@render text()}
 
-    {#if clamp.overflowing || clamp.expanded}
-      <SeeMore
-        expanded={clamp.expanded}
-        onclick={clamp.toggle}
-        more={m.reviews_read_more()}
-        less={m.reviews_read_less()}
-        class="shrink-0" />
-    {/if}
-
-    {#if mine}
-      {#if onEdit}
-        <button type="button" class="btn-text shrink-0" onclick={onEdit}>
-          <Icon name="edit" class="h-4 w-4" />
-          {m.common_edit()}
+    <div
+      class="text-soft mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm font-semibold empty:hidden">
+      {#if clamp.overflowing || clamp.expanded}
+        <button
+          type="button"
+          class="link-accent"
+          aria-expanded={clamp.expanded}
+          onclick={clamp.toggle}>
+          {clamp.expanded ? m.reviews_read_less() : m.reviews_read_more()}
         </button>
       {/if}
-    {:else}
-      {#if onVote}
-        <div
-          class="border-border ml-1 inline-flex shrink-0 items-center rounded-full border">
+      {#if mine}
+        {#if onEdit}
           <button
             type="button"
-            class="hover:text-accent hover:bg-surface-2 grid rounded-full px-2 py-1 transition-colors active:scale-90 disabled:pointer-events-none"
-            class:opacity-40={voting}
-            class:text-accent={review.myVote === "UP"}
-            class:text-dim={review.myVote !== "UP"}
-            aria-label={m.reviews_section_vote_up()}
-            title={m.reviews_section_vote_up()}
-            aria-pressed={review.myVote === "UP"}
-            disabled={voting || votesLocked}
-            onclick={() => onVote("UP")}>
-            <Icon name="chevron-up" class="h-4 w-4" />
+            class="hover:text-fg transition-colors"
+            onclick={onEdit}>
+            {m.common_edit()}
           </button>
+        {/if}
+        {#if appConfig.socialEnabled && review.voteScore !== 0}
           <span
-            class="min-w-[2ch] text-center font-mono text-[0.78rem] font-bold tabular-nums"
-            aria-label={m.reviews_section_vote_score_label()}>
-            <RollingNumber value={review.voteScore} />
+            class="text-dim font-normal"
+            title={m.reviews_section_vote_score_label()}>
+            {m.reviews_useful_score({ score: review.voteScore })}
           </span>
-          <button
-            type="button"
-            class="hover:text-accent hover:bg-surface-2 grid rounded-full px-2 py-1 transition-colors active:scale-90 disabled:pointer-events-none"
-            class:opacity-40={voting}
-            class:text-accent={review.myVote === "DOWN"}
-            class:text-dim={review.myVote !== "DOWN"}
-            aria-label={m.reviews_section_vote_down()}
-            title={m.reviews_section_vote_down()}
-            aria-pressed={review.myVote === "DOWN"}
-            disabled={voting || votesLocked}
-            onclick={() => onVote("DOWN")}>
-            <Icon name="chevron-down" class="h-4 w-4" />
-          </button>
+        {/if}
+      {:else}
+        {#if onVote}
+          {#snippet up()}
+            <Icon name="chevron-up" class="h-4.5 w-4.5" />
+            <span aria-hidden="true">
+              {m.reviews_useful_score({ score: review.voteScore })}
+            </span>
+          {/snippet}
+          {#snippet down()}
+            <Icon name="chevron-down" class="h-4.5 w-4.5" />
+          {/snippet}
+          {@render vote("UP", m.reviews_section_vote_up(), up)}
+          {@render vote("DOWN", m.reviews_section_vote_down(), down)}
+        {/if}
+        <span class="-my-2 ml-auto">{@render reportMenu()}</span>
+      {/if}
+    </div>
+  </article>
+{:else}
+  <article
+    id={anchor}
+    use:flashAnchor={{ anchor, hash: page.url.hash }}
+    class="card flex flex-col gap-2 px-3.5 py-3"
+    class:border-accent-mix={mine}>
+    <div class="flex items-center gap-2">
+      <span
+        class="bg-accent text-accent-fg rounded-[5px] px-[7px] py-px font-mono text-[0.8rem] font-bold tabular-nums">
+        {formatRating(review.rating)}
+      </span>
+      <span class="text-[0.85rem] font-semibold">
+        {ratingWord(review.rating)}
+      </span>
+      {#if mine}
+        <span
+          class="text-accent text-micro ml-1 font-mono tracking-[0.14em] uppercase">
+          {m.common_you()}
+        </span>
+      {/if}
+      {#if review.spoilerTag && mine}
+        <span
+          class="border-border text-dim rounded border px-1.5 font-mono text-[0.6rem] tracking-[0.08em] uppercase">
+          {m.reviews_spoiler_tag()}
+        </span>
+      {/if}
+      <RelativeTime
+        iso={review.updatedAt}
+        class="timecode text-micro ml-auto shrink-0" />
+    </div>
+
+    {@render text()}
+
+    {#if !mine}
+      <hr class="border-border my-0.5" />
+    {/if}
+
+    <div class="flex items-center gap-1">
+      {#if mine}
+        {#if appConfig.socialEnabled}
+          <span class="timecode flex items-center gap-1.5 text-[0.7rem]">
+            <Icon
+              name={review.visibility === "PUBLIC" ? "globe" : "users"}
+              class="h-3.5 w-3.5" />
+            {review.visibility === "PUBLIC"
+              ? m.common_public()
+              : m.common_friends()}
+            {#if review.voteScore !== 0}
+              <span aria-hidden="true">·</span>
+              <span aria-label={m.reviews_section_vote_score_label()}>
+                {review.voteScore > 0
+                  ? `+${review.voteScore}`
+                  : review.voteScore}
+              </span>
+            {/if}
+          </span>
+        {/if}
+      {:else}
+        <div class="flex min-w-0 items-center gap-2 text-[0.78rem]">
+          {#if !review.author}
+            <Avatar seed="utilisateur-supprime" size={20} />
+            <span class="text-dim truncate italic">
+              {m.common_deleted_user()}
+            </span>
+          {:else if review.author.anonymized}
+            <!-- Seeded on the derived pseudonym, never the real id — a stable
+             seed would let the same identicon resurface across unrelated
+             works and quietly de-anonymize the author. -->
+            <Avatar seed={review.author.displayName} size={20} />
+            <span class="timecode truncate font-semibold">
+              {review.author.displayName}
+            </span>
+          {:else}
+            <a
+              href={profilePath(review.author.username)}
+              class="group flex min-w-0 items-center gap-2">
+              <Avatar
+                seed={review.author.username}
+                url={review.author.avatarUrl}
+                size={20} />
+              <span
+                class="truncate font-semibold underline decoration-transparent underline-offset-2 transition-colors group-hover:decoration-current">
+                {review.author.displayName}
+              </span>
+            </a>
+            {#if appConfig.gamificationEnabled && level !== null}
+              <span
+                class="border-border text-dim text-micro shrink-0 rounded border px-[5px] font-mono font-bold"
+                title={m.gamification_level({ level })}>
+                {level}
+              </span>
+            {/if}
+          {/if}
         </div>
       {/if}
-      {#if onReport}
-        <Dropdown placement="bottom-end" class="min-w-40">
-          {#snippet trigger({ open, toggle, onkeydown })}
+
+      <span class="flex-1"></span>
+
+      {#if clamp.overflowing || clamp.expanded}
+        <SeeMore
+          expanded={clamp.expanded}
+          onclick={clamp.toggle}
+          more={m.reviews_read_more()}
+          less={m.reviews_read_less()}
+          class="shrink-0" />
+      {/if}
+
+      {#if mine}
+        {#if onEdit}
+          <button type="button" class="btn-text shrink-0" onclick={onEdit}>
+            <Icon name="edit" class="h-4 w-4" />
+            {m.common_edit()}
+          </button>
+        {/if}
+      {:else}
+        {#if onVote}
+          <div
+            class="border-border ml-1 inline-flex shrink-0 items-center rounded-full border">
             <button
               type="button"
-              class="btn-icon"
-              aria-label={m.common_more_actions()}
-              aria-haspopup="menu"
-              aria-expanded={open}
-              {onkeydown}
-              onclick={toggle}>
-              <Icon name="dots-horizontal" class="h-4 w-4" />
+              class="hover:text-accent hover:bg-surface-2 grid rounded-full px-2 py-1 transition-colors active:scale-90 disabled:pointer-events-none"
+              class:opacity-40={voting}
+              class:text-accent={review.myVote === "UP"}
+              class:text-dim={review.myVote !== "UP"}
+              aria-label={m.reviews_section_vote_up()}
+              title={m.reviews_section_vote_up()}
+              aria-pressed={review.myVote === "UP"}
+              disabled={voting || votesLocked}
+              onclick={() => onVote("UP")}>
+              <Icon name="chevron-up" class="h-4 w-4" />
             </button>
-          {/snippet}
-          {#snippet children({ close })}
+            <span
+              class="min-w-[2ch] text-center font-mono text-[0.78rem] font-bold tabular-nums"
+              aria-label={m.reviews_section_vote_score_label()}>
+              <RollingNumber value={review.voteScore} />
+            </span>
             <button
-              role="menuitem"
-              class="menu-item menu-item-danger"
-              onclick={() => {
-                close();
-                onReport();
-              }}>
-              <Icon name="flag" class="h-4 w-4" />
-              {m.common_report()}
+              type="button"
+              class="hover:text-accent hover:bg-surface-2 grid rounded-full px-2 py-1 transition-colors active:scale-90 disabled:pointer-events-none"
+              class:opacity-40={voting}
+              class:text-accent={review.myVote === "DOWN"}
+              class:text-dim={review.myVote !== "DOWN"}
+              aria-label={m.reviews_section_vote_down()}
+              title={m.reviews_section_vote_down()}
+              aria-pressed={review.myVote === "DOWN"}
+              disabled={voting || votesLocked}
+              onclick={() => onVote("DOWN")}>
+              <Icon name="chevron-down" class="h-4 w-4" />
             </button>
-          {/snippet}
-        </Dropdown>
+          </div>
+        {/if}
+        {@render reportMenu()}
       {/if}
-    {/if}
-  </div>
-</article>
+    </div>
+  </article>
+{/if}
 
 <style>
   .border-accent-mix {

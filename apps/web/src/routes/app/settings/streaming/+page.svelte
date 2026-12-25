@@ -16,6 +16,7 @@
   import { formatRegion, compareText } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { createListenServiceToggle } from "#lib/music/listen-service-toggle.svelte.js";
   import { createWatchProviderToggle } from "#lib/media/watch-provider-toggle.svelte.js";
   import NewBadge from "#lib/premium/NewBadge.svelte";
@@ -73,6 +74,7 @@
     invalidates: invalidate.streamingServices(),
   }));
 
+  const v2 = isUiV2();
   const picker = createWatchProviderToggle();
   const listenPicker = createListenServiceToggle();
   const myListen = $derived(new Set(auth.user?.listenServices ?? []));
@@ -109,26 +111,38 @@
   }
 </script>
 
+{#snippet tick(shown: boolean)}
+  {#if v2 && shown}
+    <span
+      class="bg-btn text-btn-fg ring-bg absolute -right-1.5 -bottom-1.5 grid h-6.5 w-6.5 place-items-center rounded-full ring-3"
+      in:scale={{ start: 0.6, duration: reduced ? 0 : 200, easing: backOut }}>
+      <Icon name="check" class="h-3.5 w-3.5" />
+    </span>
+  {/if}
+{/snippet}
+
 {#snippet tile(provider: WatchProviderDto)}
   {@const isMine = mine.has(provider.id)}
   <button
     type="button"
     aria-pressed={isMine}
-    class="relative grid justify-items-center gap-1 rounded-lg border px-1 py-2 text-center text-[0.68rem] leading-tight transition-colors {isMine
-      ? 'border-accent bg-accent/10 text-fg'
-      : 'border-border text-dim hover:text-fg'}"
+    class="v2:content-start v2:gap-2.5 v2:rounded-2xl v2:border-transparent v2:bg-transparent v2:text-sm relative grid justify-items-center gap-1 rounded-lg border px-1 py-2 text-center text-[0.68rem] leading-tight transition-colors {isMine
+      ? 'border-accent bg-accent/10 text-fg v2:font-semibold'
+      : 'border-border text-dim hover:text-fg v2:text-soft'}"
     onclick={() => picker.toggle(provider.id)}>
-    <span class="bg-surface-2 block h-10 w-10 overflow-hidden rounded-lg">
+    <span
+      class="bg-surface-2 v2:h-16 v2:w-16 v2:rounded-[17px] v2:overflow-visible relative block h-10 w-10 overflow-hidden rounded-lg">
       {#if provider.logoUrl}
         <img
           src={provider.logoUrl}
           alt=""
           loading="lazy"
-          class="h-full w-full object-cover"
+          class="v2:rounded-[17px] h-full w-full object-cover"
           decoding="async" />
       {/if}
+      {@render tick(isMine)}
     </span>
-    <span class="w-full truncate">{provider.name}</span>
+    <span class="v2:whitespace-normal w-full truncate">{provider.name}</span>
   </button>
 {/snippet}
 
@@ -177,7 +191,7 @@
           <p class="timecode mt-4 text-xs">{m.common_loading()}</p>
         {:else}
           <div
-            class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
+            class="v2:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] v2:gap-x-1 v2:gap-y-3 mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
             {#each featured as provider (provider.id)}
               <div
                 class="grid"
@@ -216,7 +230,7 @@
                     aria-label={m.settings_streaming_search_placeholder()}
                     bind:value={search} />
                   <div
-                    class="relative mt-3 grid max-h-80 grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2 overflow-y-auto p-0.5"
+                    class="v2:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] v2:gap-x-1 v2:gap-y-3 relative mt-3 grid max-h-80 grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2 overflow-y-auto p-0.5"
                     use:flipChildren={{ duration: reduced ? 0 : 220 }}>
                     {#each matchingRest as provider (provider.id)}
                       {@render tile(provider)}
@@ -256,22 +270,27 @@
           {m.settings_streaming_music_body()}
         </p>
         <div
-          class="mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
+          class="v2:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] v2:gap-x-1 v2:gap-y-3 mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
           {#each LISTEN_SERVICES as service (service)}
             {@const brand = SERVICE_BRANDS[service]}
             {@const isMine = myListen.has(service)}
             <button
               type="button"
               aria-pressed={isMine}
-              class="grid justify-items-center gap-1 rounded-lg border px-1 py-2 text-center text-[0.68rem] leading-tight transition-colors {isMine
-                ? 'border-accent bg-accent/10 text-fg'
-                : 'border-border text-dim hover:text-fg'}"
+              class="v2:content-start v2:gap-2.5 v2:rounded-2xl v2:border-transparent v2:bg-transparent v2:text-sm grid justify-items-center gap-1 rounded-lg border px-1 py-2 text-center text-[0.68rem] leading-tight transition-colors {isMine
+                ? 'border-accent bg-accent/10 text-fg v2:font-semibold'
+                : 'border-border text-dim hover:text-fg v2:text-soft'}"
               onclick={() => listenPicker.toggle(service)}>
               <span
-                class="bg-surface-2 text-fg grid h-10 w-10 place-items-center rounded-lg">
-                <ServiceMark {service} class="h-6 w-6 text-xs" />
+                class="bg-surface-2 text-fg v2:h-16 v2:w-16 v2:rounded-[17px] relative grid h-10 w-10 place-items-center rounded-lg">
+                <ServiceMark
+                  {service}
+                  class={v2 ? "h-9 w-9 text-xl" : "h-6 w-6 text-xs"} />
+                {@render tick(isMine)}
               </span>
-              <span class="w-full truncate">{brand.name}</span>
+              <span class="v2:whitespace-normal w-full truncate">
+                {brand.name}
+              </span>
             </button>
           {/each}
         </div>

@@ -42,11 +42,10 @@
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
   import FriendsRatingChip from "#lib/social/FriendsRatingChip.svelte";
   import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
-  import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
-  import Banner from "#lib/ui/Banner.svelte";
+  import PageError from "#lib/ui/PageError.svelte";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import DetailsCard from "#lib/work/DetailsCard.svelte";
@@ -358,12 +357,11 @@
 </svelte:head>
 
 {#if error}
-  <div class="mx-auto max-w-4xl px-5 py-6 md:px-8">
-    <Banner variant="error">{error}</Banner>
-    <a href="/app/music" onclick={goBack} class="btn btn-ghost mt-4">
-      ← {m.common_Music()}
-    </a>
-  </div>
+  <PageError
+    message={error}
+    icon="music"
+    backHref="/app/music"
+    backLabel={m.common_Music()} />
 {/if}
 
 {#if detail && isUiV2()}

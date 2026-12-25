@@ -13,7 +13,7 @@
 
   const VARIANT_CLASSES: Record<BannerVariant, string> = {
     error: "border-danger/40 bg-danger/10 text-fg",
-    warning: "border-accent/40 bg-accent/10 text-accent",
+    warning: "border-accent/40 bg-accent/10 text-accent v2:text-soft",
     info: "border-border bg-surface-2 text-fg",
     neutral: "border-border bg-surface-2 text-dim",
   };
@@ -35,7 +35,7 @@
   in:slide|global={{ duration: reduced ? 0 : 150 }}
   role={bannerRole(variant, live)}
   aria-atomic={bannerRole(variant, live) ? "true" : undefined}
-  class="flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm {VARIANT_CLASSES[
+  class="v2:gap-3 v2:rounded-[14px] v2:border-transparent v2:bg-hover flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm {VARIANT_CLASSES[
     variant
   ]} {cls}">
   {#if variant === "error" || variant === "warning"}

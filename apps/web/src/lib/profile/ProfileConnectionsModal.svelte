@@ -20,6 +20,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
@@ -51,6 +52,7 @@
   } = $props();
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
   const queryClient = useQueryClient();
 
   let kind = $state<Kind>(initialKind);
@@ -95,11 +97,15 @@
   const options = $derived([
     {
       value: "followers" as const,
-      label: `${m.profile_connections_followers_title()} · ${counts.followers}`,
+      label: v2
+        ? `${m.profile_connections_followers_title()} ${counts.followers}`
+        : `${m.profile_connections_followers_title()} · ${counts.followers}`,
     },
     {
       value: "following" as const,
-      label: `${m.profile_connections_following_title()} · ${counts.following}`,
+      label: v2
+        ? `${m.profile_connections_following_title()} ${counts.following}`
+        : `${m.profile_connections_following_title()} · ${counts.following}`,
     },
   ]);
 
@@ -177,7 +183,7 @@
       {#if !user.following && !user.requested}
         <button
           type="button"
-          class="btn btn-primary btn-sm"
+          class="btn {v2 ? 'btn-ghost' : 'btn-primary'} btn-sm"
           disabled={busyId === user.id}
           onclick={() => followMut.mutate(user)}>
           {m.profile_connections_follow_back()}
@@ -206,7 +212,7 @@
     {:else}
       <button
         type="button"
-        class="btn btn-primary btn-sm"
+        class="btn {v2 ? 'btn-ghost' : 'btn-primary'} btn-sm"
         disabled={busyId === user.id}
         onclick={() => followMut.mutate(user)}>
         {m.common_follow()}
@@ -230,7 +236,7 @@
         class="text-dim pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
       <input
         type="search"
-        class="input pl-9"
+        class="input v2:border-transparent v2:bg-hover pl-9"
         enterkeyhint="search"
         placeholder={m.profile_connections_search()}
         aria-label={m.profile_connections_search()}
@@ -282,18 +288,22 @@
                       size={36} />
                     <span class="min-w-0">
                       <span class="flex items-center gap-1.5">
-                        <span class="truncate text-sm font-semibold">
+                        <span
+                          class="v2:text-base truncate text-sm font-semibold">
                           {user.displayName}
                         </span>
-                        {#if user.isFriend}
+                        {#if user.isFriend && !v2}
                           <span
                             class="border-accent/45 bg-accent/10 text-accent shrink-0 rounded-full border px-1.5 text-[0.6rem] font-bold tracking-wide uppercase">
                             {m.profile_connections_friend()}
                           </span>
                         {/if}
                       </span>
-                      <span class="timecode block truncate text-xs">
-                        @{user.username}
+                      <span
+                        class="timecode v2:text-soft v2:text-sm block truncate text-xs">
+                        @{user.username}{user.isFriend && v2
+                          ? `, ${m.profile_connections_friend().toLowerCase()}`
+                          : ""}
                       </span>
                     </span>
                   </a>

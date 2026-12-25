@@ -32,10 +32,10 @@
   "scan_profile_title": "Scanner un profil",
   "scan_profile_invalid_code": "Ce code ne correspond pas à un profil Loomkeep.",
   "scan_profile_hint": "Pointe la caméra vers le QR code du profil de quelqu'un d'autre.",
-  "scan_isbn_title": "Scanner un ISBN",
-  "scan_isbn_hint": "Pointe la caméra vers le code-barres au dos du livre.",
+  "scan_isbn_title": "Scanner un livre",
+  "scan_isbn_hint": "Place le code-barres du dos du livre dans le cadre.",
   "scan_disc_title": "Scanner un disque",
-  "scan_disc_hint": "Pointe la caméra vers le code-barres au dos du CD, du vinyle ou de la cassette.",
+  "scan_disc_hint": "Place le code-barres du dos du CD, du vinyle ou de la cassette dans le cadre.",
   "scan_disc_invalid_code": "Ce code-barres n'est pas celui d'un disque.",
   "library_title_many": "titres",
   "library_title_one": "titre",
@@ -482,5 +482,6 @@
   "import_done_from": "Ton import {source} est terminé.",
   "quick_add_lists_question": "Aussi dans une liste ?",
   "quick_add_recognized": "Reconnu depuis {site}",
-  "starter_another": "Dix autres titres"
+  "starter_another": "Dix autres titres",
+  "scan_isbn_manual": "Saisir l'ISBN à la main"
 }
