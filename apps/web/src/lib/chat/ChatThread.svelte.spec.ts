@@ -4,13 +4,14 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import QueryHarness from "#lib/test/QueryHarness.svelte";
 import { renderWithQuery } from "#lib/test/render.js";
 import { render, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ChatThread from "./ChatThread.svelte";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
@@ -102,6 +103,8 @@ beforeEach(() => {
     ),
   );
 });
+
+afterEach(() => applyUiVersion(false));
 
 describe("ChatThread", () => {
   it("answers a message from its button, then lets go of the reply", async () => {
@@ -205,5 +208,52 @@ describe("ChatThread", () => {
       await screen.findByRole("separator", { name: m.chat_unread_from_here() }),
     ).toBeTruthy();
     await waitFor(() => expect(reads).toBe(1));
+  });
+});
+
+describe("the V2's pinned message", () => {
+  const pinned = (count: number) =>
+    server.use(
+      http.get(apiUrl("/chat/conversations/cv1/pins"), () =>
+        HttpResponse.json(
+          MESSAGES.slice(0, count).map((pin) => ({
+            ...pin,
+            text: `Pinned ${pin.id}`,
+            pinned: true,
+          })),
+        ),
+      ),
+    );
+
+  it("shows under the name, and unpins from there when it's alone", async () => {
+    applyUiVersion(true);
+    pinned(1);
+    let unpinned = 0;
+    server.use(
+      http.delete(apiUrl("/chat/messages/m1/pin"), () => {
+        unpinned += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderWithQuery(ChatThread, { conversationId: "cv1", mode: "panel" });
+
+    await screen.findByText("Pinned m1");
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: m.chat_unpin() }));
+    await waitFor(() => expect(unpinned).toBe(1));
+  });
+
+  it("opens the list of them when there are several", async () => {
+    applyUiVersion(true);
+    pinned(2);
+    renderWithQuery(ChatThread, { conversationId: "cv1", mode: "panel" });
+
+    expect(await screen.findByText(m.chat_pins_of({ count: 2 }))).toBeTruthy();
+    expect(screen.queryByText("Pinned m2")).toBeNull();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: m.chat_pins({ count: 2 }) }));
+    expect(await screen.findByText("Pinned m2")).toBeTruthy();
   });
 });

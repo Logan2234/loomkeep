@@ -313,19 +313,23 @@ describe("BookCsvSource (via StoryGraphImportSource)", () => {
       8,
       { imported: true },
     );
-    // Read Count 3 becomes three completed historical reading cycles.
-    expect(createMany).toHaveBeenCalledWith({
-      data: expect.arrayContaining([
-        expect.objectContaining({
-          bookEntryId: "entry-1",
-          number: 1,
-          status: "COMPLETED",
-          finishedAt: new Date("2025-03-31T00:00:00.000Z"),
-        }),
-        expect.objectContaining({ number: 2, status: "COMPLETED" }),
-        expect.objectContaining({ number: 3, status: "COMPLETED" }),
-      ]),
-    });
+    // Read Count 3 becomes three completed historical reading cycles. The
+    // source dates the last one only: the others would count as books read
+    // that year too.
+    const undated = { status: "COMPLETED", startedAt: null, finishedAt: null };
+    expect(createMany.mock.calls[0][0].data).toEqual([
+      expect.objectContaining({
+        bookEntryId: "entry-1",
+        number: 1,
+        ...undated,
+      }),
+      expect.objectContaining({ number: 2, ...undated }),
+      expect.objectContaining({
+        number: 3,
+        status: "COMPLETED",
+        finishedAt: new Date("2025-03-31T00:00:00.000Z"),
+      }),
+    ]);
   });
 
   it("commit does not backfill replays when the entry already exists", async () => {

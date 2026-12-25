@@ -37,6 +37,9 @@ beforeEach(() => {
     chatEnabled: true,
   });
   server.use(
+    http.get(apiUrl("/announcement"), () =>
+      HttpResponse.json({ announcement: null }),
+    ),
     http.get(apiUrl("/chat/unread"), () =>
       HttpResponse.json({ count: 3, works: 1 }),
     ),

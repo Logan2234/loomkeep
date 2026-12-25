@@ -46,6 +46,27 @@ describe("composer mentions", () => {
     ]);
   });
 
+  it("hides a note's heading marker and draws its separator, caret aside", () => {
+    const runs = (caret: { start: number; end: number } | null) =>
+      composerRuns("## Fin\n---", [], caret, { note: true }).map((run) => [
+        run.text,
+        run.styles.join("+"),
+        run.hidden,
+      ]);
+
+    expect(runs(null)).toEqual([
+      ["## ", "heading2+marker", true],
+      ["Fin", "heading2", false],
+      ["\n", "", false],
+      ["---", "separator", false],
+    ]);
+    expect(runs({ start: 10, end: 10 }).at(-1)).toEqual([
+      "---",
+      "marker",
+      false,
+    ]);
+  });
+
   it("styles the text as it'll read once sent, its markers dimmed", () => {
     const runs = composerRuns("Le **final** de ||Dark|| et `S1`", []);
 

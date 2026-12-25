@@ -9,18 +9,22 @@ import {
   deleteGameEntry,
   deleteLibraryEntry,
   deleteMusicEntry,
+  deletePodcastEntry,
   getBookDetail,
   getGameDetail,
   getMediaDetail,
   getMusicDetail,
+  getPodcastDetail,
   updateBookEntry,
   updateGameEntry,
   updateLibraryEntry,
   updateMusicEntry,
+  updatePodcastEntry,
   upsertBookEntry,
   upsertGameEntry,
   upsertLibraryEntry,
   upsertMusicEntry,
+  upsertPodcastEntry,
 } from "#lib/api/client.js";
 import { keys } from "#lib/api/keys.js";
 import {
@@ -28,6 +32,7 @@ import {
   GAME_STATUS_LABELS,
   MEDIA_STATUS_META,
   MUSIC_STATUS_LABELS,
+  PODCAST_STATUS_LABELS,
 } from "#lib/constants/status-labels.js";
 import { m } from "#lib/paraglide/messages.js";
 import { presentParts } from "#lib/ui/format.js";
@@ -38,6 +43,7 @@ import type {
   GameStatus,
   MediaType,
   MusicStatus,
+  PodcastStatus,
 } from "@loomkeep/shared/enums";
 import { type WorkPage, isAnimeUnaired } from "@loomkeep/shared/rules";
 
@@ -74,27 +80,55 @@ export interface QuickAddDomain {
   remove: (entryId: string) => Promise<unknown>;
 }
 
-type MediaDetail = Awaited<ReturnType<typeof getMediaDetail>>;
-type GameDetail = Awaited<ReturnType<typeof getGameDetail>>;
-type BookDetail = Awaited<ReturnType<typeof getBookDetail>>;
-type MusicDetail = Awaited<ReturnType<typeof getMusicDetail>>;
+/** A domain on its own types, which its detail and statuses are checked by. */
+interface TypedDomain<Detail, Status extends string> extends Omit<
+  QuickAddDomain,
+  "statuses" | "fetch" | "view" | "add" | "setStatus"
+> {
+  statuses: SelectOption<Status>[];
+  fetch: () => Promise<Detail>;
+  view: (detail: Detail) => QuickAddView;
+  add: (
+    detail: Detail,
+    status: Status,
+  ) => Promise<{ entryId: string; itemId: string }>;
+  setStatus: (entryId: string, status: Status) => Promise<unknown>;
+}
+
+// The panel shows any domain without knowing which. It only hands back what
+// the domain gave it: its fetched detail, one of its statuses.
+function untyped<Detail, Status extends string>(
+  domain: TypedDomain<Detail, Status>,
+): QuickAddDomain {
+  return {
+    ...domain,
+    view: (detail) => domain.view(detail as Detail),
+    add: (detail, status) => domain.add(detail as Detail, status as Status),
+    setStatus: (entryId, status) => domain.setStatus(entryId, status as Status),
+  };
+}
 
 // A series is "seen" once its aired episodes are: the bulk endpoint marks
 // them, as the library's bulk "Terminé" does. A plain status patch wouldn't.
-function setMediaStatus(entryId: string, status: string) {
+function setMediaStatus(entryId: string, status: EntryStatus) {
   return status === "COMPLETED"
     ? bulkUpdateLibraryEntries({ ids: [entryId], status: "COMPLETED" })
-    : updateLibraryEntry(entryId, { status: status as EntryStatus });
+    : updateLibraryEntry(entryId, { status });
 }
 
 function mediaDomain(type: MediaType, id: string): QuickAddDomain {
-  return {
+  return untyped<Awaited<ReturnType<typeof getMediaDetail>>, EntryStatus>({
     listType: "MEDIA",
     statuses: [
       { value: "PLANNED", label: m.media_status_planned() },
       ...(type === "MOVIE"
         ? []
-        : [{ value: "WATCHING", label: m.library_status_in_progress() }]),
+        : [
+            {
+              value: "WATCHING" as const,
+              label: m.library_status_in_progress(),
+            },
+          ]),
       { value: "COMPLETED", label: m.quick_add_seen() },
     ],
     labels: Object.fromEntries(
@@ -103,8 +137,7 @@ function mediaDomain(type: MediaType, id: string): QuickAddDomain {
     completedHint: type === "MOVIE" ? null : m.quick_add_series_seen_hint(),
     key: keys.media.detail(type, id),
     fetch: () => getMediaDetail(type, id),
-    view: (raw) => {
-      const d = raw as MediaDetail;
+    view: (d) => {
       return {
         title: d.title,
         coverUrl: d.coverUrl,
@@ -118,8 +151,7 @@ function mediaDomain(type: MediaType, id: string): QuickAddDomain {
         progress: null,
       };
     },
-    add: async (raw, status) => {
-      const d = raw as MediaDetail;
+    add: async (d, status) => {
       const entry = await upsertLibraryEntry({
         source: d.source,
         sourceId: d.sourceId,
@@ -131,11 +163,11 @@ function mediaDomain(type: MediaType, id: string): QuickAddDomain {
     },
     setStatus: setMediaStatus,
     remove: deleteLibraryEntry,
-  };
+  });
 }
 
 function gameDomain(id: string): QuickAddDomain {
-  return {
+  return untyped({
     listType: "GAME",
     statuses: labeledOptions<GameStatus>(GAME_STATUS_LABELS, [
       "BACKLOG",
@@ -146,8 +178,7 @@ function gameDomain(id: string): QuickAddDomain {
     completedHint: null,
     key: keys.games.detail("igdb", id),
     fetch: () => getGameDetail("igdb", id),
-    view: (raw) => {
-      const d = raw as GameDetail;
+    view: (d) => {
       return {
         title: d.title,
         coverUrl: d.coverUrl,
@@ -159,23 +190,21 @@ function gameDomain(id: string): QuickAddDomain {
         progress: null,
       };
     },
-    add: async (raw, status) => {
-      const d = raw as GameDetail;
+    add: async (d, status) => {
       const entry = await upsertGameEntry({
         source: d.source,
         sourceId: d.sourceId,
-        status: status as GameStatus,
+        status,
       });
       return { entryId: entry.id, itemId: entry.game.id };
     },
-    setStatus: (entryId, status) =>
-      updateGameEntry(entryId, { status: status as GameStatus }),
+    setStatus: (entryId, status) => updateGameEntry(entryId, { status }),
     remove: deleteGameEntry,
-  };
+  });
 }
 
 function bookDomain(id: string): QuickAddDomain {
-  return {
+  return untyped({
     listType: "BOOK",
     statuses: labeledOptions<BookStatus>(BOOK_STATUS_LABELS, [
       "TO_READ",
@@ -187,8 +216,7 @@ function bookDomain(id: string): QuickAddDomain {
     // No edition: the key the book page itself starts from.
     key: keys.books.detail("open_library", id, undefined),
     fetch: () => getBookDetail("open_library", id),
-    view: (raw) => {
-      const d = raw as BookDetail;
+    view: (d) => {
       const pages = d.entry?.referencePageCount ?? d.pageCount;
       return {
         title: d.title,
@@ -206,25 +234,23 @@ function bookDomain(id: string): QuickAddDomain {
             : null,
       };
     },
-    add: async (raw, status) => {
-      const d = raw as BookDetail;
+    add: async (d, status) => {
       const entry = await upsertBookEntry({
         source: d.source,
         sourceId: d.sourceId,
-        status: status as BookStatus,
+        status,
         editionKey: d.editionKey,
         referencePageCount: d.pageCount,
       });
       return { entryId: entry.id, itemId: entry.book.id };
     },
-    setStatus: (entryId, status) =>
-      updateBookEntry(entryId, { status: status as BookStatus }),
+    setStatus: (entryId, status) => updateBookEntry(entryId, { status }),
     remove: deleteBookEntry,
-  };
+  });
 }
 
 function musicDomain(id: string): QuickAddDomain {
-  return {
+  return untyped({
     listType: "MUSIC",
     statuses: labeledOptions<MusicStatus>(MUSIC_STATUS_LABELS, [
       "TO_LISTEN",
@@ -235,8 +261,7 @@ function musicDomain(id: string): QuickAddDomain {
     completedHint: null,
     key: keys.music.detail("musicbrainz", id),
     fetch: () => getMusicDetail("musicbrainz", id),
-    view: (raw) => {
-      const d = raw as MusicDetail;
+    view: (d) => {
       return {
         title: d.title,
         coverUrl: d.coverUrl,
@@ -247,19 +272,53 @@ function musicDomain(id: string): QuickAddDomain {
         progress: null,
       };
     },
-    add: async (raw, status) => {
-      const d = raw as MusicDetail;
+    add: async (d, status) => {
       const entry = await upsertMusicEntry({
         source: d.source,
         sourceId: d.sourceId,
-        status: status as MusicStatus,
+        status,
       });
       return { entryId: entry.id, itemId: entry.album.id };
     },
-    setStatus: (entryId, status) =>
-      updateMusicEntry(entryId, { status: status as MusicStatus }),
+    setStatus: (entryId, status) => updateMusicEntry(entryId, { status }),
     remove: deleteMusicEntry,
-  };
+  });
+}
+
+function podcastDomain(id: string): QuickAddDomain {
+  return untyped({
+    listType: "PODCAST",
+    statuses: labeledOptions<PodcastStatus>(PODCAST_STATUS_LABELS, [
+      "TO_LISTEN",
+      "LISTENING",
+      "LISTENED",
+    ]),
+    labels: PODCAST_STATUS_LABELS,
+    completedHint: null,
+    key: keys.podcasts.detail("podcast_index", id),
+    fetch: () => getPodcastDetail("podcast_index", id),
+    view: (d) => {
+      return {
+        title: d.title,
+        coverUrl: d.coverUrl,
+        meta: presentParts(m.podcast_kind(), d.author),
+        entryId: d.entry?.id ?? null,
+        itemId: d.entry?.podcast.id ?? null,
+        status: d.entry?.status ?? null,
+        progress: null,
+      };
+    },
+    add: async (d, status) => {
+      const entry = await upsertPodcastEntry({
+        source: d.source,
+        sourceId: d.sourceId,
+        status,
+      });
+      return { entryId: entry.id, itemId: entry.podcast.id };
+    },
+    setStatus: (entryId, status) => updatePodcastEntry(entryId, { status }),
+    remove: deletePodcastEntry,
+  });
 }
 
 export function quickAddDomain(target: WorkPage): QuickAddDomain {
@@ -272,5 +331,7 @@ export function quickAddDomain(target: WorkPage): QuickAddDomain {
       return bookDomain(target.sourceId);
     case "MUSIC":
       return musicDomain(target.sourceId);
+    case "PODCASTS":
+      return podcastDomain(target.sourceId);
   }
 }

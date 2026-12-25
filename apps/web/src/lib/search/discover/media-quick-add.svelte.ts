@@ -20,7 +20,7 @@ export function createMediaQuickAdd() {
         type: media.type,
         status: "PLANNED",
       }),
-    invalidates: invalidate.tracked("media"),
+    invalidates: invalidate.library(),
     errorToast: true,
   }));
 

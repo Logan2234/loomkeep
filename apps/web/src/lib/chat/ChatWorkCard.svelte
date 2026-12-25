@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { invalidate } from "#lib/api/invalidations.js";
   import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { chat } from "#lib/chat/chat.svelte.js";
@@ -7,12 +8,19 @@
   import Icon from "#lib/ui/Icon.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import { hasSquareCovers } from "#lib/constants/domains.js";
   import { m } from "#lib/paraglide/messages.js";
+  import type { PickDomain } from "@loomkeep/shared/contracts";
+  import { PILE } from "./commands";
   import { workKindLabel } from "./conversation-presentation";
 
   let { work }: { work: MessageWorkDto } = $props();
 
+  const v2 = isUiV2();
+
   const domain = $derived(workDomain(work.kind));
+  const start = $derived(PILE[domain as PickDomain]());
   // A domain the viewer turned off has no page to open, nor a work deleted
   // from the instance since the card was sent.
   const available = $derived(!work.removed && isDomainEnabled(domain));
@@ -23,6 +31,7 @@
   const addMut = createApiMutation(() => ({
     mutate: () => addWorkToLibrary(work),
     onSuccess: () => (added = true),
+    invalidates: invalidate.library(),
     successToast: m.chat_work_added({ title: work.title }),
     errorToast: true,
   }));
@@ -58,8 +67,65 @@
   </span>
 {/snippet}
 
+{#snippet body()}
+  <span class="w-15.5 shrink-0 overflow-hidden rounded-[7px]">
+    <Poster
+      src={work.imageUrl}
+      title={work.title}
+      alt=""
+      caption={false}
+      square={hasSquareCovers(domain)} />
+  </span>
+  <span class="min-w-0 flex-1 leading-snug">
+    {#if available}
+      <!-- Stretched over the card, under its button. -->
+      <a
+        href={work.href}
+        class="line-clamp-2 font-bold no-underline after:absolute after:inset-0"
+        onclick={() => chat.close()}>
+        {work.title}
+      </a>
+    {:else}
+      <span class="line-clamp-2 font-bold">{work.title}</span>
+    {/if}
+    <span class="text-dim block text-sm">
+      {work.year
+        ? `${workKindLabel(work.kind)}, ${work.year}`
+        : workKindLabel(work.kind)}
+    </span>
+    {#if work.removed}
+      <span class="text-dim block text-sm">{m.chat_work_removed()}</span>
+    {:else if available && tracked}
+      <span class="text-dim mt-1.5 flex items-center gap-1.5 text-sm">
+        <Icon name="check" class="text-success h-4 w-4" />
+        {m.chat_work_in_library()}
+      </span>
+    {:else if available}
+      <button
+        type="button"
+        class="link-accent relative z-10 mt-1.5 flex items-center gap-1.5 text-sm"
+        aria-label="{start}, {work.title}"
+        disabled={addMut.loading}
+        onclick={() => addMut.mutate()}>
+        <Icon name="plus" class="h-4 w-4" />
+        {start}
+      </button>
+    {/if}
+  </span>
+{/snippet}
+
 <!-- A ticket stub: the poster, a perforation, then what it is. -->
-{#if available}
+{#if v2}
+  <div
+    class="bg-surface-2 text-fg relative flex w-80 max-w-full items-center gap-3.5 rounded-2xl p-3 transition-[filter] duration-150 {available
+      ? 'hover:brightness-110'
+      : 'opacity-80'}">
+    {@render body()}
+    {#if !available && !work.removed}
+      <DomainOffMark {domain} class="absolute top-1 right-1" />
+    {/if}
+  </div>
+{:else if available}
   <div class="relative w-64 max-w-full">
     <a
       href={work.href}

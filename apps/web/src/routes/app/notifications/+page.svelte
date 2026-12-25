@@ -24,13 +24,16 @@
     CASCADE_STEP_MS,
     notificationActions,
   } from "#lib/notifications/actions.svelte.js";
-  import { type DaySection, groupByDay } from "#lib/notifications/cache.js";
+  import { DAY_SECTION_TITLE, groupByDay } from "#lib/ui/day-sections.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { rowIn, rowOut } from "#lib/notifications/transitions.js";
   import { m } from "#lib/paraglide/messages.js";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { fade } from "svelte/transition";
 
   type Filter = "all" | "unread";
+
+  const v2 = isUiV2();
 
   const queryClient = useQueryClient();
   const actions = notificationActions(queryClient);
@@ -72,13 +75,6 @@
   const requests = $derived(requestsQuery.data ?? []);
   const unread = $derived(countsQuery.data?.unread ?? 0);
 
-  const SECTION_TITLES: Record<DaySection, () => string> = {
-    today: () => m.common_today(),
-    yesterday: () => m.common_yesterday(),
-    week: () => m.notif_day_week(),
-    older: () => m.notif_day_older(),
-  };
-
   // Opening the page is seeing what's on it: the bell's badge starts over.
   $effect(() => {
     actions.seen();
@@ -90,7 +86,18 @@
   );
 </script>
 
-<div class="mx-auto max-w-2xl px-4 py-6 md:py-8">
+{#snippet readAll()}
+  <button
+    type="button"
+    transition:fade={{ duration: reduced ? 0 : 150 }}
+    class="link-accent inline-flex shrink-0 items-center gap-1.5 text-sm"
+    onclick={() => actions.readAll(entries.length)}>
+    <Icon name="check-check" class="v2:max-md:hidden h-4 w-4" />
+    {m.notif_mark_all_read()}
+  </button>
+{/snippet}
+
+<div class="v2:max-w-3xl v2:px-5 mx-auto max-w-2xl px-4 py-6 md:py-8">
   <PageHeader
     icon="bell"
     title={m.common_notifications()}
@@ -98,39 +105,50 @@
     backInHistory
     class="mb-5" />
 
-  <Tabs
-    class="mb-3"
-    label={m.common_notifications()}
-    tabs={[
-      { value: "all", label: m.notif_filter_all() },
-      {
-        value: "unread",
-        label:
-          unread > 0
-            ? `${m.notif_filter_unread()} (${unread})`
-            : m.notif_filter_unread(),
-      },
-    ]}
-    current={filter}
-    onSelect={changeFilter} />
-
-  {#if unread > 0}
-    <div class="mb-3 flex justify-end">
-      <button
-        type="button"
-        transition:fade={{ duration: reduced ? 0 : 150 }}
-        class="link-accent inline-flex items-center gap-1.5 text-sm"
-        onclick={() => actions.readAll(entries.length)}>
-        <Icon name="check-check" class="h-4 w-4" />
-        {m.notif_mark_all_read()}
-      </button>
+  {#if v2}
+    <div data-tabs-bar class="mb-7 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Tabs
+        pills
+        class="-ml-3 py-1"
+        label={m.common_notifications()}
+        tabs={[
+          { value: "all", label: m.notif_filter_all() },
+          { value: "unread", label: m.notif_filter_unread(), count: unread },
+        ]}
+        current={filter}
+        onSelect={changeFilter} />
+      {#if unread > 0}
+        <div class="ml-auto">{@render readAll()}</div>
+      {/if}
     </div>
+  {:else}
+    <Tabs
+      class="mb-3"
+      label={m.common_notifications()}
+      tabs={[
+        { value: "all", label: m.notif_filter_all() },
+        {
+          value: "unread",
+          label:
+            unread > 0
+              ? `${m.notif_filter_unread()} (${unread})`
+              : m.notif_filter_unread(),
+        },
+      ]}
+      current={filter}
+      onSelect={changeFilter} />
+
+    {#if unread > 0}
+      <div class="mb-3 flex justify-end">{@render readAll()}</div>
+    {/if}
   {/if}
 
   {#if requests.length > 0}
-    <section class="pb-6" in:rowIn out:rowOut>
-      <h2 class="day-title">{m.notif_follow_requests()}</h2>
-      <div class="card overflow-hidden p-0">
+    <section class="v2:pb-8 pb-6" in:rowIn out:rowOut>
+      <h2 class={v2 ? "mb-2 text-xl font-bold" : "day-title"}>
+        {m.notif_follow_requests()}
+      </h2>
+      <div class={v2 ? "-mx-3.5" : "card overflow-hidden p-0"}>
         <FollowRequests {requests} />
       </div>
     </section>
@@ -154,15 +172,20 @@
     </div>
   {:else}
     {#each sections as group (group.section)}
-      <section class="pb-6" in:rowIn out:rowOut>
-        <h2 class="day-title">{SECTION_TITLES[group.section]()}</h2>
-        <ul class="card overflow-hidden p-0">
+      <section class="v2:pb-8 pb-6" in:rowIn out:rowOut>
+        <h2 class={v2 ? "mb-2 text-xl font-bold" : "day-title"}>
+          {DAY_SECTION_TITLE[group.section]()}
+        </h2>
+        <ul
+          class={v2
+            ? "-mx-3.5 flex flex-col gap-1"
+            : "card overflow-hidden p-0"}>
           {#each group.entries as entry (entry.id)}
             {@const index = positions.get(entry.id) ?? 0}
             <li
               in:rowIn={{ flash: entry.createdAt > mountedAt }}
               out:rowOut={{ delay: cascade.on ? index * CASCADE_STEP_MS : 0 }}
-              class="border-border/60 [&+&]:border-t">
+              class={v2 ? "" : "border-border/60 [&+&]:border-t"}>
               <NotificationRow
                 {entry}
                 {index}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { keys } from "#lib/api/keys.js";
+  import { useQueryClient } from "@tanstack/svelte-query";
   import type { ReadingGoalDto } from "#lib/api/generated/contracts.js";
   import { READING_GOAL_LIMITS } from "@loomkeep/shared/contracts";
 
@@ -10,22 +12,21 @@
   let {
     year,
     goal,
-    onSaved,
     onclose,
   }: {
     year: number;
     goal: ReadingGoalDto | null;
-    onSaved: (goal: ReadingGoalDto) => void;
     onclose: () => void;
   } = $props();
 
   let draft = $state(goal?.target ? String(goal.target) : "");
   let localError = $state<string | null>(null);
 
+  const queryClient = useQueryClient();
   const saveMut = createApiMutation(() => ({
     mutate: (target: number) => upsertReadingGoal({ year, target }),
     onSuccess: (goal) => {
-      onSaved(goal);
+      queryClient.setQueryData(keys.books.readingGoal(year), goal);
       onclose();
     },
   }));

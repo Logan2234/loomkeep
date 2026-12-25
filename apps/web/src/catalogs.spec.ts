@@ -43,6 +43,7 @@ const prefixHomes: [string, (typeof names)[number]][] = [
   ["game_", "works"],
   ["book_", "works"],
   ["music_", "works"],
+  ["podcast_", "works"],
   ["work_", "works"],
   ["creator_", "works"],
   ["ownership_", "works"],

@@ -13,6 +13,8 @@ export type AccountDeletionDeletedCategory =
   | "SESSION_TIMER"
   | "MUSIC"
   | "MUSIC_RELISTENS"
+  | "PODCASTS"
+  | "PODCAST_LISTENS"
   | "LISTS"
   | "LIST_MEMBERSHIPS"
   | "LIST_MUTES"

@@ -140,7 +140,12 @@ export function mailGallery(webOrigin: string): MailGallery {
         const count = Math.max(1, Math.min(6, Number(v.itemCount) || 1));
         // Episodes, a film and a game: the summary carries all three.
         const samples = [
-          { title: "One Piece", body: "S1E1", url: "/app/media/anime/21" },
+          {
+            title: "One Piece",
+            body: "S1E1",
+            episode: { season: 1, number: 1, title: null },
+            url: "/app/media/anime/21",
+          },
           {
             title: "Dune : Deuxième partie",
             body: "Sortie au cinéma · FR",
@@ -151,9 +156,24 @@ export function mailGallery(webOrigin: string): MailGallery {
             body: "Sortie du jeu",
             url: "/app/games/52189",
           },
-          { title: "The Bear", body: "S3E2", url: "/app/media/series/136315" },
-          { title: "Arcane", body: "S2E1", url: "/app/media/series/94605" },
-          { title: "Severance", body: "S2E4", url: "/app/media/series/95396" },
+          {
+            title: "The Bear",
+            body: "S3E2",
+            episode: { season: 3, number: 2, title: null },
+            url: "/app/media/series/136315",
+          },
+          {
+            title: "Arcane",
+            body: "S2E1",
+            episode: { season: 2, number: 1, title: null },
+            url: "/app/media/series/94605",
+          },
+          {
+            title: "Severance",
+            body: "S2E4",
+            episode: { season: 2, number: 4, title: null },
+            url: "/app/media/series/95396",
+          },
         ];
         const items = samples.slice(0, count);
         return [items, v.period === "weekly" ? "weekly" : "daily"];

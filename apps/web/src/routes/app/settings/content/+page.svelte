@@ -54,8 +54,8 @@
 <SettingsSection slug="content">
   {#if auth.user}
     {@const user = auth.user}
-    <section class="inset-card p-5 md:p-6">
-      <div class="divide-border divide-y">
+    <section class="setting-block">
+      <div class="setting-rows">
         <SettingRow
           anchor="birthdate"
           label={m.common_birthdate()}

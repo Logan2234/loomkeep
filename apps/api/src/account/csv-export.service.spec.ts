@@ -35,7 +35,9 @@ describe("CsvExportService.buildCsv", () => {
   it("builds a MEDIA CSV with the expected header and one row per entry", async () => {
     const service = makeService("mediaEntry", [
       {
-        status: "WATCHING",
+        // As stored for a series: its real status comes from what was watched.
+        status: "PLANNED",
+        watchedEpisodes: 1,
         rating: 8,
         notes: "great",
         favorite: true,
@@ -44,8 +46,10 @@ describe("CsvExportService.buildCsv", () => {
         ownershipStatus: "NONE",
         ownershipSource: null,
         mediaItem: {
-          title: "Dune",
-          type: "MOVIE",
+          title: "Dark",
+          type: "SERIES",
+          status: "Ended",
+          episodeCount: 2,
           releaseDate: new Date("2021-10-22T00:00:00.000Z"),
           genres: ["Sci-Fi", "Drama"],
         },
@@ -59,7 +63,7 @@ describe("CsvExportService.buildCsv", () => {
       "Title,Type,Status,Rating,Notes,Favorite,Started At,Finished At,Ownership Status,Ownership Source,Release Date,Genres",
     );
     expect(row).toBe(
-      "Dune,MOVIE,WATCHING,8,great,true,2026-01-01,,NONE,,2021-10-22,Sci-Fi; Drama",
+      "Dark,SERIES,WATCHING,8,great,true,2026-01-01,,NONE,,2021-10-22,Sci-Fi; Drama",
     );
   });
 

@@ -29,7 +29,7 @@ Dans cet ordre. Une section ou un paragraphe en défend un seul à la fois.
 | ----------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Tu sais où tu en es        | Plus besoin d'une app par passion ni de te souvenir de l'épisode, de la page ou de la partie | Quatre domaines dans une bibliothèque, suivi épisode par épisode, pages, temps de jeu, revisionnages, statistiques communes            |
 | 2. Les sorties viennent à toi | Tu n'as plus à surveiller les annonces                                                       | Calendrier (épisodes, films, jeux), notifications et résumé par e-mail au rythme choisi, alerte de suite annoncée, « Où regarder »     |
-| 3. Ton historique reste à toi | Tu arrives sans tout ressaisir, et tu repars quand tu veux avec tout                         | 11 imports, export complet et gratuit, compte supprimable (définitif sous 14 jours), code ouvert (AGPL-3.0), auto-hébergement possible |
+| 3. Ton historique reste à toi | Tu arrives sans tout ressaisir, et tu repars quand tu veux avec tout                         | 13 imports, export complet et gratuit, compte supprimable (définitif sous 14 jours), code ouvert (AGPL-3.0), auto-hébergement possible |
 
 Le pilier 3 est la différence la plus nette, rendue concrète par la fermeture
 de TV Time. Les piliers 1 et 2 sont ce que le visiteur cherche en arrivant.
@@ -41,8 +41,8 @@ La preuve vient du produit et de sa transparence.
 
 Autorisé :
 
-- Des chiffres vérifiables sur le produit : 4 domaines ouverts, 11 sources
-  d'import, 3 langues, une app Android.
+- Des chiffres vérifiables sur le produit : 4 domaines ouverts et les podcasts
+  en accès anticipé, 13 sources d'import, 3 langues, une app Android.
 - Le produit montré : affiches réelles, captures, comparateur interactif.
 - La transparence : code public, feuille de route publique
   (feedback.loomkeep.app), notes de version, prix des concurrents datés.
@@ -53,8 +53,9 @@ Jamais :
 
 - « Rejoins des milliers d'utilisateurs », « la communauté », ou un chiffre
   d'usage qui n'est pas réel et mesuré (avec sa date).
-- Les domaines annoncés (podcasts, jeux de société) présentés comme
-  disponibles.
+- Les domaines annoncés (jeux de société, mangas) présentés comme
+  disponibles, ni les podcasts sans dire « accès anticipé » : on y suit
+  émissions et épisodes, sans stats ni succès.
 - Un superlatif indémontrable : « le meilleur », « le seul ».
 - Un fait sur un concurrent sans source publique ni date.
 - « Gratuit pour toujours » : premium existe comme amorce. On dit « gratuit »,
@@ -71,7 +72,7 @@ Jamais :
 | Objection                                     | Réponse                                                                                             |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | « Une personne seule : et si elle arrête ? »  | Ton export est complet et gratuit, le code est public, et tu peux héberger ta propre instance.      |
-| « Je vais devoir tout ressaisir. »            | Non : 11 imports, et tu vois ce qui a été reconnu avant que quoi que ce soit soit écrit.            |
+| « Je vais devoir tout ressaisir. »            | Non : 13 imports, et tu vois ce qui a été reconnu avant que quoi que ce soit soit écrit.            |
 | « C'est gratuit, donc c'est moi le produit. » | Pas de publicité, pas de traceur publicitaire, pas d'investisseur à rembourser. Rien n'est revendu. |
 | « Il me faut un serveur ? »                   | Non, loomkeep.app est prêt à l'emploi. L'auto-hébergement est une option.                           |
 | « Et sur mon téléphone ? »                    | App Android avec notifications, scan et partage ; web app sur iPhone.                               |
@@ -93,7 +94,7 @@ paragraphe qui suit. Une phrase ne porte jamais plus d'une métaphore.
 | Billet       | Le compte unique                             | Titre seulement, suivi d'une explication                                      |
 | Entrée libre | Gratuit                                      | Surtitre, avec « gratuit » écrit en clair au-dessus de la ligne de flottaison |
 
-Six salles : quatre ouvertes, deux en préparation, dit une fois par section.
+Six salles : quatre ouvertes, une en accès anticipé, une en préparation, dit une fois par section.
 
 ## Ton
 
@@ -103,7 +104,7 @@ malicieux, jamais commercial.
 - Tutoiement en français et en italien ; le « you » anglais reste chaleureux,
   sans exclamations.
 - Le bénéfice d'abord, la fonction ensuite.
-- Du concret plutôt que des adjectifs : 22 minutes, 600 pages, 11 imports.
+- Du concret plutôt que des adjectifs : 22 minutes, 600 pages, 13 imports.
   Pas de « puissant », « intuitif », « simple ».
 - 20 mots par phrase au plus sur la landing, trois phrases par paragraphe.
 - Un appel à l'action par section, avec un verbe qui dit ce qui se passe :

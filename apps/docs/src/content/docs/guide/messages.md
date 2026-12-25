@@ -79,6 +79,8 @@ Messages understand a little formatting:
 And, at the start of a line: `> ` quotes, `- ` makes a list, and a line of
 three backticks opens a code block until the next one.
 
+A backslash before a marker writes it as it is: `\*` shows a star.
+
 Select text to get a small bar that applies them for you, or use
 **Ctrl+B**, **Ctrl+I**, **Ctrl+Shift+X** (strikethrough), **Ctrl+E** (code)
 and **Ctrl+Shift+S** (spoiler). Each one is a switch:

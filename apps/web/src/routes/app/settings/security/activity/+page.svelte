@@ -92,10 +92,10 @@
       <p class="text-sm">{m.settings_activity_empty_body()}</p>
     </EmptyState>
   {:else}
-    <ul class="inset-card divide-border divide-y overflow-hidden">
+    <ul class="setting-list">
       {#each events as event (event.id)}
         {@const alert = ALERTS.has(event.type)}
-        <li class="flex items-start gap-4 p-4">
+        <li class="v2:px-0 v2:py-3 flex items-start gap-4 p-4">
           <Icon
             name={iconFor(event.type)}
             class="mt-0.5 h-5 w-5 shrink-0 {alert

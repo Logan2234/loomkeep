@@ -18,5 +18,5 @@
     class:text-danger={alert}>
     {typeof value === "number" ? formatNumber(value) : value}
   </span>
-  <span class="text-dim text-[0.71875rem]">{label}</span>
+  <span class="text-dim v2:text-sm text-[0.71875rem]">{label}</span>
 </div>

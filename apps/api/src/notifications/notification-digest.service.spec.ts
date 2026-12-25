@@ -35,6 +35,8 @@ function makeService(opts: {
   /** Episode ids whose show the user muted alerts for. */
   mutedEpisodeIds?: string[];
   activeMovieIds?: string[];
+  /** Podcast episodes whose bell is on, not heard yet. */
+  awaitedPodcastEpisodeIds?: string[];
 }) {
   const {
     notifyEmail = DigestCadence.WEEKLY,
@@ -43,6 +45,7 @@ function makeService(opts: {
     isPremium = false,
     mutedEpisodeIds = [],
     activeMovieIds = [],
+    awaitedPodcastEpisodeIds = [],
   } = opts;
 
   const prisma = {
@@ -64,10 +67,30 @@ function makeService(opts: {
       findMany: vi.fn().mockResolvedValue(pending),
       updateMany: vi.fn().mockResolvedValue({ count: pending.length }),
     },
+    // The muted ones, then what the email shows of those that aired.
     episode: {
+      findMany: vi.fn(({ select }: { select: { season?: unknown } }) =>
+        Promise.resolve(
+          select.season
+            ? [
+                {
+                  id: "ep1",
+                  number: 5,
+                  title: "The One With The Finale",
+                  season: { number: 2, mediaItem: { coverUrl: "cover.jpg" } },
+                },
+              ]
+            : mutedEpisodeIds.map((id) => ({ id })),
+        ),
+      ),
+    },
+    mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
+    gameItem: { findMany: vi.fn().mockResolvedValue([]) },
+    musicItem: { findMany: vi.fn().mockResolvedValue([]) },
+    podcastEpisode: {
       findMany: vi
         .fn()
-        .mockResolvedValue(mutedEpisodeIds.map((id) => ({ id }))),
+        .mockResolvedValue(awaitedPodcastEpisodeIds.map((id) => ({ id }))),
     },
   } as unknown as PrismaService;
   const push = {
@@ -111,10 +134,46 @@ describe("NotificationDigestService.resolveEffectiveCadence", () => {
       "episodeDigest",
       expect.anything(),
       [
-        expect.objectContaining({ title: "Severance" }),
+        expect.objectContaining({
+          title: "Severance",
+          coverUrl: "cover.jpg",
+          episode: { season: 2, number: 5, title: "The One With The Finale" },
+        }),
         expect.objectContaining({ title: "Future movie" }),
       ],
       "weekly",
+    );
+  });
+  it("folds a podcast's episodes, leaves out the ones heard, and links to podcasts", async () => {
+    vi.useFakeTimers().setSystemTime(new Date("2026-08-24T07:00:00Z"));
+    const episode = (id: string, show: string) => ({
+      ...pendingRow,
+      id: `n-${id}`,
+      title: show,
+      body: `Episode ${id}`,
+      dedupeKey: `podcast:${id}`,
+      url: `/app/podcasts/${show}`,
+      data: { podcastItemId: show },
+    });
+    const { service, push } = makeService({
+      notifyEmail: DigestCadence.DISABLED,
+      notifyPush: DigestCadence.WEEKLY,
+      pending: [
+        episode("1", "Daily"),
+        episode("2", "Daily"),
+        episode("3", "Weekly"),
+        episode("4", "Heard"),
+      ],
+      awaitedPodcastEpisodeIds: ["1", "2", "3"],
+    });
+
+    expect(await service.runDigests()).toBe(1);
+    expect(push.sendToUserDetailed).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({
+        body: "2 new releases in the last 7 days: Daily, Weekly.",
+        url: "/app/podcasts",
+      }),
     );
   });
   it("does not deliver a movie reminder cancelled before the summary", async () => {
@@ -164,13 +223,19 @@ describe("NotificationDigestService.runDigests", () => {
     expect(sent).toBe(1);
     expect(mail.send).toHaveBeenCalledWith(
       "episodeDigest",
-      { email: "alice@example.com", locale: "en" },
+      {
+        email: "alice@example.com",
+        locale: "en",
+        timezone: "Europe/Paris",
+      },
       [
         {
           title: "Severance",
           body: "S2E5 · The One With The Finale",
           url: "/app/media/series/42",
           seasonFinale: false,
+          coverUrl: "cover.jpg",
+          episode: { season: 2, number: 5, title: "The One With The Finale" },
         },
       ],
       "weekly",
@@ -338,7 +403,11 @@ describe("NotificationDigestService.runDigests", () => {
     expect(await dueService.runDigests()).toBe(1);
     expect(dueMail.send).toHaveBeenCalledWith(
       "episodeDigest",
-      { email: "alice@example.com", locale: "en" },
+      {
+        email: "alice@example.com",
+        locale: "en",
+        timezone: "Europe/Paris",
+      },
       expect.any(Array),
       "weekly",
     );
@@ -498,6 +567,7 @@ describe("NotificationDigestService.runDigests", () => {
               NotificationType.NEW_MOVIE,
               NotificationType.NEW_GAME,
               NotificationType.NEW_ALBUM,
+              NotificationType.NEW_PODCAST_EPISODE,
             ],
           },
           emailDigestedAt: null,

@@ -21,7 +21,8 @@
   import type {
     LibraryLoadParams,
     PileLoadParams,
-  } from "#lib/library/LibraryBrowser.svelte";
+  } from "#lib/library/library-filters.svelte.js";
+  import { notePreview } from "#lib/chat/chat-markdown.js";
   import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
   import PosterCard from "#lib/work/PosterCard.svelte";
   import ReadingGoalChip from "#lib/books/ReadingGoalChip.svelte";
@@ -48,7 +49,7 @@
   } from "#lib/ui/format.js";
   import {
     ownershipText,
-    type LibraryBulkActions,
+    bulkActions,
     type LibraryColumn,
     type LibraryItemView,
     COMMON_LIBRARY_SORTS,
@@ -64,7 +65,7 @@
   const STATUS_OPTIONS = [
     ...labeledOptions(BOOK_STATUS_LABELS, BOOK_STATUS_ORDER),
     { label: m.media_status_paused(), value: SESSION_FILTER_PAUSED },
-  ];
+  ] satisfies SelectOption<BookFilterStatus>[];
 
   function pct(entry: BookEntryDto): number {
     if (!entry.book.pageCount) return 0;
@@ -105,7 +106,6 @@
       ? {
           percent: pct(entry),
           label: `${entry.currentPage} / ${entry.book.pageCount} ${m.book_pages_lower()}`,
-          paused: false,
         }
       : null,
     length: entry.book.pageCount
@@ -187,44 +187,46 @@
       label: m.library_col_notes(),
       defaultHidden: true,
       truncate: true,
-      value: (e) => e.notes,
+      value: (e) => notePreview(e.notes),
     },
   ];
 
-  const BULK: LibraryBulkActions = {
+  const BULK = bulkActions({
     statusOptions: STATUS_OPTIONS,
     ownershipOptions: BOOK_OWNERSHIP_STATUS_OPTIONS,
     ownershipSources: BOOK_OWNERSHIP_SOURCES,
-    update: (dto) =>
-      bulkUpdateBookEntries(dto as Parameters<typeof bulkUpdateBookEntries>[0]),
+    update: bulkUpdateBookEntries,
     remove: bulkDeleteBookEntries,
-  };
+  });
 
-  const load = (params: LibraryLoadParams) =>
+  const load = (
+    params: LibraryLoadParams<"BOOKS", BookFilterStatus, BookSortKey>,
+  ) =>
     listBooks({
       query: params.query,
       favorite: params.favoritesOnly,
       loan: params.loan ?? undefined,
-      freeToRead: params.extra === true,
-      statuses: params.statuses as BookFilterStatus[],
-      sort: params.sort as BookSortKey,
+      freeToRead: params.extra,
+      statuses: params.statuses,
+      sort: params.sort,
       order: params.order,
       page: params.page,
     });
 
-  const pileFilters = (params: PileLoadParams) => ({
+  const pileFilters = (params: PileLoadParams<"BOOKS", BookFilterStatus>) => ({
     query: params.query,
     favorite: params.favoritesOnly,
     loan: params.loan ?? undefined,
-    freeToRead: params.extra === true,
-    statuses: params.statuses as BookFilterStatus[],
+    freeToRead: params.extra,
+    statuses: params.statuses,
   });
 
-  const loadPile = (params: PileLoadParams) =>
+  const loadPile = (params: PileLoadParams<"BOOKS", BookFilterStatus>) =>
     getBooksPile(pileFilters(params));
 
-  const loadStatusCounts = (params: PileLoadParams) =>
-    getBookStatusCounts(pileFilters(params));
+  const loadStatusCounts = (
+    params: PileLoadParams<"BOOKS", BookFilterStatus>,
+  ) => getBookStatusCounts(pileFilters(params));
 
   const mode = $derived(sagasMode(page.url));
 </script>

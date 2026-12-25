@@ -68,7 +68,7 @@
             class="{cellClass} rounded-sm"
             style="background:{LEVEL_BG[level(day.count)]}"
             title="{formatDate(
-              `${day.date}T00:00:00Z`,
+              day.date,
               DATESTYLE_MEDIUM_OPTIONS,
             )} — {day.count}">
           </div>

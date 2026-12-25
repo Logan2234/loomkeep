@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { WORK_DOMAINS } from "@loomkeep/shared/catalog";
+  import { STARTER_DOMAINS } from "@loomkeep/shared/catalog";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import {
     STORAGE_KEYS,
@@ -40,6 +40,7 @@
   import { formatDate, formatRegion } from "#lib/ui/format.js";
   import { useOnboardingChecklist } from "#lib/gamification/onboarding-checklist.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { languageName } from "#lib/shell/locales.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { isNativeApp } from "#lib/native/app-shell.js";
@@ -57,7 +58,12 @@
   } from "#lib/notifications/push.js";
   import { createWatchProviderToggle } from "#lib/media/watch-provider-toggle.svelte.js";
   import type { IconName } from "#lib/types/icon-name.js";
-  import { DigestCadence, Domain, ProfileAccess } from "@loomkeep/shared/enums";
+  import {
+    DigestCadence,
+    Domain,
+    PREMIUM_DOMAINS,
+    ProfileAccess,
+  } from "@loomkeep/shared/enums";
   import { USER_LIMITS } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import type { Snippet } from "svelte";
@@ -67,6 +73,7 @@
   import BrandMark from "../ui/BrandMark.svelte";
   import EditAvatarModal from "../profile/EditAvatarModal.svelte";
   import GhostSwitchModal from "../profile/GhostSwitchModal.svelte";
+  import EarlyAccessBadge from "../premium/EarlyAccessBadge.svelte";
   import Icon from "../ui/Icon.svelte";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
   import Switch from "../ui/Switch.svelte";
@@ -81,7 +88,17 @@
     { id: Domain.GAMES, example: m.onboarding_domain_games_example },
     { id: Domain.BOOKS, example: m.onboarding_domain_books_example },
     { id: Domain.MUSIC, example: m.common_albums },
+    { id: Domain.PODCASTS, example: m.onboarding_domain_podcasts_example },
   ];
+
+  // One the instance offers, and that this account's plan can open.
+  const pickableDomains = $derived(
+    PICKABLE_DOMAINS.filter(
+      ({ id }) =>
+        isDomainOffered(id) &&
+        !(auth.isPremiumLocked && PREMIUM_DOMAINS.includes(id)),
+    ),
+  );
 
   // The starter deck only for a domain it can deal from (UX-09).
   const MAX_STEPS = 6;
@@ -89,7 +106,7 @@
     { id: "welcome", label: m.common_welcome() },
     { id: "domains", label: m.common_domains() },
     ...((auth.user?.enabledDomains ?? []).some((id) =>
-      (WORK_DOMAINS as readonly Domain[]).includes(id),
+      (STARTER_DOMAINS as readonly Domain[]).includes(id),
     )
       ? [{ id: "starter", label: m.onboarding_step_starter() }]
       : []),
@@ -119,6 +136,7 @@
 
   const stepId = $derived(STEPS[Math.min(activeIndex, STEPS.length - 1)].id);
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
   const queryClient = useQueryClient();
 
   const hint = $derived.by((): string | Snippet | undefined => {
@@ -584,7 +602,7 @@
 
 {#snippet youngProject()}
   <p
-    class="border-border text-dim rounded-xl border border-dashed px-3.5 py-3 text-sm leading-relaxed md:border-0 md:px-2.5 md:py-0">
+    class="border-border text-dim v2:bg-surface v2:border-0 v2:md:bg-transparent rounded-xl border border-dashed px-3.5 py-3 text-sm leading-relaxed md:border-0 md:px-2.5 md:py-0">
     {m.onboarding_welcome_young()}
   </p>
 {/snippet}
@@ -676,25 +694,29 @@
   {:else if stepId === "domains"}
     {@render title(m.onboarding_domains_title(), m.onboarding_domains_intro())}
     <div class="grid max-w-4xl grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-      {#each PICKABLE_DOMAINS.filter( ({ id }) => isDomainOffered(id) ) as { id, example } (id)}
+      {#each pickableDomains as { id, example } (id)}
         {@const on = picked.includes(id)}
         {@const accent = DOMAINS[id].accent}
         <button
           type="button"
           aria-pressed={on}
-          class="bg-surface relative flex h-39 flex-col justify-end gap-1 rounded-[18px] border-[1.5px] p-4 text-left transition-[border-color,background-color,translate,scale] duration-150 ease-out active:scale-[0.97] md:h-56 md:p-5 md:hover:-translate-y-0.5 {on
+          class="bg-surface v2:border-transparent relative flex h-39 flex-col justify-end gap-1 rounded-[18px] border-[1.5px] p-4 text-left transition-[border-color,background-color,translate,scale] duration-150 ease-out active:scale-[0.97] md:h-56 md:p-5 md:hover:-translate-y-0.5 {on
             ? ''
             : 'border-border'}"
-          style:border-color={on ? accent : undefined}
+          style:border-color={on && !v2 ? accent : undefined}
           style:background-color={on
-            ? `color-mix(in srgb, ${accent} 12%, var(--color-surface))`
+            ? `color-mix(in srgb, ${accent} ${v2 ? 22 : 12}%, var(--color-surface))`
             : undefined}
           onclick={() => toggleDomain(id)}>
           <span
-            class="absolute top-4 left-4 grid h-11 w-11 place-items-center rounded-xl md:top-5 md:left-5 md:h-13 md:w-13"
+            class="v2:h-7 v2:w-7 absolute top-4 left-4 grid h-11 w-11 place-items-center rounded-xl md:top-5 md:left-5 {v2
+              ? ''
+              : 'md:h-13 md:w-13'}"
             style:color={accent}
-            style:background-color={`color-mix(in srgb, ${accent} 16%, transparent)`}>
-            <Icon name={DOMAINS[id].icon} class="h-6 w-6" />
+            style:background-color={v2
+              ? undefined
+              : `color-mix(in srgb, ${accent} 16%, transparent)`}>
+            <Icon name={DOMAINS[id].icon} class="v2:h-7 v2:w-7 h-6 w-6" />
           </span>
           <span
             class="border-border absolute top-3.5 right-3.5 grid h-6 w-6 place-items-center rounded-full border-[1.5px] transition-colors duration-150 md:top-5 md:right-5"
@@ -714,6 +736,9 @@
           <span class="font-display text-xl font-extrabold md:text-2xl">
             {DOMAINS[id].label}
           </span>
+          {#if DOMAINS[id].earlyAccess}
+            <EarlyAccessBadge class="self-start" />
+          {/if}
           <span class="text-dim text-xs md:text-sm">{example()}</span>
         </button>
       {/each}
@@ -758,7 +783,7 @@
             {m.common_username()}
           </span>
           <span
-            class="border-border bg-surface focus-within:border-accent flex h-12 items-center rounded-xl border-[1.5px] px-3.5 transition-colors">
+            class="border-border bg-surface v2:border-transparent focus-within:border-accent flex h-12 items-center rounded-xl border-[1.5px] px-3.5 transition-colors">
             <span class="text-dim" aria-hidden="true">@</span>
             <input
               type="text"
@@ -855,9 +880,9 @@
                 <button
                   type="button"
                   aria-pressed={mine}
-                  class="relative grid justify-items-center gap-1.5 rounded-xl border-[1.5px] px-1 pt-2.5 pb-2 text-center text-[0.7rem] leading-tight font-semibold transition-colors duration-150 {mine
-                    ? 'border-accent text-fg'
-                    : 'border-border text-dim hover:text-fg'}"
+                  class="v2:border-transparent v2:text-xs relative grid justify-items-center gap-1.5 rounded-xl border-[1.5px] px-1 pt-2.5 pb-2 text-center text-[0.7rem] leading-tight font-semibold transition-colors duration-150 {mine
+                    ? 'border-accent text-fg v2:bg-surface-2'
+                    : 'border-border text-dim v2:bg-surface hover:text-fg'}"
                   onclick={() => toggleService(provider.id)}>
                   <span
                     class="bg-surface-2 block h-9 w-9 overflow-hidden rounded-[10px] transition-[filter,opacity] duration-200 {mine
@@ -968,10 +993,10 @@
       class="lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-14">
       <div
         bind:this={memberCard}
-        class="member-card bg-surface border-border relative mb-6 flex max-w-xl overflow-hidden rounded-[18px] border shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] md:rounded-[22px]">
+        class="member-card bg-surface border-border v2:border-transparent relative mb-6 flex max-w-xl overflow-hidden rounded-[18px] border shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] md:rounded-[22px]">
         <div class="min-w-0 flex-1 py-4.5 pr-4 pl-4.5 md:px-7 md:py-6.5">
           <p
-            class="timecode text-[0.7rem] tracking-[0.06em] uppercase md:text-xs">
+            class="timecode v2:text-[13px] v2:tracking-normal v2:normal-case text-[0.7rem] tracking-[0.06em] uppercase md:text-xs">
             {m.onboarding_done_member_since({ date: memberSince })}
           </p>
           <p
@@ -985,12 +1010,18 @@
             {#each pickedDomains as { id } (id)}
               {@const accent = DOMAINS[id].accent}
               <span
-                class="inline-flex h-6.5 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold md:h-7.5 md:text-sm"
-                style:color={accent}
+                class="v2:rounded-[9px] v2:font-semibold v2:max-md:gap-1 v2:max-md:px-2 inline-flex h-6.5 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold md:h-7.5 md:text-sm"
+                style:color={v2 ? undefined : accent}
                 style:background-color={`color-mix(in srgb, ${accent} 16%, transparent)`}>
-                <span
-                  class="h-1.5 w-1.5 rounded-full"
-                  style:background-color={accent}></span>
+                {#if v2}
+                  <span class="contents" style:color={accent}>
+                    <Icon name={DOMAINS[id].icon} class="h-3.5 w-3.5" />
+                  </span>
+                {:else}
+                  <span
+                    class="h-1.5 w-1.5 rounded-full"
+                    style:background-color={accent}></span>
+                {/if}
                 {DOMAINS[id].label}
               </span>
             {/each}

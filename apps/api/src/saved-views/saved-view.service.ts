@@ -4,7 +4,12 @@ import {
   SAVED_VIEW_LIMITS,
   type SavedViewDomain,
 } from "@loomkeep/shared/contracts";
-import { BookStatus, GameStatus, MusicStatus } from "@loomkeep/shared/enums";
+import {
+  BookStatus,
+  GameStatus,
+  MusicStatus,
+  PodcastStatus,
+} from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import type { Prisma, SavedView } from "@prisma/client";
 import { lockFor } from "../common/advisory-lock.util";
@@ -25,6 +30,7 @@ const STATUSES: Record<SavedViewDomain, readonly string[]> = {
   GAMES: Object.values(GameStatus),
   BOOKS: Object.values(BookStatus),
   MUSIC: Object.values(MusicStatus),
+  PODCASTS: Object.values(PodcastStatus),
 };
 
 /**

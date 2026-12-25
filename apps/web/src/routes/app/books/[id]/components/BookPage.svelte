@@ -452,7 +452,8 @@
   {#if entry}
     <TrackingBlock
       facts={trackingFacts(entry, BOOK_OWNERSHIP_STATUS_OPTIONS)}
-      note={entry.notes}>
+      note={entry.notes}
+      onNoteChange={(notes) => onPatch({ notes })}>
       <OwnershipField
         status={entry.ownershipStatus}
         source={entry.ownershipSource}
@@ -465,10 +466,12 @@
             ownershipStatus: status as BookEntryDto["ownershipStatus"],
             ownershipSource,
           })} />
-      <NoteField
-        value={entry.notes}
-        placeholder={m.book_note_placeholder()}
-        onChange={(notes) => onPatch({ notes })} />
+      {#key entry.id}
+        <NoteField
+          value={entry.notes}
+          placeholder={m.book_note_placeholder()}
+          onChange={(notes) => onPatch({ notes })} />
+      {/key}
     </TrackingBlock>
   {/if}
 {/snippet}

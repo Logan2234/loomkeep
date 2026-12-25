@@ -1,29 +1,15 @@
 <script lang="ts">
   import { episodeCode } from "@loomkeep/shared/rules";
   import type {
-    EpisodeWatchRestoreBodyDto,
     LibraryEntryDto,
     MediaDetailEpisodeDto,
     MediaDetailSeasonDto,
   } from "#lib/api/generated/contracts.js";
 
-  import {
-    batchEpisodeWatches,
-    getSeasonImages,
-    undoEpisodeWatches,
-    unwatchEpisode,
-    unwatchSeason,
-    updateLibraryEntry,
-    watchEpisode,
-    watchSeason,
-    watchThrough,
-  } from "#lib/api/client.js";
-  import { resolveApiError } from "#lib/api/errors.js";
+  import { getSeasonImages } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
-  import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { longpress } from "#lib/actions/longpress.js";
-  import { onBackPress } from "#lib/shell/back-press.js";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import Modal from "#lib/ui/Modal.svelte";
@@ -39,32 +25,27 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { listenTabSwipe } from "#lib/ui/tab-swipe.js";
-  import { toast } from "#lib/ui/toast-store.svelte.js";
   import { useQueryClient } from "@tanstack/svelte-query";
   import type { MediaType, WorkTargetType } from "@loomkeep/shared/enums";
-  import type { EpisodeWatchBatchAction } from "@loomkeep/shared/contracts";
   import { tick, untrack } from "svelte";
   import { fly } from "svelte/transition";
   import { upcomingLabel } from "./episode-format";
-  import { followRangeDrag } from "./episode-range-drag";
+  import { createEpisodeSelection } from "./episode-selection.svelte";
+  import { createEpisodeWatch } from "./episode-watch.svelte";
   import EpisodeLine from "./EpisodeLine.svelte";
   import EpisodePanel from "./EpisodePanel.svelte";
   import EpisodeRatingsGrid from "./EpisodeRatingsGrid.svelte";
+  import EpisodesPageNav from "./EpisodesPageNav.svelte";
   import EpisodeRow from "./EpisodeRow.svelte";
   import {
     announcedEpisode,
     arrivalTabKey,
-    asksRewatch,
     episodeTabs,
     isAired,
     largeTmdbImage,
     playlist,
     runProgress,
-    selectionActions,
-    selectionRange,
-    selectionSpan,
     tabKeyOf,
-    unwatchedGapCount,
     upNextEpisode,
     type EpisodeTab,
   } from "./episodes";
@@ -111,147 +92,14 @@
     return () => clearInterval(timer);
   });
 
-  const markWatchedMut = createApiMutation(() => ({
-    mutate: (episodeId: string) => watchEpisode(episodeId),
-    onSuccess: async (_data, episodeId) => {
-      const seenBefore = seasons.some((s) =>
-        s.episodes.some((e) => e.id === episodeId && e.watchCount > 0),
-      );
-      const ask = asksRewatch(entry, seenBefore);
-      await reload();
-      popCheck(episodeId);
-      if (ask) rewatchPrompt = { count: 1 };
-    },
-    onError: (err) => onError(resolveApiError(err)),
-  }));
-  const markUnwatchMut = createApiMutation(() => ({
-    mutate: (episodeId: string) => unwatchEpisode(episodeId),
-    onSuccess: async ({ removed }) => {
-      await reload();
-      offerUndo(m.media_bulk_unwatched_one(), { restore: removed });
-    },
-    onError: (err) => onError(resolveApiError(err)),
-  }));
-  const confirmCatchupYesMut = createApiMutation(() => ({
-    mutate: (episodeId: string) => watchThrough(episodeId),
-    onSuccess: async () => {
-      await reload();
-      tapFeedback();
-    },
-    onError: (err) => onError(resolveApiError(err)),
-  }));
-  const markSeasonMut = createApiMutation(() => ({
-    mutate: (seasonId: string) => watchSeason(seasonId),
-    onSuccess: async () => {
-      await reload();
-      tapFeedback();
-    },
-    onError: (err) => onError(resolveApiError(err)),
-  }));
-  const unwatchSeasonMut = createApiMutation(() => ({
-    mutate: (seasonId: string) => unwatchSeason(seasonId),
-    onSuccess: async ({ removed }) => {
-      await reload();
-      const count = new Set(removed.map((watch) => watch.episodeId)).size;
-      offerUndo(bulkMessage("unwatch", count), { restore: removed });
-    },
-    onError: (err) => onError(resolveApiError(err)),
-  }));
-
-  const batchMut = createApiMutation(() => ({
-    mutate: ({
-      action,
-      ids,
-    }: {
-      action: EpisodeWatchBatchAction;
-      ids: string[];
-      /** Every viewing of one episode, from its "Watched" menu. */
-      single?: { code: string; count: number };
-    }) => batchEpisodeWatches(action, ids),
-    onSuccess: async (result, { action, single }) => {
-      const ask = action === "rewatch" && asksRewatch(entry, true);
-      exitSelection();
-      await reload();
-      tapFeedback();
-      const touched =
-        action === "unwatch"
-          ? new Set(result.removed.map((r) => r.episodeId)).size
-          : result.created.length;
-      offerUndo(
-        single ? m.media_watches_undone(single) : bulkMessage(action, touched),
-        action === "unwatch"
-          ? { restore: result.removed }
-          : { deleteWatchIds: result.created.map((w) => w.id) },
-      );
-      if (ask && touched > 0) rewatchPrompt = { count: touched };
-    },
-    onError: (err) => onError(resolveApiError(err)),
-  }));
-  const undoMut = createApiMutation(() => ({
-    mutate: (body: {
-      deleteWatchIds?: string[];
-      restore?: EpisodeWatchRestoreBodyDto[];
-    }) => undoEpisodeWatches(body),
-    onSuccess: async () => {
-      await reload();
-      toast.success(m.media_action_undone(), 2000);
-    },
-    onError: (err) => onError(resolveApiError(err)),
-  }));
-
-  // Seeing a finished show's episode again: is the whole show being rewatched?
-  let rewatchPrompt = $state<{ count: number } | null>(null);
-  const startRewatchMut = createApiMutation(() => ({
-    mutate: () => updateLibraryEntry(entry!.id, { rewatching: true }),
-    onSuccess: async () => {
-      rewatchPrompt = null;
-      await reload();
-    },
-    onError: (err) => onError(resolveApiError(err)),
-  }));
-
-  const UNDO_MS = 5000;
-
-  function offerUndo(
-    message: string,
-    body: {
-      deleteWatchIds?: string[];
-      restore?: EpisodeWatchRestoreBodyDto[];
-    },
-  ) {
-    toast.action(
-      message,
-      { label: m.common_cancel(), onSelect: () => undoMut.mutate(body) },
-      "info",
-      UNDO_MS,
-    );
-  }
-
-  function bulkMessage(action: EpisodeWatchBatchAction, count: number): string {
-    if (action === "watch") {
-      return count === 1
-        ? m.media_bulk_watched_one()
-        : m.media_bulk_watched({ count });
-    }
-    if (action === "rewatch") {
-      return count === 1
-        ? m.media_bulk_rewatched_one()
-        : m.media_bulk_rewatched({ count });
-    }
-    return count === 1
-      ? m.media_bulk_unwatched_one()
-      : m.media_bulk_unwatched({ count });
-  }
-
-  /** Whether any in-flight mutation targets this episode — drives its buttons' disabled state. */
-  function episodeBusy(episodeId: string): boolean {
-    return (
-      (markWatchedMut.loading && markWatchedMut.variables === episodeId) ||
-      (markUnwatchMut.loading && markUnwatchMut.variables === episodeId) ||
-      (confirmCatchupYesMut.loading &&
-        confirmCatchupYesMut.variables === episodeId)
-    );
-  }
+  const watch = createEpisodeWatch({
+    seasons: () => seasons,
+    entry: () => entry,
+    reload: () => reload(),
+    onError: (message) => onError(message),
+    onMarked: (episodeId) => popCheck(episodeId),
+    onBatch: () => selection.exit(),
+  });
 
   const seasonLabel = (season: MediaDetailSeasonDto) =>
     season.title ?? `${m.common_season()} ${season.number}`;
@@ -341,10 +189,11 @@
     return listenTabSwipe(
       pages,
       (step) => {
-        if (!stopDrag) stepTab(step);
+        if (!selection.dragging) stepTab(step);
       },
       {
-        targets: () => (followingEl && !stopDrag ? [followingEl] : []),
+        targets: () =>
+          followingEl && !selection.dragging ? [followingEl] : [],
         canStep: (step) => !!tabs[activeIndex + step],
       },
     );
@@ -439,12 +288,6 @@
     if (count && count.count !== shown) void reload();
   }
 
-  // "Marquer vu" on an episode with unwatched episodes before it asks first —
-  // declining once means we stop asking for the rest of this page view
-  // (component instance), not persisted beyond that.
-  let catchup = $state<{ episodeId: string; count: number } | null>(null);
-  let declinedCatchup = $state(false);
-
   // A season's or episode's own review opens in a modal, never inline.
   let reviewTarget = $state<{
     type: WorkTargetType;
@@ -519,60 +362,6 @@
     }, CHECK_POP_MS);
   }
 
-  function markWatched(episodeId: string) {
-    onError("");
-    markWatchedMut.mutate(episodeId);
-  }
-
-  /**
-   * Entry point for every "Marquer vu" — asks first if it would silently
-   * skip over earlier unwatched episodes. Whether it went straight through.
-   */
-  function requestMarkWatched(
-    seasonNumber: number,
-    episodeNumber: number,
-    episodeId: string,
-  ): boolean {
-    const gap = unwatchedGapCount(seasons, seasonNumber, episodeNumber);
-    if (gap > 0 && !declinedCatchup) {
-      catchup = { episodeId, count: gap };
-      return false;
-    }
-    markWatched(episodeId);
-    return true;
-  }
-
-  function confirmCatchupYes() {
-    if (!catchup) return;
-    const episodeId = catchup.episodeId;
-    catchup = null;
-    onError("");
-    confirmCatchupYesMut.mutate(episodeId);
-  }
-
-  function confirmCatchupNo() {
-    if (!catchup) return;
-    const episodeId = catchup.episodeId;
-    declinedCatchup = true;
-    catchup = null;
-    markWatched(episodeId);
-  }
-
-  function markSeason(seasonId: string) {
-    onError("");
-    markSeasonMut.mutate(seasonId);
-  }
-
-  function markUnwatchSeason(seasonId: string) {
-    onError("");
-    unwatchSeasonMut.mutate(seasonId);
-  }
-
-  function markUnwatch(episodeId: string) {
-    onError("");
-    markUnwatchMut.mutate(episodeId);
-  }
-
   const nextUp = $derived(entry ? upNextEpisode(seasons, entry, now) : null);
   const announced = $derived(
     entry && !nextUp ? announcedEpisode(seasons, now) : null,
@@ -587,123 +376,33 @@
     return {
       seasonNumber,
       episode,
-      busy: episodeBusy(id),
-      mark: () => markWatched(id),
+      busy: watch.busy(id),
+      mark: () => watch.mark(id),
     };
   }
 
-  // Selection: survives changing tabs, gone with the mode.
-  let selecting = $state(false);
-  let selected = $state.raw<ReadonlySet<string>>(new Set());
-  let lastToggled: string | null = null;
   let selectionBarEl = $state<HTMLElement>();
-
-  const episodesById = $derived(
-    new Map(
-      seasons.flatMap((s) =>
-        s.episodes.flatMap((e) => (e.id ? [[e.id, e] as const] : [])),
-      ),
-    ),
-  );
-  const selectedEpisodes = $derived(
-    [...selected].flatMap((id) => episodesById.get(id) ?? []),
-  );
-  const actions = $derived(selectionActions(selectedEpisodes, now));
-  const spanLabel = $derived.by(() => {
-    const span = selectionSpan(tabs, selected, now);
-    if (!span) return "";
-    if ("sliced" in span) {
-      return span.sliced
-        ? m.media_selection_slices({ count: span.tabs })
-        : m.media_selection_seasons({ count: span.tabs });
-    }
-    if (!span.contiguous) return "";
-    const first = episodeCode(span.seasonNumber, span.first);
-    return span.first === span.last
-      ? first
-      : `${first} → ${episodeCode(span.seasonNumber, span.last)}`;
-  });
-
-  function exitSelection() {
-    stopDrag?.();
-    stopDrag = null;
-    selecting = false;
-    selected = new Set();
-    lastToggled = null;
-  }
-
-  $effect(() => {
-    return selecting ? onBackPress(exitSelection) : undefined;
-  });
-
-  function toggleEpisode(id: string, shiftKey: boolean) {
-    if (shiftKey && lastToggled && activeTab) {
-      selected = new Set([
-        ...selected,
-        ...selectionRange(activeTab.episodes, lastToggled, id, now),
-      ]);
-    } else {
-      const next = new Set(selected);
-      if (!next.delete(id)) next.add(id);
-      selected = next;
-    }
-    selecting = true;
-    lastToggled = id;
-  }
-
-  // A held row enters the mode; sliding without lifting ticks the whole range
-  // from it. What was ticked before the gesture stays ticked.
-  let stopDrag: (() => void) | null = $state(null);
-
-  function startRangeDrag(pressed: HTMLElement) {
-    const anchor = pressed.dataset.episodeRow;
-    const list = listEl;
-    if (!anchor || !list) return;
-    const before = selected;
-    const extend = (id: string) => {
-      if (!activeTab) return;
-      selected = new Set([
-        ...before,
-        ...selectionRange(activeTab.episodes, anchor, id, now),
-      ]);
-      lastToggled = id;
-    };
-    selecting = true;
-    extend(anchor);
-    stopDrag = followRangeDrag({
-      list,
-      edges: () => ({
-        top: tabsEl?.getBoundingClientRect().bottom ?? 0,
-        bottom:
-          selectionBarEl?.getBoundingClientRect().top ?? window.innerHeight,
-      }),
-      rowAt: (target) =>
-        target.closest<HTMLElement>("[data-episode-row]")?.dataset.episodeRow ??
-        null,
-      onOver: extend,
-      onEnd: () => (stopDrag = null),
-    });
-  }
-
-  // Must be listening before the gesture starts: only then may it stop the
-  // page scrolling under a finger that's ticking rows.
-  $effect(() => {
-    const list = listEl;
-    if (!list) return;
-    const hold = (e: TouchEvent) => {
-      if (stopDrag && e.cancelable) e.preventDefault();
-    };
-    list.addEventListener("touchmove", hold, { passive: false });
-    return () => list.removeEventListener("touchmove", hold);
+  const selection = createEpisodeSelection({
+    seasons: () => seasons,
+    tabs: () => tabs,
+    activeTab: () => activeTab,
+    now: () => now,
+    list: () => listEl,
+    edges: () => ({
+      top: tabsEl?.getBoundingClientRect().bottom ?? 0,
+      bottom: selectionBarEl?.getBoundingClientRect().top ?? window.innerHeight,
+    }),
   });
 
   function onWindowKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape" && selecting && !e.defaultPrevented) exitSelection();
+    if (e.key === "Escape" && selection.active && !e.defaultPrevented) {
+      selection.exit();
+    }
   }
 
   const sheetOpen = $derived(
     !!openEpisode ||
-      !!catchup ||
+      !!watch.catchup ||
       !!reviewTarget ||
       goToOpen ||
       posterLightbox !== null,
@@ -833,7 +532,7 @@
       )}
       finished={justFinished === season.number}
       allWatched={seasonWatched(season)}
-      marking={markSeasonMut.loading && markSeasonMut.variables === seasonId}
+      marking={watch.markingSeason(seasonId)}
       onPosters={() => (posterLightbox = season.number)}
       onReview={() =>
         seasonId &&
@@ -842,8 +541,8 @@
           id: seasonId,
           label: seasonLabel(season),
         })}
-      onMark={() => seasonId && markSeason(seasonId)}
-      onUndo={() => seasonId && markUnwatchSeason(seasonId)} />
+      onMark={() => seasonId && watch.markSeason(seasonId)}
+      onUndo={() => seasonId && watch.unmarkSeason(seasonId)} />
   {:else}
     <SeasonHeader
       {season}
@@ -856,7 +555,7 @@
       )}
       finished={justFinished === season.number}
       allWatched={seasonWatched(season)}
-      marking={markSeasonMut.loading && markSeasonMut.variables === seasonId}
+      marking={watch.markingSeason(seasonId)}
       onPosters={() => (posterLightbox = season.number)}
       onReview={() =>
         seasonId &&
@@ -865,8 +564,8 @@
           id: seasonId,
           label: seasonLabel(season),
         })}
-      onMark={() => seasonId && markSeason(seasonId)}
-      onUndo={() => seasonId && markUnwatchSeason(seasonId)} />
+      onMark={() => seasonId && watch.markSeason(seasonId)}
+      onUndo={() => seasonId && watch.unmarkSeason(seasonId)} />
   {/if}
 {/snippet}
 
@@ -887,7 +586,7 @@
             {tabs}
             active={activeTab?.key ?? null}
             tracked={!!entry}
-            {selected}
+            selected={selection.picked}
             title={tabPageLabel}
             shortTitle={tabTitle}
             onSelect={showTab}
@@ -900,7 +599,7 @@
         {tabs}
         active={activeTab?.key ?? null}
         tracked={!!entry}
-        {selected}
+        selected={selection.picked}
         title={tabTitle}
         onSelect={showTab}
         onGoTo={sliced ? () => (goToOpen = true) : undefined} />
@@ -954,7 +653,7 @@
                   target.closest("[data-row-actions]")
                     ? null
                     : target.closest<HTMLElement>("[data-episode-row]"),
-                onLongPress: startRangeDrag,
+                onLongPress: selection.startDrag,
               }}>
               {#each tab.episodes as episode (episode.number)}
                 {@const episodeId = episode.id}
@@ -976,11 +675,11 @@
                   {...v2 && lastMarkedId === episodeId
                     ? { gain: gain.current }
                     : {}}
-                  busy={!!episodeId && episodeBusy(episodeId)}
+                  busy={!!episodeId && watch.busy(episodeId)}
                   isNext={nextUp?.seasonNumber === seasonNumber &&
                     nextUp.episode.number === episode.number}
-                  {selecting}
-                  checked={!!episodeId && selected.has(episodeId)}
+                  selecting={selection.active}
+                  checked={!!episodeId && selection.picked.has(episodeId)}
                   onOpen={() =>
                     openEpisode?.season === seasonNumber &&
                     openEpisode.episode === episode.number
@@ -991,55 +690,30 @@
                         })}
                   onMark={() =>
                     episodeId &&
-                    requestMarkWatched(seasonNumber, episode.number, episodeId)}
-                  onRewatch={() => episodeId && markWatched(episodeId)}
-                  onUndo={() => episodeId && markUnwatch(episodeId)}
+                    watch.requestMark(seasonNumber, episode.number, episodeId)}
+                  onRewatch={() => episodeId && watch.mark(episodeId)}
+                  onUndo={() => episodeId && watch.unmark(episodeId)}
                   onUndoAll={() =>
                     episodeId &&
-                    batchMut.mutate({
+                    watch.batch({
                       action: "unwatch",
                       ids: [episodeId],
                       single: { code, count: episode.watchCount },
                     })}
                   onToggle={(shiftKey) =>
-                    episodeId && toggleEpisode(episodeId, shiftKey)} />
+                    episodeId && selection.toggle(episodeId, shiftKey)} />
               {/each}
             </ul>
 
-            {#if before || after}
-              <nav class="mb-4 flex gap-2">
-                {#if before}
-                  <button
-                    type="button"
-                    class="border-border bg-surface hover:bg-surface-2 v2:border-transparent v2:bg-transparent v2:px-0 v2:hover:bg-transparent v2:hover:text-accent min-w-0 flex-1 rounded-xl border px-3 py-2 text-left transition-colors duration-150"
-                    onclick={() => showTab(before.key)}>
-                    <span class="text-dim block text-xs">
-                      ‹ {m.common_previous()}
-                    </span>
-                    <span class="block truncate text-sm font-semibold">
-                      {tabPageLabel(before)}
-                    </span>
-                  </button>
-                {:else}
-                  <span class="flex-1" aria-hidden="true"></span>
-                {/if}
-                {#if after}
-                  <button
-                    type="button"
-                    class="border-border bg-surface hover:bg-surface-2 v2:border-transparent v2:bg-transparent v2:px-0 v2:hover:bg-transparent v2:hover:text-accent min-w-0 flex-1 rounded-xl border px-3 py-2 text-right transition-colors duration-150"
-                    onclick={() => showTab(after.key)}>
-                    <span class="text-dim block text-xs">
-                      {m.common_next()} ›
-                    </span>
-                    <span class="block truncate text-sm font-semibold">
-                      {tabPageLabel(after)}
-                    </span>
-                  </button>
-                {:else}
-                  <span class="flex-1" aria-hidden="true"></span>
-                {/if}
-              </nav>
-            {/if}
+            <EpisodesPageNav
+              before={before && {
+                label: tabPageLabel(before),
+                go: () => showTab(before.key),
+              }}
+              after={after && {
+                label: tabPageLabel(after),
+                go: () => showTab(after.key),
+              }} />
           </div>
         {/key}
       </div>
@@ -1047,24 +721,24 @@
   {/if}
 
   {#if v2}<div bind:this={endEl}></div>{/if}
-  {#if !sheetOpen && (selecting || (barEpisode && upNextShown && !atEnd))}
+  {#if !sheetOpen && (selection.active || (barEpisode && upNextShown && !atEnd))}
     <div
       bind:clientHeight={floatingHeight}
       class={layout.compact
         ? "fixed inset-x-2 bottom-[calc(var(--bottom-bar-space)+0.5rem)] z-30"
-        : v2 && !selecting
+        : v2 && !selection.active
           ? "sticky bottom-4 z-20 mx-auto flex h-0 w-full max-w-120 flex-col justify-end"
           : "sticky bottom-4 z-20 mx-auto mt-4 w-full max-w-120"}
       transition:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 200 }}>
-      {#if selecting}
+      {#if selection.active}
         <div bind:this={selectionBarEl}>
           <SelectionBar
-            count={selected.size}
-            span={spanLabel}
-            {actions}
-            busy={batchMut.loading}
-            onAction={(action, ids) => batchMut.mutate({ action, ids })}
-            onExit={exitSelection} />
+            count={selection.picked.size}
+            span={selection.label}
+            actions={selection.actions}
+            busy={watch.batchBusy}
+            onAction={(action, ids) => watch.batch({ action, ids })}
+            onExit={selection.exit} />
         </div>
       {:else if barEpisode}
         {@const { seasonNumber, episode } = barEpisode}
@@ -1075,9 +749,9 @@
           countdown={nextUp
             ? null
             : (upcomingLabel(episode.airDate, now) ?? m.media_not_aired())}
-          busy={!!episode.id && episodeBusy(episode.id)}
+          busy={!!episode.id && watch.busy(episode.id)}
           onGo={() => goToEpisode(seasonNumber, episode.number)}
-          onMark={() => episode.id && markWatched(episode.id)} />
+          onMark={() => episode.id && watch.mark(episode.id)} />
       {/if}
     </div>
   {/if}
@@ -1092,22 +766,18 @@
     tracked={!!entry}
     {now}
     {tmdbSourceId}
-    busy={!!episode.id && episodeBusy(episode.id)}
+    busy={!!episode.id && watch.busy(episode.id)}
     previous={neighbour(before)}
     next={neighbour(after)}
     onClose={closePanel}
     onMark={() => {
       if (!episode.id) return;
       // Straight through: move on to the next one, as when watching.
-      const done = requestMarkWatched(
-        season.number,
-        episode.number,
-        episode.id,
-      );
+      const done = watch.requestMark(season.number, episode.number, episode.id);
       if (done && after) openPanel(after);
     }}
-    onRewatch={() => episode.id && markWatched(episode.id)}
-    onUndo={() => episode.id && markUnwatch(episode.id)}
+    onRewatch={() => episode.id && watch.mark(episode.id)}
+    onUndo={() => episode.id && watch.unmark(episode.id)}
     onReview={() => reviewEpisode(season, episode)}
     onRated={() => void reload()} />
 {/if}
@@ -1128,29 +798,28 @@
   <Lightbox images={posterImages} onClose={() => (posterLightbox = null)} />
 {/if}
 
-{#if catchup}
-  {@const c = catchup}
+{#if watch.catchup}
   <ConfirmationModal
     title={m.media_catch_up_title()}
-    message={m.media_catch_up_message({ count: c.count })}
+    message={m.media_catch_up_message({ count: watch.catchup.count })}
     confirmLabel={m.media_catch_up_confirm()}
     cancelLabel={m.media_catch_up_cancel()}
-    busy={confirmCatchupYesMut.loading}
-    onConfirm={confirmCatchupYes}
-    onCancel={confirmCatchupNo} />
+    busy={watch.catchupBusy}
+    onConfirm={watch.confirmCatchup}
+    onCancel={watch.declineCatchup} />
 {/if}
 
-{#if rewatchPrompt}
+{#if watch.rewatchPrompt}
   <ConfirmationModal
     title={m.media_rewatch_prompt_title()}
     message={m.media_rewatch_prompt_message()}
     confirmLabel={m.media_rewatch_prompt_confirm()}
-    cancelLabel={rewatchPrompt.count === 1
+    cancelLabel={watch.rewatchPrompt.count === 1
       ? m.media_rewatch_prompt_cancel_one()
       : m.media_rewatch_prompt_cancel()}
-    busy={startRewatchMut.loading}
-    onConfirm={() => startRewatchMut.mutate()}
-    onCancel={() => (rewatchPrompt = null)} />
+    busy={watch.rewatchBusy}
+    onConfirm={watch.startRewatch}
+    onCancel={watch.dismissRewatch} />
 {/if}
 
 {#if reviewTarget}

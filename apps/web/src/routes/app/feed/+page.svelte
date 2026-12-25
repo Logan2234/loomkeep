@@ -10,6 +10,9 @@
   import { keys } from "#lib/api/keys.js";
   import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import { DAY_SECTION_TITLE, groupByDay } from "#lib/ui/day-sections.js";
+  import FeedRow from "#lib/social/FeedRow.svelte";
   import ActivityItem from "#lib/social/ActivityItem.svelte";
   import MemberSuggestionStrip from "#lib/social/MemberSuggestionStrip.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -24,9 +27,12 @@
     orderedDomains,
   } from "#lib/work/domain-availability.js";
   import { m } from "#lib/paraglide/messages.js";
+  import type { IconName } from "#lib/types/icon-name.js";
   import type { Domain } from "@loomkeep/shared/enums";
 
   type Tab = "ALL" | Domain;
+
+  const v2 = isUiV2();
 
   // A few activities in, so the strip doesn't push the feed itself away.
   const SUGGESTIONS_AFTER = 3;
@@ -34,11 +40,14 @@
   const domainTabs = $derived(
     orderedDomains(auth.user?.domainOrder).filter(isDomainEnabled),
   );
-  const tabs = $derived<(SelectOption<Tab> & { disabled?: boolean })[]>([
-    { value: "ALL", label: m.common_all() },
+  const tabs = $derived<
+    (SelectOption<Tab> & { disabled?: boolean; icon?: IconName })[]
+  >([
+    { value: "ALL", label: v2 ? m.search_tab_all() : m.common_all() },
     ...domainTabs.map((value) => ({
       value,
       label: DOMAINS[value].label,
+      icon: DOMAINS[value].icon,
       disabled: DOMAINS[value].comingSoon,
     })),
   ]);
@@ -63,30 +72,44 @@
     key: keys.feed.list(domain),
     fetch: (page) => getFeed(page, domain ?? undefined),
   }));
+
+  const sections = $derived(groupByDay(feed.data));
+  /** The day the third activity falls in: the suggestions close it. */
+  const suggestionsAfter = $derived.by(() => {
+    let seen = 0;
+    return (
+      sections.find((day) => {
+        seen += day.entries.length;
+        return seen >= SUGGESTIONS_AFTER;
+      }) ?? sections.at(-1)
+    )?.section;
+  });
 </script>
 
-<div class="mx-auto max-w-2xl px-4 py-6 md:py-8">
+<div class="v2:max-w-3xl v2:px-5 mx-auto max-w-2xl px-4 py-6 md:py-8">
   <PageHeader
     back="/app"
     backInHistory
     backOnPhoneOnly
-    icon="users"
+    icon={v2 ? "activity" : "users"}
     title={m.common_activity_feed()}>
     {#snippet actions()}
       <a
         href="/app/search?type=MEMBERS"
-        class="group/find btn btn-ghost shrink-0">
+        aria-label={v2 ? m.members_find_friends() : undefined}
+        class="group/find btn btn-ghost v2:max-md:px-3 v2:md:max-xl:mr-14 shrink-0">
         <Icon
           name="user-plus"
           class="h-4 w-4 transition-[scale] duration-150 group-hover/find:scale-110 motion-reduce:transition-none" />
-        {m.members_find_friends()}
+        <span class="v2:max-md:hidden">{m.members_find_friends()}</span>
       </a>
     {/snippet}
   </PageHeader>
 
   {#if domainTabs.length > 1}
     <Tabs
-      class="mb-5"
+      pills={v2}
+      class={v2 ? "-mx-5 mb-6 px-2 py-1 md:mx-0 md:-ml-3 md:px-0" : "mb-5"}
       label={m.common_activity_feed()}
       {tabs}
       current={domain ?? "ALL"}
@@ -106,16 +129,34 @@
       </EmptyState>
       <MemberSuggestionStrip />
     {:else}
-      <ul class="flex flex-col gap-2">
-        {#each feed.data as event, i (event.id)}
-          <ActivityItem {event} />
-          {#if !domain && i === Math.min(SUGGESTIONS_AFTER, feed.data.length) - 1}
-            <li class="list-none">
-              <MemberSuggestionStrip />
-            </li>
+      {#if v2}
+        {#each sections as day (day.section)}
+          <section class="pb-7">
+            <h2 class="mb-1 text-xl font-bold">
+              {DAY_SECTION_TITLE[day.section]()}
+            </h2>
+            <ul>
+              {#each day.entries as event (event.id)}
+                <FeedRow {event} />
+              {/each}
+            </ul>
+          </section>
+          {#if !domain && day.section === suggestionsAfter}
+            <MemberSuggestionStrip />
           {/if}
         {/each}
-      </ul>
+      {:else}
+        <ul class="flex flex-col gap-2">
+          {#each feed.data as event, i (event.id)}
+            <ActivityItem {event} />
+            {#if !domain && i === Math.min(SUGGESTIONS_AFTER, feed.data.length) - 1}
+              <li class="list-none">
+                <MemberSuggestionStrip />
+              </li>
+            {/if}
+          {/each}
+        </ul>
+      {/if}
 
       {#if feed.hasNextPage}
         <div class="mt-4 flex justify-center">

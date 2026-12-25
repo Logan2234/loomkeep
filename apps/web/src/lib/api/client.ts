@@ -17,6 +17,7 @@ export * from "./lists";
 export * from "./mfa";
 export * from "./music";
 export * from "./notifications";
+export * from "./podcasts";
 export * from "./reviews";
 export * from "./saved-views";
 export * from "./social";

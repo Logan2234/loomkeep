@@ -15,10 +15,10 @@
 ## 1. Résumé exécutif
 
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
-- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 76 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
-- **Des chiffres sont faux** : séries finies comptées « à voir » (BG-07), jeux importés absents du bilan (BG-08), progression d'un livre différente selon l'écran (SH-02).
+- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 66 pistes, 43 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
+- **Des chiffres sont faux** : séries finies ignorées par les succès (BG-43), progression d'un livre différente selon l'écran (SH-02).
 - **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés.
-- **Plus gros gains en lignes** : panneaux de recherche, environ 400 (RF-01) ; coquille des fiches, environ 300 (RF-07).
+- **Plus gros gains en lignes** : coquille des fiches, environ 300 (RF-07).
 - **Découper les gros fichiers** (24 dépassent 1 000 lignes) vient après : ces PR deviennent plus petites une fois les doublons retirés.
 
 ## 2. Cartographie
@@ -47,28 +47,19 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-76 pistes : 0 en P0, 17 en P1, 39 en P2, 20 en P3.
+66 pistes : 0 en P0, 9 en P1, 35 en P2, 22 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
 | BG-05 | 5   | 🐛 Actions dont l'échec n'est affiché nulle part                              | moyen  | M      | faible | P1       | L07 |
-| BG-07 | 5   | 🐛 Statut d'une série lu tel que stocké, donc faux                            | fort   | S      | moyen  | P1       | L04 |
-| BG-08 | 5   | 🐛 Jeux terminés importés sans partie terminée                                | fort   | S      | moyen  | P1       | L05 |
-| BG-09 | 5   | 🐛 Relectures importées toutes datées du même jour                            | fort   | S      | faible | P1       | L05 |
-| BG-11 | 5   | 🐛 Écrans périmés après une écriture                                          | fort   | M      | faible | P1       | L08 |
+| BG-43 | 5   | 🐛 Succès et premiers pas : séries terminées ignorées                         | fort   | M      | moyen  | P1       | L04 |
 | BG-13 | 5   | 🐛 Deux façons d'enregistrer une note, dont une sans verrou                   | fort   | M      | moyen  | P1       | L13 |
-| BG-19 | 5   | 🐛 « En pause » absent hors de la vue en cartes                               | moyen  | S      | faible | P1       | L08 |
-| BG-20 | 5   | 🐛 Widget « vue enregistrée » : trois filtres ignorés                         | moyen  | S      | faible | P1       | L08 |
 | SH-02 | 1   | 🐛 Une seule règle pour la progression d'un livre                             | fort   | M      | moyen  | P1       | L11 |
 | SH-03 | 1   | 🐛 Une règle de pseudo commune, et des liens de profil encodés                | fort   | M      | moyen  | P1       | L10 |
 | SH-04 | 1   | 🐛 Limites de saisie appliquées par l'API mais ignorées du web                | moyen  | S      | faible | P1       | L12 |
 | SH-13 | 1   | 🐛 Reconnaissance du navigateur : deux tables, et Chrome iOS pris pour Safari | moyen  | S      | moyen  | P1       | L18 |
 | HL-01 | 2   | 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis         | moyen  | S      | faible | P1       | L16 |
 | HL-02 | 2   | 🐛 Jours locaux et jours UTC mélangés dans le web                             | moyen  | S      | faible | P1       | L15 |
-| HL-03 | 2   | 🐛 Mois et jours décalés à l'ouest de Greenwich                               | moyen  | S      | faible | P1       | L15 |
-| HL-08 | 2   | 🐛 Filtres d'énumération passés à Prisma sans contrôle                        | moyen  | S      | faible | P1       | L14 |
-| RF-01 | 5   | Quatre panneaux de recherche presque identiques                               | fort   | M      | moyen  | P1       | L25 |
-| BG-15 | 5   | 🐛 Admin : le filtre « inactifs » écrasé par la plage d'activité              | moyen  | S      | faible | P2       | L14 |
 | BG-16 | 5   | 🐛 Panne de TMDB présentée comme « titre introuvable »                        | moyen  | S      | faible | P2       | L05 |
 | BG-17 | 5   | 🐛 Bonus « déjà dans ma bibliothèque » jamais appliqué à la recherche         | moyen  | S      | faible | P2       | L16 |
 | BG-18 | 5   | 🐛 Page studio : animes sans statut personnel                                 | moyen  | S      | faible | P2       | L34 |
@@ -82,6 +73,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | BG-28 | 5   | 🐛 `/spoiler` accepté puis ignoré sur un album                                | moyen  | S      | faible | P2       | L28 |
 | BG-32 | 5   | 🐛 Langue italienne non détectée à l'inscription                              | faible | S      | faible | P2       | L18 |
 | BG-38 | 5   | 🐛 Recherches récentes conservées d'un compte à l'autre                       | faible | S      | faible | P2       | L30 |
+| BG-46 | 5   | 🐛 Livres et jeux : « En pause » proposé à la modification, refusé par l'API  | moyen  | S      | faible | P2       | L29 |
 | BG-39 | 5   | 🐛 Paramètre d'année non contrôlé                                             | moyen  | S      | faible | P2       | L14 |
 | HL-04 | 2   | 🐛 Durées, nombres et pourcentages formatés à la main                         | moyen  | M      | faible | P2       | L15 |
 | HL-05 | 2   | 🐛 Pluriels choisis à la main, avec deux règles opposées                      | moyen  | M      | faible | P2       | L15 |
@@ -91,17 +83,13 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | HL-12 | 2   | 🐛 Archives d'import : quatre boucles, et deux sources sans message d'erreur  | moyen  | S      | faible | P2       | L06 |
 | CT-05 | 3   | « Anime » et auteur supprimé nommés de deux façons                            | moyen  | S      | faible | P2       | L24 |
 | TY-04 | 4   | `toUpperCase() as MediaType` sans contrôle                                    | moyen  | S      | faible | P2       | L10 |
-| TY-05 | 4   | Transtypages de l'ajout rapide et des pages d'index                           | moyen  | M      | faible | P2       | L29 |
-| RF-02 | 5   | Découper `LibraryBrowser.svelte` (1467 l.)                                    | fort   | L      | moyen  | P2       | L29 |
 | RF-07 | 5   | Coquille commune des fiches livre, jeu et album                               | fort   | L      | moyen  | P2       | L26 |
 | RF-08 | 5   | Rappel de sortie écrit trois fois                                             | moyen  | M      | faible | P2       | L26 |
 | RF-09 | 5   | `ActionBar` copie `WorkActionBar`                                             | moyen  | M      | moyen  | P2       | L26 |
 | RF-16 | 5   | 🐛 Filtres des listes admin réécrits sept fois                                | fort   | M      | moyen  | P2       | L27 |
-| RF-18 | 5   | Découper `EpisodesSection.svelte` (1036 l.)                                   | moyen  | M      | moyen  | P2       | L26 |
 | RF-21 | 5   | Découper sécurité et connexion                                                | moyen  | M      | moyen  | P2       | L30 |
 | RF-25 | 5   | Onglets et menus faits main, sans rôle                                        | moyen  | M      | faible | P2       | L32 |
 | RF-30 | 5   | Phrases recollées par morceaux                                                | moyen  | S      | faible | P2       | L30 |
-| RF-31 | 5   | 🐛 Objectif de lecture chargé hors du cache                                   | moyen  | S      | faible | P2       | L08 |
 | RB-05 | 5   | Révocation de session réécrite                                                | moyen  | M      | moyen  | P2       | L18 |
 | RB-08 | 5   | Relations demandées une par une                                               | moyen  | M      | moyen  | P2       | L17 |
 | RB-12 | 5   | Vérification de jeton : HTTP et temps réel                                    | moyen  | S      | moyen  | P2       | L18 |
@@ -117,13 +105,15 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | BG-37 | 5   | 🐛 Album annoncé rafraîchi une fois par semaine au lieu de chaque jour        | faible | S      | faible | P3       | L34 |
 | BG-40 | 5   | 🐛 Adresse e-mail : trois règles                                              | faible | S      | faible | P3       | L12 |
 | BG-42 | 5   | 🐛 Une note de 0 compte comme 1 dans la répartition                           | faible | S      | faible | P3       | L13 |
+| BG-44 | 5   | 🐛 Recherche vidéo : un film et une série de même numéro, un seul affiché     | moyen  | S      | faible | P3       | L16 |
+| BG-45 | 5   | 🐛 Suppression groupée : la progression affiche un total de 0                 | faible | S      | faible | P3       | L29 |
+| BG-47 | 5   | 🐛 Aperçu musical : grille vide quand tout est single                         | faible | S      | faible | P3       | L16 |
 | SH-09 | 1   | Statut de chaque domaine → phase (à faire, en cours, fini, abandonné)         | moyen  | M      | moyen  | P3       | L22 |
 | SH-16 | 1   | Une limite « en pause » écrite deux fois                                      | faible | S      | faible | P3       | L22 |
 | HL-18 | 2   | Micro-helpers web répétés                                                     | faible | S      | faible | P3       | L24 |
 | RF-03 | 5   | Deux compositeurs de texte riche                                              | moyen  | L      | moyen  | P3       | L28 |
 | RF-10 | 5   | Pages d'index des quatre domaines                                             | moyen  | M      | moyen  | P3       | L29 |
 | RF-15 | 5   | Page d'accueil publique V1 et V2                                              | moyen  | S      | faible | P3       | L35 |
-| RF-19 | 5   | Découper la page de recherche (1039 l.)                                       | moyen  | M      | faible | P3       | L32 |
 | RF-22 | 5   | Code à six chiffres en champ simple                                           | moyen  | M      | faible | P3       | L30 |
 | RT-04 | 5   | Le barrel `lib/api/client.ts`                                                 | faible | M      | faible | P3       | L23 |
 | RT-07 | 5   | Versions répétées des outils de test                                          | faible | S      | faible | P3       | L23 |
@@ -186,7 +176,7 @@ _P3 · impact faible · effort S · risque faible · lot L22_
 - **Bénéfice** : Une seule limite entre « en pause » et « en cours ».
 - **Risques** : Le résultat change pour une œuvre vue il y a exactement 30 jours.
 
-### Axe 2 — Helpers et utilitaires (11 pistes)
+### Axe 2 — Helpers et utilitaires (9 pistes)
 
 #### HL-01 · 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis
 
@@ -212,15 +202,6 @@ _P1 · impact moyen · effort S · risque faible · lot L15_
 - **Proposition** : Compléter `apps/web/src/lib/ui/date.ts` : `DAY_MS`, `startOfLocalDay`, `addLocalDays`, `calendarDaysBetween`.
 - **Bénéfice** : Une seule définition de « hier » et de « dans 3 jours ».
 - **Risques** : Garder l'arithmétique UTC de `L/gamification/xp-history.ts:137-140` et de `L/home/daily-pick.ts:12`, qui est voulue.
-
-#### HL-03 · 🐛 Mois et jours décalés à l'ouest de Greenwich
-
-_P1 · impact moyen · effort S · risque faible · lot L15_
-
-- **Constat** : `L/stats/SocialStatsSection.svelte:32` et `L/stats/VideoTemporalSection.svelte:51,82` formatent `…-01T00:00:00Z` en heure locale : à New York, janvier s'affiche décembre. `L/stats/MusicStatsSection.svelte:54` passe une date nue, que `formatDate` lit en UTC (`L/ui/format.ts:88-108`) : c'est la bonne forme. Ailleurs, le contournement `T12:00:00` est recollé : `L/games/GameSessionDock.svelte:152`, `L/books/BookSessionDock.svelte:197`, `L/games/game-release.ts:17`, `L/gamification/XpHistoryModal.svelte:92`, `R/media/[type]/[id]/+page.svelte:398,502,505`.
-- **Proposition** : `formatMonth(yearMonth)` dans `ui/format.ts`, et passer partout la date nue à `formatDate`.
-- **Bénéfice** : Supprime une classe de décalages que `formatDate` résout déjà.
-- **Risques** : Aucun notable ; test avec `TZ=America/New_York`.
 
 #### HL-04 · 🐛 Durées, nombres et pourcentages formatés à la main
 
@@ -270,15 +251,6 @@ _P2 · impact moyen · effort S · risque faible · lot L14_
 - **Bénéfice** : Même réponse partout.
 - **Risques** : Un lien admin enregistré avec une date fausse recevra un 400.
 
-#### HL-08 · 🐛 Filtres d'énumération passés à Prisma sans contrôle
-
-_P1 · impact moyen · effort S · risque faible · lot L14_
-
-- **Constat** : `A/media/media-library.controller.ts:90,112,131`, `A/games/game-library.service.ts:569`, `A/books/book-library.service.ts:548`, `A/music/music-library.service.ts:507` transtypent le paramètre reçu. Une valeur inconnue (`?status=foo`) atteint Prisma, qui lève une erreur que le filtre global ne traduit pas : réponse 500 attendue à la lecture.
-- **Proposition** : `parseEnumList(values, allowed)` dans `apps/api/src/common/query-array.util.ts`, à côté de `parseEnumParam`.
-- **Bénéfice** : Un 400 propre, sans bruit dans les alertes.
-- **Risques** : Garder les pseudo-statuts (« en pause ») admis en plus des valeurs de la base.
-
 #### HL-10 · Jeton signé HMAC écrit deux fois
 
 _P2 · impact moyen · effort S · risque moyen · lot L20_
@@ -317,7 +289,7 @@ _P2 · impact moyen · effort S · risque faible · lot L24_
 - **Bénéfice** : Un seul nom par notion à l'écran.
 - **Risques** : Les textes affichés changent.
 
-### Axe 4 — Types et interfaces (2 pistes)
+### Axe 4 — Types et interfaces (1 piste)
 
 #### TY-04 · `toUpperCase() as MediaType` sans contrôle
 
@@ -328,18 +300,18 @@ _P2 · impact moyen · effort S · risque faible · lot L10_
 - **Bénéfice** : Une adresse fausse mène à la page introuvable, pas à une erreur.
 - **Risques** : Aucun.
 
-#### TY-05 · Transtypages de l'ajout rapide et des pages d'index
-
-_P2 · impact moyen · effort M · risque faible · lot L29_
-
-- **Constat** : `L/library/quick-add.ts:135,150,178,191,219,238,267,279` reçoit un `raw` inconnu et le transtype, domaine par domaine. Les index font `dto as Parameters<…>[0]` et `params.statuses as X[]` (`R/books/+page.svelte:175,185,197`, `R/games/+page.svelte:176,185,197`, `R/music/+page.svelte:160,170,182`, `R/media/+page.svelte:189,202,215`).
-- **Proposition** : Une fabrique générique `quickAddFor<Detail>({ fetch, view, add })` ; `LibraryBrowser` générique sur le statut et le corps d'action groupée.
-- **Bénéfice** : Les erreurs entre domaines deviennent visibles à la compilation.
-- **Risques** : Génériques Svelte à garder lisibles : s'arrêter si la signature devient plus obscure que les transtypages.
-
-### Axe 5 — Autres refactorings (56 pistes)
+### Axe 5 — Autres refactorings (49 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
+
+#### BG-43 · 🐛 Succès et premiers pas : séries terminées ignorées
+
+_P1 · impact fort · effort M · risque moyen · lot L04_
+
+- **Constat** : Une série cochée épisode par épisode reste stockée PLANNED (`A/media/status.util.ts`). Les succès comptent pourtant `status: "COMPLETED"` : paliers de séries terminées (`A/gamification/achievements/checks/shared.ts`, `checkSeriesFinisherTier`), `checkWorldTourTier`, `checkBigScreen`, `checkWellRounded` (`A/gamification/achievements/checks/media.ts`), `checkGuiltyPleasure` (`A/gamification/achievements/checks/profile.ts`), « phénix » (`A/gamification/achievements/checks/finishers.ts`). Même filtre pour « marquer un titre terminé » (`A/gamification/onboarding/onboarding.util.ts`). Seules les séries importées comptent. Mineur : `bulkUpdate` (`A/media/media-library.service.ts`) compare aussi le statut stocké.
+- **Proposition** : Une requête `completedMediaEntries(userId)` fondée sur `materializedStatus`, commune à ces lectures. Nommer le champ de la base pour ce qu'il est.
+- **Bénéfice** : Des succès attribués à qui les a gagnés.
+- **Risques** : Des succès se débloquent d'un coup, avec leurs notifications, au premier passage.
 
 #### BG-05 · 🐛 Actions dont l'échec n'est affiché nulle part
 
@@ -350,42 +322,6 @@ _P1 · impact moyen · effort M · risque faible · lot L07_
 - **Bénéfice** : Révoquer une clé d'API ou bloquer quelqu'un ne peut plus échouer en silence.
 - **Risques** : Aucun.
 
-#### BG-07 · 🐛 Statut d'une série lu tel que stocké, donc faux
-
-_P1 · impact fort · effort S · risque moyen · lot L04_
-
-- **Constat** : Une série est stockée PLANNED ou DROPPED quoi qu'on ait regardé (`A/media/status.util.ts:58-62`). Trois lecteurs l'ignorent. (1) Statistiques générales : `A/media/media-domain.adapter.ts:52`, une série finie est comptée « à voir » et le taux de complétion est sous-évalué. (2) Export du compte, JSON et CSV : `A/media/media-domain.adapter.ts:119,175`. (3) Import : `A/import/entry-status.util.ts:14-33` appelé par `A/import/sources/media/media-import.writer.ts` (`upsertSeriesEntry`), un import « abandonné » écrase une série terminée. Même confusion, mineure, dans `A/media/media-library.service.ts:415`.
-- **Proposition** : Sélectionner les compteurs et passer par `materializedStatus(entry)`, qui existe. Pour l'empêcher de revenir : nommer le champ lu `storedStatus` dans les sélections.
-- **Bénéfice** : Statistiques et exports justes pour les séries et les animes.
-- **Risques** : L'export est un format public : entrée CHANGELOG. En profiter pour y ajouter possession et prêts, absents du JSON (`A/media/media-export.types.ts:10-31`).
-
-#### BG-08 · 🐛 Jeux terminés importés sans partie terminée
-
-_P1 · impact fort · effort S · risque moyen · lot L05_
-
-- **Constat** : `A/games/game-entry-import.writer.ts:18-64` crée l'entrée COMPLETED sans `GamePlaythrough`. Or l'accueil compte les parties (`A/stats/home-stats.service.ts:121-128`) : 0 jeu fini après un import CSV ou Steam. Les livres créent bien leurs lectures.
-- **Proposition** : Créer la partie dans l'écrivain, comme `book-entry-import.writer.ts`.
-- **Bénéfice** : « Mon année » juste après un import.
-- **Risques** : Les imports déjà faits restent faux : migration de rattrapage à décider (D4).
-
-#### BG-09 · 🐛 Relectures importées toutes datées du même jour
-
-_P1 · impact fort · effort S · risque faible · lot L05_
-
-- **Constat** : `A/import/sources/books/book-csv.source.ts:347-371` donne la même date de fin aux `readCount` lectures. Un livre lu 5 fois compte pour 5 livres cette année-là et avance d'autant l'objectif (`A/stats/home-stats.service.ts:145-151`, `A/books/book-milestones.service.ts:61-72`).
-- **Proposition** : Dater seulement la dernière lecture ; les autres sans date.
-- **Bénéfice** : Objectif et bilan annuels justes.
-- **Risques** : Même question de rattrapage que BG-08.
-
-#### BG-11 · 🐛 Écrans périmés après une écriture
-
-_P1 · impact fort · effort M · risque faible · lot L08_
-
-- **Constat** : `invalidate.libraryEntry` rafraîchit fiche, bibliothèque, accueil, statistiques et calendrier (`L/api/invalidations.ts:42-59`), mais beaucoup d'écritures ne l'emploient pas. Les épisodes : 8 mutations ne rechargent que la fiche (`R/media/[type]/[id]/components/EpisodesSection.svelte:99,112,120,128,136,146,175,189`). L'ajout depuis la recherche : `L/search/BookSearchPanel.svelte:120`, `L/search/GameSearchPanel.svelte:105`, `L/search/MusicSearchPanel.svelte:112`, `L/search/MediaSearchPanel.svelte:136`. L'accueil : `L/home/widgets/ToWatchWidget.svelte:78-98`, `L/home/widgets/ResumeWidget.svelte:52-61`. L'action groupée : `L/library/LibraryBrowser.svelte:631,656,684`. Les sagas, les messages (`L/chat/ChatWorkCard.svelte:23-28`) et la fin d'un import (`L/import/ImportWizard.svelte:116-129`), qui n'invalide rien.
-- **Proposition** : `invalidate.libraryChanged()` pour tout ce qui touche une entrée sans fiche ouverte, `libraryEntry(detailKey)` sinon.
-- **Bénéfice** : Plus de statistiques ni d'accueil en retard de 30 s ou plus.
-- **Risques** : Cocher des épisodes en rafale : marquer périmé sans recharger les requêtes inactives (comportement par défaut de TanStack).
-
 #### BG-13 · 🐛 Deux façons d'enregistrer une note, dont une sans verrou
 
 _P1 · impact fort · effort M · risque moyen · lot L13_
@@ -394,15 +330,6 @@ _P1 · impact fort · effort M · risque moyen · lot L13_
 - **Proposition** : `writeReview(tx, …)` privé, appelé par les deux.
 - **Bénéfice** : Un seul chemin d'écriture, environ 80 lignes en moins.
 - **Risques** : Les effets (activité, XP) doivent rester après la validation de la transaction.
-
-#### BG-15 · 🐛 Admin : le filtre « inactifs » écrasé par la plage d'activité
-
-_P2 · impact moyen · effort S · risque faible · lot L14_
-
-- **Constat** : `adminUserWhere` (`A/admin/admin-user-filter.util.ts`) : deux clés `lastActiveAt` dans le même objet, la seconde remplace la première.
-- **Proposition** : `adminUserWhere(filters)`, pure et testée, dans `admin/admin-user.queries.ts`, avec un tableau `AND`.
-- **Bénéfice** : Filtres réellement cumulables.
-- **Risques** : Aucun.
 
 #### BG-16 · 🐛 Panne de TMDB présentée comme « titre introuvable »
 
@@ -429,24 +356,6 @@ _P2 · impact moyen · effort S · risque faible · lot L34_
 - **Constat** : `A/creators/creator.service.ts:299-315` ne demande que les films et séries ; `A/creators/creator.service.ts:94-110` (personnes) gère les trois types.
 - **Proposition** : Une seule fonction `trackedStatuses(userId, refs)`.
 - **Bénéfice** : Pastilles présentes sur les studios d'animation, justement.
-- **Risques** : Aucun.
-
-#### BG-19 · 🐛 « En pause » absent hors de la vue en cartes
-
-_P1 · impact moyen · effort S · risque faible · lot L08_
-
-- **Constat** : `R/books/+page.svelte:103` met `paused: false` en dur et `R/games/+page.svelte:97` `progress: null`, alors que les cartes calculent la pause (`R/books/+page.svelte:251`, `R/games/+page.svelte:264`). `L/library/LibraryTable.svelte:93,402` ne lit que `progress.paused`.
-- **Proposition** : Sortir `paused` de `progress` dans `LibraryItemView` (`L/library/library-view.ts:114`).
-- **Bénéfice** : Le filtre « en pause » ne montre plus des lignes sans la mention.
-- **Risques** : Aucun.
-
-#### BG-20 · 🐛 Widget « vue enregistrée » : trois filtres ignorés
-
-_P1 · impact moyen · effort S · risque faible · lot L08_
-
-- **Constat** : `L/home/widgets/SavedViewWidget.svelte:54-118` ne transmet ni les plateformes, ni « lisible gratuitement », ni « sur mes services ». Le widget montre donc autre chose que la vue ouverte.
-- **Proposition** : `loadersFor(domain)` commun à la page et au widget, prenant les filtres entiers.
-- **Bénéfice** : Widget et page identiques, même après l'ajout d'un filtre.
 - **Risques** : Aucun.
 
 #### BG-21 · 🐛 Chargement ou erreur pris pour un état réel
@@ -638,25 +547,43 @@ _P3 · impact faible · effort S · risque faible · lot L13_
 - **Bénéfice** : Totaux cohérents.
 - **Risques** : Arbitrage d'affichage.
 
+#### BG-46 · 🐛 Livres et jeux : « En pause » proposé à la modification, refusé par l'API
+
+_P2 · impact moyen · effort S · risque faible · lot L29_
+
+- **Constat** : `STATUS_OPTIONS` de `R/books/+page.svelte` et `R/games/+page.svelte` sert à la fois aux filtres et aux actions groupées. « En pause » est un filtre, pas un statut : `A/books/dto/bulk-update-book-entries.dto.ts:8` le refuse. Il apparaît dans la barre de sélection, le menu de statut du tableau et la feuille d'une œuvre.
+- **Proposition** : Donner à `bulkActions()` les seuls statuts du domaine, puis retirer `SESSION_FILTER_PAUSED` de son type (`L/library/library-view.ts`).
+- **Bénéfice** : Plus de choix qui échoue à coup sûr.
+- **Risques** : Aucun.
+
+#### BG-44 · 🐛 Recherche vidéo : un film et une série de même numéro, un seul affiché
+
+_P3 · impact moyen · effort S · risque faible · lot L16_
+
+- **Constat** : `L/search/MediaSearchPanel.svelte` écarte les doublons sur `source:sourceId`, alors que les numéros TMDB des films et des séries se recoupent (`L/work/tracked-media.ts` le dit).
+- **Proposition** : Ajouter le type à la clé (`trackKey`).
+- **Bénéfice** : Aucun résultat perdu.
+- **Risques** : Aucun.
+
+#### BG-45 · 🐛 Suppression groupée : la progression affiche un total de 0
+
+_P3 · impact faible · effort S · risque faible · lot L29_
+
+- **Constat** : `L/library/library-bulk.svelte.ts` lit `selection.count` au départ du premier lot ; pour une suppression, la sélection est déjà vidée à ce moment-là.
+- **Proposition** : Passer le total relevé au moment du clic.
+- **Bénéfice** : « 200 / 640 » au lieu de « 200 / 0 ».
+- **Risques** : Aucun.
+
+#### BG-47 · 🐛 Aperçu musical : grille vide quand tout est single
+
+_P3 · impact faible · effort S · risque faible · lot L16_
+
+- **Constat** : `L/search/MusicSearchPanel.svelte` masque les singles ; avec `limit`, le bouton qui les montre est masqué aussi.
+- **Proposition** : Traiter une liste filtrée vide comme une absence de résultat.
+- **Bénéfice** : Un message plutôt qu'un vide.
+- **Risques** : Aucun.
+
 #### 5.2 Front (RF)
-
-#### RF-01 · Quatre panneaux de recherche presque identiques
-
-_P1 · impact fort · effort M · risque moyen · lot L25_
-
-- **Constat** : `BookSearchPanel.svelte` (217 l.), `GameSearchPanel.svelte` (218 l.), `MusicSearchPanel.svelte` (219 l.) et `MediaSearchPanel.svelte` (256 l.) : même saisie temporisée, même index « déjà suivi », même carte, même bouton d'ajout. Livres et jeux ne diffèrent que d'une centaine de lignes au `diff`. Petite divergence : en recherche limitée, une réponse musicale faite seulement de singles laisse une grille vide (`L/search/MusicSearchPanel.svelte:77-83,140-212`).
-- **Proposition** : `search/catalog-search.svelte.ts` (saisie, requête, suivi, ajout) et `SearchResultCard.svelte` ; chaque panneau garde sa requête et ses métadonnées.
-- **Bénéfice** : Environ 400 lignes en moins, et BG-11 corrigé une fois au lieu de quatre.
-- **Risques** : Ne pas forcer dans le moule ce qui est propre à un domaine (ISBN, singles).
-
-#### RF-02 · Découper `LibraryBrowser.svelte` (1467 l.)
-
-_P2 · impact fort · effort L · risque moyen · lot L29_
-
-- **Constat** : Filtres et adresse (`L/library/LibraryBrowser.svelte:208-330,345-368`), sélection et actions groupées (`L/library/LibraryBrowser.svelte:446-540,661-692`), édition en ligne (`L/library/LibraryBrowser.svelte:610-653`), barre d'outils (`L/library/LibraryBrowser.svelte:786-949`).
-- **Proposition** : `library/library-filters.svelte.ts`, `library/library-selection.svelte.ts`, `LibraryToolbar.svelte`.
-- **Bénéfice** : Les filtres deviennent un objet testable : un filtre oublié est attrapé par un test unitaire.
-- **Risques** : Fichier central et bien couvert : extraire un module par PR, sans toucher aux tests existants.
 
 #### RF-03 · Deux compositeurs de texte riche
 
@@ -699,7 +626,7 @@ _P2 · impact moyen · effort M · risque moyen · lot L26_
 _P3 · impact moyen · effort M · risque moyen · lot L29_
 
 - **Constat** : `books/+page.svelte`, `games/+page.svelte`, `music/+page.svelte` et `media/+page.svelte` (255 à 295 l.) répètent colonnes, chargeurs et vue d'élément.
-- **Proposition** : `entryColumns()` pour les colonnes communes ; typage par TY-05.
+- **Proposition** : `entryColumns()` pour les colonnes communes .
 - **Bénéfice** : Modéré : ce qui reste est surtout de la configuration.
 - **Risques** : S'arrêter avant la page générique.
 
@@ -720,24 +647,6 @@ _P2 · impact fort · effort M · risque moyen · lot L27_
 - **Proposition** : `lib/admin/admin-list-filters.svelte.ts` → `createAdminFilters()`, avec `enumParam`, et `AdminEmptyState.svelte`.
 - **Bénéfice** : Environ 250 lignes en moins et trois défauts corrigés.
 - **Risques** : La newsletter filtre côté client : garder l'absence de temporisation.
-
-#### RF-18 · Découper `EpisodesSection.svelte` (1036 l.)
-
-_P2 · impact moyen · effort M · risque moyen · lot L26_
-
-- **Constat** : Mutations (`R/media/[type]/[id]/components/EpisodesSection.svelte:99-239`), sélection (`R/media/[type]/[id]/components/EpisodesSection.svelte:554-661`).
-- **Proposition** : `episode-watch-mutations.svelte.ts` et `episode-selection.svelte.ts`.
-- **Bénéfice** : Les huit mutations partagent rechargement, invalidation et annulation : BG-11 s'y règle d'un coup.
-- **Risques** : À faire après BG-11.
-
-#### RF-19 · Découper la page de recherche (1039 l.)
-
-_P3 · impact moyen · effort M · risque faible · lot L32_
-
-- **Constat** : Scan (`R/search/+page.svelte:335-431`), barre et son CSS (`R/search/+page.svelte:734-1039`), onglets sans rôle ARIA (`R/search/+page.svelte:446-485`).
-- **Proposition** : `search/search-scan.svelte.ts` et `SearchBar.svelte`.
-- **Bénéfice** : Page réduite de moitié.
-- **Risques** : Aucun notable.
 
 #### RF-21 · Découper sécurité et connexion
 
@@ -774,15 +683,6 @@ _P2 · impact moyen · effort S · risque faible · lot L30_
 - **Proposition** : Des messages à paramètres.
 - **Bénéfice** : Traduisible, et des confirmations qui disent ce qui s'est passé.
 - **Risques** : Clés à créer dans les trois langues.
-
-#### RF-31 · 🐛 Objectif de lecture chargé hors du cache
-
-_P2 · impact moyen · effort S · risque faible · lot L08_
-
-- **Constat** : `L/home/widgets/ReadingGoalWidget.svelte:19-21` et `L/books/ReadingGoalChip.svelte:13-15` appellent l'API dans un `$effect`, sans gestion d'erreur ni cache. Finir un livre ne met rien à jour.
-- **Proposition** : `keys.books.readingGoal(year)` et `createApiQuery`.
-- **Bénéfice** : Jauge à jour, une requête au lieu de deux.
-- **Risques** : Aucun.
 
 #### 5.3 Back (RB)
 
@@ -855,13 +755,9 @@ _P3 · impact faible · effort S · risque faible · lot L23_
 
 Effort S et risque faible, sauf mention. Dans l'ordre conseillé :
 
-| Piste        | Ce que ça règle                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------------------- |
-| BG-07        | Statut des séries faux dans les statistiques, l'export et l'import (risque moyen : export public) |
-| BG-09        | Relectures importées qui gonflent l'objectif annuel                                               |
-| HL-01        | Recherches sensibles aux accents                                                                  |
-| BG-19, BG-20 | Pause et filtres manquants à l'écran                                                              |
-| HL-08        | Erreur 500 sur un filtre inconnu                                                                  |
+| Piste | Ce que ça règle                  |
+| ----- | -------------------------------- |
+| HL-01 | Recherches sensibles aux accents |
 
 ## 6. Plan d'exécution
 
@@ -869,18 +765,17 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 
 | Lot | Contenu                                          | Pistes                     | Dépend de     |
 | --- | ------------------------------------------------ | -------------------------- | ------------- |
-| L04 | Statut calculé des séries                        | BG-07                      | —             |
-| L05 | Imports et lots : résultats justes               | BG-08, BG-09, BG-16, BG-31 | —             |
+| L04 | Statut calculé des séries                        | BG-43                      | —             |
+| L05 | Imports et lots : résultats justes               | BG-16, BG-31               | —             |
 | L06 | Imports : code commun (≥ 2 PR)                   | HL-12                      | L05           |
 | L07 | Erreurs toujours visibles                        | BG-05, BG-21               | —             |
-| L08 | Cache et invalidations                           | BG-11, BG-19, BG-20, RF-31 | —             |
 | L10 | Pseudos et lecture d'adresses                    | SH-03, TY-04               | D5            |
 | L11 | Progression et séances de lecture                | SH-02, BG-24               | —             |
 | L12 | Limites de saisie                                | SH-04, BG-40               | —             |
 | L13 | Écriture des notes                               | BG-13, BG-42               | D1 pour BG-42 |
-| L14 | Paramètres de requête de l'API                   | HL-07, HL-08, BG-15, BG-39 | —             |
-| L15 | Dates, durées et pluriels du web (≥ 2 PR)        | HL-02, HL-03, HL-04, HL-05 | —             |
-| L16 | Recherche                                        | HL-01, BG-17               | —             |
+| L14 | Paramètres de requête de l'API                   | HL-07, BG-39               | —             |
+| L15 | Dates, durées et pluriels du web (≥ 2 PR)        | HL-02, HL-04, HL-05        | —             |
+| L16 | Recherche                                        | HL-01, BG-17, BG-44, BG-47 | —             |
 | L17 | Visibilité et appartenance                       | BG-35, RB-08               | L10 conseillé |
 | L18 | Sessions et appareils (≥ 2 PR)                   | SH-13, BG-32, RB-05, RB-12 | D6 pour SH-13 |
 | L19 | Bibliothèques côté API (≥ 2 PR)                  | BG-23, BG-29, BG-30        | —             |
@@ -888,32 +783,30 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L22 | Contenu de `packages/shared`                     | SH-09, SH-16               | L12           |
 | L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07        | —             |
 | L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05        | L15           |
-| L25 | Panneaux de recherche                            | RF-01                      | L08           |
-| L26 | Fiches d'œuvre (≥ 2 PR)                          | RF-07, RF-08, RF-09, RF-18 | L08           |
+| L26 | Fiches d'œuvre (≥ 2 PR)                          | RF-07, RF-08, RF-09        | —             |
 | L27 | Listes admin                                     | BG-22, RF-16               | —             |
 | L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03               | L16           |
-| L29 | Bibliothèque web (≥ 2 PR)                        | TY-05, BG-27, RF-02, RF-10 | —             |
+| L29 | Bibliothèque web (≥ 2 PR)                        | BG-27, BG-45, BG-46, RF-10 | —             |
 | L30 | Connexion et réglages (≥ 2 PR)                   | BG-38, RF-21, RF-22, RF-30 | —             |
 | L31 | Découpe des services API (une PR par fichier)    | RB-17                      | L17, L18, L19 |
-| L32 | Découpe des écrans web (une PR par fichier)      | RF-19, RF-25               | L07, L24      |
+| L32 | Découpe des écrans web (une PR par fichier)      | RF-25                      | L07, L24      |
 | L33 | Notifications et e-mails                         | BG-34, BG-36               | —             |
 | L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37 | D2, D3        |
 | L35 | Page d'accueil publique                          | RF-15                      | D8            |
 
-**Ordre conseillé** : L04, L05, L07 et L08 d'abord. Ensuite L10, qui simplifie L12, L17 et L26. Les découpes (L31, L32) en dernier.
+**Ordre conseillé** : L04, L05 et L07 d'abord. Ensuite L10, qui simplifie L12, L17 et L26. Les découpes (L31, L32) en dernier.
 
 ### Décisions à prendre
 
-|     | Question                                                                   | Recommandation                                                                                                                                          |
-| --- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Une note de 0 est-elle une barre à part ? (BG-42)                          | Oui : 11 barres, comme les critiques.                                                                                                                   |
-| D2  | « Mon année » : réécoutes, épisodes spéciaux, fuseau ? (BG-26)             | Réécoutes comptées, spéciaux exclus, année dans le fuseau du compte.                                                                                    |
-| D3  | Le calendrier masque-t-il les séries si le domaine est désactivé ? (BG-25) | Oui, comme les jeux et les albums.                                                                                                                      |
-| D4  | Rattraper les imports passés ? (BG-08, BG-09)                              | Oui pour les jeux : créer une partie par entrée terminée qui n'en a pas. Non pour les livres : une date importée ne se distingue pas d'une date saisie. |
-| D5  | Quels caractères dans un pseudo ? (SH-03)                                  | Lettres, chiffres, `.`, `_`, `-` pour les nouveaux choix ; les anciens restent valides.                                                                 |
-| D6  | Changer la clé d'appareil ? (SH-13)                                        | Oui, en reconnaissant l'ancienne clé pendant quelques mois.                                                                                             |
-| D7  | Bloquer un compte fantôme répond-il 404 ? (`block`, `follow.service.ts`)   | Oui, sauf si une relation ou un échange existe déjà.                                                                                                    |
-| D8  | La V1 de la page d'accueil disparaît-elle bientôt ? (RF-15)                | Si oui, la supprimer sans rien factoriser.                                                                                                              |
+|     | Question                                                                   | Recommandation                                                                          |
+| --- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| D1  | Une note de 0 est-elle une barre à part ? (BG-42)                          | Oui : 11 barres, comme les critiques.                                                   |
+| D2  | « Mon année » : réécoutes, épisodes spéciaux, fuseau ? (BG-26)             | Réécoutes comptées, spéciaux exclus, année dans le fuseau du compte.                    |
+| D3  | Le calendrier masque-t-il les séries si le domaine est désactivé ? (BG-25) | Oui, comme les jeux et les albums.                                                      |
+| D5  | Quels caractères dans un pseudo ? (SH-03)                                  | Lettres, chiffres, `.`, `_`, `-` pour les nouveaux choix ; les anciens restent valides. |
+| D6  | Changer la clé d'appareil ? (SH-13)                                        | Oui, en reconnaissant l'ancienne clé pendant quelques mois.                             |
+| D7  | Bloquer un compte fantôme répond-il 404 ? (`block`, `follow.service.ts`)   | Oui, sauf si une relation ou un échange existe déjà.                                    |
+| D8  | La V1 de la page d'accueil disparaît-elle bientôt ? (RF-15)                | Si oui, la supprimer sans rien factoriser.                                              |
 
 Autre choix produit, sans piste associée : une critique Goodreads ou StoryGraph est importée en **note privée** (`A/import/sources/books/goodreads.parser.ts:49,102-110`), alors que celles de Letterboxd et du CSV deviennent des critiques. C'est documenté dans le code ; à confirmer.
 

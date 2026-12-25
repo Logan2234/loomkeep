@@ -191,4 +191,37 @@ describe("CSV import (e2e)", () => {
       { targetId: heat.mediaItemId },
     ]);
   });
+
+  // A series ticked episode by episode is stored PLANNED whatever was seen:
+  // the import must compare with what the library shows.
+  it("doesn't let a dropped row undo a finished series", async () => {
+    const where = {
+      user: { email: user.email },
+      mediaItem: { type: { not: MediaType.MOVIE } },
+    };
+    await prisma.mediaEntry.updateMany({ where, data: { status: "PLANNED" } });
+    // The episode still to air would keep it "watching".
+    await prisma.episode.deleteMany({
+      where: {
+        airDate: { gt: new Date() },
+        season: { mediaItem: { entries: { some: where } } },
+      },
+    });
+
+    const started = await request(http)
+      .post("/api/import/csv/analyze")
+      .set("Cookie", cookies)
+      .send({ input: "type,title,status\nanime,Test Anime,dropped" })
+      .expect(201);
+    const analyzed = await settled(started.body.id);
+    const committed = await request(http)
+      .post(`/api/import/csv/${analyzed.id}/commit`)
+      .set("Cookie", cookies)
+      .send({ include: [analyzed.plan.groups[0].items[0].key] })
+      .expect(201);
+    expect((await settled(committed.body.id)).status).toBe("completed");
+
+    const { status } = await prisma.mediaEntry.findFirstOrThrow({ where });
+    expect(status).not.toBe("DROPPED");
+  });
 });

@@ -512,7 +512,8 @@
         GAME_OWNERSHIP_STATUS_OPTIONS,
         entry.platform && m.game_on_platform({ platform: entry.platform }),
       )}
-      note={entry.notes}>
+      note={entry.notes}
+      onNoteChange={(notes) => onPatch({ notes })}>
       <OwnershipField
         status={entry.ownershipStatus}
         source={entry.ownershipSource}
@@ -531,10 +532,12 @@
           platforms={detail.platforms}
           onChange={(platform) => onPatch({ platform })} />
       {/if}
-      <NoteField
-        value={entry.notes}
-        placeholder={m.game_note_placeholder()}
-        onChange={(notes) => onPatch({ notes })} />
+      {#key entry.id}
+        <NoteField
+          value={entry.notes}
+          placeholder={m.game_note_placeholder()}
+          onChange={(notes) => onPatch({ notes })} />
+      {/key}
     </TrackingBlock>
   {/if}
 {/snippet}

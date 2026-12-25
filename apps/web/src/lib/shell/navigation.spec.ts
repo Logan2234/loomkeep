@@ -94,7 +94,7 @@ describe("resolveLibraryDomains", () => {
       resolveLibraryDomains({
         isDomainEnabled: (d) => d !== Domain.GAMES,
       }).map((d) => d.id),
-    ).toEqual(["music", "media", "books"]);
+    ).toEqual(["music", "media", "books", "podcasts"]);
   });
 });
 

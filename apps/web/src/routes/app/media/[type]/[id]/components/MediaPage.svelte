@@ -524,7 +524,15 @@
   {#if entry && !upcoming}
     <TrackingBlock
       facts={trackingFacts(entry, MEDIA_OWNERSHIP_STATUS_OPTIONS)}
-      note={entry.notes}>
+      note={entry.notes}
+      onNoteChange={(notes) => onPatch({ notes })}
+      seriesHref={isMovie
+        ? null
+        : workPath({
+            domain: "MEDIA",
+            type: detail.type,
+            sourceId: detail.sourceId,
+          })}>
       <OwnershipField
         status={entry.ownershipStatus}
         source={entry.ownershipSource}
@@ -534,10 +542,12 @@
         onLoanChange={onPatch}
         onChange={(ownershipStatus, ownershipSource) =>
           onPatch({ ownershipStatus, ownershipSource })} />
-      <NoteField
-        value={entry.notes}
-        placeholder={m.media_note_placeholder()}
-        onChange={(notes) => onPatch({ notes })} />
+      {#key entry.id}
+        <NoteField
+          value={entry.notes}
+          placeholder={m.media_note_placeholder()}
+          onChange={(notes) => onPatch({ notes })} />
+      {/key}
       {#snippet extra()}
         {#if isMovie && entry.replays.length > 0}
           <MovieReplays

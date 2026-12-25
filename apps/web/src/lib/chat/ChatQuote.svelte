@@ -27,9 +27,11 @@
 </script>
 
 <span class="min-w-0 flex-1">
-  <span class="text-accent block truncate text-xs font-bold">{label}</span>
+  <span class="text-accent v2:text-sm block truncate text-xs font-bold">
+    {label}
+  </span>
   <span
-    class="text-dim line-clamp-2 text-xs [overflow-wrap:anywhere]
+    class="text-dim v2:text-sm v2:text-soft line-clamp-2 text-xs [overflow-wrap:anywhere]
       {quote.deleted ? 'italic' : ''}">
     {#if quote.spoiler}
       <Icon name="eye-off" class="mr-1 inline h-3.5 w-3.5 align-text-bottom" />

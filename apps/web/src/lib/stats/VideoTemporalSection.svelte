@@ -8,7 +8,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getVideoTemporal } from "#lib/api/stats.js";
-  import { MONTH_SHORT_OPTIONS, formatDate } from "#lib/ui/format.js";
+  import { formatDate, formatMonth } from "#lib/ui/format.js";
   import CalendarHeatmap from "./CalendarHeatmap.svelte";
   import LineChart from "./LineChart.svelte";
 
@@ -48,7 +48,7 @@
   const monthlyPoints = $derived(
     temporal
       ? temporal.monthlyMinutes.map((m) => ({
-          label: formatDate(`${m.month}-01T00:00:00Z`, MONTH_SHORT_OPTIONS),
+          label: formatMonth(m.month),
           value: Math.round(m.minutes / 60),
         }))
       : [],
@@ -79,10 +79,7 @@
       <p class="text-dim mt-3 text-xs">
         {m.stats_video_record_day({
           count: recordDay.count,
-          date: formatDate(`${recordDay.date}T00:00:00Z`, {
-            dateStyle: "medium",
-            timeZone: "UTC",
-          }),
+          date: formatDate(recordDay.date, { dateStyle: "medium" }),
         })}
       </p>
     {/if}

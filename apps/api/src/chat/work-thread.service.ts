@@ -38,6 +38,7 @@ const TARGETS_OF: Partial<Record<Domain, WorkTargetType[]>> = {
   GAMES: ["GAME"],
   BOOKS: ["BOOK"],
   MUSIC: ["MUSIC"],
+  PODCASTS: ["PODCAST"],
 };
 
 type Described = Pick<

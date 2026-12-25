@@ -3,7 +3,9 @@ import {
   chatPreview,
   episodeSeries,
   formatShortcut,
+  liveStyles,
   mentionToken,
+  notePreview,
   parseChatMarkdown,
   placeUserMentions,
   readSlashCommand,
@@ -128,6 +130,19 @@ describe("blocks", () => {
 });
 
 describe("work mentions and episode codes", () => {
+  it.each([
+    "/app/media/movie/693134",
+    "/app/media/anime/1429",
+    "/app/games/1942",
+    "/app/books/OL893415W",
+    "/app/music/f5093c06-23e3-404f-aeaa-40f72885ee3a",
+    "/app/podcasts/920666",
+  ])("links a mention to %s", (href) => {
+    expect(parseChatMarkdown(mentionToken("Titre", href))).toEqual([
+      { type: "mention", title: "Titre", href },
+    ]);
+  });
+
   it("reads a work mention and a padded episode code", () => {
     expect(
       parseChatMarkdown(
@@ -315,5 +330,150 @@ describe("formatShortcut", () => {
       formatShortcut(key({ key: "X", ctrlKey: true, shiftKey: true })),
     ).toBe("strike");
     expect(formatShortcut(key({ key: "b" }))).toBe(null);
+  });
+});
+
+describe("a private note", () => {
+  const NOTE = "# Épisode 1\n\nSuper *début*\n---\n### Notes\n3. trois\n1. un";
+
+  it("has headings, separators and numbered lists", () => {
+    expect(parseChatMarkdown(NOTE, { note: true })).toEqual([
+      {
+        type: "heading",
+        level: 1,
+        children: [{ type: "text", text: "Épisode 1" }],
+      },
+      { type: "text", text: "Super " },
+      { type: "em", children: [{ type: "text", text: "début" }] },
+      { type: "separator" },
+      {
+        type: "heading",
+        level: 3,
+        children: [{ type: "text", text: "Notes" }],
+      },
+      {
+        type: "ordered",
+        items: [
+          { number: 3, children: [{ type: "text", text: "trois" }] },
+          { number: 1, children: [{ type: "text", text: "un" }] },
+        ],
+      },
+    ]);
+  });
+
+  it("keeps them as text in a message", () => {
+    expect(parseChatMarkdown("# Un\n---\n1. a")).toEqual([
+      { type: "text", text: "# Un\n---\n1. a" },
+    ]);
+    expect(liveStyles("# Un").styles[2].size).toBe(0);
+  });
+
+  it("needs a space after the hashes", () => {
+    expect(parseChatMarkdown("#1 du classement", { note: true })).toEqual([
+      { type: "text", text: "#1 du classement" },
+    ]);
+  });
+
+  it("reads as one line without its markers", () => {
+    expect(notePreview(NOTE)).toBe("Épisode 1 Super début Notes trois · un");
+    expect(notePreview(null)).toBe(null);
+  });
+});
+
+describe("a lone star", () => {
+  it("is no italic when it stands between spaces", () => {
+    expect(parseChatMarkdown("2 * 3 * 4")).toEqual([
+      { type: "text", text: "2 * 3 * 4" },
+    ]);
+  });
+
+  it("closes on the word, not on a space", () => {
+    expect(parseChatMarkdown("*a * b*")).toEqual([
+      { type: "em", children: [{ type: "text", text: "a * b" }] },
+    ]);
+  });
+
+  it("leaves the space a double-click selects out of the markers", () => {
+    expect(toggleFormat("un mot ici", 3, 7, "italic")).toEqual({
+      value: "un *mot* ici",
+      start: 4,
+      end: 7,
+    });
+  });
+});
+
+describe("a backslash", () => {
+  it("makes a marker plain text, in a message as in a note", () => {
+    for (const note of [false, true]) {
+      expect(
+        parseChatMarkdown("\\*pas\\* *a \\* b* \\||non||", { note }),
+      ).toEqual([
+        { type: "text", text: "*pas* " },
+        { type: "em", children: [{ type: "text", text: "a * b" }] },
+        { type: "text", text: " ||non||" },
+      ]);
+    }
+  });
+
+  it("keeps a line from being a list, a quote or a heading", () => {
+    expect(parseChatMarkdown("\\- a\n\\> b")).toEqual([
+      { type: "text", text: "- a\n> b" },
+    ]);
+    expect(parseChatMarkdown("\\# a", { note: true })).toEqual([
+      { type: "text", text: "# a" },
+    ]);
+  });
+
+  it("stays anywhere else", () => {
+    for (const text of ["¯\\_(ツ)_/¯", "C:\\Users", "fin\\"]) {
+      expect(parseChatMarkdown(text)).toEqual([{ type: "text", text }]);
+    }
+
+    expect(parseChatMarkdown("`\\*`")).toEqual([{ type: "code", text: "\\*" }]);
+  });
+
+  it("is hidden in the field like the marker it cancels", () => {
+    const { spanOf } = liveStyles("\\*a\\*");
+    expect(spanOf).toEqual([0, -1, -1, 1, -1]);
+  });
+});
+
+describe("a note's links and boxes", () => {
+  it("names a link, brackets in its address included", () => {
+    const href = "https://fr.wikipedia.org/wiki/Dune_(film)";
+    expect(parseChatMarkdown(`(voir [Dune](${href}))`, { note: true })).toEqual(
+      [
+        { type: "text", text: "(voir " },
+        { type: "link", label: "Dune", href },
+        { type: "text", text: ")" },
+      ],
+    );
+  });
+
+  it("only links to the web", () => {
+    const text = "[a](javascript:alert(1))";
+    expect(parseChatMarkdown(text, { note: true })).toEqual([
+      { type: "text", text },
+    ]);
+  });
+
+  it("shows a message's address in full", () => {
+    expect(parseChatMarkdown("[banque](https://x.org)")).toContainEqual({
+      type: "link",
+      href: "https://x.org",
+    });
+  });
+
+  it("reads boxes with their line, apart from the list around them", () => {
+    expect(parseChatMarkdown("- a\n- [ ] b\n- [x] c", { note: true })).toEqual([
+      { type: "list", items: [[{ type: "text", text: "a" }]] },
+      {
+        type: "tasks",
+        items: [
+          { checked: false, line: 1, children: [{ type: "text", text: "b" }] },
+          { checked: true, line: 2, children: [{ type: "text", text: "c" }] },
+        ],
+      },
+    ]);
   });
 });

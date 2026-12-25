@@ -110,7 +110,7 @@
 
     {#if feedbackBoardUrl && auth.user}
       {@const user = auth.user}
-      <div class="inset-card p-4 md:p-5">
+      <div class="inset-card v2:bg-transparent v2:p-0 v2:pt-7 p-4 md:p-5">
         <SettingRow
           anchor="feedback-widget"
           label={m.settings_feedback_widget()}
@@ -131,11 +131,11 @@
       <section
         id="help-chat"
         use:flashAnchor={{ anchor: "help-chat", hash: page.url.hash }}
-        class="inset-card p-5 md:p-6">
-        <p class="flex items-center gap-2 font-semibold">
+        class="setting-block v2:py-6">
+        <h2 class="setting-title flex items-center gap-2">
           <Icon name="message" class="text-accent h-4 w-4" />
           {m.settings_help_chat_title()}
-        </p>
+        </h2>
         <p class="text-dim mb-3 text-sm">
           {m.settings_help_chat_body()}
         </p>
@@ -156,7 +156,7 @@
         <span class="text-sm font-semibold">
           {m.settings_help_onboarding_title()}
         </span>
-        <span class="text-dim block text-xs">
+        <span class="text-dim v2:text-sm block text-xs">
           {m.settings_help_onboarding_hint()}
         </span>
       </span>
@@ -173,7 +173,7 @@
         <span class="block text-sm font-semibold">
           {m.settings_shortcuts_title()}
         </span>
-        <span class="text-dim block text-xs">
+        <span class="text-dim v2:text-sm block text-xs">
           {m.settings_shortcuts_link_hint()}
         </span>
       </span>

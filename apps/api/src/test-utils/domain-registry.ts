@@ -3,6 +3,7 @@ import { GamesDomainAdapter } from "../games/games-domain.adapter";
 import { DomainRegistry } from "../library/domain-registry";
 import { MediaDomainAdapter } from "../media/media-domain.adapter";
 import { MusicDomainAdapter } from "../music/music-domain.adapter";
+import { PodcastsDomainAdapter } from "../podcasts/podcasts-domain.adapter";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { ReviewService } from "../reviews/review.service";
 
@@ -18,5 +19,6 @@ export function domainRegistry(
     new GamesDomainAdapter(prisma, reviews),
     new BooksDomainAdapter(prisma, reviews),
     new MusicDomainAdapter(prisma, reviews),
+    new PodcastsDomainAdapter(prisma, reviews),
   );
 }

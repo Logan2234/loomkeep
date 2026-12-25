@@ -25,7 +25,7 @@
 <!-- What the draw landed on, and what it was drawn among. -->
 <a
   href={work.href}
-  class="border-border bg-surface text-fg hover:border-accent grid w-72 max-w-full grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 rounded-2xl border p-2.5 no-underline transition-[border-color,transform] duration-150 hover:-translate-y-px motion-reduce:transition-none"
+  class="v2:border-transparent v2:bg-surface-2 border-border bg-surface text-fg hover:border-accent grid w-72 max-w-full grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 rounded-2xl border p-2.5 no-underline transition-[border-color,transform] duration-150 hover:-translate-y-px motion-reduce:transition-none"
   onclick={() => chat.close()}>
   <span class="overflow-hidden rounded-md">
     <Poster src={work.imageUrl} title={work.title} alt="" />

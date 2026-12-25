@@ -83,6 +83,7 @@ const PARSE: {
   gamesDomainEnabled: parseBoolean,
   booksDomainEnabled: parseBoolean,
   musicDomainEnabled: parseBoolean,
+  podcastsDomainEnabled: parseBoolean,
   termsUrl: parseHttpUrl("termsUrl"),
   privacyUrl: parseHttpUrl("privacyUrl"),
   instanceName: parseText("instanceName"),

@@ -83,8 +83,11 @@ export function adminUserWhere({
   const activeRange = dateRange(activeFrom, activeTo);
 
   if (activeRange) {
-    if (activeFilter === "never") {
-      where.AND = [{ lastActiveAt: null }, { lastActiveAt: activeRange }];
+    if (activeFilter === "never" || activeFilter === "inactive") {
+      where.AND = [
+        { lastActiveAt: where.lastActiveAt },
+        { lastActiveAt: activeRange },
+      ];
       delete where.lastActiveAt;
     } else {
       where.lastActiveAt = activeRange;

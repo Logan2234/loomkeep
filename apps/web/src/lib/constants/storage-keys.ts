@@ -12,6 +12,7 @@ export const STORAGE_KEYS = {
   lastKnownPrefix: "lk-last-known-",
   reviewDraftPrefix: "lk-review-draft-",
   onboardingStep: "lk-onboarding-step",
+  starterPostponed: "lk-starter-postponed",
   acquisitionSourceOrder: "lk-acquisition-source-order",
   dismissedNews: "lk-news-banner-dismissed",
   reauthMethod: "lk-reauth-method",
@@ -19,6 +20,7 @@ export const STORAGE_KEYS = {
   openInAppDismissed: "lk-open-in-app-dismissed",
   discoverInviteDismissed: "lk-discover-invite-dismissed",
   recentSearches: "lk-recent-searches",
+  podcastsEarlyAccessDismissed: "lk-podcasts-early-access-dismissed",
   nativePushToken: "lk-native-push-token",
   libraryView: (domain: SavedViewDomain) =>
     `lk-library-view-${domain.toLowerCase()}`,

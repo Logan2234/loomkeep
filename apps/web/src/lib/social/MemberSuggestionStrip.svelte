@@ -20,13 +20,17 @@
 </script>
 
 {#if members.length > 0}
-  <section class="my-2" in:fade={{ duration: reduced ? 0 : 160 }}>
-    <h2 class="text-dim mb-2 px-1 text-sm font-semibold">
+  <section
+    class="v2:mt-0 v2:mb-8 my-2"
+    in:fade={{ duration: reduced ? 0 : 160 }}>
+    <h2
+      class="text-dim v2:text-fg v2:mb-3 v2:px-0 v2:text-xl v2:font-bold mb-2 px-1 text-sm font-semibold">
       {m.members_you_may_know()}
     </h2>
-    <ul class="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1">
+    <ul
+      class="no-scrollbar v2:-mx-5 v2:px-5 v2:gap-2.5 -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1">
       {#each members as member (member.id)}
-        <li class="w-32 shrink-0 snap-start">
+        <li class="v2:w-38 w-32 shrink-0 snap-start">
           <MemberSuggestionCard {member} />
         </li>
       {/each}

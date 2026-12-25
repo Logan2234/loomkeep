@@ -36,9 +36,12 @@
   import type { SecurityEventType } from "@loomkeep/shared/enums";
   import { flip } from "svelte/animate";
   import { fade } from "svelte/transition";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { onDestroy } from "svelte";
+  import SecurityJournal from "./SecurityJournal.svelte";
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
   const TYPE_LABELS = securityEventLabels();
 
   const TYPE_TONES: Record<SecurityEventType, Tone> = {
@@ -221,7 +224,8 @@
   {#if summary}
     <KpiStrip tiles={kpis} />
     {#if targetBars.length > 0}
-      <div class="card mb-5 p-4">
+      <div
+        class="card v2:mb-9 v2:max-w-2xl v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 mb-5 p-4">
         <SectionLabel
           label={m.admin_security_targeted_identifiers()}
           badge={m.admin_security_seven_days()}
@@ -258,7 +262,7 @@
       bind:value={identifierInput}
       oninput={onIdentifierInput}
       placeholder={m.admin_security_search()}
-      class="input min-w-0 flex-1" />
+      class="input v2:bg-surface v2:border-transparent min-w-0 flex-1" />
   </AdminFilterBar>
 
   {#if error}
@@ -291,57 +295,68 @@
         </button>{/if}
     </EmptyState>
   {:else}
-    <ul class="space-y-2">
-      {#each events as e (e.id)}
-        <li
-          animate:flip={{ duration: reduced ? 0 : 160 }}
-          in:fade|global={{ duration: reduced ? 0 : 140 }}
-          out:fade={{ duration: reduced ? 0 : 100 }}
-          class="card p-3.5">
-          <div class="flex flex-wrap items-center gap-2">
-            <Pill tone={TYPE_TONES[e.type]}>
-              {TYPE_LABELS[e.type]}
-            </Pill>
-            {#if e.identifier}
-              <span class="text-fg font-semibold">{e.identifier}</span>
+    {#if v2}
+      <SecurityJournal
+        {events}
+        labels={TYPE_LABELS}
+        tones={TYPE_TONES}
+        copiedId={copiedEventId}
+        oncopy={(event) => void copyEvent(event)} />
+    {:else}
+      <ul class="space-y-2">
+        {#each events as e (e.id)}
+          <li
+            animate:flip={{ duration: reduced ? 0 : 160 }}
+            in:fade|global={{ duration: reduced ? 0 : 140 }}
+            out:fade={{ duration: reduced ? 0 : 100 }}
+            class="card p-3.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <Pill tone={TYPE_TONES[e.type]}>
+                {TYPE_LABELS[e.type]}
+              </Pill>
+              {#if e.identifier}
+                <span class="text-fg font-semibold">{e.identifier}</span>
+              {/if}
+              <span class="text-dim ml-auto text-xs">
+                {formatDateTime(e.createdAt)}
+              </span>
+            </div>
+            {#if e.detail || e.userAgent}
+              <details class="mt-2 text-xs">
+                <summary
+                  class="text-dim hover:text-fg cursor-pointer font-semibold transition-colors">
+                  {m.common_details()}
+                </summary>
+                <div class="border-border mt-2 space-y-2 border-l pl-3">
+                  {#if e.detail}
+                    <p class="text-fg break-words">{e.detail}</p>
+                  {/if}
+                  {#if e.userAgent}
+                    <code
+                      class="bg-surface-2 text-dim block overflow-x-auto rounded px-2 py-1.5 break-words whitespace-pre-wrap">
+                      {e.userAgent}
+                    </code>
+                  {/if}
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    onclick={() => void copyEvent(e)}>
+                    {copiedEventId === e.id
+                      ? m.common_copied()
+                      : m.common_copy()}
+                  </button>
+                </div>
+              </details>
             {/if}
-            <span class="text-dim ml-auto text-xs">
-              {formatDateTime(e.createdAt)}
-            </span>
-          </div>
-          {#if e.detail || e.userAgent}
-            <details class="mt-2 text-xs">
-              <summary
-                class="text-dim hover:text-fg cursor-pointer font-semibold transition-colors">
-                {m.common_details()}
-              </summary>
-              <div class="border-border mt-2 space-y-2 border-l pl-3">
-                {#if e.detail}
-                  <p class="text-fg break-words">{e.detail}</p>
-                {/if}
-                {#if e.userAgent}
-                  <code
-                    class="bg-surface-2 text-dim block overflow-x-auto rounded px-2 py-1.5 break-words whitespace-pre-wrap">
-                    {e.userAgent}
-                  </code>
-                {/if}
-                <button
-                  type="button"
-                  class="btn btn-ghost btn-sm"
-                  onclick={() => void copyEvent(e)}>
-                  {copiedEventId === e.id ? m.common_copied() : m.common_copy()}
-                </button>
-              </div>
-            </details>
-          {/if}
-          {#if !e.userId}
-            <p class="text-dim mt-1 text-xs italic">
-              {m.admin_deleted_account()}
-            </p>
-          {/if}
-        </li>
-      {/each}
-    </ul>
+            {#if !e.userId}
+              <p class="text-dim mt-1 text-xs italic">
+                {m.admin_deleted_account()}
+              </p>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    {/if}
 
     {#if eventsQuery.hasNextPage}
       <LoadMoreButton query={eventsQuery} class="btn btn-ghost mt-4 w-full" />

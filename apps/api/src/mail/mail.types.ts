@@ -40,6 +40,8 @@ export interface JobAlert {
 export interface MailRecipient {
   email: string;
   locale: string;
+  /** For the times an email gives; UTC without it. */
+  timezone?: string;
 }
 
 export interface SendArgs {
@@ -60,6 +62,7 @@ export interface PausedReminderItem {
   title: string;
   /** App path of the work's page. */
   url: string;
+  coverUrl?: string | null;
   /** Series and anime: episodes still to watch. */
   episodesLeft: number | null;
   /** Books: pages still to read. */
@@ -104,6 +107,9 @@ export interface DigestMailItem {
   body: string;
   url: string;
   seasonFinale?: boolean;
+  coverUrl?: string | null;
+  /** A TV episode, which `body` only gives as a code. */
+  episode?: { season: number; number: number; title: string | null };
 }
 
 /** One template of the admin preview/test-send gallery (see mail-gallery.ts). */

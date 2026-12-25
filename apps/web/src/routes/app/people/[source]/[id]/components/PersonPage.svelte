@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { jobsLabel } from "#lib/creators/job-labels.js";
   import { imdbPersonUrl, wikidataUrl } from "#lib/constants/external-links.js";
   import WikipediaCredit from "#lib/work/stage/WikipediaCredit.svelte";
   import type {
@@ -100,9 +101,9 @@
         : "";
     }
     const group = credits.group?.key;
-    const role = group === "ACTING" ? work.character : work.jobs.join(", ");
+    const role = group === "ACTING" ? work.character : jobsLabel(work.jobs);
     // Under "Directing", "Director" says nothing more.
-    const repeated = group === "DIRECTING" && role === "Director";
+    const repeated = group === "DIRECTING" && role === m.creator_job_director();
     return joinMeta(repeated ? null : role, episodes(work));
   }
 

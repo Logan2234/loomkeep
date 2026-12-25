@@ -15,14 +15,30 @@ export type Invalidation = readonly QueryKey[] & {
 const of = (...queryKeys: QueryKey[]): Invalidation =>
   queryKeys as unknown as Invalidation;
 
-type TrackedDomain = "media" | "games" | "books" | "music";
-
-const TRACKED: Record<TrackedDomain, () => QueryKey> = {
-  media: keys.library.tracked,
-  games: keys.games.tracked,
-  books: keys.books.tracked,
-  music: keys.music.tracked,
-};
+/**
+ * Every screen showing the library, whichever domain changed: only the ones
+ * mounted refetch now, the others when next opened.
+ */
+const libraryScreens = (): QueryKey[] => [
+  // The media library's own queries and "already tracked" flags included.
+  keys.library.all(),
+  keys.home.all(),
+  keys.stats.all(),
+  keys.calendar.upcoming(),
+  keys.savedViews.contents(),
+  keys.books.readingAll(),
+  keys.books.readingGoals(),
+  keys.books.allSagas(),
+  keys.books.tracked(),
+  keys.games.playingAll(),
+  keys.games.allSagas(),
+  keys.games.platforms(),
+  keys.games.tracked(),
+  keys.music.toListenAll(),
+  keys.music.tracked(),
+  keys.podcasts.toListen(),
+  keys.podcasts.tracked(),
+];
 
 export const invalidate = {
   /** Combines several entities a mutation touched. */
@@ -39,42 +55,22 @@ export const invalidate = {
    * A work tracked, changed or removed: its page, and every screen showing
    * the library (lists, counts, home widgets, stats, calendar).
    */
-  libraryEntry: (detailKey: QueryKey) =>
-    of(
-      detailKey,
-      keys.library.all(),
-      keys.home.all(),
-      keys.stats.all(),
-      keys.calendar.upcoming(),
-    ),
-  library: () => of(keys.library.all()),
+  libraryEntry: (detailKey: QueryKey) => of(detailKey, ...libraryScreens()),
+  /** The same with no page of the work open: from a search, a widget, a bulk action. */
+  library: () => of(...libraryScreens()),
   /** A release reminder on a work: its page and the calendar. */
   releaseReminder: (detailKey: QueryKey) =>
     of(detailKey, keys.calendar.upcoming()),
-  /** A premiere followed: the "tracked" flags and the calendar. */
-  premiereFollow: () => of(keys.library.tracked(), keys.calendar.upcoming()),
-  /** The "already tracked" flags on search results. */
-  tracked: (...domains: TrackedDomain[]) =>
-    of(...domains.map((domain) => TRACKED[domain]())),
-  /** Works added from search: results and every domain's tracked flags. */
-  searchResults: () =>
-    of(
-      keys.search.all(),
-      ...(Object.keys(TRACKED) as TrackedDomain[]).map((d) => TRACKED[d]()),
-    ),
+  /** Works added from the search: its results carry the statuses too. */
+  searchResults: () => of(keys.search.all(), ...libraryScreens()),
+  /** An import that wrote to the library: the lists it brought come along. */
+  imported: () => of(...libraryScreens(), keys.lists.all()),
   savedViews: () => of(keys.savedViews.all()),
   /**
    * A starter deck card answered (UX-09): every screen showing the library,
    * the "already tracked" flags and the first steps it may tick.
    */
-  starterAnswer: () =>
-    of(
-      keys.library.all(),
-      keys.home.all(),
-      keys.stats.all(),
-      keys.gamification.onboarding(),
-      ...(Object.keys(TRACKED) as TrackedDomain[]).map((d) => TRACKED[d]()),
-    ),
+  starterAnswer: () => of(...libraryScreens(), keys.gamification.onboarding()),
   /**
    * The user's streaming services or their country changed: the library's
    * "On my services" filter and the subscriptions bilan, both read on the
@@ -84,19 +80,20 @@ export const invalidate = {
     of(keys.library.all(), keys.ee.subscriptions(), keys.catalog.discover()),
   /** A work saved from a shared link: its domain, the library, every list. */
   quickAdd: (domainKey: QueryKey) =>
-    of(domainKey, keys.library.all(), keys.lists.all()),
-  /** A reading or play session: the entry, its stats, the feed, the XP bar. */
+    of(domainKey, ...libraryScreens(), keys.lists.all()),
+  /**
+   * A reading or play session, which can finish the work: the entry, every
+   * screen showing the library, the feed, the XP bar.
+   */
   session: (
     entryKey: QueryKey,
     detailKey: QueryKey,
-    domainStatsKey: QueryKey,
     { progression = true } = {},
   ) =>
     of(
       entryKey,
       detailKey,
-      domainStatsKey,
-      keys.stats.social(),
+      ...libraryScreens(),
       ...(progression ? [keys.gamification.progression()] : []),
       keys.feed.all(),
     ),

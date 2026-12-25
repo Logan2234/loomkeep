@@ -39,7 +39,7 @@
 </script>
 
 <div
-  class="hover:bg-surface-2/60 transition-colors motion-reduce:transition-none">
+  class="hover:bg-surface-2/60 v2:hover:bg-hover v2:-mx-4 v2:rounded-xl transition-colors motion-reduce:transition-none">
   <button
     type="button"
     class="flex w-full items-center gap-4 px-4 py-3 text-left"

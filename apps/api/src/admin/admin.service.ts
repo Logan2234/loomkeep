@@ -17,6 +17,10 @@ import { MailService } from "../mail/mail.service";
 import { OMDB_URL } from "../media/omdb.service";
 import { TMDB_API_URL } from "../media/providers/tmdb.provider";
 import { MUSICBRAINZ_API_URL } from "../music/providers/musicbrainz.provider";
+import {
+  PODCAST_INDEX_API_URL,
+  podcastIndexAuthHeaders,
+} from "../podcasts/providers/podcast-index.provider";
 import { PrismaService } from "../prisma/prisma.service";
 import { PROVIDER_DAILY_QUOTAS } from "../quota/quota-tracker.service";
 import type { ProviderQuotaSpec } from "./admin-system-stats.util";
@@ -45,7 +49,7 @@ interface ServiceSpec {
   /** Where to obtain the missing key/credentials, shown when unconfigured. */
   keyUrl?: string;
   /**
-   * Planned-but-unbuilt provider (podcasts, board games): listed so its area
+   * Planned-but-unbuilt provider (board games): listed so its area
    * appears on the services page, but never probed and reported as "coming soon".
    */
   comingSoon?: boolean;
@@ -197,6 +201,28 @@ export class AdminService {
           ),
       },
       {
+        key: "podcastindex",
+        label: "Podcast Index",
+        area: "PODCASTS",
+        // Without its key the domain is off (instanceDomains), not broken.
+        required: false,
+        envKeys: ["PODCASTINDEX_API_KEY", "PODCASTINDEX_API_SECRET"],
+        keyUrl: "https://api.podcastindex.org/",
+        probe: (signal) =>
+          this.ping(`${PODCAST_INDEX_API_URL}/categories/list`, {
+            signal,
+            headers: {
+              "User-Agent": identifyingUserAgent(
+                this.env("API_CONTACT") || undefined,
+              ),
+              ...podcastIndexAuthHeaders(
+                this.env("PODCASTINDEX_API_KEY"),
+                this.env("PODCASTINDEX_API_SECRET"),
+              ),
+            },
+          }),
+      },
+      {
         key: "smtp",
         label: "SMTP (email)",
         area: "SYSTEM",
@@ -303,23 +329,6 @@ export class AdminService {
       },
       // Planned P3 providers — no integration yet, surfaced as "coming soon" so
       // their areas already show on the page. Keep to sources we'd build against.
-      {
-        key: "podcastindex",
-        label: "Podcast Index",
-        area: "PODCASTS",
-        required: false,
-        envKeys: [],
-        keyUrl: "https://podcastindex.org/",
-        comingSoon: true,
-      },
-      {
-        key: "applePodcasts",
-        label: "Apple Podcasts (iTunes Search)",
-        area: "PODCASTS",
-        required: false,
-        envKeys: [],
-        comingSoon: true,
-      },
       {
         key: "boardgamegeek",
         label: "BoardGameGeek",

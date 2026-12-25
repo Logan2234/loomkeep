@@ -18,6 +18,7 @@ import { MediaModule } from "../media/media.module";
 import { MusicModule } from "../music/music.module";
 import { AdminAlertModule } from "../notifications/admin-alert.module";
 import { NotificationsModule } from "../notifications/notifications.module";
+import { PodcastsModule } from "../podcasts/podcasts.module";
 import { ReportsModule } from "../reports/reports.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { SecurityModule } from "../security/security.module";
@@ -73,6 +74,7 @@ import { UpdateCheckService } from "./update-check.service";
     GamesModule,
     BooksModule,
     MusicModule,
+    PodcastsModule,
     JobsModule,
     ImportModule,
     SecurityModule,

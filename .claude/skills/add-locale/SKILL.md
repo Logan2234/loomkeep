@@ -39,7 +39,7 @@ names.
   | Concept                    | fr                  | en                | it                      |
   | -------------------------- | ------------------- | ----------------- | ----------------------- |
   | Privacy mode "ghost"       | Figurant            | Ghost             | Comparsa                |
-  | Welcome checklist          | Première séance     | First Session     | Prima visione           |
+  | Welcome checklist          | Premiers pas        | First steps       | Primi passi             |
   | Planned (video)            | À voir              | To watch          | Da vedere               |
   | Completed / Dropped        | Terminé / Abandonné | Completed/Dropped | Terminato / Abbandonato |
   | Library                    | Bibliothèque        | Library           | Libreria                |

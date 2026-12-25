@@ -12,6 +12,7 @@
   import GamesPlayingWidget from "./widgets/GamesPlayingWidget.svelte";
   import ListContentWidget from "./widgets/ListContentWidget.svelte";
   import MusicToListenWidget from "./widgets/MusicToListenWidget.svelte";
+  import PodcastsToListenWidget from "./widgets/PodcastsToListenWidget.svelte";
   import MyListsWidget from "./widgets/MyListsWidget.svelte";
   import NoteWidget from "./widgets/NoteWidget.svelte";
   import MyYearWidget from "./widgets/MyYearWidget.svelte";
@@ -42,6 +43,8 @@
   <ReadingGoalWidget {size} />
 {:else if widget.type === "musicToListen"}
   <MusicToListenWidget {widget} {size} />
+{:else if widget.type === "podcastsToListen"}
+  <PodcastsToListenWidget {widget} {size} />
 {:else if widget.type === "activity"}
   <ActivityWidget {widget} {size} />
 {:else if widget.type === "quickLinks"}

@@ -88,6 +88,7 @@
   "apierr_import_archive_malformed": "Impossibile leggere l'archivio, uno dei suoi file non è valido.",
   "apierr_import_csv_missing_column": "Il file non ha la colonna «{column}». Parti dal modello: la sua prima riga nomina tutte le colonne.",
   "apierr_import_csv_invalid_value": "Riga {line}, colonna «{column}»: «{value}» non è leggibile. Correggila e trascina di nuovo il file.",
+  "apierr_import_tmdb_unknown_file": "«{file}» può essere la tua watchlist o i tuoi preferiti: TMDB dà a entrambi le stesse colonne. Metti «watchlist» o «favorites» nel nome del file, poi trascina di nuovo i tuoi file.",
   "apierr_gamification_achievement_not_found": "Impossibile trovare questo obiettivo.",
   "apierr_gamification_feature_disabled": "Questa funzione non è disponibile su questa istanza.",
   "apierr_gamification_badge_secret": "Un obiettivo segreto non può essere messo in vetrina.",

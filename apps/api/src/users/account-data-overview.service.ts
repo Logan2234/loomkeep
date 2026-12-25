@@ -84,6 +84,7 @@ export class AccountDataOverviewService {
         this.prisma.gameEntry.count({ where: own }),
         this.prisma.bookEntry.count({ where: own }),
         this.prisma.musicEntry.count({ where: own }),
+        this.prisma.podcastEntry.count({ where: own }),
       ]),
       this.prisma.activityEvent.groupBy({
         by: ["domain"],
@@ -118,6 +119,7 @@ export class AccountDataOverviewService {
         this.prisma.gameEntry.count({ where: withNote }),
         this.prisma.bookEntry.count({ where: withNote }),
         this.prisma.musicEntry.count({ where: withNote }),
+        this.prisma.podcastEntry.count({ where: withNote }),
       ]),
       sum([
         this.prisma.mediaEntry.count({ where: owned }),
@@ -148,12 +150,14 @@ export class AccountDataOverviewService {
     const access = user.profileAccess as ProfileAccess;
     const member = previewRelation(ProfilePreviewAudience.STRANGER, access);
     const friend = previewRelation(ProfilePreviewAudience.FRIEND, access);
-    const [mediaCount, gameCount, bookCount, musicCount] = libraryCounts;
+    const [mediaCount, gameCount, bookCount, musicCount, podcastCount] =
+      libraryCounts;
     const libraryCount: Record<string, number> = {
       MEDIA: mediaCount,
       GAMES: gameCount,
       BOOKS: bookCount,
       MUSIC: musicCount,
+      PODCASTS: podcastCount,
     };
 
     const facetReach = (

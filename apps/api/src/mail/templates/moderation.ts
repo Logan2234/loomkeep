@@ -4,7 +4,7 @@ import {
   ModerationMeasure,
 } from "@loomkeep/shared/enums";
 import { resolveCopyLocale } from "../../common/copy-locale.util";
-import { COLOR_MUTED, escapeHtml } from "../mail-html";
+import { escapeHtml } from "../mail-html";
 import { MailLayout } from "../mail-layout";
 import { MAIL_COPY } from "../mail.i18n";
 import type { ModerationDecisionMail, TemplateBody } from "../mail.types";
@@ -70,11 +70,11 @@ export function buildModerationDecision(
     html: layout.wrapEmail(
       locale,
       subject,
-      `<p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(reference)}<br>${escapeHtml(decidedAt)}</p>
+      `${layout.note(`${escapeHtml(reference)}<br>${escapeHtml(decidedAt)}`)}
          <p>${escapeHtml(intro)}</p>
          <p><strong>${escapeHtml(copy.factsLabel)}:</strong> ${escapeHtml(input.reasonText)}</p>
          <p><strong>${escapeHtml(copy.basisLabel)}:</strong> ${escapeHtml(basisText)}.</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.humanDecision)}</p>
+         ${layout.note(escapeHtml(copy.humanDecision))}
          <p>${escapeHtml(appeal)}</p>`,
       {
         template: "moderationDecision",

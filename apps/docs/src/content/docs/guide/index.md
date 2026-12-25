@@ -17,6 +17,14 @@ Loomkeep tracks four domains, each with its own library:
 | Books                | Open Library |
 | Music (albums)       | MusicBrainz  |
 
+Podcasts are in early access. You follow a show and tick its episodes: only the
+ones out since you started it count as "to listen to", and older ones can still
+be marked. The catalogue, Podcast Index, gives the latest 1,000 episodes of a
+show. Your subscriptions come in from an [OPML file](/guide/imports/opml/).
+Turn on the bell of a show to
+find its new episodes in your release summary. Stats and achievements come
+next.
+
 Turn on only the ones you use in **Settings › Domains**; the others disappear
 from menus, search and stats. Catalogues are searched live: a title is only
 copied into Loomkeep once someone tracks it.
@@ -31,6 +39,7 @@ Every title in your library has a status. Each domain has its own:
 | Games                | Backlog     | Playing   | Completed             | Dropped  |
 | Books                | To read     | Reading   | Read                  | Dropped  |
 | Music                | To listen   | —         | Listened              | —        |
+| Podcasts             | To listen   | Listening | Listened              | Dropped  |
 
 For films, series and anime, the status **follows from what you watch**:
 tick episodes and a series moves to Watching, then Completed. **Up to date**
@@ -58,6 +67,29 @@ logs one for you while you play or read.
 
 Logging sessions is optional: a book marked Read without any session still
 counts as finished.
+
+## Private notes
+
+Each title you track has a private note, that only you can read, under **My
+tracking** on its page. It is saved when you leave the field, and holds up to
+5,000 characters.
+
+It understands the same formatting as [Messages](/guide/messages/#writing)
+(bold, italic, quotes, `- ` lists, code…), plus, at the start of a line:
+
+| Type                | Shows                     |
+| ------------------- | ------------------------- |
+| `# `, `## `, `### ` | a heading, in three sizes |
+| `1. `               | a numbered list           |
+| `- [ ] `, `- [x] `  | a box to tick, or ticked  |
+| `---` alone         | a separator               |
+
+`[a name](https://…)` names a link, anywhere in the text.
+
+The buttons under the field do the same for the line you are on. **Enter**
+goes on with a list or a quote, and leaves it on an empty line. In a series'
+note, an episode code such as `S02E05` opens that episode. The notes of your [sessions](#sessions) are
+written the same way.
 
 ## History
 

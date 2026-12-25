@@ -34,6 +34,7 @@
     placeholder = "",
     mentions = [],
     maxLength,
+    note = false,
     class: cls = "",
     oninput,
     onselect,
@@ -47,6 +48,9 @@
     /** Works mentioned with `#`, underlined like links. */
     mentions?: Mention[];
     maxLength?: number;
+    /** A private note: headings, separators and numbered lists too. */
+    note?: boolean;
+    /** `--field-max-height` is how tall it grows before it scrolls. */
     class?: string;
     /** The writer changed the text (not `value` set from outside). */
     oninput?: () => void;
@@ -92,6 +96,7 @@
         view.state.doc.toString(),
         currentMentions,
         view.hasFocus ? { start: from, end: to } : null,
+        { note },
       );
       const builder = new RangeSetBuilder<ReturnType<typeof Decoration.mark>>();
       let at = 0;
@@ -183,7 +188,7 @@
             ".cm-scroller": {
               fontFamily: "inherit",
               lineHeight: "inherit",
-              maxHeight: "8.5rem",
+              maxHeight: "var(--field-max-height, 8.5rem)",
               overflowY: "auto",
               scrollbarWidth: "none",
             },
@@ -279,6 +284,35 @@
       },
       scrollIntoView: true,
     });
+  }
+
+  /**
+   * Rewrites only what differs from the text on screen, as typing would: the
+   * scroll position and the undo steps of a long text survive.
+   */
+  export function edit(next: { value: string; start: number; end: number }) {
+    if (!view) return;
+    const current = view.state.doc.toString();
+    let from = 0;
+    while (from < current.length && current[from] === next.value[from]) from++;
+    let kept = 0;
+    while (
+      kept < Math.min(current.length, next.value.length) - from &&
+      current.at(-1 - kept) === next.value.at(-1 - kept)
+    ) {
+      kept++;
+    }
+    view.dispatch({
+      changes: {
+        from,
+        to: current.length - kept,
+        insert: next.value.slice(from, next.value.length - kept),
+      },
+      selection: { anchor: next.start, head: next.end },
+      scrollIntoView: true,
+      userEvent: "input",
+    });
+    view.focus();
   }
 
   /** Where a character offset sits on screen, for what floats over it. */

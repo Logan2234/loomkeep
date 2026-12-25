@@ -7,12 +7,12 @@ const RESIZE: KeyframeAnimationOptions = {
 };
 
 /**
- * A paragraph clamped to a few lines that unfolds: whether it overflows, and
+ * A text clamped to a few lines that unfolds: whether it overflows, and
  * the height animated between both states. Bind its element to `el`; the
  * clamp itself is the component's to style.
  */
 export class TextClamp {
-  el = $state<HTMLParagraphElement>();
+  el = $state<HTMLElement>();
   expanded = $state(false);
   overflowing = $state(false);
   readonly #lines: () => number;

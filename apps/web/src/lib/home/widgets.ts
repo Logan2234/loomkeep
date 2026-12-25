@@ -158,6 +158,21 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
     sorts: ["recent", "title"],
     available: domain(Domain.MUSIC),
   },
+  podcastsToListen: {
+    type: "podcastsToListen",
+    icon: "podcast",
+    title: () =>
+      isUiV2()
+        ? m.home_title_podcasts()
+        : `${m.common_Podcasts()} · ${m.home_podcasts_to_listen()}`,
+    description: () => m.home_widget_podcasts_description(),
+    min: { w: 3, h: 3 },
+    max: { w: 12, h: 8 },
+    initial: { w: 3, h: 5 },
+    configurable: true,
+    sorts: ["recent", "title"],
+    available: domain(Domain.PODCASTS),
+  },
   activity: {
     type: "activity",
     icon: "activity",
@@ -347,6 +362,7 @@ export const HOME_WIDGET_GROUPS: {
       "gamesPlaying",
       "booksReading",
       "musicToListen",
+      "podcastsToListen",
       "tonightPick",
     ],
   },

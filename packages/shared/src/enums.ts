@@ -8,10 +8,11 @@
  * keeps visible — the nav filters on it today (see web `isDomainEnabled`);
  * search and notification filtering still follow.
  *
- * PODCASTS and BOARDGAMES (board games — distinct from GAMES, i.e. video games)
- * are placeholders for a planned P3 extension: no screens or catalogue tables
- * back them yet, they surface everywhere as "coming soon" and are off by
- * default (never in the `enabledDomains` default), opt-in from /settings.
+ * PODCASTS is in early access: shows only, no episode yet. BOARDGAMES (board
+ * games — distinct from GAMES, i.e. video games) is a placeholder: no screens
+ * or catalogue tables back it yet, it surfaces everywhere as "coming soon".
+ * Both are off by default (never in the `enabledDomains` default), opt-in from
+ * /settings.
  */
 export const Domain = {
   MEDIA: "MEDIA",
@@ -111,6 +112,7 @@ export const NotificationType = {
   NEW_MOVIE: "NEW_MOVIE",
   NEW_GAME: "NEW_GAME",
   NEW_ALBUM: "NEW_ALBUM",
+  NEW_PODCAST_EPISODE: "NEW_PODCAST_EPISODE",
   /** Someone started following you (public profile). */
   FOLLOW: "FOLLOW",
   /** Someone asked to follow your private profile. */
@@ -429,6 +431,36 @@ export const MusicOwnershipStatus = {
 export type MusicOwnershipStatus =
   (typeof MusicOwnershipStatus)[keyof typeof MusicOwnershipStatus];
 
+export const PodcastSource = {
+  PODCAST_INDEX: "PODCAST_INDEX",
+} as const;
+
+export type PodcastSource = (typeof PodcastSource)[keyof typeof PodcastSource];
+
+/**
+ * Status of a podcast in a user's library, the same four steps as
+ * MusicStatus: LISTENING is a show being followed, LISTENED one that is over
+ * and heard. TO_LISTEN doubles as the wishlist.
+ */
+export const PodcastStatus = {
+  TO_LISTEN: "TO_LISTEN",
+  LISTENING: "LISTENING",
+  LISTENED: "LISTENED",
+  DROPPED: "DROPPED",
+} as const;
+
+export type PodcastStatus = (typeof PodcastStatus)[keyof typeof PodcastStatus];
+
+/** What the feed says an episode is. A trailer never counts as late. */
+export const PodcastEpisodeType = {
+  FULL: "FULL",
+  TRAILER: "TRAILER",
+  BONUS: "BONUS",
+} as const;
+
+export type PodcastEpisodeType =
+  (typeof PodcastEpisodeType)[keyof typeof PodcastEpisodeType];
+
 /**
  * Kind of sensitive account action tracked on the admin "Sécurité" page.
  * LOGIN_FAILED is included alongside the account-lifecycle/credential events
@@ -658,6 +690,7 @@ export const WorkTargetType = {
   GAME: "GAME",
   BOOK: "BOOK",
   MUSIC: "MUSIC",
+  PODCAST: "PODCAST",
 } as const;
 
 export type WorkTargetType =

@@ -112,7 +112,7 @@
     id="api-keys"
     use:flashAnchor={{ anchor: "api-keys", hash: page.url.hash }}
     class="flex flex-col gap-3 rounded-lg">
-    <h2 class="font-display text-lg font-bold">
+    <h2 class="font-display v2:text-xl text-lg font-bold">
       {m.settings_api_keys_title()}
     </h2>
     <Banner variant="info">
@@ -170,15 +170,15 @@
           {m.settings_api_keys_create()}
         </button>
       </div>
-      <div class="inset-card divide-border divide-y overflow-hidden">
+      <div class="setting-list">
         {#each apiKeys as apiKey (apiKey.id)}
           <ApiKeyRow {apiKey} onrevoke={(key) => (revoking = key)} />
         {/each}
       </div>
     {/if}
 
-    <div class="mt-3 flex flex-col gap-2">
-      <h3 class="text-sm font-semibold">
+    <div class="v2:mt-6 mt-3 flex flex-col gap-2">
+      <h3 class="v2:text-base text-sm font-semibold">
         {m.settings_api_keys_recipes_title()}
         <span class="text-dim font-normal">
           · {m.settings_api_keys_recipes_hint()}
@@ -208,8 +208,9 @@
   <section
     id="subscription-links"
     use:flashAnchor={{ anchor: "subscription-links", hash: page.url.hash }}
-    class="mt-8 flex flex-col gap-3 rounded-lg">
-    <h2 class="font-display flex items-center gap-2 text-lg font-bold">
+    class="v2:mt-10 mt-8 flex flex-col gap-3 rounded-lg">
+    <h2
+      class="font-display v2:text-xl flex items-center gap-2 text-lg font-bold">
       {m.settings_subscription_links_title()}
       {#if eeLock.locked}
         <PremiumLockBadge />
@@ -218,9 +219,9 @@
     <p class="text-dim text-sm">
       {m.settings_subscription_links_description()}
     </p>
-    <div class="inset-card divide-border divide-y overflow-hidden">
+    <div class="setting-list">
       {#each links as link (link.id)}
-        <div class="flex items-center gap-4 px-4 py-3">
+        <div class="v2:px-0 flex items-center gap-4 px-4 py-3">
           <Icon
             name={link.icon}
             class="text-dim hidden h-5 w-5 shrink-0 sm:block" />

@@ -35,6 +35,7 @@ export const PHONE_DISPLAY_TYPES: readonly HomeWidgetType[] = [
   "gamesPlaying",
   "booksReading",
   "musicToListen",
+  "podcastsToListen",
   "savedView",
   "listContent",
   "favorites",

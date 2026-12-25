@@ -33,7 +33,8 @@ const COVERAGE: Partial<Record<StatsDomain, (pct: number) => string>> = {
   [Domain.MUSIC]: (pct) => m.pile_coverage_music({ pct }),
 };
 
-const ENTRIES: Record<StatsDomain, (count: number) => string> = {
+/** "38 titles", "12 games". */
+export const PILE_ENTRIES: Record<StatsDomain, (count: number) => string> = {
   [Domain.MEDIA]: (count) =>
     count === 1
       ? m.media_library_count_one({ count })
@@ -95,7 +96,7 @@ export function pileTile(domain: StatsDomain, pile: PileSummaryDto) {
     value: `${approx(pile)}${value}`,
     unit: ` ${unit}`,
     label: TILE_LABEL[domain](),
-    hint: pileCoverage(domain, pile) ?? ENTRIES[domain](pile.entries),
+    hint: pileCoverage(domain, pile) ?? PILE_ENTRIES[domain](pile.entries),
   };
 }
 

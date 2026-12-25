@@ -21,12 +21,47 @@ history from before it was started.
 
 ### Other changes
 
+- In the app, the announcement strip sits above the page only: it no longer
+  pushes the navigation down. It is also easier to read, and shorter on a phone.
+- Private notes and session notes understand Markdown: headings (`#` to
+  `###`), lists, quotes, separators, named links, bold… with a small toolbar,
+  shown formatted as you write, and emoji by their code (`:fire`). On the new
+  interface, a long note unfolds in place and its boxes (`- [ ]`) tick there.
+- A backslash writes a marker as it is, `\*`, in messages, comments and notes.
+- Your profile opens its lists at the first one, no longer at the end of the
+  strip.
+- In messages and comments, `2 * 3 * 4` no longer turns italic, and italics
+  are slanted once sent.
+- A podcast mentioned with `#` in a message or a comment links to its page,
+  instead of showing its raw code. On a phone, a podcast's cover follows into
+  its page like the other works'.
+- The longest and shortest titles of the statistics no longer write over each
+  other.
+- The activity feed and its notifications read more clearly: "watched 4 episodes
+  of The Bear", "loved that you finished Severance".
+- The welcome checklist and its achievement are now called "First steps".
+- Opening the starter deck again right after a visit deals new works, not the
+  ones just answered.
+- Podcasts, in early access: turn them on in Settings › Domains to search
+  shows, follow them with a status, a rating and notes, tick the episodes you
+  listen to, put them in lists and export them, and bring your subscriptions
+  from an OPML file (Pocket Casts, AntennaPod…). A show's bell puts its new
+  episodes in your release summary, and a home widget lists the shows with
+  episodes waiting. Self-hosting: they need a free Podcast Index key
+  (`PODCASTINDEX_API_KEY`, `PODCASTINDEX_API_SECRET`), and stay hidden without
+  it; `PODCASTS_DOMAIN_ENABLED=false` turns them off.
+- Import from TMDB: your ratings, watchlist and favorites, from its CSV
+  exports (Settings › Import).
+- An import holding a film and a series with the same TMDB number (Mirror and
+  Breaking Bad, both 1396) no longer writes one in place of the other.
 - From December 1st to January 1st, Loomkeep dresses up for Christmas: snow on
   the loading screen, the home's posters and the public pages, a Santa hat on
   the logo, a string of lights on the home and candy cane progress bars there.
   Profile pictures get a hat on the 24th and 25th.
 - Admin › Communications › Banner has a "Work in progress" preset: a reassuring
   note that brief interruptions may happen while you work on the instance.
+- A person's crew jobs (screenplay, production, original music…) are written in
+  the app's language instead of English, rare ones aside.
 - Opening a list no longer shows its page under the one being left for an
   instant, nor does leaving a search or library with a selection.
 - The leaderboard shows everyone's real level: over a month or a year, it was
@@ -197,6 +232,22 @@ history from before it was started.
   French one.
 - A hidden profile's pseudonym reads "Figurant #123456" in every language;
   the avatar drawn from it changes with it.
+- The statistics and the account export show a series under the status the
+  library gives it: finished or in progress, it counted as "to watch". An
+  import no longer marks as dropped a series you finished.
+- A finished game added by a CSV or Steam import, or by the first picks,
+  counts among your finished games, and in your year when the import dates
+  it. Games already imported stay as they are.
+- A book imported with several readings dates the last one only: each of them
+  counted in that year's reading goal.
+- Ticking an episode, adding a title from a search or a message, or finishing
+  an import refreshes the home page, the statistics and the lists at once.
+- The reading goal follows a book you just finished.
+- The table of games and books says which ones are on hold, as the cards do.
+- The "saved view" widget applies the view's platforms, "free to read" and "on
+  my services" filters.
+- West of Greenwich, the statistics no longer name each month and day as the
+  one before.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

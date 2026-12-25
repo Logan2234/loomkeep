@@ -89,6 +89,7 @@ const DOMAIN_OF_TARGET: Record<WorkTargetType, Domain> = {
   GAME: Domain.GAMES,
   BOOK: Domain.BOOKS,
   MUSIC: Domain.MUSIC,
+  PODCAST: Domain.PODCASTS,
 };
 
 /** The domain a review or list item's target belongs to. */
@@ -97,12 +98,13 @@ export function targetDomain(type: WorkTargetType): Domain {
 }
 
 // Each domain's own screens: what its layout redirects away from once the
-// domain is off (see `routes/app/{media,calendar,games,books,music}`).
+// domain is off (see `routes/app/{media,calendar,games,books,music,podcasts}`).
 const DOMAIN_PAGES: [RegExp, Domain][] = [
   [/^\/app\/(media|calendar)(?:[/?#]|$)/, Domain.MEDIA],
   [/^\/app\/games(?:[/?#]|$)/, Domain.GAMES],
   [/^\/app\/books(?:[/?#]|$)/, Domain.BOOKS],
   [/^\/app\/music(?:[/?#]|$)/, Domain.MUSIC],
+  [/^\/app\/podcasts(?:[/?#]|$)/, Domain.PODCASTS],
 ];
 
 /** The domain whose screens `path` belongs to, or `null` for a shared one. */

@@ -4,6 +4,7 @@ import { BooksDomainAdapter } from "../books/books-domain.adapter";
 import { GamesDomainAdapter } from "../games/games-domain.adapter";
 import { MediaDomainAdapter } from "../media/media-domain.adapter";
 import { MusicDomainAdapter } from "../music/music-domain.adapter";
+import { PodcastsDomainAdapter } from "../podcasts/podcasts-domain.adapter";
 import type { DomainAdapter } from "../work/domain-adapter";
 
 /**
@@ -21,8 +22,15 @@ export class DomainRegistry {
     private readonly games: GamesDomainAdapter,
     private readonly books: BooksDomainAdapter,
     private readonly music: MusicDomainAdapter,
+    private readonly podcasts: PodcastsDomainAdapter,
   ) {
-    this.adapters = { MEDIA: media, GAMES: games, BOOKS: books, MUSIC: music };
+    this.adapters = {
+      MEDIA: media,
+      GAMES: games,
+      BOOKS: books,
+      MUSIC: music,
+      PODCASTS: podcasts,
+    };
   }
 
   /** Whether the domain has tables, and so an adapter. */
@@ -40,12 +48,13 @@ export class DomainRegistry {
 
   /** Every domain's keys of the account export, merged. */
   async exportEntries(userId: string) {
-    const [media, games, books, music] = await Promise.all([
+    const [media, games, books, music, podcasts] = await Promise.all([
       this.media.exportEntries(userId),
       this.games.exportEntries(userId),
       this.books.exportEntries(userId),
       this.music.exportEntries(userId),
+      this.podcasts.exportEntries(userId),
     ]);
-    return { ...media, ...games, ...books, ...music };
+    return { ...media, ...games, ...books, ...music, ...podcasts };
   }
 }

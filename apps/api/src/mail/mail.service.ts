@@ -1,4 +1,4 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
+import { ErrorCode, FeatureFlag } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import nodemailer, { Transporter } from "nodemailer";
@@ -7,13 +7,15 @@ import { AppException } from "../common/app.exception";
 import { resolveCopyLocale } from "../common/copy-locale.util";
 import { configuredSupportAddress } from "../common/instance-defaults";
 import { primaryWebOrigin } from "../common/web-origin.util";
+import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import {
   instanceSetting,
   selfHostSetting,
 } from "../instance-settings/instance-settings.store";
 import { QuotaTrackerService } from "../quota/quota-tracker.service";
 import { mailGallery } from "./mail-gallery";
-import { MailLayout } from "./mail-layout";
+import { MailLayout, type MailLayoutConfig } from "./mail-layout";
+import { MailLayoutV2 } from "./mail-layout-v2";
 import {
   MAIL_TEMPLATES,
   renderMail,
@@ -94,10 +96,14 @@ export class MailService {
   private readonly config = new ConfigService();
   /** Header, footer, buttons and links every template is drawn with. */
   private readonly layout: MailLayout;
+  private readonly layoutConfig: MailLayoutConfig;
   /** The admin preview/test-send gallery, keyed by template. */
   private readonly gallery: ReturnType<typeof mailGallery>;
 
-  constructor(private readonly quota: QuotaTrackerService) {
+  constructor(
+    private readonly quota: QuotaTrackerService,
+    private readonly flags: FeatureFlagsService,
+  ) {
     const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } =
       process.env;
     const webOrigin = primaryWebOrigin(process.env.WEB_ORIGIN);
@@ -106,7 +112,7 @@ export class MailService {
     this.webOrigin = webOrigin;
     const supportAddress = () => this.supportAddress;
     const instanceName = () => selfHostSetting(this.config, "instanceName");
-    this.layout = new MailLayout({
+    this.layoutConfig = {
       webOrigin,
       get supportAddress() {
         return supportAddress();
@@ -119,7 +125,8 @@ export class MailService {
         "",
       ),
       umamiLinksBaseUrl: process.env.UMAMI_LINKS_BASE_URL || undefined,
-    });
+    };
+    this.layout = new MailLayout(this.layoutConfig);
     this.gallery = mailGallery(webOrigin);
 
     if (SMTP_HOST && SMTP_USER && SMTP_PASS) {
@@ -213,11 +220,13 @@ export class MailService {
     key: string,
     locale: string = "fr",
     overrides?: Record<string, string>,
+    /** Whose emails it should look like: the V2's on some accounts. */
+    viewer?: string,
   ): TemplateBody | null {
     if (!isTemplateKey(key)) return null;
     return renderMail(
       key,
-      this.layout,
+      viewer ? this.layoutFor({ email: viewer, locale }) : this.layout,
       resolveCopyLocale(locale),
       this.sampleParams(key, overrides),
     );
@@ -250,7 +259,7 @@ export class MailService {
       to: recipient.email,
       ...renderMail(
         key,
-        this.layout,
+        this.layoutFor(recipient),
         resolveCopyLocale(recipient.locale),
         this.sampleParams(key, overrides),
       ),
@@ -316,16 +325,30 @@ export class MailService {
 
   private compose<K extends MailTemplateKey>(
     template: K,
-    { email, locale }: MailRecipient,
+    recipient: MailRecipient,
     params: MailTemplateParams<K>,
   ): SendArgs {
     return {
-      to: email,
+      to: recipient.email,
       ...(REPLY_TO_SUPPORT.has(template)
         ? { replyTo: this.supportAddress }
         : {}),
-      ...renderMail(template, this.layout, resolveCopyLocale(locale), params),
+      ...renderMail(
+        template,
+        this.layoutFor(recipient),
+        resolveCopyLocale(recipient.locale),
+        params,
+      ),
     };
+  }
+
+  /** The redesigned emails go to the accounts that have the V2. */
+  private layoutFor({ email, timezone }: MailRecipient): MailLayout {
+    // Unleash compares the listed emails case-sensitively.
+    const v2 = this.flags.isEnabled(FeatureFlag.UI_V2, false, {
+      email: email.toLowerCase(),
+    });
+    return v2 ? new MailLayoutV2(this.layoutConfig, timezone) : this.layout;
   }
 
   /** Whether the instance has a mailbox for visitors to write to, and a relay to reach it. */

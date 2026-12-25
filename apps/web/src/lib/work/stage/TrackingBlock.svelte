@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoteText from "#lib/library/NoteText.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import type { Snippet } from "svelte";
@@ -10,12 +11,18 @@
   let {
     facts,
     note,
+    seriesHref,
+    onNoteChange,
     children,
     extra,
   }: {
-    /** "Physical, lent to Alice", empty when nothing is filled in. */
-    facts: string;
+    /** "Physical, lent to Alice", empty when nothing is filled in; left out for a work nobody owns. */
+    facts?: string;
     note: string | null;
+    /** The series the note's episode codes point at. */
+    seriesHref?: string | null;
+    /** A box of the note was ticked. */
+    onNoteChange?: (note: string) => void;
     /** The fields. */
     children: Snippet;
     /** Always shown, under the summary. */
@@ -51,17 +58,14 @@
       type="button"
       class="link-accent text-left"
       onclick={() => (editing = true)}>
-      {m.tracking_add_details()}
+      {facts === undefined ? m.list_item_note_add() : m.tracking_add_details()}
     </button>
   {:else}
     {#if facts}<p class="text-soft">{facts}</p>{/if}
     {#if note}
-      <p
-        class="text-soft line-clamp-3 whitespace-pre-line {facts
-          ? 'mt-1'
-          : ''}">
-        « {note} »
-      </p>
+      <div class="bg-surface rounded-xl px-4 py-3.5 {facts ? 'mt-3' : ''}">
+        <NoteText {note} {seriesHref} onChange={onNoteChange} />
+      </div>
     {/if}
   {/if}
   {@render extra?.()}

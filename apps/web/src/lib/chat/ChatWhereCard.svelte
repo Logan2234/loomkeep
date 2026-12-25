@@ -45,10 +45,10 @@
 {#snippet offerRow(offer: Offer, highlighted: boolean)}
   <div
     class="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl px-2 py-1.5
-      {offer.members.length > 0 ? 'bg-surface-2' : ''}
+      {offer.members.length > 0 ? 'v2:bg-surface bg-surface-2' : ''}
       {highlighted ? 'shadow-[inset_3px_0_0_var(--accent)]' : ''}
       {offer.members.length === 0 && offer.kind === 'flatrate'
-      ? 'opacity-60'
+      ? 'v2:opacity-80 opacity-60'
       : ''}">
     {#if offer.provider.logoUrl}
       <img
@@ -82,7 +82,7 @@
       href={where.link}
       target="_blank"
       rel="noopener noreferrer"
-      class="text-dim hover:text-fg text-micro self-start font-mono no-underline transition-colors duration-150">
+      class="text-dim hover:text-fg text-micro v2:font-sans self-start font-mono no-underline transition-colors duration-150">
       {m.media_watch_attribution({ region: where.region })}
     </a>
   {/if}
@@ -90,7 +90,7 @@
 
 <!-- The platforms with the work, and on each the faces of who has it. -->
 <div
-  class="border-border bg-surface text-fg flex w-80 max-w-full flex-col gap-2 rounded-2xl border p-3">
+  class="v2:border-transparent v2:bg-surface-2 border-border bg-surface text-fg flex w-80 max-w-full flex-col gap-2 rounded-2xl border p-3">
   <a
     href={work.href}
     class="text-fg hover:text-accent flex items-center gap-2.5 no-underline transition-colors duration-150"
@@ -126,8 +126,8 @@
       {@render attribution()}
     {/if}
   {:else}
-    <div class="bg-surface-2 h-10 animate-pulse rounded-xl"></div>
-    <div class="bg-surface-2 h-10 animate-pulse rounded-xl"></div>
+    <div class="v2:bg-surface bg-surface-2 h-10 animate-pulse rounded-xl"></div>
+    <div class="v2:bg-surface bg-surface-2 h-10 animate-pulse rounded-xl"></div>
   {/if}
 </div>
 

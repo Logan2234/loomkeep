@@ -308,6 +308,8 @@ export const ErrorCode = {
   ImportCsvMissingColumn: "import.csv_missing_column",
   /** A cell of a CSV import can't be read (`params.line`, `params.column`, `params.value`). */
   ImportCsvInvalidValue: "import.csv_invalid_value",
+  /** A TMDB export whose name says neither watchlist nor favorites (`params.file`). */
+  ImportTmdbUnknownFile: "import.tmdb_unknown_file",
 
   // gamification
   GamificationAchievementNotFound: "gamification.achievement_not_found",

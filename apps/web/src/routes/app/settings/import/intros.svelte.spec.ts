@@ -10,7 +10,9 @@ import ImdbPage from "./imdb/+page.svelte";
 import LetterboxdPage from "./letterboxd/+page.svelte";
 import ListenBrainzPage from "./listenbrainz/+page.svelte";
 import MyAnimeListPage from "./myanimelist/+page.svelte";
+import OpmlPage from "./opml/+page.svelte";
 import StoryGraphPage from "./storygraph/+page.svelte";
+import TmdbPage from "./tmdb/+page.svelte";
 import TraktPage from "./trakt/+page.svelte";
 import TvTimePage from "./tvtime/+page.svelte";
 
@@ -41,6 +43,12 @@ const INTROS: [string, Component, string, string][] = [
     `. ${m.settings_import_imdb_hint()}`,
   ],
   [
+    "TMDB",
+    TmdbPage,
+    m.settings_import_tmdb_intro(),
+    `. ${m.settings_import_tmdb_hint()}`,
+  ],
+  [
     "MyAnimeList",
     MyAnimeListPage,
     m.settings_import_myanimelist_intro(),
@@ -69,6 +77,12 @@ const INTROS: [string, Component, string, string][] = [
     ListenBrainzPage,
     m.settings_import_listenbrainz_intro(),
     ` ${m.settings_import_listenbrainz_hint()}`,
+  ],
+  [
+    "OPML",
+    OpmlPage,
+    m.settings_import_opml_intro(),
+    ` ${m.settings_import_opml_hint()}`,
   ],
 ];
 

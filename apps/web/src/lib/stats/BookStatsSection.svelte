@@ -97,11 +97,13 @@
         {@const shortestBook = books.shortestBook}
         <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
           {#if longestBook}
-            <a href={longestBook.href} class="hover:text-accent">
+            <a href={longestBook.href} class="hover:text-accent min-w-0">
               <span class="text-dim block uppercase">
                 {m.stats_books_longest()}
               </span>
-              <span class="truncate font-semibold">{longestBook.title}</span>
+              <span class="block truncate font-semibold">
+                {longestBook.title}
+              </span>
               <span class="timecode block">
                 {longestBook.pages}
                 {m.book_page_short()}
@@ -109,11 +111,13 @@
             </a>
           {/if}
           {#if shortestBook}
-            <a href={shortestBook.href} class="hover:text-accent">
+            <a href={shortestBook.href} class="hover:text-accent min-w-0">
               <span class="text-dim block uppercase">
                 {m.stats_books_shortest()}
               </span>
-              <span class="truncate font-semibold">{shortestBook.title}</span>
+              <span class="block truncate font-semibold">
+                {shortestBook.title}
+              </span>
               <span class="timecode block">
                 {shortestBook.pages}
                 {m.book_page_short()}

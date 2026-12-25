@@ -389,6 +389,8 @@ export class ProfileService {
         return this.prisma.bookEntry.count({ where });
       case Domain.MUSIC:
         return this.prisma.musicEntry.count({ where });
+      case Domain.PODCASTS:
+        return this.prisma.podcastEntry.count({ where });
       default:
         return Promise.resolve(0);
     }

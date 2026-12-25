@@ -32,7 +32,6 @@ export const GAME_SESSIONS: SessionDomainAdapter<
   keys: {
     root: keys.games.sessionsRoot,
     page: keys.games.sessions,
-    stats: keys.stats.games,
   },
   api: {
     list: getGameSessions,

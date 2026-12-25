@@ -45,7 +45,7 @@
 
   const addMut = createApiMutation(() => ({
     mutate: (view: SagaMemberView) => save(view, "BACKLOG"),
-    invalidates: invalidate.shown(sagaKey),
+    invalidates: invalidate.libraryEntry(sagaKey),
     errorToast: true,
   }));
 </script>

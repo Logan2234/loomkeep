@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { CreatorSearchHitDto } from "#lib/api/generated/contracts.js";
   import { workDomain } from "#lib/chat/work-library.js";
+  import { hasSquareCovers } from "#lib/constants/domains.js";
   import { workKindLabel } from "#lib/chat/conversation-presentation.js";
   import { m } from "#lib/paraglide/messages.js";
   import { joinMeta } from "#lib/ui/format.js";
@@ -56,6 +57,7 @@
         ? "text-2xl md:text-4xl"
         : "text-xl md:text-3xl",
   );
+  const squareWork = $derived(!!work && hasSquareCovers(workDomain(work.kind)));
 </script>
 
 <div
@@ -63,8 +65,7 @@
   data-tracked={work?.status ? "" : undefined}
   class="group relative flex items-center gap-4 md:items-end md:gap-6">
   <div
-    class="relative isolate shrink-0 {creator?.kind === 'STUDIO' ||
-    work?.kind === 'MUSIC'
+    class="relative isolate shrink-0 {creator?.kind === 'STUDIO' || squareWork
       ? 'w-28 md:w-40'
       : 'w-26 md:w-37'}">
     {#if image}
@@ -91,11 +92,7 @@
           {creatorInitials(name)}
         </span>
       {:else}
-        <Poster
-          src={image}
-          title={name}
-          alt=""
-          square={work?.kind === "MUSIC"} />
+        <Poster src={image} title={name} alt="" square={squareWork} />
       {/if}
     </CoverFrame>
   </div>

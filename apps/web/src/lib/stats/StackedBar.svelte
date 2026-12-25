@@ -2,11 +2,16 @@
   import { type ChartDatum } from "#lib/types/chart.js";
 
   import { formatNumber, PERCENT_OPTIONS } from "#lib/ui/format.js";
+  import type { IconName } from "#lib/types/icon-name.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import Icon from "#lib/ui/Icon.svelte";
   import SegmentedStatusControl from "#lib/library/SegmentedStatusControl.svelte";
 
   type Segment = ChartDatum & {
     color: string;
     altValue?: number;
+    /** V2: before the name. */
+    icon?: IconName;
   };
 
   let {
@@ -19,6 +24,7 @@
     formatValue?: (value: number) => string;
   } = $props();
 
+  const v2 = isUiV2();
   const canToggle = $derived(
     !!toggle && segments.every((s) => s.altValue !== undefined),
   );
@@ -84,11 +90,14 @@
   </div>
 {/if}
 
-<div class="bg-surface-2 flex h-3.5 overflow-hidden rounded-full">
+<div
+  class="flex overflow-hidden {v2
+    ? 'h-5 gap-0.5'
+    : 'bg-surface-2 h-3.5 rounded-full'}">
   {#each active as s (s.label)}
     {#if s.shown > 0}
       <div
-        class="segment"
+        class="segment v2:rounded"
         style="width:{mounted
           ? (s.shown / total) * 100
           : 0}%;background:{s.color}">
@@ -97,18 +106,28 @@
   {/each}
 </div>
 
-<ul class="mt-3.5 flex flex-col gap-2">
+<ul class="v2:gap-0 mt-3.5 flex flex-col gap-2">
   {#each active as s (s.label)}
-    <li class="flex items-center gap-2.5 text-sm">
+    <li class="v2:min-h-9 v2:text-base flex items-center gap-2.5 text-sm">
       <span class="h-3 w-3 shrink-0 rounded-sm" style="background:{s.color}"
       ></span>
+      {#if s.icon}
+        <Icon name={s.icon} class="text-soft h-4.5 w-4.5 shrink-0" />
+      {/if}
       <span class="flex-1 truncate">{s.label}</span>
-      <span class="timecode">
-        {formatValue(s.shown)} · {formatNumber(
-          s.shown / total,
-          PERCENT_OPTIONS,
-        )}
-      </span>
+      {#if v2}
+        <span class="font-bold tabular-nums">{formatValue(s.shown)}</span>
+        <span class="text-dim w-13 text-right tabular-nums">
+          {formatNumber(s.shown / total, PERCENT_OPTIONS)}
+        </span>
+      {:else}
+        <span class="timecode">
+          {formatValue(s.shown)} · {formatNumber(
+            s.shown / total,
+            PERCENT_OPTIONS,
+          )}
+        </span>
+      {/if}
     </li>
   {/each}
 </ul>

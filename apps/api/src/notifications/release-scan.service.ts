@@ -4,6 +4,7 @@ import {
   Domain,
   type MediaType,
   NotificationType,
+  PodcastEpisodeType,
   type ReleaseDatePrecision,
 } from "@loomkeep/shared/enums";
 import {
@@ -61,7 +62,7 @@ const SEQUEL_RECIPIENT = {
 
 /**
  * Finds what came out for the people tracking it (episodes, films, games,
- * albums, announced sequels) and records it as notification rows. Delivery
+ * albums, podcast episodes, announced sequels) and records it as notification rows. Delivery
  * (push, mail) is `NotificationDigestService`'s.
  */
 @Injectable()
@@ -98,10 +99,12 @@ export class ReleaseScanService {
     const media = isDomainOffered(this.config, Domain.MEDIA);
     const games = isDomainOffered(this.config, Domain.GAMES);
     const music = isDomainOffered(this.config, Domain.MUSIC);
+    const podcasts = isDomainOffered(this.config, Domain.PODCASTS);
     const scans: [name: string, run: () => Promise<number>][] = [];
     if (media) scans.push(["movies", () => this.scanMovies()]);
     if (games) scans.push(["games", () => this.scanGames()]);
     if (music) scans.push(["albums", () => this.scanAlbums()]);
+    if (podcasts) scans.push(["podcasts", () => this.scanPodcasts()]);
     if (media) scans.push(["sequels", () => this.scanSagaSequels()]);
     if (games) scans.push(["game sequels", () => this.scanGameSagaSequels()]);
     if (media) scans.push(["episodes", () => this.scanEpisodes()]);
@@ -441,6 +444,7 @@ export class ReleaseScanService {
             work.title,
             work.sagaTitle,
             url,
+            work.coverUrl ?? null,
           );
         } catch (err) {
           this.logger.error(`Sequel email failed for ${user.id}`, err);
@@ -594,6 +598,60 @@ export class ReleaseScanService {
     );
   }
 
+  /**
+   * The episodes out since the member turned a podcast's bell on, for
+   * everyone or one user. A row per episode: the digest folds them by show.
+   */
+  private async scanPodcasts(userId?: string): Promise<number> {
+    const now = new Date();
+    const entries = await this.prisma.podcastEntry.findMany({
+      where: {
+        userId,
+        episodeAlertsAt: { not: null },
+        status: { not: "DROPPED" },
+        user: releaseAudience(Domain.PODCASTS),
+      },
+      select: {
+        userId: true,
+        podcastItemId: true,
+        episodeAlertsAt: true,
+        podcastItem: {
+          select: {
+            id: true,
+            title: true,
+            ...CANONICAL_EXTERNAL_ID_SELECT,
+            episodes: {
+              where: {
+                publishedAt: { gt: sinceDaysAgo(now, WINDOW_DAYS), lte: now },
+                type: { not: PodcastEpisodeType.TRAILER },
+              },
+              orderBy: { publishedAt: "asc" },
+              select: { id: true, title: true, publishedAt: true },
+            },
+          },
+        },
+      },
+    });
+    return this.createRows(
+      entries.flatMap(({ podcastItem: show, ...entry }) =>
+        show.episodes
+          .filter((episode) => episode.publishedAt > entry.episodeAlertsAt!)
+          .map((episode) => ({
+            userId: entry.userId,
+            type: NotificationType.NEW_PODCAST_EPISODE,
+            title: show.title,
+            body: episode.title,
+            url: itemHref("PODCASTS", show),
+            dedupeKey: releaseKey("podcast", episode.id),
+            data: {
+              airDate: episode.publishedAt.toISOString(),
+              podcastItemId: entry.podcastItemId,
+            },
+          })),
+      ),
+    );
+  }
+
   /** Writes the rows not already there; resolves to how many were new. */
   private async createRows(
     rows: Prisma.NotificationCreateManyInput[],
@@ -637,6 +695,7 @@ export class ReleaseScanService {
     let created = 0;
     if (wants(Domain.GAMES)) created += await this.scanGames(userId);
     if (wants(Domain.MUSIC)) created += await this.scanAlbums(userId);
+    if (wants(Domain.PODCASTS)) created += await this.scanPodcasts(userId);
 
     if (wants(Domain.MEDIA)) {
       created += await this.scanMovies(userId);

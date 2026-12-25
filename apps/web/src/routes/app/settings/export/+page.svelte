@@ -46,7 +46,6 @@
       domain: Domain.PODCASTS,
       label: DOMAINS.PODCASTS.label,
       slug: "podcasts",
-      comingSoon: true,
     },
     {
       domain: Domain.BOARDGAMES,
@@ -80,12 +79,12 @@
 </script>
 
 <SettingsSection slug="export">
-  <div class="space-y-3">
+  <div class="v2:space-y-10 space-y-3">
     <section
       id="export-json"
       use:flashAnchor={{ anchor: "export-json", hash: page.url.hash }}
-      class="inset-card p-5 md:p-6">
-      <p class="font-semibold">{m.settings_export_json_title()}</p>
+      class="setting-block">
+      <h2 class="setting-title">{m.settings_export_json_title()}</h2>
       <p class="text-dim mt-1 max-w-xl text-sm">
         {m.settings_export_json_description()}
       </p>
@@ -106,7 +105,7 @@
     <section
       id="export-csv"
       use:flashAnchor={{ anchor: "export-csv", hash: page.url.hash }}
-      class="inset-card p-5 md:p-6">
+      class="setting-block">
       <p class="text-dim mb-3 text-sm">{m.settings_export_csv_body()}</p>
       <div class="flex flex-wrap gap-2">
         {#each exportableDomains as d (d.domain)}
@@ -134,10 +133,10 @@
     <MigrationExportCard />
   </div>
 
-  <p class="timecode text-micro mt-6 mb-2 block tracking-[0.14em] uppercase">
+  <p class="setting-heading">
     {m.settings_go_further()}
   </p>
-  <ul class="inset-card divide-border divide-y">
+  <ul class="setting-list">
     <li>
       <SettingsLinkRow icon="eye" href={sectionHref("export/what-we-know")}>
         <span class="min-w-0 flex-1">

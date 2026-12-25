@@ -243,9 +243,9 @@
 <SettingsSection slug="communications">
   {#if auth.user}
     {@const user = auth.user}
-    <div class="space-y-3">
-      <section class="inset-card p-5 md:p-6">
-        <div class="divide-border divide-y">
+    <div class="v2:space-y-10 space-y-3">
+      <section class="setting-block">
+        <div class="setting-rows">
           <SettingRow
             anchor="push"
             label={m.common_push_notifications()}
@@ -280,14 +280,14 @@
         </div>
       </section>
 
-      <section class="inset-card p-5 md:p-6">
-        <p class="font-semibold">
+      <section class="setting-block">
+        <h2 class="setting-title">
           {m.settings_communications_releases_title()}
-        </p>
-        <p class="text-dim mt-1 text-sm">
+        </h2>
+        <p class="text-dim v2:text-soft v2:text-[15px] mt-1 text-sm">
           {m.settings_communications_releases_desc()}
         </p>
-        <div class="divide-border mt-2 divide-y">
+        <div class="setting-rows mt-2">
           <SettingRow
             anchor="email-digest"
             label={m.common_email()}
@@ -329,7 +329,7 @@
         </div>
       </section>
 
-      <section class="inset-card p-5 md:p-6">
+      <section class="setting-block">
         <AlertGrid
           anchor="activity-alerts"
           title={m.common_activity()}
@@ -340,7 +340,7 @@
           {#snippet notice()}
             {#if pushSupported && !pushHere && deviceCountQuery.data}
               <div
-                class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2.5 text-xs
+                class="v2:rounded-xl v2:border-transparent v2:text-sm mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2.5 text-xs
                   {pushBlocked
                   ? 'border-accent/40 bg-accent/10'
                   : 'border-border bg-surface-2'}">
@@ -374,7 +374,7 @@
       </section>
 
       {#if auth.isAdmin}
-        <section class="inset-card p-5 md:p-6">
+        <section class="setting-block">
           <AlertGrid
             anchor="admin-alerts"
             title={m.settings_communications_admin_title()}
@@ -386,7 +386,7 @@
       {/if}
 
       {#if isHostedInstance()}
-        <section class="inset-card p-5 md:p-6">
+        <section class="setting-block">
           <SettingRow
             anchor="newsletter"
             label={m.common_newsletter()}
@@ -399,7 +399,7 @@
                 onChange={toggleNewsletter} />
             {/snippet}
           </SettingRow>
-          <p class="text-dim mt-3 flex items-start gap-2 text-xs">
+          <p class="text-dim v2:text-sm mt-3 flex items-start gap-2 text-xs">
             <Icon name="shield" class="mt-px h-4 w-4 shrink-0" />
             {m.settings_communications_security_note()}
           </p>

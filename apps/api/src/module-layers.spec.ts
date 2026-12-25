@@ -56,6 +56,7 @@ const LAYERS = [
       "games/games.module",
       "books/books.module",
       "music/music.module",
+      "podcasts/podcasts.module",
     ],
   },
   {

@@ -10,19 +10,22 @@
     listGames,
     listLibrary,
     listMusic,
+    listPodcasts,
   } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { hasSquareCovers } from "#lib/constants/domains.js";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
   import { savedViewHref } from "#lib/library/saved-views.js";
-  import { type MusicStatus } from "@loomkeep/shared/enums";
+  import type { MusicStatus, PodcastStatus } from "@loomkeep/shared/enums";
   import {
     type MediaSortKey,
     type BookSortKey,
     type GameSortKey,
     type MusicSortKey,
+    type PodcastSortKey,
     type MediaFilterStatus,
     type GameFilterStatus,
     type BookFilterStatus,
@@ -68,6 +71,7 @@
           sort: filters.sort as MediaSortKey,
           statuses: filters.statuses as MediaFilterStatus[] | undefined,
           types: v.filters.types,
+          onMyServices: v.filters.onMyServices,
         }).then((r) =>
           r.items.map((e) => ({
             id: e.id,
@@ -85,6 +89,7 @@
           ...filters,
           sort: filters.sort as GameSortKey,
           statuses: filters.statuses as GameFilterStatus[] | undefined,
+          platforms: v.filters.platforms,
         }).then((r) =>
           r.items.map((e) => ({
             id: e.id,
@@ -98,6 +103,7 @@
           ...filters,
           sort: filters.sort as BookSortKey,
           statuses: filters.statuses as BookFilterStatus[] | undefined,
+          freeToRead: v.filters.freeToRead,
         }).then((r) =>
           r.items.map((e) => ({
             id: e.id,
@@ -118,6 +124,22 @@
             href: workPath({ domain: "MUSIC", sourceId: e.album.sourceId }),
             title: e.album.title,
             imageUrl: e.album.coverUrl,
+          })),
+        );
+      case "PODCASTS":
+        return listPodcasts({
+          ...filters,
+          sort: filters.sort as PodcastSortKey,
+          statuses: filters.statuses as PodcastStatus[] | undefined,
+        }).then((r) =>
+          r.items.map((e) => ({
+            id: e.id,
+            href: workPath({
+              domain: "PODCASTS",
+              sourceId: e.podcast.sourceId,
+            }),
+            title: e.podcast.title,
+            imageUrl: e.podcast.coverUrl,
           })),
         );
     }
@@ -162,6 +184,6 @@
       loading={viewsQuery.loading || cardsQuery.loading}
       emptyArt="list"
       empty={m.home_saved_view_empty()}
-      square={view?.domain === "MUSIC"} />
+      square={!!view && hasSquareCovers(view.domain)} />
   {/if}
 </WidgetShell>

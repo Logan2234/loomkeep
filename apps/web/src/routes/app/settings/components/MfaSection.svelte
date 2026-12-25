@@ -258,12 +258,13 @@
 {#if statusQuery.loading}
   <CardRowSkeleton count={4} />
 {:else}
-  <div class="space-y-4">
-    <section class="inset-card p-5 md:p-6">
-      <p class="text-dim mb-3 text-sm font-semibold">
+  <div class="v2:space-y-10 space-y-4">
+    <section class="setting-block">
+      <h2
+        class="v2:font-display v2:text-fg v2:text-xl v2:font-bold text-dim mb-3 text-sm font-semibold">
         {m.settings_mfa_verification_methods()}
-      </p>
-      <div class="divide-border divide-y">
+      </h2>
+      <div class="setting-rows">
         <SettingRow
           anchor="mfa-totp"
           label={m.auth_mfa_totp_label()}
@@ -295,11 +296,12 @@
     </section>
 
     {#if webauthnBrowserSupported}
-      <section class="inset-card p-5 md:p-6">
-        <p class="text-dim mb-3 text-sm font-semibold">
+      <section class="setting-block">
+        <h2
+          class="v2:font-display v2:text-fg v2:text-xl v2:font-bold text-dim mb-3 text-sm font-semibold">
           {m.settings_mfa_security_keys()}
-        </p>
-        <div class="divide-border divide-y">
+        </h2>
+        <div class="setting-rows">
           <SettingRow
             anchor="mfa-webauthn"
             label={m.common_security_key()}
@@ -390,10 +392,11 @@
     {/if}
 
     {#if status && hasMfa(status)}
-      <section class="inset-card p-5 md:p-6">
-        <p class="text-dim mb-3 text-sm font-semibold">
+      <section class="setting-block">
+        <h2
+          class="v2:font-display v2:text-fg v2:text-xl v2:font-bold text-dim mb-3 text-sm font-semibold">
           {m.settings_mfa_account_recovery()}
-        </p>
+        </h2>
         <SettingRow
           anchor="mfa-recovery"
           label={m.settings_mfa_recovery_title()}

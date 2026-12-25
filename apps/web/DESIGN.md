@@ -227,6 +227,9 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
 - Rewards: "+XP" beside the tick, the segments of a finished season lighting up
   in turn, and the poster's gleam for a finished season only. "+XP" goes with
   gamification, and nothing moves with reduced motion.
+- Private and session notes (`NoteEditor`, `NoteText`): written on one block with its toolbar
+  at the foot, which wears a field's outline and focus; read on a `surface`
+  block, formatted, folded after eight lines.
 - A physical copy is named by its format alone ("Vinyl").
 - What unfolds ("See more", "View all") stays unfolded: its button goes away.
 - On a wide screen the "Up next" bar leaves at the end of the episode list; on a
@@ -299,6 +302,127 @@ nothing out of season. Screens never name a season.
   size; the domain is only said when there are several. What can be done to a
   work shows when pointed at, or by holding a finger on it. Nothing about the
   viewer's own library.
+
+**Calendar** (`routes/app/calendar`):
+
+- The week is seven tiles in the light of what comes out on them, today ringed.
+  A day leads to its section; past the tiles, a phone keeps a thin row of them.
+- Today's releases stand in large with their light ("Tonight" when an episode
+  airs), then a row per release, day by day. Past the week, two stretches, "Next
+  week" and "Later", where each row says its date.
+- Filters by kind, only those that match something, and "All" to drop them.
+- An episode is written "Season 1, episode 12". A backlog and a season finale are
+  words in amber, not badges.
+- Premieres: the most awaited across the page over its own picture, then rows of
+  `WorkTile` by week, with "+" on each.
+
+**Activity feed, notifications, discussions** (`routes/app/feed`,
+`routes/app/notifications`, `lib/notifications`, `lib/comments`):
+
+- The feed is filed by day, a frameless row per activity: the sentence, the
+  rating in large amber figures, the cover. "You may know" closes the day the
+  third activity falls in; its follow buttons are quiet, a row of amber ones
+  would outshine the feed.
+- An unread notification is an amber wash and an amber time, no dot. Times are
+  the shortest there are ("12 min", "3 h", `formatAge`), and make way for the
+  menu on hover. The bell's panel holds the same rows on its own surface
+  (`--row-base`).
+- A follow request says "Accept" in words; declining is a cross.
+- Under a comment, reacting and replying are always in sight; what's rare stays
+  in the "…" of the hover. The level beside a name is grey (`LevelBadge quiet`).
+- A comment is written on one line that grows, with a send icon. The count only
+  shows near the limit.
+- Filters by domain carry the domain's icon everywhere, as chips (`Tabs pills`)
+  over a list, as underlined tabs over sections.
+
+**Messages** (`lib/chat`, `routes/app/messages`), one markup for the page, the
+floating window and the phone's sheet:
+
+- The list is frameless rows under underlined tabs; the one being read is filled,
+  or ringed in amber in the window's folded rail. Works are searched too.
+- What's written is in a bubble, the viewer's in an amber wash. A card (work,
+  poll, review…) is never in a bubble: it is one itself. A work's card opens
+  whole, and says what adding does in its domain's words ("To read").
+- Searching and the shared works are in the header, the pinned message in a band
+  under it: alone, it is reached and unpinned there; several open their list.
+- "+" opens the commands, and gives back what was being written. Typing "/"
+  still does.
+- "Seen at" takes the place of the time. Days and the unread line are plain
+  words.
+
+**Statistics** (`routes/app/stats`, `lib/stats`):
+
+- "All" sums up; each domain keeps its detail in its own tab, one card away. The
+  tab is in the URL.
+- Figures are large and straight on the page (`Figure`), never in a box each.
+- Values are bars, not curves (`Columns`): days and hours don't run into each
+  other. All in the same amber; the one under the pointer says its number.
+- The period only narrows "When do you watch?": most figures have no date.
+- What's social is on "All" only, its essentials first, the rest unfolded.
+
+**Profile** (`lib/profile`):
+
+- Who they are sits straight on the page; the level is the only framed block.
+- A domain is named once (`ProfileDomains`): what it holds, then what was made of
+  it.
+- The level block holds the medals put forward and links to achievements, history
+  and leaderboard. It doesn't show them again.
+- Lines of activity don't repeat whose profile it is (`FeedRow anonymous`).
+- One amber button at most: follow, or message once followed.
+
+**Settings** (`routes/app/settings`):
+
+- A subject is a title and its rows straight on the page, set apart by space:
+  `.setting-block`, `.setting-title`, `.setting-rows`, `.setting-list` and
+  `.setting-heading` in `app.css` carry the frame of the V1 and the space of the
+  V2, so a page writes neither.
+- Only what is picked or opened keeps a surface: a style, a tile, a link out.
+- "Saved" shows beside the control that changed, never at the top: these pages
+  are long.
+- The menu doesn't print its shortcuts; they are on the shortcuts page.
+- A phone's list says each section's state under its name. No status chips above.
+- Nothing is previewed that already applies at once.
+
+**Imports** (`routes/app/settings/import`, `lib/import`):
+
+- What can be imported today is a tile; what is coming is one line of names.
+- A file is analyzed as soon as it is given: nothing is written before the last
+  step, which the three steps on top say.
+- The review has one tab per group of the export, and "To match" for what found
+  nothing. Its bar follows, with what will be imported.
+- Overwriting is neutral until it is ticked, red after.
+- The history only marks failures.
+
+**Links from an email** (`LinkOutcome`): the sign-in screen, and the envelope the
+link came in, sealed with the answer: cream paper in the dark, kraft in the
+light, never the color of the panel. A dead link says what to do instead of
+naming its token; a failure that isn't the link's offers to try again. Someone
+signed in is sent to the app, not to the sign-in page.
+
+**Sharing to Loomkeep** (`QuickAddPanel` with `shared`): a work's page in small,
+lit by its cover, which stays once added. Up to six lists are chips. A link
+Loomkeep doesn't know leaves a search field.
+
+**Arriving** (`OnboardingWizard`): the steps in a plain rail, a check once done,
+no numbers and no dashed lines. A chosen domain is a tile filled with its own
+color.
+
+**First steps** (`FirstSteps`, on the home page only): one block, one thing to do
+at a time. The starter deck comes first while the library is thin, then the
+checklist; "Later" puts the deck off and leaves it in the list, "Skip" is for
+good. No floating pill on the other pages.
+
+**Emails** (`MailLayoutV2`, API): a card on the page, no banner, the mark drawn
+with cells so that it shows without images. Light by default; the dark twin only
+where the mail app reads `prefers-color-scheme`. One amber button, on the left.
+Works come with their cover, times in the account's own zone. They go to the
+accounts that have the V2.
+
+**Administration**: the settings' quietness, for tables. Figures straight on the
+page (`KpiStrip`), one line per thing with a colored dot for its state, details
+opened under the line, no cards around lists. Repeated failures fold into one
+line that keeps every attempt. The search field is on the overview only; Ctrl K
+brings it on the other pages.
 
 # V1 — "Séance"
 

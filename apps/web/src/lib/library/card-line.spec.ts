@@ -25,7 +25,7 @@ const work = (over: Partial<LibraryItemView> = {}): LibraryItemView => ({
 });
 
 const status = (value: string, label = value) => ({ value, label, cls: "" });
-const half = { percent: 50, label: "", paused: false };
+const half = { percent: 50, label: "" };
 const position = { text: "8 / 16 episodes", short: "8/16" };
 
 describe("cardLine", () => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EarlyAccessBadge from "#lib/premium/EarlyAccessBadge.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -15,10 +16,13 @@
   let { hosted }: { hosted: boolean } = $props();
 
   const shipped = SALLES_V2.filter((salle) => salle.shipped);
+  const open = shipped.filter((salle) => !salle.earlyAccess);
+  const early = shipped.filter((salle) => salle.earlyAccess);
   const planned = SALLES_V2.filter((salle) => !salle.shipped);
 
   const GROUPS = [
-    { title: m.landing_v2_domains_open, salles: shipped },
+    { title: m.landing_v2_domains_open, salles: open },
+    { title: m.common_early_access, salles: early },
     { title: m.landing_v2_domains_planned, salles: planned },
   ];
 
@@ -28,23 +32,25 @@
     RIVALS_V2,
   ).apps;
 
-  let picked = $state<Salle[]>(shipped.map((salle) => salle.id));
+  let picked = $state<Salle[]>(open.map((salle) => salle.id));
   let showDetail = $state(false);
 
   const needed = $derived(appsFor(picked, RIVALS_V2).apps);
   const missing = $derived(planned.some(({ id }) => picked.includes(id)));
+  const partial = $derived(early.some(({ id }) => picked.includes(id)));
 
   const verdict = $derived.by(() => {
     const count = needed.length;
     if (count === 0) return m.landing_v2_verdict_none();
 
     if (count === 1) {
-      return missing
-        ? m.landing_v2_verdict_planned_one()
+      if (missing) return m.landing_v2_verdict_planned_one();
+      return partial
+        ? m.landing_v2_verdict_early_one()
         : m.landing_v2_verdict_one();
     }
 
-    return missing
+    return missing || partial
       ? m.landing_v2_verdict_planned({ count })
       : m.landing_v2_verdict_many({ count });
   });
@@ -60,11 +66,12 @@
 
 {#snippet cell(
   salle: (typeof SALLES_V2)[number],
-  state: "yes" | "no" | "planned",
+  state: "yes" | "no" | "early" | "planned",
 )}
   {@const labels = {
     yes: m.common_yes,
     no: m.common_no,
+    early: m.common_early_access,
     planned: m.landing_v2_table_planned,
   }}
   <span
@@ -75,8 +82,8 @@
       ? 'border-dashed'
       : ''}"
     class:opacity-35={!picked.includes(salle.id)}
-    style={state === "yes"
-      ? `background: ${colorOf(salle.color)}; border-color: ${colorOf(salle.color)}`
+    style={state === "yes" || state === "early"
+      ? `background: linear-gradient(90deg, ${colorOf(salle.color)} ${state === "yes" ? 100 : 50}%, transparent 0); border-color: ${colorOf(salle.color)}`
       : `border-color: ${state === "planned" ? "var(--dim)" : "var(--border)"}`}>
   </span>
 {/snippet}
@@ -180,7 +187,14 @@
               </th>
               {#each SALLES_V2 as salle (salle.id)}
                 <td class="text-center last:rounded-r-[10px]">
-                  {@render cell(salle, salle.shipped ? "yes" : "planned")}
+                  {@render cell(
+                    salle,
+                    salle.earlyAccess
+                      ? "early"
+                      : salle.shipped
+                        ? "yes"
+                        : "planned",
+                  )}
                 </td>
               {/each}
             </tr>
@@ -237,7 +251,7 @@
     </div>
   {/if}
 
-  <ul class="mt-12 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+  <ul class="mt-12 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-5">
     {#each shipped as salle (salle.id)}
       <li>
         <p class="flex items-center gap-2 font-bold">
@@ -245,6 +259,7 @@
             <Icon name={SALLE_ICONS[salle.id]} class="h-4.5 w-4.5" />
           </span>
           {salle.label()}
+          {#if salle.earlyAccess}<EarlyAccessBadge />{/if}
         </p>
         <p class="text-soft mt-1.5 text-sm">{salle.detail()}</p>
       </li>

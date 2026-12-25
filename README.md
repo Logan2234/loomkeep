@@ -39,7 +39,8 @@
 - **Every viewing counts**: each episode, rewatch, play session and reread
   is kept and dated, for a real history and honest stats.
 - **Bring your history**: imports from TV Time, Trakt, Simkl, Letterboxd,
-  IMDb, MyAnimeList, Steam, Goodreads, StoryGraph and Babelio.
+  IMDb, TMDB, MyAnimeList, Steam, Goodreads, StoryGraph, Babelio and
+  podcast apps (OPML).
 - **Yours to script**: a read-only public API with personal keys, and
   calendar and feed links.
 - **Yours to host**: the same code as loomkeep.app, in two Docker images.

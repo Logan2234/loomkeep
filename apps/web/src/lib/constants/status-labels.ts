@@ -9,6 +9,7 @@ import {
   type EntryStatus,
   type GameStatus,
   type MusicStatus,
+  type PodcastStatus,
 } from "@loomkeep/shared/enums";
 
 export const MEDIA_STATUS_META: Record<
@@ -287,6 +288,32 @@ export const MUSIC_STATUS_SEG_ACTIVE: Record<MusicStatus, string> = {
   DROPPED: "text-danger shadow-[inset_0_0_0_1px_var(--color-danger)]",
 };
 
+/** A podcast goes through the same steps as an album, in the same words. */
+export const PODCAST_STATUS_LABELS: Record<PodcastStatus, string> =
+  MUSIC_STATUS_LABELS;
+export const PODCAST_STATUS_ORDER: PodcastStatus[] = MUSIC_STATUS_ORDER;
+export const PODCAST_STATUS_META: Record<
+  PodcastStatus,
+  { label: string; cls: string }
+> = MUSIC_STATUS_META;
+export const PODCAST_STATUS_SEG_ACTIVE: Record<PodcastStatus, string> =
+  MUSIC_STATUS_SEG_ACTIVE;
+
+export const PODCAST_STATUS_DESC: Record<PodcastStatus, string> = {
+  get TO_LISTEN() {
+    return m.podcast_status_to_listen_description();
+  },
+  get LISTENING() {
+    return m.podcast_status_listening_description();
+  },
+  get LISTENED() {
+    return m.podcast_status_listened_description();
+  },
+  get DROPPED() {
+    return m.library_status_dropped_description();
+  },
+};
+
 export const MEDIA_STATUS_ORDER = [
   "WATCHING",
   "PLANNED",
@@ -307,7 +334,7 @@ export function mediaFilterLabel(status: MediaFilterStatus): string {
  * What a library's works view shows while no status pill is picked: what's
  * still ahead. The finished and dropped show once their own pill is picked.
  */
-export const LIBRARY_UNPICKED_STATUSES: Record<SavedViewDomain, string[]> = {
+export const LIBRARY_UNPICKED_STATUSES = {
   MEDIA: [
     "WATCHING",
     "PLANNED",
@@ -322,4 +349,5 @@ export const LIBRARY_UNPICKED_STATUSES: Record<SavedViewDomain, string[]> = {
     BookStatus | typeof SESSION_FILTER_PAUSED
   )[],
   MUSIC: ["TO_LISTEN", "LISTENING"] satisfies MusicStatus[],
-};
+  PODCASTS: ["TO_LISTEN", "LISTENING"] satisfies PodcastStatus[],
+} satisfies Record<SavedViewDomain, string[]>;

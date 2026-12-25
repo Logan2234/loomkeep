@@ -62,6 +62,7 @@
   } from "#lib/work/domain-availability.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import { socket } from "#lib/realtime/socket.js";
   import type { IconName } from "#lib/types/icon-name.js";
@@ -94,6 +95,7 @@
 
   let {
     conversationId,
+    roomy = false,
     peerName,
     editing = null,
     oneditlast,
@@ -113,7 +115,11 @@
     oncancelreply?: () => void;
     /** A reply was sent: it may answer a message far above. */
     onreplied?: () => void;
+    /** On the page, where the thread has wider margins. */
+    roomy?: boolean;
   } = $props();
+
+  const v2 = isUiV2();
 
   export function focus() {
     field?.focus();
@@ -393,6 +399,7 @@
       pollOptions = null;
       declinedLinks = [];
       mentions = [];
+      setAside = "";
       setValue("");
     },
     errorToast: true,
@@ -403,8 +410,33 @@
     saveDraft();
   }
 
+  // What was being written when "+" opened the commands: it comes back once
+  // something is attached, or nothing is.
+  let setAside = $state("");
+
+  function toggleCommands() {
+    if (commands.length > 0) return leaveCommand();
+    setAside = value;
+    setValue("/");
+    focusEnd();
+  }
+
+  function leaveCommand() {
+    const back = setAside;
+    setAside = "";
+    setValue(back);
+    if (back) focusEnd();
+  }
+
+  function focusEnd() {
+    void tick().then(() => {
+      field?.focus();
+      field?.select(value.length);
+    });
+  }
+
   function saveDraft() {
-    drafts.set(conversationId, serializeMentions(value, mentions));
+    drafts.set(conversationId, serializeMentions(setAside || value, mentions));
   }
 
   function readMention() {
@@ -504,7 +536,7 @@
 
   function attach(next: Attachment) {
     attachment = next;
-    setValue("");
+    leaveCommand();
     field?.focus();
   }
 
@@ -559,16 +591,19 @@
         { text: "", work: null },
         { text: "", work: null },
       ];
-      setValue("");
+      leaveCommand();
       field?.focus();
       return;
     }
 
-    setValue(`/${command.id} `);
-    void tick().then(() => {
-      field?.focus();
-      field?.select(value.length);
-    });
+    if (command.id === "spoiler") {
+      const written = setAside;
+      setAside = "";
+      setValue(`/spoiler ${written}`);
+    } else {
+      setValue(`/${command.id} `);
+    }
+    focusEnd();
   }
 
   function format(kind: ChatFormat) {
@@ -605,6 +640,8 @@
       value = completed.value;
       void tick().then(() => field?.select(completed.caret));
     }
+    // The "/" erased by hand.
+    if (value === "" && setAside) leaveCommand();
     saveDraft();
     placeSelectionBar();
     if (value.trim()) announceTyping();
@@ -650,7 +687,7 @@
 
       if (event.key === "Escape") {
         event.preventDefault();
-        setValue("");
+        leaveCommand();
         return;
       }
     }
@@ -693,7 +730,10 @@
   }
 </script>
 
-<div class="border-border relative shrink-0 border-t px-3 pt-2.5 pb-3">
+<div
+  class="border-border v2:border-t-0 v2:pt-1.5 relative shrink-0 border-t px-3 pt-2.5 pb-3 {roomy
+    ? 'v2:px-7 v2:pb-5'
+    : ''}">
   {#if editing}
     <div
       transition:fade={{ duration: reduced ? 0 : 150 }}
@@ -853,14 +893,34 @@
     )}
   {/each}
 
-  <div class="flex items-end gap-2">
-    <div class="relative min-w-0 flex-1">
+  <div
+    class="flex items-end {v2
+      ? 'bg-surface-2 gap-1 rounded-2xl p-1.25'
+      : 'gap-2'}">
+    {#if v2 && !editing && !pollOptions}
+      <button
+        type="button"
+        class="btn-icon h-10.5 w-10.5 rounded-[10px]"
+        aria-label={m.chat_commands_open()}
+        title={m.chat_commands_open()}
+        aria-expanded={commands.length > 0}
+        onmousedown={(event) => event.preventDefault()}
+        onclick={toggleCommands}>
+        <Icon
+          name="plus"
+          class="h-5 w-5 transition-transform duration-150 motion-reduce:transition-none {commands.length >
+          0
+            ? 'rotate-45'
+            : ''}" />
+      </button>
+    {/if}
+    <div class="relative min-w-0 flex-1 {v2 ? 'px-1.5 py-2.25' : ''}">
       {#if picking?.command === "reco"}
         <ChatWorkPicker
           bind:this={picker}
           query={picking.query}
           onpick={(work) => attach({ kind: "work", work })}
-          oncancel={() => setValue("")} />
+          oncancel={leaveCommand} />
       {:else if picking?.command === "review"}
         <ChatReviewPicker
           bind:this={reviewPicker}
@@ -871,7 +931,7 @@
               kind: "review",
               review: { ...review, target: review.target },
             })}
-          oncancel={() => setValue("")} />
+          oncancel={leaveCommand} />
       {:else if picking?.command === "list"}
         <ChatListPicker
           bind:this={listPicker}
@@ -879,20 +939,20 @@
           {peerName}
           onpick={(list) =>
             listShareable(list) && attach({ kind: "list", list })}
-          oncancel={() => setValue("")} />
+          oncancel={leaveCommand} />
       {:else if picking?.command === "saga"}
         <ChatSagaPicker
           bind:this={sagaPicker}
           query={picking.query}
           onpick={(saga) => attach({ kind: "saga", saga })}
-          oncancel={() => setValue("")} />
+          oncancel={leaveCommand} />
       {:else if picking?.command === "where"}
         <ChatWorkPicker
           bind:this={wherePicker}
           query={picking.query}
           kinds={WHERE_KINDS}
           onpick={(work) => attach({ kind: "where", work })}
-          oncancel={() => setValue("")} />
+          oncancel={leaveCommand} />
       {:else if picking?.command === "pick"}
         <ChatPicker
           bind:this={pickPicker}
@@ -902,7 +962,7 @@
           title={m.chat_pick_choose()}
           empty={m.chat_pick_empty()}
           onpick={startPick}
-          oncancel={() => setValue("")}>
+          oncancel={leaveCommand}>
           {#snippet row(choice)}
             <span
               class="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
@@ -982,10 +1042,14 @@
         label={m.chat_message_label()}
         placeholder={pollOptions
           ? m.chat_poll_question()
-          : m.chat_composer_placeholder({ name: peerName })}
+          : v2
+            ? m.chat_write_to({ name: peerName })
+            : m.chat_composer_placeholder({ name: peerName })}
         {mentions}
         maxLength={MESSAGE_TEXT_MAX_LENGTH}
-        class="border-border focus-within:border-accent selection:bg-accent/30 bg-bg block w-full rounded-[1.2rem] border px-3.5 py-2 text-sm leading-relaxed transition-colors duration-150
+        class="selection:bg-accent/30 block w-full {v2
+          ? 'text-base leading-normal'
+          : 'border-border focus-within:border-accent bg-bg rounded-[1.2rem] border px-3.5 py-2 text-sm leading-relaxed transition-colors duration-150'}
           {layout.compact ? 'text-base' : ''}"
         {oninput}
         onselect={placeSelectionBar}
@@ -998,7 +1062,7 @@
     </div>
     <button
       type="button"
-      class="bg-btn text-btn-fg grid h-10 w-10 shrink-0 place-items-center rounded-full transition-[opacity,transform] duration-150 enabled:hover:scale-105 disabled:opacity-35 motion-reduce:transition-none"
+      class="bg-btn text-btn-fg v2:h-10.5 v2:w-10.5 v2:rounded-[10px] v2:enabled:hover:scale-100 grid h-10 w-10 shrink-0 place-items-center rounded-full transition-[opacity,transform] duration-150 enabled:hover:scale-105 disabled:opacity-35 motion-reduce:transition-none"
       aria-label={m.common_send()}
       disabled={!sendable || sendMut.loading}
       onclick={send}>
@@ -1007,7 +1071,7 @@
   </div>
 
   {#if value.length > COUNTER_FROM}
-    <p class="text-warning text-micro mt-1 text-right font-mono">
+    <p class="text-warning text-micro v2:font-sans mt-1 text-right font-mono">
       {value.length} / {MESSAGE_TEXT_MAX_LENGTH}
     </p>
   {/if}

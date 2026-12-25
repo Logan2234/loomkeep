@@ -40,6 +40,12 @@ export type MailFooter =
   | { type: "communications"; preferencesUrl: string }
   | { type: "unsubscribe"; preferencesUrl: string; unsubscribeUrl: string };
 
+export interface WrapOptions {
+  template: keyof typeof MAIL_COPY.fr.preheaders;
+  eyebrow?: string;
+  footer?: MailFooter;
+}
+
 /** What every template needs from the instance's configuration. */
 export interface MailLayoutConfig {
   /** Public web app origin, for links inside emails (reset, verify…). */
@@ -58,6 +64,8 @@ export interface MailLayoutConfig {
  * the name are read at each render: an admin edits them without a restart.
  */
 export class MailLayout {
+  /** The redesigned emails (`MailLayoutV2`), which some templates fill otherwise. */
+  readonly v2: boolean = false;
   readonly webOrigin: string;
   private readonly publicApiUrl: string;
   /**
@@ -108,13 +116,8 @@ export class MailLayout {
 
     const flushList = () => {
       if (listItems.length === 0) return;
-      const items = listItems
-        .map(
-          (item) =>
-            `<li style="border-left:2px solid ${COLOR_ACCENT};padding:2px 0 2px 12px;margin-bottom:10px;list-style:none;">${renderInline(item)}</li>`,
-        )
-        .join("");
-      htmlBlocks.push(`<ul style="margin:0 0 20px;padding:0;">${items}</ul>`);
+      const items = listItems.map((item) => this.changelogItem(item)).join("");
+      htmlBlocks.push(this.changelogList(items));
       listItems = [];
     };
 
@@ -149,23 +152,31 @@ export class MailLayout {
     return { html: htmlBlocks.join("\n"), text: textLines.join("\n").trim() };
   }
 
+  protected changelogItem(item: string): string {
+    return `<li style="border-left:2px solid ${COLOR_ACCENT};padding:2px 0 2px 12px;margin-bottom:10px;list-style:none;">${renderInline(item)}</li>`;
+  }
+
+  protected changelogList(items: string): string {
+    return `<ul style="margin:0 0 20px;padding:0;">${items}</ul>`;
+  }
+
+  /** Where the header leads; an administrator's stays on their instance. */
+  protected siteUrl(footer: MailFooter): string {
+    return footer.type === "admin"
+      ? this.webOrigin
+      : (this.umamiLink(UMAMI_LINK_SLUG_HEADER_SITE) ?? this.webOrigin);
+  }
+
   /** Inline styles provide the baseline; the media query only adjusts mobile spacing. */
   wrapEmail(
     locale: Locale,
     title: string,
     bodyHtml: string,
-    options: {
-      template: keyof typeof MAIL_COPY.fr.preheaders;
-      eyebrow?: string;
-      footer?: MailFooter;
-    },
+    options: WrapOptions,
   ): string {
     const footer: MailFooter = options.footer ?? { type: "classic" };
     const copy = MAIL_COPY[resolveCopyLocale(locale)].layout;
-    const siteUrl =
-      footer.type === "admin"
-        ? this.webOrigin
-        : (this.umamiLink(UMAMI_LINK_SLUG_HEADER_SITE) ?? this.webOrigin);
+    const siteUrl = this.siteUrl(footer);
     return `<!doctype html>
 <html lang="${locale}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -217,13 +228,18 @@ export class MailLayout {
 </html>`;
   }
 
+  protected footerLink(url: string, label: string): string {
+    return `<a href="${escapeHtml(url)}" style="display:inline-block;padding:3px 0;color:${COLOR_ACCENT};text-decoration:underline;">${escapeHtml(label)}</a>`;
+  }
+
+  protected readonly footerSeparator: string = ` <span style="padding:0 8px;color:${COLOR_MUTED};">·</span> `;
+
   renderFooter(locale: Locale, footer: MailFooter): string {
     const copy = MAIL_COPY[resolveCopyLocale(locale)].layout;
     const host = new URL(this.webOrigin).host;
-    const link = (url: string, label: string) =>
-      `<a href="${escapeHtml(url)}" style="display:inline-block;padding:3px 0;color:${COLOR_ACCENT};text-decoration:underline;">${escapeHtml(label)}</a>`;
+    const link = (url: string, label: string) => this.footerLink(url, label);
     const contact = link(`mailto:${this.supportAddress}`, copy.contact);
-    const separator = ` <span style="padding:0 8px;color:${COLOR_MUTED};">·</span> `;
+    const separator = this.footerSeparator;
 
     if (footer.type === "admin") {
       return `${escapeHtml(copy.adminReason(host))}<br>${link(`${this.webOrigin}/app/admin`, copy.adminLink)}`;
@@ -288,6 +304,16 @@ export class MailLayout {
     return this.umamiLinksBaseUrl
       ? `${this.umamiLinksBaseUrl}/${slug}`
       : undefined;
+  }
+
+  /** A secondary paragraph, from HTML already escaped. */
+  note(html: string): string {
+    return `<p style="color:${COLOR_MUTED};font-size:13px;">${html}</p>`;
+  }
+
+  /** A one-time code, set apart. */
+  code(code: string): string {
+    return `<p style="font-family:'Courier New',monospace;font-size:30px;font-weight:700;letter-spacing:5px;background:${COLOR_BG};border:1px solid ${COLOR_BORDER};padding:18px 8px;color:${COLOR_ACCENT};text-align:center;margin:24px 0;">${escapeHtml(code)}</p>`;
   }
 
   /** Email-safe button: a styled `<a>`, since `<button>` is unreliable across mail clients. */

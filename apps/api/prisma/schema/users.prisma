@@ -144,6 +144,7 @@ model User {
 
   entries                    MediaEntry[]
   episodeWatches             EpisodeWatch[]
+  podcastListens             PodcastListen[]
   refreshTokens              RefreshToken[]
   apiKeys                    ApiKey[]
   devices                    UserDevice[]
@@ -158,6 +159,7 @@ model User {
   bookEntries                BookEntry[]
   readingGoals               ReadingGoal[]
   musicEntries               MusicEntry[]
+  podcastEntries             PodcastEntry[]
   tokens                     UserToken[]
   emailChangeRequests        EmailChangeRequest[]
   securityEvents             SecurityEvent[]

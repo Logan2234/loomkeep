@@ -5,10 +5,9 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getSocialStats } from "#lib/api/stats.js";
   import {
-    MONTH_SHORT_OPTIONS,
     PERCENT_OPTIONS,
-    formatDate,
     formatNumber,
+    formatMonth,
   } from "#lib/ui/format.js";
   import LineChart from "./LineChart.svelte";
   import StatTile from "./StatTile.svelte";
@@ -30,7 +29,7 @@
 
   const toPoints = (rows: { month: string; count: number }[]) =>
     rows.map((r) => ({
-      label: formatDate(`${r.month}-01T00:00:00Z`, MONTH_SHORT_OPTIONS),
+      label: formatMonth(r.month),
       value: r.count,
     }));
 </script>

@@ -429,7 +429,7 @@
           {detail.movieRelease.localDate > today
             ? m.media_release_expected()
             : m.media_release_released()}
-          {formatDate(`${detail.movieRelease.localDate}T12:00:00`)} ·
+          {formatDate(detail.movieRelease.localDate)} ·
           {detail.movieRelease.localType === "cinema"
             ? m.media_release_cinema()
             : m.media_release_digital()} · {detail.movieRelease.region}
@@ -533,10 +533,10 @@
             transition:slide={{ duration: reduced ? 0 : 200 }}>
             {detail.airingFinished
               ? m.completion_estimate_finish({
-                  date: formatDate(`${estimatedCompletionDate}T12:00:00`),
+                  date: formatDate(estimatedCompletionDate),
                 })
               : m.completion_estimate_caught_up({
-                  date: formatDate(`${estimatedCompletionDate}T12:00:00`),
+                  date: formatDate(estimatedCompletionDate),
                 })}
           </p>
         {/if}
@@ -599,10 +599,12 @@
                     ownershipSource: source,
                   })} />
 
-              <NoteField
-                value={entry.notes}
-                placeholder={m.media_note_placeholder()}
-                onChange={(v) => patchMut.mutate({ notes: v })} />
+              {#key entry.id}
+                <NoteField
+                  value={entry.notes}
+                  placeholder={m.media_note_placeholder()}
+                  onChange={(v) => patchMut.mutate({ notes: v })} />
+              {/key}
 
               {#if isMovie && (entry.status === "COMPLETED" || replays.length > 0)}
                 <hr class="border-border" />

@@ -15,6 +15,8 @@ export const SALLES: {
   catalog: string | null;
   color: string | null;
   shipped: boolean;
+  /** Shipped, but not finished: never sold as the equal of the others. */
+  earlyAccess?: boolean;
 }[] = [
   {
     id: "video",
@@ -52,9 +54,10 @@ export const SALLES: {
     id: "podcasts",
     label: m.common_Podcasts,
     detail: m.landing_salle_podcasts_detail,
-    catalog: null,
-    color: null,
-    shipped: false,
+    catalog: "Podcast Index",
+    color: "var(--stat-podcasts)",
+    shipped: true,
+    earlyAccess: true,
   },
   {
     id: "boardgames",
@@ -206,7 +209,7 @@ export const SALLES_V2: typeof SALLES = [
   {
     id: "manga",
     label: m.landing_salle_manga_label,
-    detail: m.landing_salle_podcasts_detail,
+    detail: m.landing_salle_boardgames_detail,
     catalog: null,
     color: null,
     shipped: false,
@@ -283,11 +286,12 @@ export const IMPORTS_DONE: {
   { name: "Babelio", what: m.landing_import_done_babelio_what },
   { name: "Letterboxd", what: m.landing_import_done_letterboxd_what },
   { name: "IMDb", what: m.landing_import_done_imdb_what },
+  { name: "TMDB", what: m.landing_import_done_tmdb_what },
   { name: "ListenBrainz", what: m.landing_import_done_listenbrainz_what },
+  { name: "OPML", what: m.landing_import_done_opml_what },
 ];
 
 export const IMPORTS_TODO: { name: string; what: () => string }[] = [
-  { name: "TMDB", what: m.landing_import_todo_tmdb_what },
   { name: "Serializd", what: m.landing_import_todo_serializd_what },
   { name: "Last.fm", what: m.landing_import_todo_lastfm_what },
   { name: "RateYourMusic", what: m.landing_import_todo_rym_what },

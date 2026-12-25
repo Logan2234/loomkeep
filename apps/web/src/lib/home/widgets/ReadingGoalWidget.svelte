@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { ReadingGoalDto } from "#lib/api/generated/contracts.js";
+  import { keys } from "#lib/api/keys.js";
+  import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getReadingGoal } from "#lib/api/books.js";
   import ReadingGoalEditModal from "#lib/books/ReadingGoalEditModal.svelte";
   import ReadingGoalGauge from "#lib/books/ReadingGoalGauge.svelte";
@@ -14,12 +15,12 @@
   const def = HOME_WIDGETS.readingGoal;
   const year = new Date().getFullYear();
 
-  let goal = $state<ReadingGoalDto | null>(null);
+  const goalQuery = createApiQuery(() => ({
+    key: keys.books.readingGoal(year),
+    fetch: () => getReadingGoal(year),
+  }));
+  const goal = $derived(goalQuery.data);
   let editing = $state(false);
-
-  $effect(() => {
-    getReadingGoal(year).then((g) => (goal = g));
-  });
 
   const hasGoal = $derived(!!goal && goal.target > 0);
   const remaining = $derived(
@@ -40,7 +41,12 @@
 </script>
 
 <WidgetShell icon={def.icon} title={def.title()}>
-  {#if !goal}
+  {#if goalQuery.error && !goal}
+    <p
+      class="text-dim flex h-full items-center justify-center text-center text-sm">
+      {goalQuery.error}
+    </p>
+  {:else if !goal}
     <div class="flex h-full items-center gap-3">
       <div class="skeleton h-10 w-10 shrink-0 rounded-full"></div>
       <div class="skeleton h-4 w-1/3 rounded"></div>
@@ -97,9 +103,5 @@
 </WidgetShell>
 
 {#if editing && goal}
-  <ReadingGoalEditModal
-    {year}
-    {goal}
-    onSaved={(g) => (goal = g)}
-    onclose={() => (editing = false)} />
+  <ReadingGoalEditModal {year} {goal} onclose={() => (editing = false)} />
 {/if}

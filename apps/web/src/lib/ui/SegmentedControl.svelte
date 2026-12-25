@@ -61,7 +61,9 @@
     {opt.label}
     {#if opt.count}
       <span
-        class="bg-accent/15 text-accent rounded-full px-1.5 font-mono text-[0.7rem]">
+        class="bg-accent/15 text-accent rounded-full px-1.5 font-mono text-[0.7rem] {on
+          ? 'v2:bg-transparent v2:text-current v2:px-0'
+          : ''}">
         {formatNumber(opt.count)}
       </span>
     {/if}

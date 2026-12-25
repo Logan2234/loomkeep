@@ -2,6 +2,7 @@
   lang="ts"
   generics="S extends SessionLike, C extends CycleLike, Sum extends SessionSummaryLike<S>, Create extends CreateSessionLike, Update extends UpdateSessionLike">
   import { createApiQuery } from "#lib/api/query.svelte.js";
+  import ChatMessageText from "#lib/chat/ChatMessageText.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import Banner from "#lib/ui/Banner.svelte";
   import Dropdown from "#lib/ui/Dropdown.svelte";
@@ -169,12 +170,9 @@
                   <div class="min-w-0 py-1.5">
                     {#if pages}<p class="tabular-nums">{pages}</p>{/if}
                     {#if session.notes}
-                      <p
-                        class="whitespace-pre-line {pages
-                          ? 'text-soft text-sm'
-                          : ''}">
-                        {session.notes}
-                      </p>
+                      <div class={pages ? "text-soft text-sm" : ""}>
+                        <ChatMessageText text={session.notes} note />
+                      </div>
                     {/if}
                   </div>
                   <span class="py-1.5 font-semibold tabular-nums">

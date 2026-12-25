@@ -36,4 +36,10 @@ export const STATUS_LOOKS: Record<
     LISTENED: { tone: "done", icon: "check" },
     DROPPED: { tone: "dropped", icon: "x" },
   },
+  PODCASTS: {
+    TO_LISTEN: { tone: "idle", icon: "podcast" },
+    LISTENING: { tone: "active", icon: "play" },
+    LISTENED: { tone: "done", icon: "check" },
+    DROPPED: { tone: "dropped", icon: "x" },
+  },
 };

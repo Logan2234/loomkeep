@@ -14,7 +14,7 @@ export const MESSAGE_TEXT_MAX_LENGTH = 2000;
 export type ConversationReadOnlyReason = "unfollowed" | "blocked" | "deleted";
 
 /** Labels a work card: a media's own type, otherwise its domain. */
-export type MessageWorkKind = MediaType | "GAME" | "BOOK" | "MUSIC";
+export type MessageWorkKind = MediaType | "GAME" | "BOOK" | "MUSIC" | "PODCAST";
 
 /** Cards a message's links turn into, at most. */
 export const MAX_LINKED_WORKS = 3;

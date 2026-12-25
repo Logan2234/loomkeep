@@ -40,7 +40,7 @@ ne couple pas moins que `PrismaService` injectable partout.
 | infra           | Transport, stockage, configuration          | prisma, config, mail, events (socket.io), jobs, quota    |
 | plateforme      | Identité, droits, services transverses      | auth, entitlements, notifications, gamification, reports |
 | communauté      | Ce que les membres partagent                | social, reviews, comments, lists, chat                   |
-| domaines        | Catalogue et bibliothèque de chaque domaine | media, games, books, music                               |
+| domaines        | Catalogue et bibliothèque de chaque domaine | media, games, books, music, podcasts                     |
 | transverses     | Ce qui croise les domaines                  | library, links, search, stats, session-timer, creators   |
 | fonctionnalités | Ce qui assemble tout                        | account, admin, import, public-api, users, chat-api, ee  |
 
@@ -61,7 +61,7 @@ Chaque module de domaine fournit un `DomainAdapter`
 (`src/work/domain-adapter.ts`) : compter les entrées, les lister en
 `LibraryRow`, donner un titre, produire sa part des exports JSON et CSV,
 nommer ses œuvres pour les avis. `DomainRegistry` (`library/`) les rassemble
-dans un objet dont le type exige les quatre : un domaine sans adaptateur ne
+dans un objet dont le type les exige tous : un domaine sans adaptateur ne
 compile pas. L'adaptateur ne porte que ce qu'au moins deux modules demandent ;
 le reste reste dans le module qui l'utilise.
 

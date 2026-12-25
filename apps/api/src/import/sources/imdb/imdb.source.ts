@@ -1,6 +1,4 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
-import { HttpStatus, Injectable, Logger } from "@nestjs/common";
-import { AppException } from "../../../common/app.exception";
+import { Injectable, Logger } from "@nestjs/common";
 import { mapWithConcurrency } from "../../../common/concurrency.util";
 import { ListService } from "../../../lists/list.service";
 import { MediaItemService } from "../../../media/media-item.service";
@@ -8,6 +6,7 @@ import { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
+import { readImportFiles } from "../../import-files.util";
 import type { ProgressReporter } from "../../import-source";
 import { RESOLVE_CONCURRENCY } from "../../import-values.util";
 import type {
@@ -17,11 +16,7 @@ import type {
 } from "../../media-import-model";
 import { MediaImportSource } from "../media/media-import.source";
 import { MediaMatchResolver, toMatch } from "../media/media-match-resolver";
-import {
-  type ImdbFile,
-  type ImdbRatedEpisode,
-  parseImdbExport,
-} from "./imdb.parser";
+import { type ImdbRatedEpisode, parseImdbExport } from "./imdb.parser";
 
 /** The parse model plus the episodes still to be located against TMDB. */
 interface ImdbParsed extends ParsedImport {
@@ -65,7 +60,7 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
    */
   parseInput(input: string): ImdbParsed {
     const { shows, movies, ratedEpisodes, lists } = parseImdbExport(
-      readFiles(input),
+      readImportFiles(input),
     );
     return { source: this.id, shows, movies, ratedEpisodes, lists };
   }
@@ -230,34 +225,6 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
       return null;
     }
   }
-}
-
-/** The uploaded files, from the web's JSON array or a bare CSV. */
-function readFiles(input: string): ImdbFile[] {
-  if (!input.trimStart().startsWith("[")) return [{ name: null, text: input }];
-
-  let files: unknown;
-
-  try {
-    files = JSON.parse(input);
-  } catch {
-    files = null;
-  }
-
-  if (
-    !Array.isArray(files) ||
-    files.some(
-      (file) =>
-        typeof file?.name !== "string" || typeof file?.text !== "string",
-    )
-  ) {
-    throw new AppException(
-      HttpStatus.BAD_REQUEST,
-      ErrorCode.ImportMalformedExport,
-    );
-  }
-
-  return files as ImdbFile[];
 }
 
 function asShow(movie: ImportMovie): ImportShow {

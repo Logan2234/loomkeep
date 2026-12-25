@@ -159,7 +159,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       unresolved: 0,
       apiErrors: 0,
     });
-    expect(byKey(job.plan!, "tmdb:114868")).toMatchObject({
+    expect(byKey(job.plan!, "tmdb-tv:114868")).toMatchObject({
       title: "Record of Ragnarok",
       context: { kind: "series", episodesWatched: 1 },
     });
@@ -228,7 +228,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
     await runToEnd(service, "u1", analyzed.id);
 
     const committed = service.commit("u1", "trakt", analyzed.id, {
-      include: ["tmdb:114868"],
+      include: ["tmdb-tv:114868"],
     });
     const job = await runToEnd(service, "u1", committed.id);
 
@@ -331,7 +331,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
     const analyzed = await service.startAnalyze("u1", "trakt", { input });
     await runToEnd(service, "u1", analyzed.id);
     const committed = service.commit("u1", "trakt", analyzed.id, {
-      include: ["tmdb:114868", "tmdb:762504"],
+      include: ["tmdb-tv:114868", "tmdb:762504"],
     });
     const job = await runToEnd(service, "u1", committed.id);
 
@@ -448,7 +448,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
     const analyzed = await service.startAnalyze("u1", "trakt", { input });
     await runToEnd(service, "u1", analyzed.id);
     const committed = service.commit("u1", "trakt", analyzed.id, {
-      include: ["tmdb:114868", "tmdb:1083381"],
+      include: ["tmdb-tv:114868", "tmdb:1083381"],
     });
     const job = await runToEnd(service, "u1", committed.id);
 

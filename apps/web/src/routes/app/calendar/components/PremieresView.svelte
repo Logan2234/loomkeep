@@ -11,8 +11,10 @@
   import Carousel from "#lib/ui/Carousel.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import WorkTile from "#lib/work/WorkTile.svelte";
   import Poster from "#lib/work/Poster.svelte";
-  import { formatDate, formatRegion } from "#lib/ui/format.js";
+  import { formatDate, formatRegion, joinMeta } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import { fetchTrackedMedia, trackKey } from "#lib/work/tracked-media.js";
   import {
@@ -37,8 +39,9 @@
     key: keys.library.tracked(),
     fetch: fetchTrackedMedia,
   }));
-  const isTracked = (p: PremiereDto) =>
-    trackedQuery.data?.has(trackKey("SERIES", p.sourceId)) ?? false;
+  const statusOf = (p: PremiereDto) =>
+    trackedQuery.data?.get(trackKey("SERIES", p.sourceId));
+  const isTracked = (p: PremiereDto) => statusOf(p) !== undefined;
 
   const addMut = createApiMutation(() => ({
     mutate: (p: PremiereDto) =>
@@ -48,7 +51,7 @@
         type: "SERIES",
         status: "PLANNED",
       }),
-    invalidates: invalidate.premiereFollow(),
+    invalidates: invalidate.library(),
     successToast: (_, p) =>
       m.calendar_premieres_added_toast({ title: p.title }),
     errorToast: true,
@@ -86,6 +89,13 @@
           country: formatRegion(p.originCountries[0]),
         });
 
+  const v2 = isUiV2();
+  const seriesPath = (p: PremiereDto) =>
+    workPath({ domain: "MEDIA", type: "SERIES", sourceId: p.sourceId });
+  /** The country a broadcaster's date is for, in the V2's shorter words. */
+  const originCountry = (p: PremiereDto) =>
+    originLabel(p) === null ? null : formatRegion(p.originCountries[0]);
+
   const SHORT_DAY: Intl.DateTimeFormatOptions = {
     weekday: "short",
     day: "numeric",
@@ -95,6 +105,9 @@
     day: "numeric",
     month: "short",
   };
+
+  const capitalize = (text: string) =>
+    text.charAt(0).toUpperCase() + text.slice(1);
 
   function dayLabel(p: PremiereDto): string {
     const offset = premiereOffset(p, now);
@@ -134,6 +147,86 @@
   </span>
 {/snippet}
 
+{#snippet mineChip()}
+  <button
+    type="button"
+    class="chip inline-flex shrink-0 items-center gap-1.5 {mineOnly
+      ? 'chip-on'
+      : 'bg-hover'}"
+    aria-pressed={mineOnly}
+    onclick={() => (mineOnly = !mineOnly)}>
+    <Icon name="tv" class="h-4.5 w-4.5" />
+    {m.calendar_premieres_filter_mine()}
+  </button>
+{/snippet}
+
+{#snippet workTile(p: PremiereDto)}
+  {@const status = statusOf(p)}
+  <WorkTile
+    href={seriesPath(p)}
+    title={p.title}
+    coverUrl={p.coverUrl}
+    eyebrow={capitalize(dayLabel(p))}
+    status={status ? { domain: "MEDIA", status } : null}
+    meta={joinMeta(p.networkName, originCountry(p))}
+    adding={addMut.loading}
+    onAdd={() => addMut.mutate(p)}
+    class="w-28 sm:w-34" />
+{/snippet}
+
+<!-- The week's most awaited series, across the page over its own picture. -->
+{#snippet banner(p: PremiereDto)}
+  <article
+    class="group relative isolate flex min-h-96 items-end overflow-hidden rounded-2xl md:min-h-104">
+    <img
+      src={p.backdropUrl}
+      alt=""
+      class="absolute inset-0 -z-1 h-full w-full object-cover object-[50%_25%] transition-transform duration-600 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none [@media(hover:hover)]:group-hover:scale-[1.03]" />
+    <div
+      class="absolute inset-0 -z-1 bg-linear-to-t from-[#090a0d]/95 from-8% via-[#090a0d]/60 to-transparent">
+    </div>
+    <div class="max-w-2xl p-5 text-[#f1efe9] md:p-8">
+      <p class="font-semibold text-[#f5b841]">
+        {m.calendar_premieres_day_on({
+          day: capitalize(dayLabel(p)),
+          network: p.networkName,
+        })}
+      </p>
+      <h2
+        class="font-display mt-1 text-3xl leading-[1.05] font-extrabold tracking-tight text-balance md:text-5xl">
+        <a
+          href={seriesPath(p)}
+          class="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-white focus-visible:after:ring-inset">
+          {p.title}
+        </a>
+      </h2>
+      <p class="mt-2 text-sm text-[#f1efe9]/80">
+        {joinMeta(m.calendar_premieres_new_series(), originCountry(p))}
+      </p>
+      <p class="mt-2 line-clamp-3 max-w-[56ch] text-[#f1efe9]/90">
+        {p.overview}
+      </p>
+      <div class="relative z-1 mt-5 flex">
+        {#if isTracked(p)}
+          <span class="stage-chip">
+            <Icon name="check" class="h-4.5 w-4.5" />
+            {m.calendar_premieres_in_list()}
+          </span>
+        {:else}
+          <button
+            type="button"
+            class="btn btn-primary h-12 gap-2 px-5"
+            disabled={addMut.loading}
+            onclick={() => addMut.mutate(p)}>
+            <Icon name="plus" class="h-5 w-5" />
+            {m.media_status_planned()}
+          </button>
+        {/if}
+      </div>
+    </div>
+  </article>
+{/snippet}
+
 {#snippet tile(p: PremiereDto)}
   {@const origin = originLabel(p)}
   <!-- The home widgets' poster: the frame lights up, nothing moves. -->
@@ -158,10 +251,25 @@
 {/snippet}
 
 {#snippet railHeader(title: string, count: number, id: string)}
-  <div class="mb-1 flex items-baseline gap-3">
-    <h2 {id} class="font-display text-lg font-bold md:text-xl">{title}</h2>
-    <span class="timecode ml-auto text-xs">{countLabel(count)}</span>
-  </div>
+  {#if v2}
+    <div class="mb-1 flex min-h-9 items-center gap-2.5">
+      <h2 {id} class="font-display text-xl font-bold">{title}</h2>
+      {#if count > 0}
+        <span class="text-dim text-sm">
+          <span aria-hidden="true">{count}</span>
+          <span class="sr-only">{countLabel(count)}</span>
+        </span>
+      {/if}
+      {#if id === "premieres-today" && myNetworks.size > 0}
+        <span class="ml-auto">{@render mineChip()}</span>
+      {/if}
+    </div>
+  {:else}
+    <div class="mb-1 flex items-baseline gap-3">
+      <h2 {id} class="font-display text-lg font-bold md:text-xl">{title}</h2>
+      <span class="timecode ml-auto text-xs">{countLabel(count)}</span>
+    </div>
+  {/if}
 {/snippet}
 
 <div>
@@ -192,7 +300,9 @@
   {:else if premieres.length === 0}
     <EmptyState art="calendar">{m.calendar_premieres_empty()}</EmptyState>
   {:else}
-    {#if myNetworks.size > 0}
+    {#if v2 && shown.length === 0}
+      <div class="mb-6">{@render mineChip()}</div>
+    {:else if !v2 && myNetworks.size > 0}
       <div class="mb-6">
         <button
           type="button"
@@ -208,7 +318,9 @@
       <EmptyState>{m.calendar_premieres_mine_empty()}</EmptyState>
     {:else}
       <div class="flex flex-col gap-10">
-        {#if headliner}
+        {#if headliner && v2}
+          {@render banner(headliner)}
+        {:else if headliner}
           {@const origin = originLabel(headliner)}
           <!-- The whole card opens the series: the title's link stretches
                over it, the add button sits above that link. -->
@@ -284,7 +396,7 @@
               items={schedule.today}
               keyOf={(p) => p.sourceId}
               label={m.common_today()}
-              card={tile} />
+              card={v2 ? workTile : tile} />
           {:else}
             <p class="text-dim text-sm">
               {m.calendar_premieres_today_none()}
@@ -311,12 +423,14 @@
               items={rail.items}
               keyOf={(p) => p.sourceId}
               label={title}
-              card={tile} />
+              card={v2 ? workTile : tile} />
           </section>
         {/each}
       </div>
     {/if}
   {/if}
 
-  <p class="text-dim text-micro mt-12">{m.calendar_premieres_attribution()}</p>
+  <p class="text-dim text-micro v2:text-xs mt-12">
+    {m.calendar_premieres_attribution()}
+  </p>
 </div>

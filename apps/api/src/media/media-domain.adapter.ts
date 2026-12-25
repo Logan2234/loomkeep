@@ -13,6 +13,7 @@ import { csvDate } from "../work/entry-export.util";
 import { itemHref } from "../work/item-href.util";
 import { bucketizeEntryStatus } from "../work/status-bucket.util";
 import type { DataExportEntry, DataExportWatch } from "./media-export.types";
+import { materializedStatus } from "./status.util";
 
 /** The media library, as the modules that read every domain see it. */
 @Injectable()
@@ -34,11 +35,14 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       where: { userId },
       select: {
         status: true,
+        watchedEpisodes: true,
         favorite: true,
         ownershipStatus: true,
         mediaItem: {
           select: {
             id: true,
+            status: true,
+            episodeCount: true,
             title: true,
             coverUrl: true,
             releaseDate: true,
@@ -50,7 +54,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
     });
 
     return entries.map((e) => ({
-      bucket: bucketizeEntryStatus(e.status),
+      bucket: bucketizeEntryStatus(materializedStatus(e)),
       favorite: e.favorite,
       ownershipStatus: e.ownershipStatus,
       releaseDate: e.mediaItem.releaseDate,
@@ -117,7 +121,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
           ),
           externalIds: toExternalIdDtos(entry.mediaItem.externalIds),
         },
-        status: entry.status,
+        status: materializedStatus(entry),
         rating: ratings.get(entry.mediaItemId) ?? null,
         notes: entry.notes,
         favorite: entry.favorite,
@@ -173,7 +177,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       ...entries.map((e) => [
         e.mediaItem.title,
         e.mediaItem.type,
-        e.status,
+        materializedStatus(e),
         ratings.get(e.mediaItemId) ?? null,
         e.notes,
         e.favorite ? "true" : "false",

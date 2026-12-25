@@ -125,7 +125,9 @@ describe("landing V2 domains", () => {
       screen.getByText(m.landing_v2_verdict_many({ count: 4 })),
     ).toBeTruthy();
 
-    for (const { label } of SALLES_V2.filter((s) => s.shipped).slice(1)) {
+    for (const { label } of SALLES_V2.filter(
+      (s) => s.shipped && !s.earlyAccess,
+    ).slice(1)) {
       await fireEvent.click(button(label()));
     }
 
@@ -147,6 +149,34 @@ describe("landing V2 domains", () => {
     expect(
       screen.getByText(m.landing_v2_verdict_planned({ count: 5 })),
     ).toBeTruthy();
+  });
+});
+
+describe("landing V2 early access", () => {
+  it("says podcasts are there, but never counts them as covered", async () => {
+    renderWithQuery(LandingV2, {});
+
+    const row = screen
+      .getByRole("rowheader", { name: m.common_loomkeep() })
+      .closest("tr")!;
+    expect(
+      within(row).getAllByRole("img", { name: m.common_early_access() }),
+    ).toHaveLength(1);
+
+    const podcasts = button(m.common_Podcasts());
+    expect(podcasts.getAttribute("aria-pressed")).toBe("false");
+    await fireEvent.click(podcasts);
+    expect(
+      screen.getByText(m.landing_v2_verdict_planned({ count: 5 })),
+    ).toBeTruthy();
+
+    for (const { label } of SALLES_V2.filter(
+      (s) => s.shipped && !s.earlyAccess,
+    )) {
+      await fireEvent.click(button(label()));
+    }
+
+    expect(screen.getByText(m.landing_v2_verdict_early_one())).toBeTruthy();
   });
 });
 

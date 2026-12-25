@@ -33,11 +33,15 @@ export const keys = {
       ["books", "stored", source, sourceId] as const,
     editions: (source: string, sourceId: string) =>
       ["books", "editions", source, sourceId] as const,
+    readingAll: () => ["books", "reading"] as const,
     reading: (sort: string) => ["books", "reading", sort] as const,
+    readingGoals: () => ["books", "reading-goal"] as const,
+    readingGoal: (year: number) => ["books", "reading-goal", year] as const,
     tracked: () => ["books", "tracked"] as const,
     // Keyed on whether the book is tracked: tracking it ties it to its series.
     saga: (seriesKey: string, tracked: boolean) =>
       ["books", "saga", seriesKey, tracked] as const,
+    allSagas: () => ["books", "sagas"] as const,
     sagas: (filters: object) => ["books", "sagas", filters] as const,
     search: (query: string) => ["books", "search", query] as const,
     sessionsRoot: (entryId: string) => ["books", "sessions", entryId] as const,
@@ -48,7 +52,9 @@ export const keys = {
     // Keyed on whether the game is tracked: tracking it ties it to its series.
     saga: (sourceId: string, tracked: boolean) =>
       ["games", "saga", sourceId, tracked] as const,
+    allSagas: () => ["games", "sagas"] as const,
     sagas: (filters: object) => ["games", "sagas", filters] as const,
+    playingAll: () => ["games", "playing"] as const,
     playing: (sort: string) => ["games", "playing", sort] as const,
     detail: (source: string, sourceId: string) =>
       ["games", "detail", source, sourceId] as const,
@@ -63,6 +69,7 @@ export const keys = {
     addons: (entryId: string) => ["games", "addons", entryId] as const,
   },
   music: {
+    toListenAll: () => ["music", "to-listen"] as const,
     toListen: (sort: string) => ["music", "to-listen", sort] as const,
     detail: (source: string, sourceId: string) =>
       ["music", "detail", source, sourceId] as const,
@@ -76,6 +83,19 @@ export const keys = {
       ["music", "track-credits", source, sourceId] as const,
     tracked: () => ["music", "tracked"] as const,
     search: (query: string) => ["music", "search", query] as const,
+  },
+  podcasts: {
+    detail: (source: string, sourceId: string) =>
+      ["podcasts", "detail", source, sourceId] as const,
+    /** Under the show's own key: what refreshes the page refreshes its episodes. */
+    episodes: (
+      source: string,
+      sourceId: string,
+      filters: { order: "asc" | "desc"; unheard: boolean },
+    ) => ["podcasts", "detail", source, sourceId, "episodes", filters] as const,
+    tracked: () => ["podcasts", "tracked"] as const,
+    toListen: () => ["podcasts", "to-listen"] as const,
+    search: (query: string) => ["podcasts", "search", query] as const,
   },
   media: {
     detail: (type: string, sourceId: string) =>
@@ -144,6 +164,7 @@ export const keys = {
   },
   savedViews: {
     all: () => ["saved-views"] as const,
+    contents: () => ["saved-views", "content"] as const,
     content: (id: string, filters: unknown) =>
       ["saved-views", "content", id, filters] as const,
   },
@@ -443,6 +464,7 @@ export const keys = {
   },
   transparency: (year: number | undefined) => ["transparency", year] as const,
   starter: {
+    all: () => ["starter"] as const,
     deck: (domain: string, lot: number) => ["starter", domain, lot] as const,
   },
 } as const;

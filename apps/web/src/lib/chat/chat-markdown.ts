@@ -9,11 +9,15 @@ import { episodeCode, MESSAGE_LINK, profilePath } from "@loomkeep/shared/rules";
  * `- ` lists and ``` code blocks. Parsed into nodes the component renders
  * itself, never into HTML: a message is someone else's text, so nothing in
  * it may become markup.
+ *
+ * A private note (`note`) also has `#`, `##` and `###` headings, `---`
+ * separators, `1. ` and `- [ ] ` lists, which would be out of scale in a
+ * bubble, and `[label](https://…)` links.
  */
 export type ChatNode =
   | { type: "text"; text: string }
   | { type: "code"; text: string }
-  | { type: "link"; href: string }
+  | { type: "link"; href: string; label?: string }
   | { type: "mention"; title: string; href: string }
   | { type: "user"; label: string; href: string }
   | { type: "episode"; season: number; episode: number; code: string }
@@ -22,7 +26,23 @@ export type ChatNode =
       children: ChatNode[];
     }
   | { type: "list"; items: ChatNode[][] }
+  | { type: "ordered"; items: { number: number; children: ChatNode[] }[] }
+  | { type: "tasks"; items: ChatTask[] }
+  | { type: "heading"; level: 1 | 2 | 3; children: ChatNode[] }
+  | { type: "separator" }
   | { type: "codeblock"; text: string };
+
+/** A box to tick, with the line of the text it is written on. */
+interface ChatTask {
+  checked: boolean;
+  line: number;
+  children: ChatNode[];
+}
+
+interface MarkdownOptions {
+  /** A private note, not a message or a comment. */
+  note?: boolean;
+}
 
 type Wrapper = "strong" | "em" | "strike" | "spoiler";
 
@@ -38,23 +58,35 @@ const MARKERS: [string, Wrapper[]][] = [
 const LINK = new RegExp(MESSAGE_LINK.source, "y");
 /** A work page's path, the only target a mention may point at. */
 const WORK_PATH =
-  "\\/app\\/(?:media\\/(?:movie|series|anime)|games|books|music)\\/[^\\s()]+";
+  "\\/app\\/(?:media\\/(?:movie|series|anime)|games|books|music|podcasts)\\/[^\\s()]+";
 /** A stored mention, `#[Title](/app/games/1942)`: its title, then its path. */
 export const MENTION_PATTERN = `#\\[([^\\]\\n]{1,120})\\]\\((${WORK_PATH})\\)`;
 const MENTION = new RegExp(MENTION_PATTERN, "y");
 const USER = /@\[([^\]\n]{1,60})\]\((\/app\/u\/[\w.-]+)\)/y;
 const EPISODE = /S(\d{1,2}) ?E(\d{1,3})/iy;
 const WORD = /[\p{L}\p{N}]/u;
+const HEADING = /^(#{1,3}) +(?=\S)/;
+const SEPARATOR = /^-{3,}\s*$/;
+const ORDERED = /^(\d{1,3})\. /;
+const TASK = /^[-*] \[([ xX])\] /;
+// An address may hold one pair of brackets, as Wikipedia's do.
+const NAMED_LINK =
+  /\[([^\]\n]{1,200})\]\((https?:\/\/[^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*)\)/y;
 
-export function parseChatMarkdown(source: string): ChatNode[] {
+export function parseChatMarkdown(
+  source: string,
+  { note = false }: MarkdownOptions = {},
+): ChatNode[] {
   const lines = source.split("\n");
   const nodes: ChatNode[] = [];
   let paragraph: string[] = [];
 
   const flush = () => {
     if (paragraph.length === 0) return;
-    const text = paragraph.join("\n");
-    nodes.push(...parseInline(text, 0, text.length));
+    const joined = paragraph.join("\n");
+    // A note's blocks have margins of their own.
+    const text = note ? joined.replace(/^\n+|\n+$/g, "") : joined;
+    nodes.push(...parseInline(text, 0, text.length, note));
     paragraph = [];
   };
 
@@ -90,21 +122,80 @@ export function parseChatMarkdown(source: string): ChatNode[] {
       flush();
       nodes.push({
         type: "quote",
-        children: parseInline(text, 0, text.length),
+        children: parseInline(text, 0, text.length, note),
       });
       i += quoted.length - 1;
       continue;
     }
 
-    if (/^[-*] /.test(line)) {
-      const items = run(i, (other) => /^[-*] /.test(other));
+    if (note && TASK.test(line)) {
+      const items = run(i, (other) => TASK.test(other));
+      const first = i;
       flush();
       nodes.push({
-        type: "list",
-        items: items.map((item) => parseInline(item, 2, item.length)),
+        type: "tasks",
+        items: items.map((item, index) => {
+          const [prefix, box] = TASK.exec(item)!;
+          return {
+            checked: box !== " ",
+            line: first + index,
+            children: parseInline(item, prefix.length, item.length, note),
+          };
+        }),
       });
       i += items.length - 1;
       continue;
+    }
+
+    if (/^[-*] /.test(line)) {
+      const items = run(
+        i,
+        (other) => /^[-*] /.test(other) && !(note && TASK.test(other)),
+      );
+      flush();
+      nodes.push({
+        type: "list",
+        items: items.map((item) => parseInline(item, 2, item.length, note)),
+      });
+      i += items.length - 1;
+      continue;
+    }
+
+    if (note) {
+      const heading = HEADING.exec(line);
+
+      if (heading) {
+        flush();
+        nodes.push({
+          type: "heading",
+          level: heading[1].length as 1 | 2 | 3,
+          children: parseInline(line, heading[0].length, line.length, note),
+        });
+        continue;
+      }
+
+      if (SEPARATOR.test(line)) {
+        flush();
+        nodes.push({ type: "separator" });
+        continue;
+      }
+
+      if (ORDERED.test(line)) {
+        const items = run(i, (other) => ORDERED.test(other));
+        flush();
+        nodes.push({
+          type: "ordered",
+          items: items.map((item) => {
+            const [prefix, number] = ORDERED.exec(item)!;
+            return {
+              number: Number(number),
+              children: parseInline(item, prefix.length, item.length, note),
+            };
+          }),
+        });
+        i += items.length - 1;
+        continue;
+      }
     }
 
     paragraph.push(line);
@@ -114,7 +205,26 @@ export function parseChatMarkdown(source: string): ChatNode[] {
   return nodes;
 }
 
-function parseInline(source: string, start: number, end: number): ChatNode[] {
+/**
+ * Whether a backslash here makes the next character plain text: a marker
+ * anywhere, a block's own at the start of a line. Any other backslash is
+ * kept, `C:\\Users` and `¯\\_(ツ)_/¯` included.
+ */
+function isEscape(source: string, i: number, note: boolean): boolean {
+  if (source[i] !== "\\") return false;
+  const next = source[i + 1] ?? "";
+  if (next !== "" && "*~|`".includes(next)) return true;
+  if (note && next === "[") return true;
+  const startsLine = i === 0 || source[i - 1] === "\n";
+  return startsLine && next !== "" && (note ? ">-#" : ">-").includes(next);
+}
+
+function parseInline(
+  source: string,
+  start: number,
+  end: number,
+  note: boolean,
+): ChatNode[] {
   const nodes: ChatNode[] = [];
   let text = "";
   let i = start;
@@ -125,6 +235,12 @@ function parseInline(source: string, start: number, end: number): ChatNode[] {
   };
 
   while (i < end) {
+    if (i + 1 < end && isEscape(source, i, note)) {
+      text += source[i + 1];
+      i += 2;
+      continue;
+    }
+
     if (source[i] === "`") {
       const close = source.indexOf("`", i + 1);
 
@@ -134,6 +250,15 @@ function parseInline(source: string, start: number, end: number): ChatNode[] {
         i = close + 1;
         continue;
       }
+    }
+
+    const named = note ? namedLinkAt(source, i, end) : null;
+
+    if (named) {
+      flush();
+      nodes.push({ type: "link", href: named.href, label: named.label });
+      i += named.length;
+      continue;
     }
 
     LINK.lastIndex = i;
@@ -202,7 +327,7 @@ function parseInline(source: string, start: number, end: number): ChatNode[] {
         nodes.push(
           ...types.reduceRight<ChatNode[]>(
             (children, type) => [{ type, children }],
-            parseInline(source, i + token.length, close),
+            parseInline(source, i + token.length, close, note),
           ),
         );
         i = close + token.length;
@@ -218,16 +343,38 @@ function parseInline(source: string, start: number, end: number): ChatNode[] {
   return nodes;
 }
 
-/** The closing marker, skipping code spans; an empty pair is no pair. */
+/** `[label](https://…)`, a private note's: a message could hide where it leads. */
+function namedLinkAt(
+  source: string,
+  i: number,
+  end: number,
+): { label: string; href: string; length: number } | null {
+  if (source[i] !== "[") return null;
+  NAMED_LINK.lastIndex = i;
+  const match = NAMED_LINK.exec(source);
+  if (!match || i + match[0].length > end) return null;
+  return { label: match[1], href: match[2], length: match[0].length };
+}
+
+/**
+ * The closing marker, skipping code spans; an empty pair is no pair, and a
+ * lone star with a space on its inner side is a multiplication: `2 * 3 * 4`.
+ */
 function findClose(
   source: string,
   token: string,
   from: number,
   end: number,
 ): number {
+  if (token === "*" && /\s/.test(source[from] ?? "")) return -1;
   let i = from;
 
   while (i < end) {
+    if (source[i] === "\\" && "*~|`".includes(source[i + 1] ?? " ")) {
+      i += 2;
+      continue;
+    }
+
     if (source[i] === "`") {
       const close = source.indexOf("`", i + 1);
 
@@ -241,6 +388,11 @@ function findClose(
       // `**` closing a `*` span would read the first star as the end.
       if (token === "*" && source.startsWith("**", i) && i + 2 <= end) {
         i += 2;
+        continue;
+      }
+
+      if (token === "*" && /\s/.test(source[i - 1])) {
+        i++;
         continue;
       }
 
@@ -261,7 +413,17 @@ function findClose(
 
 /** How a character of the composer reads while typing, before it's sent. */
 export type LiveStyle =
-  "marker" | "strong" | "em" | "strike" | "code" | "spoiler";
+  | "marker"
+  | "strong"
+  | "em"
+  | "strike"
+  | "code"
+  | "spoiler"
+  | "link"
+  | "heading1"
+  | "heading2"
+  | "heading3"
+  | "separator";
 
 /**
  * The composer's text styled as it'll read once sent, character by
@@ -270,7 +432,10 @@ export type LiveStyle =
  * markers only while the caret is in it. Read line by line, as most of what
  * people type spans one; a fenced block is code from fence to fence.
  */
-export function liveStyles(source: string): {
+export function liveStyles(
+  source: string,
+  { note = false }: MarkdownOptions = {},
+): {
   styles: Set<LiveStyle>[];
   spanOf: number[];
   spans: { from: number; to: number }[];
@@ -297,6 +462,26 @@ export function liveStyles(source: string): {
     let i = start;
 
     while (i < end) {
+      if (i + 1 < end && isEscape(source, i, note)) {
+        mark(i, i + 1, "marker");
+        span(i, i + 2, 1, 0);
+        i += 2;
+        continue;
+      }
+
+      const named = note ? namedLinkAt(source, i, end) : null;
+
+      if (named) {
+        const label = i + 1 + named.label.length;
+        const to = i + named.length;
+        mark(i, i + 1, "marker");
+        mark(i + 1, label, "link");
+        mark(label, to, "marker");
+        span(i, to, 1, to - label);
+        i = to;
+        continue;
+      }
+
       if (source[i] === "`") {
         const close = source.indexOf("`", i + 1);
 
@@ -350,8 +535,20 @@ export function liveStyles(source: string): {
       fenced = !fenced;
     } else if (fenced) {
       mark(offset, end, "code");
+    } else if (note && SEPARATOR.test(line)) {
+      mark(offset, end, "separator");
+      span(offset, end, line.length, 0);
+    } else if (note && HEADING.test(line)) {
+      const [prefix, hashes] = HEADING.exec(line)!;
+      const text = offset + prefix.length;
+      mark(offset, text, "marker");
+      mark(offset, end, `heading${hashes.length as 1 | 2 | 3}`);
+      span(offset, end, prefix.length, 0);
+      scan(text, end);
     } else {
-      const prefix = /^(?:> ?|[-*] )/.exec(line);
+      const prefix =
+        (note ? (TASK.exec(line) ?? ORDERED.exec(line)) : null) ??
+        /^(?:> ?|[-*] )/.exec(line);
       if (prefix) mark(offset, offset + prefix[0].length, "marker");
       scan(offset + (prefix?.[0].length ?? 0), end);
     }
@@ -367,6 +564,11 @@ export function chatPreview(source: string): string {
   return flatten(parseChatMarkdown(source));
 }
 
+/** One line for a library's notes column, null without a note. */
+export function notePreview(source: string | null): string | null {
+  return source && flatten(parseChatMarkdown(source, { note: true }));
+}
+
 function flatten(nodes: ChatNode[]): string {
   return nodes
     .map((node) => {
@@ -377,7 +579,7 @@ function flatten(nodes: ChatNode[]): string {
         case "codeblock":
           return ` ${node.text} `;
         case "link":
-          return node.href;
+          return node.label ?? node.href;
         case "mention":
           return `#${node.title}`;
         case "user":
@@ -388,6 +590,12 @@ function flatten(nodes: ChatNode[]): string {
           return "•••";
         case "list":
           return ` ${node.items.map(flatten).join(" · ")} `;
+        case "ordered":
+        case "tasks":
+          return ` ${node.items.map((item) => flatten(item.children)).join(" · ")} `;
+        case "separator":
+          return " ";
+        case "heading":
         case "quote":
           return ` ${flatten(node.children)} `;
         default:
@@ -423,6 +631,8 @@ export function episodeSeries(
         series.add(node.href);
       } else if (node.type === "list") {
         node.items.forEach(visit);
+      } else if (node.type === "ordered" || node.type === "tasks") {
+        node.items.forEach((item) => visit(item.children));
       } else if ("children" in node) {
         visit(node.children);
       }
@@ -510,6 +720,14 @@ function wrapSelection(
   format: ChatFormat,
 ): { value: string; start: number; end: number } {
   const marker = CHAT_FORMATS[format];
+  // A double-click takes the space after the word, and `*word *` is no italic.
+  const selected = value.slice(start, end);
+
+  if (selected.trim()) {
+    start += selected.length - selected.trimStart().length;
+    end -= selected.length - selected.trimEnd().length;
+  }
+
   return {
     value:
       value.slice(0, start) +

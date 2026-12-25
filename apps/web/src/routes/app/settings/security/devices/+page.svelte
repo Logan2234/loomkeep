@@ -73,8 +73,9 @@
   {:else}
     {#if currentSession}
       <section
-        class="border-accent/50 bg-accent/5 mb-3 overflow-hidden rounded-xl border">
-        <div class="border-l-accent flex items-center gap-4 border-l-2 p-4">
+        class="border-accent/50 bg-accent/5 v2:border-transparent v2:bg-surface mb-3 overflow-hidden rounded-xl border">
+        <div
+          class="border-l-accent v2:border-l-0 flex items-center gap-4 border-l-2 p-4">
           <Icon name="monitor" class="text-accent h-6 w-6 shrink-0" />
           <div class="min-w-0 flex-1">
             <p class="flex items-center gap-2 font-semibold">
@@ -99,9 +100,9 @@
     {/if}
 
     {#if otherSessions.length > 0}
-      <section class="inset-card divide-border divide-y overflow-hidden">
+      <section class="setting-list">
         {#each otherSessions as session (session.id)}
-          <div class="flex items-center gap-4 p-4">
+          <div class="v2:px-0 v2:py-3 flex items-center gap-4 p-4">
             <Icon name="monitor" class="text-dim h-6 w-6 shrink-0" />
             <div class="min-w-0 flex-1">
               <p class="truncate font-semibold">

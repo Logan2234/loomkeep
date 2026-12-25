@@ -18,6 +18,7 @@ export const IMPORT_SOURCE_BRANDS: Partial<
   myanimelist: "myanimelist",
   anilist: "anilist",
   simkl: "simkl",
+  tmdb: "tmdb",
   steam: "steam",
   storygraph: "storygraph",
   goodreads: "goodreads",
@@ -157,12 +158,24 @@ export const IMPORTS_DEFINITION = {
     },
   },
   tmdb: {
-    comingSoon: true,
+    comingSoon: false,
     domain: Domain.MEDIA,
     label: IMPORT_SOURCE_NAMES.tmdb,
     get description() {
       return m.import_source_tmdb_description();
     },
+    href: "/app/settings/import/tmdb",
+    // One CSV each for the ratings, the watchlist and the favorites.
+    input: { type: "csv", accept: ".csv,text/csv", multiple: true },
+    noun: {
+      get one() {
+        return m.library_title_one();
+      },
+      get many() {
+        return m.library_title_many();
+      },
+    },
+    guide: `${DOCS_URL}/guide/imports/tmdb/`,
   },
   kitsu: {
     comingSoon: true,
@@ -306,12 +319,27 @@ export const IMPORTS_DEFINITION = {
     },
   },
   opml: {
-    comingSoon: true,
+    comingSoon: false,
     domain: Domain.PODCASTS,
     label: IMPORT_SOURCE_NAMES.opml,
     get description() {
       return m.import_source_opml_description();
     },
+    href: "/app/settings/import/opml",
+    // Android hands an .opml over with no type of its own, and would grey it
+    // out were a type asked for.
+    input: { type: "xml", accept: ".opml,.xml" },
+    noun: {
+      get one() {
+        return m.common_podcast();
+      },
+      get many() {
+        return m.import_noun_podcasts();
+      },
+    },
+    // Subscriptions alone: they add shows, and never replace the listens.
+    addsOnly: true,
+    guide: `${DOCS_URL}/guide/imports/opml/`,
   },
   spotify: {
     comingSoon: true,

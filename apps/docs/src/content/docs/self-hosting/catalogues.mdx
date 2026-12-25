@@ -15,6 +15,7 @@ tracks it. Each catalogue has its own access rules:
 | <BrandIcon brand="igdb" />IGDB (through Twitch) | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Games. Without it, that domain is off.                 |
 | <BrandIcon brand="openlibrary" />Open Library   | — (`API_CONTACT` recommended)              | Books. No key.                                         |
 | <BrandIcon brand="musicbrainz" />MusicBrainz    | — (`API_CONTACT` recommended)              | Music. No key.                                         |
+| Podcast Index                                   | `PODCASTINDEX_API_KEY`, `PODCASTINDEX_API_SECRET` | Podcasts, in early access. Without it, that domain is off. |
 | <BrandIcon brand="omdb" />OMDb                  | `OMDB_API_KEY`                             | Optional: IMDb, Rotten Tomatoes and Metacritic scores. |
 | <BrandIcon brand="steam" />Steam                | `STEAM_API_KEY`                            | The Steam import.                                      |
 | <BrandIcon brand="simkl" />Simkl                | `SIMKL_CLIENT_ID`, `SIMKL_CLIENT_SECRET`   | The Simkl import.                                      |
@@ -36,6 +37,16 @@ IGDB authenticates through Twitch. In the
 application (any name; OAuth redirect `http://localhost`), then copy its
 **Client ID** and a new **Client Secret** into `TWITCH_CLIENT_ID` and
 `TWITCH_CLIENT_SECRET`.
+
+## Podcast Index, for podcasts
+
+Register on [api.podcastindex.org](https://api.podcastindex.org/), then copy
+the key and the secret into `PODCASTINDEX_API_KEY` and
+`PODCASTINDEX_API_SECRET`. It is free, but refuses addresses from free email
+services such as Gmail: use one on your own domain. Put the secret between
+single quotes (`PODCASTINDEX_API_SECRET='…'`): it can hold a `$`, which Docker
+Compose would read as a variable. Set `API_CONTACT` too: it
+names your instance in every call.
 
 ## Open Library and MusicBrainz
 

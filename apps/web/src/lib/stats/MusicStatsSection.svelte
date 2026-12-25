@@ -5,14 +5,11 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getMusicStats } from "#lib/api/stats.js";
-  import {
-    formatDate,
-    formatPercent,
-    MONTH_SHORT_OPTIONS,
-  } from "#lib/ui/format.js";
+  import { formatPercent } from "#lib/ui/format.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import PremiumTeaser from "../premium/PremiumTeaser.svelte";
   import HistogramBars from "./HistogramBars.svelte";
+  import { listensPerMonth, listensPerYear } from "./listens.js";
   import RankBars from "./RankBars.svelte";
   import StackedBar from "./StackedBar.svelte";
   import StatTile from "./StatTile.svelte";
@@ -38,34 +35,11 @@
 
   const hours = $derived(music ? Math.round(music.listenDurationMin / 60) : 0);
 
-  // The last twelve months (six on a phone, where twelve overflow), this
-  // one included, the empty ones too.
-  const monthBars = $derived.by(() => {
-    const counts = new Map(
-      (music?.listensByMonth ?? []).map((b) => [b.month, b.count]),
-    );
-    const months = layout.compact ? 6 : 12;
-    const now = new Date();
-    return Array.from({ length: months }, (_, i) => {
-      const month = new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1) + i, 1),
-      );
-      const key = month.toISOString().slice(0, 7);
-      return {
-        label: formatDate(`${key}-01`, MONTH_SHORT_OPTIONS),
-        value: counts.get(key) ?? 0,
-      };
-    });
-  });
-
-  const yearBars = $derived.by(() => {
-    const counts = new Map<string, number>();
-    for (const b of music?.listensByMonth ?? []) {
-      const year = b.month.slice(0, 4);
-      counts.set(year, (counts.get(year) ?? 0) + b.count);
-    }
-    return [...counts].map(([label, value]) => ({ label, value }));
-  });
+  // Twelve months overflow a phone.
+  const monthBars = $derived(
+    listensPerMonth(music?.listensByMonth ?? [], layout.compact ? 6 : 12),
+  );
+  const yearBars = $derived(listensPerYear(music?.listensByMonth ?? []));
 
   const relistenedItems = $derived(
     (music?.mostRelistened ?? []).map((a) => ({

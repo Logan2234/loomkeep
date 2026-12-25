@@ -78,7 +78,7 @@
             class="text-dim text-xs"
             transition:fade={{ duration: reduced ? 0 : 200 }}>
             {m.completion_estimate_finish({
-              date: formatDate(`${summary.estimatedCompletionDate}T12:00:00`),
+              date: formatDate(summary.estimatedCompletionDate),
             })}
           </p>
         {/if}

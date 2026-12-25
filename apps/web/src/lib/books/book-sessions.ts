@@ -31,7 +31,6 @@ export const BOOK_SESSIONS: SessionDomainAdapter<
   keys: {
     root: keys.books.sessionsRoot,
     page: keys.books.sessions,
-    stats: keys.stats.books,
   },
   api: {
     list: getBookSessions,

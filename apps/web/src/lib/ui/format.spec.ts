@@ -3,11 +3,13 @@ import { auth } from "../auth/auth.svelte";
 import { getLocale, overwriteGetLocale } from "../paraglide/runtime.js";
 import {
   compareText,
+  formatAge,
   formatBytes,
   formatDate,
   formatDurationMs,
   formatHours,
   formatLanguage,
+  formatMonth,
   formatPercent,
   formatRelative,
   formatRuntime,
@@ -20,6 +22,21 @@ import {
 vi.mock("../auth/auth.svelte", () => ({ auth: { user: { locale: "en" } } }));
 const originalGetLocale = getLocale;
 const originalUser = auth.user;
+
+describe("formatMonth", () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+
+  // A month's first midnight UTC is still the month before in New York.
+  it("names the month whatever the reader's time zone", () => {
+    process.env.TZ = "America/New_York";
+
+    expect(formatMonth("2026-01", "en")).toBe("Jan");
+    expect(formatMonth("2026-12", "en")).toBe("Dec");
+  });
+});
 
 describe("localized presentation helpers", () => {
   it("formats percentages and keeps separate KPI units", () => {
@@ -134,6 +151,32 @@ describe("localized formatting", () => {
     overwriteGetLocale(() => "en");
     expect(formatBytes(1536)).toBe("1.5 KB");
   });
+});
+
+describe("formatAge", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ["en", ["Just now", "12m", "3h", "4d", "Aug 1"]],
+    ["fr", ["À l'instant", "12 min", "3 h", "4 j", "1 août"]],
+  ] as const)(
+    "says how long ago in the fewest letters (%s)",
+    (locale, ages) => {
+      auth.user = null;
+      overwriteGetLocale(() => locale);
+      vi.useFakeTimers({ now: new Date("2026-08-30T12:00:00Z") });
+
+      const dates = [
+        "2026-08-30T11:59:30Z",
+        "2026-08-30T11:47:30Z",
+        "2026-08-30T08:30:00Z",
+        "2026-08-26T10:00:00Z",
+        "2026-08-01T12:00:00Z",
+      ];
+      const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, " ");
+      expect(dates.map((date) => plain(formatAge(date)))).toEqual(ages);
+    },
+  );
 });
 
 describe("localized text comparison", () => {

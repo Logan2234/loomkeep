@@ -84,7 +84,7 @@
     {
       value: "all" as const,
       label: m.common_all(),
-      icon: null,
+      icon: undefined,
       disabled: false,
       disabledReason: undefined,
     },

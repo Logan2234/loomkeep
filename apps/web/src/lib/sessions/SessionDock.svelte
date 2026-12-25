@@ -16,6 +16,8 @@
   import { fly } from "svelte/transition";
 
   import { createApiQuery } from "#lib/api/query.svelte.js";
+  import ChatMessageText from "#lib/chat/ChatMessageText.svelte";
+  import NoteEditor from "#lib/library/NoteEditor.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import AnimatedNumberInput from "#lib/ui/AnimatedNumberInput.svelte";
   import Banner from "#lib/ui/Banner.svelte";
@@ -185,13 +187,17 @@
           : undefined;
     const extras = addExtras?.() ?? {};
     if (finishingTimer) {
-      finishTimerMut.mutate({ notes: notes || null, cycleAction, ...extras });
+      finishTimerMut.mutate({
+        notes: notes.trim() || null,
+        cycleAction,
+        ...extras,
+      });
       return;
     }
     createMut.mutate({
       durationMinutes,
       occurredAt: sessionDateToIso(occurredOn),
-      notes: notes || null,
+      notes: notes.trim() || null,
       cycleAction,
       ...extras,
     } as Create);
@@ -234,6 +240,9 @@
     page = nextPage;
   }
 
+  const tooLong = (text: string) =>
+    text.trim().length > SESSION_NOTES_MAX_LENGTH;
+
   function beginEdit(session: S) {
     editingId = session.id;
     editDuration = session.durationMinutes;
@@ -249,7 +258,7 @@
       body: {
         durationMinutes: editDuration,
         occurredAt: sessionDateToIso(editDate),
-        notes: editNotes || null,
+        notes: editNotes.trim() || null,
         ...editExtras?.(),
       } as Update,
     });
@@ -371,24 +380,18 @@
         </span>
       </label>
 
-      <label class="mt-1 flex flex-col gap-1.5 text-xs font-semibold">
-        <span>
+      <div class="mt-1 flex flex-col gap-1.5">
+        <span class="text-xs font-semibold" aria-hidden="true">
           {m.session_notes()}
           <span class="text-dim font-normal">{m.common_optional_marker()}</span>
         </span>
-        <span class="relative">
-          <textarea
-            class="input min-h-28 w-full resize-y pb-7 leading-relaxed"
-            maxlength={SESSION_NOTES_MAX_LENGTH}
-            placeholder={domain.messages.notesPlaceholder()}
-            bind:value={notes}
-            disabled={busy}></textarea>
-          <span
-            class="text-dim text-micro pointer-events-none absolute right-3 bottom-2 tabular-nums">
-            {notes.length} / {SESSION_NOTES_MAX_LENGTH}
-          </span>
-        </span>
-      </label>
+        <NoteEditor
+          bind:value={notes}
+          label={m.session_notes()}
+          placeholder={domain.messages.notesPlaceholder()}
+          maxLength={SESSION_NOTES_MAX_LENGTH}
+          disabled={busy} />
+      </div>
 
       <div class="mt-2 flex justify-end gap-2">
         <button
@@ -405,6 +408,7 @@
             busy ||
             !occurredOn ||
             durationMinutes < minDuration ||
+            tooLong(notes) ||
             !addValid}>
           {m.session_save()}
         </button>
@@ -557,20 +561,21 @@
                           </label>
                         </div>
                         {@render editFields?.()}
-                        <label
-                          class="mt-3 flex flex-col gap-1.5 text-xs font-semibold">
-                          <span>
+                        <div class="mt-3 flex flex-col gap-1.5">
+                          <span
+                            class="text-xs font-semibold"
+                            aria-hidden="true">
                             {m.session_notes()}
                             <span class="text-dim font-normal">
                               {m.common_optional_marker()}
                             </span>
                           </span>
-                          <textarea
-                            class="input min-h-24 w-full resize-y"
-                            maxlength={SESSION_NOTES_MAX_LENGTH}
+                          <NoteEditor
+                            bind:value={editNotes}
+                            label={m.session_notes()}
                             placeholder={domain.messages.notesPlaceholder()}
-                            bind:value={editNotes}></textarea>
-                        </label>
+                            maxLength={SESSION_NOTES_MAX_LENGTH} />
+                        </div>
                         <div class="mt-2 flex justify-end gap-2">
                           <button
                             type="button"
@@ -581,7 +586,7 @@
                           <button
                             type="button"
                             class="btn btn-primary text-xs"
-                            disabled={updateMut.loading}
+                            disabled={updateMut.loading || tooLong(editNotes)}
                             onclick={() => saveEdit(session.id)}>
                             {m.common_save()}
                           </button>
@@ -599,10 +604,9 @@
                             {domain.messages.historyItem(session)}
                           </p>
                           {#if session.notes}
-                            <p
-                              class="text-dim mt-1 text-sm leading-relaxed whitespace-pre-line">
-                              « {session.notes} »
-                            </p>
+                            <div class="text-dim mt-1 text-sm leading-relaxed">
+                              <ChatMessageText text={session.notes} note />
+                            </div>
                           {/if}
                         </div>
                         <div class="flex items-start gap-2">

@@ -2,7 +2,8 @@
 
 - **Statut :** Acceptée
 - **Date :** décisions prises entre l'origine du projet et le 30/11/2026,
-  amendée le 04/12/2026 (§1, épisodes retirés par la source)
+  amendée le 04/12/2026 (§1, épisodes retirés par la source) et le 24/12/2026
+  (podcasts, en accès anticipé)
 - **Décideurs :** @Logan2234
 
 ## Décision
@@ -18,11 +19,12 @@
 ### 1. Cache à la demande
 
 La recherche interroge le fournisseur en direct : TMDB (anime compris,
-[ADR 0007](0007-anime-from-tmdb.md)), IGDB, Open Library, MusicBrainz. Une ligne
-`MediaItem`/`GameItem`/`BookItem`/`MusicItem` n'est créée que quand un
+[ADR 0007](0007-anime-from-tmdb.md)), IGDB, Open Library, MusicBrainz,
+Podcast Index. Une ligne `MediaItem`/`GameItem`/`BookItem`/`MusicItem`/
+`PodcastItem` n'est créée que quand un
 utilisateur suit l'œuvre, par le `upsertFromSource()` du domaine. Elle se
 rafraîchit ensuite : TTL de 24 h (7 jours pour une série terminée), et un job
-`refreshStale` toutes les 6 h dans chacun des quatre domaines (la musique
+`refreshStale` toutes les 6 h dans chacun des domaines (la musique
 depuis novembre 2026 : sans lui, une correction de MusicBrainz n'atteignait
 jamais un album déjà suivi).
 
@@ -37,20 +39,25 @@ jamais un album déjà suivi).
   vide garde ses épisodes : une lecture ratée n'est pas un retrait. Jusqu'au
   04/12/2026, rien n'était retiré, et un épisode annoncé puis abandonné
   bloquait la série sous 100 % (audit du 17/11, BUG-15).
+- Les épisodes d'un podcast se lisent à la première ouverture de sa fiche.
+  Podcast Index n'en donne que les 1 000 derniers : une lecture complète, une
+  fois par semaine, retire ceux qu'il ne liste plus et que personne n'a
+  écoutés, jamais ceux qui sont hors de sa portée. Entre deux, seuls les
+  30 derniers jours sont relus.
 - `QuotaTrackerService` compte chaque appel, et Admin alerte à l'approche
   d'une limite quotidienne.
 
 ### 2. Des tables par domaine
 
 `MediaItem`/`MediaEntry`, `GameItem`/`GameEntry`, `BookItem`/`BookEntry`,
-`MusicItem`/`MusicEntry`, chacune avec ses statuts, ses champs et ses tables
+`MusicItem`/`MusicEntry`, `PodcastItem`/`PodcastEntry`, chacune avec ses statuts, ses champs et ses tables
 filles (saisons et épisodes, sessions et parties, lectures…), plutôt qu'une
 table `Item` et une table `Entry` polymorphes avec des champs optionnels.
 
 - Chaque table garde des contraintes réelles : `NOT NULL`, enums de statut
   propres, clés étrangères vers ses filles.
 - Ce que les domaines partagent s'écrit une fois dans `apps/api/src/work/`, et
-  `work/domain-parity.spec.ts` vérifie chaque comportement que les quatre
+  `work/domain-parity.spec.ts` vérifie chaque comportement que tous
   doivent avoir. Les modules qui lisent tous les domaines passent par leurs
   adaptateurs ([ADR 0004](0004-api-structure.md)).
 
@@ -75,6 +82,10 @@ de la bibliothèque agrégeait `Season × Episode × EpisodeWatch`.
 - L'app ne les écrit jamais (`src/prisma/trigger-columns.spec.ts`, et un
   commentaire `///` sur chaque champ du schéma).
 
+Les podcasts n'ont pas de compteur : leur retard (épisodes sortis depuis le
+début du suivi, non écoutés) dépend de l'entrée et ne se trie pas, donc
+`podcast-backlog.queries.ts` le compte pour les seules entrées affichées.
+
 ### 4. `WorkTarget` pour les cibles d'œuvre
 
 Une critique, un élément de liste, un commentaire, un marqueur de lecture, une
@@ -82,7 +93,7 @@ carte de message et un événement d'activité visent une œuvre, une saison ou
 un épisode par `targetType`/`targetId`. Ces deux colonnes deviennent une clé
 étrangère composite vers `WorkTarget`, dont la clé est ce même couple et qui a
 une colonne par type (`mediaItemId`, `seasonId`, `episodeId`, `gameItemId`,
-`bookItemId`, `musicItemId`), chacune clé étrangère vers son catalogue.
+`bookItemId`, `musicItemId`, `podcastItemId`), chacune clé étrangère vers son catalogue.
 `WorkTarget_columns_check` impose que seule la colonne du type soit remplie et
 qu'elle répète `targetId`.
 
@@ -119,14 +130,14 @@ doit les traiter.
 Chaque relation choisit son `onDelete` d'après ce que la ligne fille
 représente (audit des règles de suppression du 30/11/2026) :
 
-| La ligne fille est…                                 | Règle                     | Exemples                                                                                              |
-| --------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------- |
-| une donnée du compte                                | `Cascade` depuis `User`   | entrées, visionnages, XP, notifications, sessions de connexion                                        |
-| écrite par un membre, lue ou complétée par d'autres | `SetNull` sur l'auteur    | `Review.userId`, `Comment.authorId`, `Message.authorId`, `ListItem.addedById`                         |
-| le travail d'un membre sur une œuvre                | `Restrict` vers l'œuvre   | `MediaEntry`, `GameEntry`, `BookEntry`, `MusicEntry`, `EpisodeWatch`, `Review`, `ListItem`, `Comment` |
-| une réponse                                         | `Restrict` vers le parent | `Comment.parentId` : un commentaire est vidé, jamais supprimé                                         |
-| un détail de sa ligne mère                          | `Cascade`                 | saisons et épisodes, traductions, sessions d'une entrée, votes d'une critique, pièces d'un message    |
-| une trace qui survit sans son lien                  | `SetNull`                 | `SecurityEvent`, `ImportRun`, `Report`, `ModerationDecision`, `MessageEmbed`                          |
+| La ligne fille est…                                 | Règle                     | Exemples                                                                                                                               |
+| --------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| une donnée du compte                                | `Cascade` depuis `User`   | entrées, visionnages, XP, notifications, sessions de connexion                                                                         |
+| écrite par un membre, lue ou complétée par d'autres | `SetNull` sur l'auteur    | `Review.userId`, `Comment.authorId`, `Message.authorId`, `ListItem.addedById`                                                          |
+| le travail d'un membre sur une œuvre                | `Restrict` vers l'œuvre   | `MediaEntry`, `GameEntry`, `BookEntry`, `MusicEntry`, `PodcastEntry`, `EpisodeWatch`, `PodcastListen`, `Review`, `ListItem`, `Comment` |
+| une réponse                                         | `Restrict` vers le parent | `Comment.parentId` : un commentaire est vidé, jamais supprimé                                                                          |
+| un détail de sa ligne mère                          | `Cascade`                 | saisons et épisodes, traductions, sessions d'une entrée, votes d'une critique, pièces d'un message                                     |
+| une trace qui survit sans son lien                  | `SetNull`                 | `SecurityEvent`, `ImportRun`, `Report`, `ModerationDecision`, `MessageEmbed`                                                           |
 
 - Seule la purge du cache (Admin › Cache) supprime une œuvre. Elle saute
   celles qu'une entrée, un contenu (sur l'œuvre, une saison ou un épisode) ou

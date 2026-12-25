@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoteEditor from "#lib/library/NoteEditor.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import AnimatedNumberInput from "#lib/ui/AnimatedNumberInput.svelte";
   import { formatRuntime } from "#lib/ui/format.js";
@@ -53,7 +54,6 @@
   } = $props();
 
   const PAGES_AHEAD = 10;
-  const NEAR_LIMIT = SESSION_NOTES_MAX_LENGTH - 200;
   const reduced = prefersReducedMotion();
   const now = new Date();
   const today = localDateInput(now);
@@ -101,6 +101,7 @@
   const help = $derived(choices.find((c) => c.action === action)?.help);
   const valid = $derived(
     !!occurredOn &&
+      notes.trim().length <= SESSION_NOTES_MAX_LENGTH &&
       (book ? (bareCount ? count > 0 : toPage > fromPage) : duration > 0),
   );
 
@@ -113,7 +114,7 @@
     onSubmit({
       durationMinutes: duration,
       occurredOn,
-      notes: notes || null,
+      notes: notes.trim() || null,
       cycleAction: action,
       pages: !book
         ? undefined
@@ -358,21 +359,12 @@
         field={otherDay ? dayField : null} />
     {/if}
 
-    <label class="block">
-      <span class="sr-only">{m.session_notes()}</span>
-      <textarea
-        class="input min-h-20 w-full resize-y leading-relaxed"
-        rows="2"
-        maxlength={SESSION_NOTES_MAX_LENGTH}
-        placeholder={m.session_memory()}
-        bind:value={notes}
-        disabled={busy}></textarea>
-      {#if notes.length > NEAR_LIMIT}
-        <span class="text-dim mt-1 block text-right text-xs tabular-nums">
-          {notes.length} / {SESSION_NOTES_MAX_LENGTH}
-        </span>
-      {/if}
-    </label>
+    <NoteEditor
+      bind:value={notes}
+      label={m.session_notes()}
+      placeholder={m.session_memory()}
+      maxLength={SESSION_NOTES_MAX_LENGTH}
+      disabled={busy} />
 
     <button
       type="submit"

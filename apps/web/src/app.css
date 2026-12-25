@@ -32,6 +32,7 @@
   --color-stat-games: var(--stat-games);
   --color-stat-books: var(--stat-books);
   --color-stat-music: var(--stat-music);
+  --color-stat-podcasts: var(--stat-podcasts);
   --color-tier-bronze: var(--tier-bronze);
   --color-tier-silver: var(--tier-silver);
   --color-tier-gold: var(--tier-gold);
@@ -71,6 +72,7 @@
   --stat-games: #0c7a87;
   --stat-books: #be3d80;
   --stat-music: #3b6dc8;
+  --stat-podcasts: #5b2a8c;
   /* One ring color per achievement tier, never reused for
      anything else — same rule as the per-domain stat hues above. */
   --tier-bronze: #8a5423;
@@ -98,6 +100,7 @@
   --stat-games: #1f9dae;
   --stat-books: #d866a0;
   --stat-music: #6e97e0;
+  --stat-podcasts: #c3a5f5;
   --tier-bronze: #b87333;
   --tier-silver: #a8b0bd;
   --tier-gold: #f5b841;
@@ -240,8 +243,30 @@ body {
   .inset-card {
     @apply border-border bg-surface overflow-hidden rounded-xl border;
   }
+  /* A subject of a settings page, its title, its rows, a list of links, the
+     heading between two blocks: frames and lines here, space in the V2. */
+  .setting-block {
+    @apply border-border bg-surface overflow-hidden rounded-xl border p-5 md:p-6;
+  }
+  .setting-title {
+    @apply font-semibold;
+  }
+  .setting-rows {
+    @apply divide-border divide-y;
+  }
+  .setting-list {
+    @apply border-border bg-surface divide-border divide-y overflow-hidden rounded-xl border;
+  }
+  .setting-heading {
+    @apply text-dim mt-6 mb-2 block font-mono tracking-[0.14em] uppercase tabular-nums;
+
+    font-size: clamp(0.6875rem, 0.66rem + 0.14vw, 0.75rem);
+    line-height: 1.3;
+  }
   @media (width < 48rem) {
-    .inset-card {
+    .inset-card,
+    .setting-block,
+    .setting-list {
       @apply rounded-[14px] border-0;
     }
     .panel {

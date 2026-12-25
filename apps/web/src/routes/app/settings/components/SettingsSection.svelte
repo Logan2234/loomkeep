@@ -25,7 +25,7 @@
       : desktop.current
         ? "/app/profile"
         : "/app/settings"}
-    class="mb-6" />
+    class="v2:mb-7 mb-6" />
 {/if}
 
 {@render children()}

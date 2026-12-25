@@ -41,6 +41,7 @@ function makeService({
     },
     episode: { findMany: vi.fn().mockResolvedValue([]) },
     musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    podcastEntry: { findMany: vi.fn().mockResolvedValue([]) },
     gameEntry: {
       findMany: vi.fn((args: { where: Record<string, unknown> }) =>
         Promise.resolve(args.where.finishedAt ? gameRecipients : []),
@@ -132,6 +133,7 @@ describe("ReleaseScanService · sequel announcements", () => {
       "Dune: Part Three",
       "Dune Collection",
       "/app/media/movie/1170608",
+      null,
     );
   });
 

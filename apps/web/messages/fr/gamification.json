@@ -108,7 +108,7 @@
   "gamification_fresh_start_description": "Premier import réussi.",
   "gamification_profile_complete_name": "Portrait complet",
   "gamification_profile_complete_description": "Avatar et bio renseignés.",
-  "gamification_premiere_seance_name": "Première séance",
+  "gamification_premiere_seance_name": "Premiers pas",
   "gamification_premiere_seance_description": "Parcours de bienvenue terminé.",
   "gamification_no_favorites_name": "Cœur de pierre",
   "gamification_no_favorites_description": "100 titres trackés ou plus, aucun mis en favori.",
@@ -276,5 +276,6 @@
   "gamification_standing_first": "Tu es en tête.",
   "gamification_standing": "Tu es {rank}e.",
   "gamification_standing_ahead": "{xp} XP d'avance sur {name}.",
-  "gamification_standing_behind": "Encore {xp} XP pour rejoindre {name}."
+  "gamification_standing_behind": "Encore {xp} XP pour rejoindre {name}.",
+  "gamification_level_xp_before_next": "encore {xp} XP avant le niveau {level}"
 }

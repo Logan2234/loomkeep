@@ -34,6 +34,7 @@ function make({
     gameEntry: count(4),
     bookEntry: count(2),
     musicEntry: count(0),
+    podcastEntry: count(0),
     activityEvent: {
       groupBy: vi
         .fn()

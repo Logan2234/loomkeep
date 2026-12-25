@@ -1,10 +1,11 @@
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import QuickAddPanel from "./QuickAddPanel.svelte";
 
 const LISTS = [
@@ -242,5 +243,44 @@ describe("QuickAddPanel", () => {
     expect(
       screen.queryByRole("button", { name: m.quick_add_undo() }),
     ).toBeNull();
+  });
+});
+
+describe("QuickAddPanel on the V2's share screen", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  it("adds the work to a list picked with a tap, its cover still there", async () => {
+    withLists();
+    const added: string[] = [];
+    server.use(
+      http.get(apiUrl("/media/movie/95396"), () =>
+        HttpResponse.json(mediaDetail("MOVIE")),
+      ),
+      http.put(apiUrl("/media"), () =>
+        HttpResponse.json({ id: "entry-1", mediaItem: { id: "item-1" } }),
+      ),
+      http.post(apiUrl("/lists/:id/items"), ({ params }) => {
+        added.push(params.id as string);
+        return HttpResponse.json({ id: "list-item-1" });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(QuickAddPanel, {
+      href: "/app/media/movie/95396",
+      link: "https://www.themoviedb.org/movie/95396",
+      shared: true,
+    });
+
+    const chip = await screen.findByRole("button", {
+      name: "À voir avec Julie",
+    });
+    await user.click(chip);
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    await user.click(screen.getByRole("button", { name: m.library_add() }));
+
+    expect(await screen.findByText(m.library_added_title())).toBeTruthy();
+    expect(added).toEqual(["list-julie"]);
+    expect(screen.getByRole("heading", { name: "Severance" })).toBeTruthy();
   });
 });

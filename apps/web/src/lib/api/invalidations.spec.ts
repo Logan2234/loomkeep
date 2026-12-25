@@ -27,6 +27,36 @@ describe("invalidate.libraryEntry", () => {
   });
 });
 
+describe("invalidate.library", () => {
+  // The home widgets of the other domains and the "already tracked" flags
+  // live under their own domain's key, which "library" doesn't cover.
+  it("refreshes what shows the library outside its own pages", () => {
+    const touched = JSON.stringify(invalidate.library());
+
+    for (const key of [
+      keys.home.all(),
+      keys.stats.all(),
+      keys.calendar.upcoming(),
+      keys.books.readingAll(),
+      keys.books.readingGoals(),
+      keys.games.playingAll(),
+      keys.music.toListenAll(),
+      keys.savedViews.contents(),
+      keys.games.tracked(),
+    ])
+      expect(touched).toContain(JSON.stringify(key));
+  });
+
+  it("is part of a session, which can finish the work", () => {
+    expect(
+      invalidate.session(
+        keys.books.sessionsRoot("e1"),
+        keys.books.detail("OPEN_LIBRARY", "OL1W"),
+      ),
+    ).toEqual(expect.arrayContaining([...invalidate.library()]));
+  });
+});
+
 describe("invalidate.all", () => {
   it("joins what several entities touched", () => {
     expect(

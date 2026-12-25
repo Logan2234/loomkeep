@@ -751,18 +751,18 @@ export class UsersService {
       detail: `${current.email} → ${stored.newEmail}`,
       userAgent,
     });
-    const { email: oldEmail, locale } = current;
+    const { email: oldEmail, locale, timezone } = current;
     const { newEmail } = stored;
     await Promise.all([
       this.mail.send(
         "emailChangedOld",
-        { email: oldEmail, locale },
+        { email: oldEmail, locale, timezone },
         newEmail,
         occurredAt,
       ),
       this.mail.send(
         "emailChangedNew",
-        { email: newEmail, locale },
+        { email: newEmail, locale, timezone },
         oldEmail,
         occurredAt,
       ),
@@ -811,7 +811,11 @@ export class UsersService {
     });
     await this.mail.send(
       "passwordChanged",
-      { email: current.email, locale: current.locale },
+      {
+        email: current.email,
+        locale: current.locale,
+        timezone: current.timezone,
+      },
       await this.apiKeys.reviewAfterPasswordChange(userId),
       occurredAt,
     );

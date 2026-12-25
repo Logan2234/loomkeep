@@ -23,6 +23,7 @@ export const HOME_WIDGET_TYPES = [
   "gamesPlaying",
   "booksReading",
   "musicToListen",
+  "podcastsToListen",
   "readingGoal",
   "activity",
   "quickLinks",

@@ -6,6 +6,7 @@
   import * as env from "$app/env/public";
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
   import NavigationProgress from "#lib/shell/NavigationProgress.svelte";
+  import { isAppPath } from "#lib/shell/news-banner.js";
   import NewsBanner from "#lib/shell/NewsBanner.svelte";
   import OpenInAppBanner from "#lib/shell/OpenInAppBanner.svelte";
   import Toast from "#lib/ui/Toast.svelte";
@@ -152,7 +153,7 @@
 <OpenInAppBanner />
 
 <QueryClientProvider client={queryClient}>
-  <NewsBanner />
+  {#if !isAppPath(page.url.pathname)}<NewsBanner />{/if}
 
   {@render children()}
 </QueryClientProvider>

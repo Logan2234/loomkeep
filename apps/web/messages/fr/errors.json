@@ -88,6 +88,7 @@
   "apierr_import_archive_malformed": "L'archive est illisible, un de ses fichiers est mal formé.",
   "apierr_import_csv_missing_column": "Le fichier n'a pas de colonne « {column} ». Partez du modèle : sa première ligne nomme toutes les colonnes.",
   "apierr_import_csv_invalid_value": "Ligne {line}, colonne « {column} » : « {value} » est illisible. Corrigez-la puis déposez à nouveau le fichier.",
+  "apierr_import_tmdb_unknown_file": "« {file} » peut être ta watchlist ou tes favoris : TMDB leur donne les mêmes colonnes. Mets « watchlist » ou « favorites » dans le nom du fichier, puis dépose à nouveau tes fichiers.",
   "apierr_gamification_achievement_not_found": "Ce succès est introuvable.",
   "apierr_gamification_feature_disabled": "Cette fonctionnalité n'est pas disponible sur cette instance.",
   "apierr_gamification_badge_secret": "Un succès secret ne peut pas être équipé.",

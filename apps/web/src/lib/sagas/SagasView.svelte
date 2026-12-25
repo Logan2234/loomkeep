@@ -226,7 +226,7 @@
 
   const addMut = createApiMutation(() => ({
     mutate: onAdd,
-    invalidates: invalidate.shown(addKey),
+    invalidates: invalidate.libraryEntry(addKey),
     errorToast: true,
   }));
 

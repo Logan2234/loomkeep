@@ -110,9 +110,12 @@
     <aside
       aria-label={m.chat_conversations()}
       class="border-border bg-surface flex min-h-0 shrink-0 flex-col gap-2 px-2.5 pt-5 pb-2.5
-        {layout.compact ? 'w-full' : 'w-85 border-r'}">
+        {layout.compact
+        ? 'v2:bg-bg w-full'
+        : 'v2:border-transparent v2:px-3.5 w-85 border-r'}">
       <div class="flex items-center px-2">
-        <h1 class="font-display min-w-0 flex-1 text-2xl font-extrabold">
+        <h1
+          class="font-display v2:text-3xl min-w-0 flex-1 text-2xl font-extrabold">
           {m.chat_title()}
         </h1>
         {#if chat.tab === "friends" && canInvite}
@@ -144,7 +147,7 @@
           if (layout.compact && conversationId) void goto("/app/messages");
         }} />
       {#if chat.tab === "friends"}
-        <ChatSearchField bind:value={inbox.search} height="h-10" />
+        <ChatSearchField bind:value={inbox.search} height="v2:h-11.5 h-10" />
         <div class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
           {#each inbox.shown as conversation (conversation.id)}
             <ChatConversationRow

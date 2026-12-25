@@ -1,6 +1,5 @@
 import type { NotificationDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { activityPhrase } from "#lib/social/activity-phrase.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import { formatNumber } from "#lib/ui/format.js";
 import { EMOTE_GLYPHS } from "@loomkeep/shared/catalog";
@@ -9,7 +8,7 @@ import {
   type ImportSource,
 } from "@loomkeep/shared/contracts";
 import {
-  type ActivityType,
+  ActivityType,
   type Emote,
   ModerationMeasure,
   NotificationType,
@@ -124,13 +123,6 @@ export function notificationView(n: NotificationDto): NotificationView {
     }
 
     case NotificationType.ACTIVITY_REACTION: {
-      const phrase = activityPhrase({
-        type: (str(d.activityType) ?? "") as ActivityType,
-        domain: "MEDIA",
-        data: {},
-        count: 1,
-      });
-      const activity = work ? `${phrase} ${work}` : phrase;
       const reactors = Array.isArray(d.reactors)
         ? (d.reactors as { displayName?: unknown }[])
         : [];
@@ -139,32 +131,42 @@ export function notificationView(n: NotificationDto): NotificationView {
       // Two names lead the line from the third reactor on: "Julie, Karim and
       // 1 other".
       const named = others >= 2 && second;
-      const text =
+      const unnamed = others - (named ? 1 : 0);
+      const alongside =
         others === 0
-          ? m.notif_activity_reaction_one({ activity })
+          ? ""
           : others === 1
-            ? m.notif_activity_reaction_two({ activity, other: second ?? "" })
-            : others - (named ? 1 : 0) === 1
-              ? m.notif_activity_reaction_others_one({ activity })
-              : m.notif_activity_reaction_others_many({
-                  activity,
-                  count: formatNumber(others - (named ? 1 : 0)),
-                });
+            ? m.notif_reactors_two({ other: second ?? "" })
+            : unnamed === 1
+              ? m.notif_reactors_others_one()
+              : m.notif_reactors_others_many({ count: formatNumber(unnamed) });
       const emotes =
         d.emotes && typeof d.emotes === "object"
-          ? Object.entries(d.emotes as Record<string, unknown>)
-              .map(
-                ([emote, count]) =>
-                  `${EMOTE_GLYPHS[emote as Emote] ?? ""} ${formatNumber(num(count, 0))}`,
-              )
-              .join(" · ")
-          : null;
+          ? (d.emotes as Record<string, unknown>)
+          : {};
+      const loved = Object.keys(emotes).every((emote) => emote === "LOVE");
+      const did = whatYouDid(d.activityType, work ?? "");
+      const reacted = loved
+        ? others === 0
+          ? m.notif_reaction_loved_one({ did })
+          : m.notif_reaction_loved_many({ did })
+        : others === 0
+          ? m.notif_reaction_other_one({ did })
+          : m.notif_reaction_other_many({ did });
+      const text = alongside ? `${alongside} ${reacted}` : reacted;
+      const tally =
+        Object.entries(emotes)
+          .map(
+            ([emote, count]) =>
+              `${EMOTE_GLYPHS[emote as Emote] ?? ""} ${formatNumber(num(count, 0))}`,
+          )
+          .join(" · ") || null;
       const lead = str(d.actorDisplayName) ?? n.title;
       const names = named ? `${lead}, ${second}` : lead;
       // A Figurant has a pseudonym but no profile to link: no actor.
       return actor
-        ? { ...by("heart", text, emotes), actor: { ...actor, name: names } }
-        : by("heart", `${names} ${text}`, emotes);
+        ? { ...by("heart", text, tally), actor: { ...actor, name: names } }
+        : by("heart", `${names} ${text}`, tally);
     }
 
     case NotificationType.REVIEW_VOTES:
@@ -236,6 +238,38 @@ export function notificationView(n: NotificationDto): NotificationView {
     default:
       // A kind added on the API before the web knows it: as stored.
       return about("bell", n.title, n.body);
+  }
+}
+
+/** What someone reacted to, as it follows "loved that…". */
+function whatYouDid(type: unknown, work: string): string {
+  switch (type) {
+    case ActivityType.ADDED:
+      return m.notif_did_added({ work });
+    case ActivityType.STARTED:
+      return m.notif_did_started({ work });
+    case ActivityType.FINISHED:
+      return m.notif_did_finished({ work });
+    case ActivityType.DROPPED:
+      return m.notif_did_dropped({ work });
+    case ActivityType.REWATCHED:
+      return m.notif_did_rewatched({ work });
+    case ActivityType.FAVORITED:
+      return m.notif_did_favorited({ work });
+    case ActivityType.REVIEWED:
+      return m.notif_did_reviewed({ work });
+    case ActivityType.PROGRESS:
+      return m.notif_did_progress({ work });
+    case ActivityType.SEASON_FINISHED:
+      return m.notif_did_season({ work });
+    case ActivityType.LIST_CREATED:
+      return m.notif_did_list_created({ work });
+    case ActivityType.LIST_ITEM_ADDED:
+      return m.notif_did_list_item({ work });
+    case ActivityType.LIST_SHARED:
+      return m.notif_did_list_shared({ work });
+    default:
+      return m.notif_did_updated({ work });
   }
 }
 

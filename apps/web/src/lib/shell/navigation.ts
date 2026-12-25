@@ -147,8 +147,7 @@ const DESTINATIONS: Record<NavId, Destination> = {
     },
     icon: DOMAINS.PODCASTS.icon,
     domain: Domain.PODCASTS,
-    comingSoon: true,
-    match: () => false,
+    match: (p) => p.startsWith(DOMAINS.PODCASTS.href),
   },
   boardgames: {
     id: "boardgames",

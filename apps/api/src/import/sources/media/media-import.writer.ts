@@ -9,6 +9,7 @@ import { airedWhere } from "../../../media/airing-status.util";
 import { MediaEntryImportWriter } from "../../../media/media-entry-import.writer";
 import { MediaItemService } from "../../../media/media-item.service";
 import { assertMediaReleased } from "../../../media/movie-release.util";
+import { materializedStatus } from "../../../media/status.util";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
 import {
@@ -382,7 +383,12 @@ export class MediaImportWriter {
     if (!ref) return incoming; // upsertFromSource ran just before, so this always exists.
 
     const existing = await this.entries.findForMerge(userId, ref.mediaItemId);
-    const status = furthestStatus(existing?.status ?? null, incoming);
+    // The status the library shows: a series' stored one stays PLANNED
+    // whatever was watched, and a dropped row would undo a finished show.
+    const status = furthestStatus(
+      existing && materializedStatus(existing),
+      incoming,
+    );
     const inferredWindow = watchWindow(show, status === "COMPLETED");
     const startedAt = show.startedAt ?? inferredWindow.startedAt;
     const finishedAt = show.finishedAt ?? inferredWindow.finishedAt;
