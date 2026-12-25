@@ -36,9 +36,9 @@
       {#each DOMAIN_IDS.filter((d) => !DOMAINS[d].comingSoon) as domain (domain)}
         {@const on = user.enabledDomains.includes(domain)}
         <span
-          class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold {on
+          class="v2:border-0 v2:bg-surface-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold {on
             ? 'border-border'
-            : 'border-border text-dim line-through opacity-60'}">
+            : 'border-border text-dim v2:opacity-100 line-through opacity-60'}">
           <span style:color={on ? DOMAINS[domain].accent : undefined}>
             <Icon name={DOMAINS[domain].icon} class="h-3.5 w-3.5" />
           </span>

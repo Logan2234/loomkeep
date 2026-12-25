@@ -276,7 +276,7 @@
             ]}
             value={previewTab === "text" ? "text" : previewWidth}
             onChange={changeView} />
-          <div class="ml-auto flex flex-wrap gap-2.5">
+          <div class="flex flex-wrap gap-2.5 md:ml-auto">
             {#if selectedTemplate?.fields.length}
               <button
                 type="button"

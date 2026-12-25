@@ -47,7 +47,8 @@
   }));
 </script>
 
-<header class="border-border flex flex-wrap items-start gap-4 border-b pb-5">
+<header
+  class="border-border v2:border-b-0 v2:pb-0 flex flex-wrap items-start gap-4 border-b pb-5">
   <button
     type="button"
     aria-label={m.admin_users_enlarge_avatar()}
