@@ -27,6 +27,8 @@ history from before it was started.
 
 ### Other changes
 
+- The weekly MusicBrainz catalog import can ping Healthchecks.io
+  (`HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL`), to report a failed or missed run.
 - In the app, the announcement strip sits above the page only: it no longer
   pushes the navigation down. It is also easier to read, and shorter on a phone.
 - Private notes and session notes understand Markdown: headings (`#` to
