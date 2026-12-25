@@ -7,11 +7,8 @@ import { AppException } from "../common/app.exception";
 import { secretsMatch } from "../common/secret-compare.util";
 
 /**
- * Shared-secret guard for the Prometheus scrape endpoint — same shape as
- * PublicStatsGuard (no user session, bearer token compared against an env
- * var, fails closed when unset) but its own key: Homepage's dashboard widget
- * and the metrics collector are different consumers and shouldn't share a
- * credential.
+ * Shared-secret guard for the Prometheus scrape endpoint: no user session, a
+ * bearer token compared against an env var, fails closed when unset.
  *
  * Prometheus reaches the API over the internal Docker network, so this is a
  * second lock rather than the only one — it matters for the base

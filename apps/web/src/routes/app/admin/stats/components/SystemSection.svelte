@@ -1,8 +1,7 @@
 <script lang="ts">
   // "Système": what the instance costs to run. Every figure is a live
   // snapshot — nothing here is historised. Database size / per-table
-  // breakdown deliberately isn't here — see the Homepage dashboard's "DB"
-  // tile (docker/hosted/homepage/services.yaml), sourced from Prometheus instead.
+  // breakdown deliberately isn't here: Grafana has it, from Prometheus.
   import StatsCard from "./StatsCard.svelte";
   import type { AdminSystemSectionDto } from "#lib/api/generated/contracts.js";
   import { formatBytes, formatNumber, formatRelative } from "#lib/ui/format.js";
