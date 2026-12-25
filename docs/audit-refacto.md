@@ -1,6 +1,6 @@
 # Audit de refactoring — monorepo Loomkeep
 
-> Audit en lecture seule du 22 décembre 2026, sur le commit `ca0ee2f` (v1.17.0). Il remplace l'[audit d'octobre](archive/audit-refacto.md), archivé.
+> Audit en lecture seule du 22 décembre 2026, sur le commit `ca0ee2f` (v1.17.0).
 >
 > **Depuis** : `main` est passé à `85e4edd` (#872, #873) pendant l'audit. Les numéros de ligne restent ceux de `ca0ee2f` et ont bougé dans les fichiers touchés par ces deux PR (`LibraryBrowser.svelte`, `mail.service.ts`, `auth.service.ts`, les quatre `*-library.service.ts`…).
 >
