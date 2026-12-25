@@ -7,7 +7,7 @@ import {
   toExternalIdDtos,
 } from "../common/external-id.util";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import type { DomainAdapter, LibraryRow } from "../work/domain-adapter";
 import { csvDate } from "../work/entry-export.util";
 import { itemHref } from "../work/item-href.util";
@@ -25,7 +25,7 @@ export class PodcastsDomainAdapter implements DomainAdapter<"PODCASTS"> {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
   ) {}
 
   countEntries(userId: string): Promise<number> {
@@ -158,7 +158,7 @@ export class PodcastsDomainAdapter implements DomainAdapter<"PODCASTS"> {
       include: { podcastItem: { include: { externalIds: true } } },
       orderBy: { createdAt: "asc" },
     });
-    const ratings = await this.reviews.getRatings(
+    const ratings = await this.ratings.getRatings(
       userId,
       WorkTargetType.PODCAST,
       entries.map((e) => e.podcastItemId),

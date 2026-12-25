@@ -5,6 +5,8 @@ import { ListsModule } from "../lists/lists.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { UserGatesModule } from "../users/user-gates.module";
 import { MusicArtistService } from "./music-artist.service";
+import { MusicBrowseService } from "./music-browse.service";
+import { MusicDetailService } from "./music-detail.service";
 import { MusicDiscographyService } from "./music-discography.service";
 import { MusicDomainAdapter } from "./music-domain.adapter";
 import { MusicItemService } from "./music-item.service";
@@ -26,6 +28,8 @@ import { RelistenService } from "./relisten.service";
   ],
   controllers: [MusicController],
   providers: [
+    MusicDetailService,
+    MusicBrowseService,
     MusicDomainAdapter,
     MusicItemService,
     MusicLibraryService,
@@ -38,6 +42,7 @@ import { RelistenService } from "./relisten.service";
     WikipediaProvider,
   ],
   exports: [
+    MusicBrowseService,
     MusicDomainAdapter,
     MusicItemService,
     MusicLibraryService,

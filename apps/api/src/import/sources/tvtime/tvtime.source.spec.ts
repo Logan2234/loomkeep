@@ -6,6 +6,8 @@ import type { CommitImportDto } from "../../dto/commit-import.dto";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
 import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
+import { ImportListWriter } from "../../import-list.writer";
+import { ImportReviewWriter } from "../../import-review.writer";
 import { ImportRunService } from "../../import-run.service";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { TvTimeImportSource } from "./tvtime.source";
@@ -119,8 +121,8 @@ function makeService() {
     prisma as never,
     mediaItemService as never,
     matchResolver,
-    reviews as never,
-    lists as never,
+    new ImportReviewWriter(prisma as never, reviews as never, reviews as never),
+    new ImportListWriter(prisma as never, lists as never, lists as never),
   );
   const service = new ImportJobService(
     [source],

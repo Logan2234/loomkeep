@@ -10,14 +10,14 @@ import {
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { BookLibraryService } from "../../books/book-library.service";
+import { BookBrowseService } from "../../books/book-browse.service";
 import { AppException } from "../../common/app.exception";
 import { compareTitles, timeMs } from "../../common/sort.util";
 import { primaryWebOrigin } from "../../common/web-origin.util";
-import { GameLibraryService } from "../../games/game-library.service";
+import { GameBrowseService } from "../../games/game-browse.service";
 import { CalendarService } from "../../library/calendar.service";
-import { MediaLibraryService } from "../../media/media-library.service";
-import { MusicLibraryService } from "../../music/music-library.service";
+import { MediaBrowseService } from "../../media/media-browse.service";
+import { MusicBrowseService } from "../../music/music-browse.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainGateService } from "../../users/domain-gate.service";
 import type { ListEntriesFilters } from "../../work/entry-lifecycle.util";
@@ -81,10 +81,10 @@ export class LibraryV1Service {
     config: ConfigService,
     private readonly prisma: PrismaService,
     private readonly domainGate: DomainGateService,
-    private readonly media: MediaLibraryService,
-    private readonly games: GameLibraryService,
-    private readonly books: BookLibraryService,
-    private readonly music: MusicLibraryService,
+    private readonly mediaBrowse: MediaBrowseService,
+    private readonly gameBrowse: GameBrowseService,
+    private readonly bookBrowse: BookBrowseService,
+    private readonly musicBrowse: MusicBrowseService,
     private readonly titles: WorkTitlesService,
     private readonly calendarService: CalendarService,
   ) {
@@ -206,22 +206,22 @@ export class LibraryV1Service {
     switch (await this.entryDomain(userId, id)) {
       case "MEDIA":
         return fromMediaEntry(
-          await this.media.getEntry(userId, id),
+          await this.mediaBrowse.getEntry(userId, id),
           this.webOrigin,
         );
       case "GAMES":
         return fromGameEntry(
-          await this.games.getEntry(userId, id),
+          await this.gameBrowse.getEntry(userId, id),
           this.webOrigin,
         );
       case "BOOKS":
         return fromBookEntry(
-          await this.books.getEntry(userId, id),
+          await this.bookBrowse.getEntry(userId, id),
           this.webOrigin,
         );
       case "MUSIC":
         return fromMusicEntry(
-          await this.music.getEntry(userId, id),
+          await this.musicBrowse.getEntry(userId, id),
           this.webOrigin,
         );
     }
@@ -284,22 +284,22 @@ export class LibraryV1Service {
     switch (domain) {
       case "MEDIA":
         return map(
-          await this.media.listEntries(userId, filters),
+          await this.mediaBrowse.listEntries(userId, filters),
           fromMediaEntry,
         );
       case "GAMES":
         return map(
-          await this.games.listEntries(userId, filters),
+          await this.gameBrowse.listEntries(userId, filters),
           fromGameEntry,
         );
       case "BOOKS":
         return map(
-          await this.books.listEntries(userId, filters),
+          await this.bookBrowse.listEntries(userId, filters),
           fromBookEntry,
         );
       case "MUSIC":
         return map(
-          await this.music.listEntries(userId, filters),
+          await this.musicBrowse.listEntries(userId, filters),
           fromMusicEntry,
         );
     }

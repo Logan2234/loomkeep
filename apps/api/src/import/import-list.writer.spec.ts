@@ -1,5 +1,6 @@
 import { WorkTargetType } from "@loomkeep/shared/enums";
 import { vi } from "vitest";
+import { ListItemService } from "../lists/list-item.service";
 import { ImportListWriter } from "./import-list.writer";
 
 function setup(taken: string[] = []) {
@@ -13,7 +14,11 @@ function setup(taken: string[] = []) {
     },
   };
   return {
-    writer: new ImportListWriter(prisma as never, lists as never),
+    writer: new ImportListWriter(
+      prisma as never,
+      lists as never,
+      lists as unknown as ListItemService,
+    ),
     lists,
   };
 }

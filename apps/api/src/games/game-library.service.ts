@@ -1,26 +1,18 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  GAME_SORT_KEYS,
-  type GameSortKey,
-  type PagedResult,
-  RealtimeEvent,
-  SESSION_FILTER_PAUSED,
-} from "@loomkeep/shared/contracts";
+import { RealtimeEvent } from "@loomkeep/shared/contracts";
 import {
   Domain,
   GameOwnershipStatus,
-  type GameSource,
   GameStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type { GameStatus as DbGameStatus, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
-import { toDateOrNull, utcDateKey } from "../common/date.util";
-import { parseEnumList } from "../common/parse-enum-param.util";
-import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
+import { toDateOrNull } from "../common/date.util";
 import { EventsGateway } from "../events/events.gateway";
+import { RatingService } from "../reviews/rating.service";
 import {
   addToList,
   afterCursor,
@@ -31,16 +23,10 @@ import {
   filterBatchQuery,
   splitBatch,
 } from "../work/bulk-entries.util";
-import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
-  listEntryPage,
-  nullableDateSort,
-  pausedStatusClause,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
-  searchTerm,
-  titleContains,
   typedFinishOf,
 } from "../work/entry-lifecycle.util";
 import { publishStatusChange } from "../work/entry-publish.util";
@@ -51,139 +37,30 @@ import {
 } from "../work/entry.events";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { ListService } from "../lists/list.service";
+import { ListItemService } from "../lists/list-item.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
 import { AgeGateService } from "../users/age-gate.service";
-import { filterAdultContent } from "../users/age.util";
 import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
-import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
-import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import {
   LOAN_INCLUDE,
   loanUpdate,
-  loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
-import {
-  GAME_PILE_STATUSES,
-  gamePileItem,
-  summarizePile,
-} from "../work/pile.util";
 import { isItemUpcoming } from "../work/release-date.util";
 import { SessionRemovedEvent } from "../work/session.events";
 import type { BulkUpdateGameEntriesBody } from "./dto/bulk-update-game-entries.dto";
-import type { GameDetailResponseDto } from "./dto/game-detail-response.dto";
 import type { GameEntryResponseDto } from "./dto/game-entry-response.dto";
-import type { GameItemResponseDto } from "./dto/game-item-response.dto";
 import { UpdateGameEntryDto } from "./dto/update-game-entry.dto";
 import { UpsertGameEntryDto } from "./dto/upsert-game-entry.dto";
+import { gameEntryWhere } from "./game-browse.util";
 import { ENTRY_INCLUDE, toEntryDto } from "./game-entry.mapper";
 import { GameItemService } from "./game-item.service";
 import { assertGameReleased } from "./game-release.util";
 import { GameSagaService } from "./game-saga.service";
 import { PlaythroughService } from "./playthrough.service";
-
-// Entries always need the game + its external IDs (canonical sourceId), plus
-// its playthrough history, most recent first.
-/** The shared list filters, plus the platforms played on. */
-export interface GameListFilters extends ListEntriesFilters {
-  platforms?: string[];
-}
-
-const GAME_STATUS_SORT_ORDER = [
-  "BACKLOG",
-  "PLAYING",
-  "COMPLETED",
-  "DROPPED",
-] as const;
-
-/** What ranking a game entry reads — a light slice of its DTO. */
-type GameRow = Pick<
-  GameEntryResponseDto,
-  | "id"
-  | "status"
-  | "rating"
-  | "playtimeMinutes"
-  | "startedAt"
-  | "finishedAt"
-  | "createdAt"
-> & {
-  game: Pick<GameItemResponseDto, "title"> & { releaseDate: string | null };
-};
-
-const GAME_ROW_SELECT = {
-  id: true,
-  gameItemId: true,
-  status: true,
-  playtimeMinutes: true,
-  startedAt: true,
-  finishedAt: true,
-  createdAt: true,
-  gameItem: { select: { title: true, releaseDate: true } },
-} satisfies Prisma.GameEntrySelect;
-
-// The sorts on a stored column, which Postgres pages itself. Unset dates go
-// last in the natural (newest first) order, where `timeMs` ranks them.
-const GAME_SQL_SORTS: Partial<
-  Record<
-    GameSortKey,
-    (asc: boolean) => Prisma.GameEntryOrderByWithRelationInput[]
-  >
-> = {
-  added: (asc) => [{ createdAt: asc ? "asc" : "desc" }],
-  playtime: (asc) => [{ playtimeMinutes: asc ? "asc" : "desc" }],
-  finished: (asc) => [
-    {
-      finishedAt: nullableDateSort(asc),
-    },
-  ],
-  started: (asc) => [
-    {
-      startedAt: nullableDateSort(asc),
-    },
-  ],
-  released: (asc) => [
-    {
-      gameItem: {
-        releaseDate: nullableDateSort(asc),
-      },
-    },
-  ],
-};
-
-// Base comparator per criterion (its natural order); `order: "asc"` negates it.
-function compareGameEntries(
-  sort: GameSortKey,
-  a: GameRow,
-  b: GameRow,
-  locale: string | undefined,
-): number {
-  switch (sort) {
-    case "title":
-      return compareTitles(a.game.title, b.game.title, locale);
-    case "rating":
-      return (b.rating ?? -1) - (a.rating ?? -1);
-    case "playtime":
-      return b.playtimeMinutes - a.playtimeMinutes;
-    case "finished":
-      return timeMs(b.finishedAt) - timeMs(a.finishedAt);
-    case "started":
-      return timeMs(b.startedAt) - timeMs(a.startedAt);
-    case "released":
-      return compareReleases(a.game.releaseDate, b.game.releaseDate);
-    case "status":
-      return (
-        GAME_STATUS_SORT_ORDER.indexOf(a.status) -
-        GAME_STATUS_SORT_ORDER.indexOf(b.status)
-      );
-    case "added":
-      return b.createdAt.localeCompare(a.createdAt);
-  }
-}
 
 @Injectable()
 export class GameLibraryService {
@@ -191,10 +68,10 @@ export class GameLibraryService {
     private readonly prisma: PrismaService,
     private readonly gameItemService: GameItemService,
     private readonly ageGate: AgeGateService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
     private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
-    private readonly lists: ListService,
+    private readonly lists: ListItemService,
     private readonly sagas: GameSagaService,
     private readonly playthroughs: PlaythroughService,
   ) {}
@@ -319,7 +196,7 @@ export class GameLibraryService {
     }
 
     if (dto.rating !== undefined) {
-      await this.reviews.setRating(
+      await this.ratings.setRating(
         userId,
         WorkTargetType.GAME,
         gameItem.id,
@@ -335,128 +212,8 @@ export class GameLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(userId, WorkTargetType.GAME, gameItem.id),
+      await this.ratings.getRating(userId, WorkTargetType.GAME, gameItem.id),
     );
-  }
-
-  async listEntries(
-    userId: string,
-    filters: GameListFilters,
-  ): Promise<PagedResult<GameEntryResponseDto>> {
-    const where = this.entryWhere(userId, filters);
-    const ratingsOf = (gameItemIds: string[]) =>
-      this.reviews.getRatings(userId, WorkTargetType.GAME, gameItemIds);
-
-    return listEntryPage(filters, {
-      sortKeys: GAME_SORT_KEYS,
-      defaultSort: "added",
-      compare: compareGameEntries,
-      sqlSorts: GAME_SQL_SORTS,
-      sqlPage: async (orderBy, skip, take) => {
-        const [page, total] = await Promise.all([
-          this.prisma.gameEntry.findMany({
-            where,
-            orderBy: [...orderBy, ...RECENTLY_UPDATED_FIRST],
-            skip,
-            take,
-            select: { id: true },
-          }),
-          this.prisma.gameEntry.count({ where }),
-        ]);
-        return { ids: page.map((e) => e.id), total };
-      },
-      rows: async (sort) => {
-        const rows = await this.prisma.gameEntry.findMany({
-          where,
-          orderBy: RECENTLY_UPDATED_FIRST,
-          select: GAME_ROW_SELECT,
-        });
-        const ratings =
-          sort === "rating"
-            ? await ratingsOf(rows.map((r) => r.gameItemId))
-            : new Map<string, number>();
-        return rows.map((r) => ({
-          id: r.id,
-          status: r.status,
-          rating: ratings.get(r.gameItemId) ?? null,
-          playtimeMinutes: r.playtimeMinutes,
-          startedAt: r.startedAt?.toISOString() ?? null,
-          finishedAt: r.finishedAt?.toISOString() ?? null,
-          createdAt: r.createdAt.toISOString(),
-          game: {
-            title: r.gameItem.title,
-            releaseDate: r.gameItem.releaseDate?.toISOString() ?? null,
-          },
-        }));
-      },
-      load: async (ids) => {
-        const entries = await this.prisma.gameEntry.findMany({
-          where: { id: { in: ids } },
-          include: ENTRY_INCLUDE,
-        });
-        const ratings = await ratingsOf(entries.map((e) => e.gameItemId));
-        return entries.map((e) =>
-          toEntryDto(e, ratings.get(e.gameItemId) ?? null),
-        );
-      },
-    });
-  }
-
-  /**
-   * What's left to play among the entries the list would show under the same
-   * filters (UX-02), from IGDB's "normal" playthrough average. A game IGDB
-   * has no average for is left out of the total, and `counted` says so.
-   */
-  async getPile(
-    userId: string,
-    filters: GameListFilters,
-  ): Promise<PileSummaryResponseDto> {
-    const entries = await this.prisma.gameEntry.findMany({
-      where: {
-        AND: [
-          this.entryWhere(userId, filters),
-          { status: { in: [...GAME_PILE_STATUSES] } },
-        ],
-      },
-      select: {
-        status: true,
-        playtimeMinutes: true,
-        gameItem: { select: { timeToBeatNormallyMin: true } },
-      },
-    });
-    return summarizePile(
-      "MINUTES",
-      entries.map((e) =>
-        gamePileItem(
-          e.status,
-          e.gameItem.timeToBeatNormallyMin,
-          e.playtimeMinutes,
-        ),
-      ),
-    );
-  }
-
-  /**
-   * How many entries each status pill stands for under the list's other
-   * filters. A paused one counts as in progress too, as it filters.
-   */
-  async countStatuses(
-    userId: string,
-    filters: GameListFilters,
-  ): Promise<EntryStatusCountResponseDto[]> {
-    const where = this.entryWhere(userId, { ...filters, statuses: [] });
-    const [byStatus, paused] = await Promise.all([
-      this.prisma.gameEntry.groupBy({ by: ["status"], where, _count: true }),
-      this.prisma.gameEntry.count({
-        where: {
-          AND: [where, pausedStatusClause(GameStatus.PLAYING, new Date())],
-        },
-      }),
-    ]);
-    return [
-      ...byStatus.map((row) => ({ status: row.status, count: row._count })),
-      { status: SESSION_FILTER_PAUSED, count: paused },
-    ];
   }
 
   /**
@@ -534,55 +291,8 @@ export class GameLibraryService {
     target: BulkEntriesTargetBody,
   ): Prisma.GameEntryWhereInput {
     return target.filters
-      ? { AND: [this.entryWhere(userId, target.filters), afterCursor(target)] }
+      ? { AND: [gameEntryWhere(userId, target.filters), afterCursor(target)] }
       : { userId, id: { in: target.ids ?? [] } };
-  }
-
-  private entryWhere(
-    userId: string,
-    filters: GameListFilters,
-  ): Prisma.GameEntryWhereInput {
-    const q = searchTerm(filters);
-    const statuses = parseEnumList(
-      filters.statuses ?? [],
-      [...Object.values(GameStatus), SESSION_FILTER_PAUSED],
-      "status",
-    );
-    const persistedStatuses = statuses.filter(
-      (status) => status !== SESSION_FILTER_PAUSED,
-    ) as DbGameStatus[];
-    const statusFilters: Prisma.GameEntryWhereInput[] = [];
-
-    if (persistedStatuses.length > 0) {
-      statusFilters.push({ status: { in: persistedStatuses } });
-    }
-
-    if (statuses.includes(SESSION_FILTER_PAUSED)) {
-      statusFilters.push(pausedStatusClause(GameStatus.PLAYING, new Date()));
-    }
-
-    return {
-      userId,
-      AND: statusFilters.length > 0 ? [{ OR: statusFilters }] : undefined,
-      favorite: filters.favorite ? true : undefined,
-      ...loanWhere(filters.loan),
-      platform: filters.platforms?.length
-        ? { in: filters.platforms }
-        : undefined,
-      gameItem: q ? { title: titleContains(q) } : undefined,
-    };
-  }
-
-  /** The platforms the user plays on, for the library's platform filter. */
-  async listPlatforms(userId: string): Promise<string[]> {
-    const rows = await this.prisma.gameEntry.findMany({
-      where: { userId, platform: { not: null } },
-      distinct: ["platform"],
-      select: { platform: true },
-    });
-    return rows
-      .flatMap((r) => (r.platform ? [r.platform] : []))
-      .sort((a, b) => a.localeCompare(b));
   }
 
   /** IGDB's own platform names: one the game isn't on is refused. */
@@ -599,26 +309,6 @@ export class GameLibraryService {
         HttpStatus.BAD_REQUEST,
         ErrorCode.LibraryGamePlatformInvalid,
       );
-  }
-
-  async getEntry(
-    userId: string,
-    entryId: string,
-  ): Promise<GameEntryResponseDto> {
-    const entry = await assertEntryOwnership(userId, () =>
-      this.prisma.gameEntry.findUnique({
-        where: { id: entryId },
-        include: ENTRY_INCLUDE,
-      }),
-    );
-    return toEntryDto(
-      entry,
-      await this.reviews.getRating(
-        userId,
-        WorkTargetType.GAME,
-        entry.gameItemId,
-      ),
-    );
   }
 
   async updateEntry(
@@ -721,7 +411,7 @@ export class GameLibraryService {
     }
 
     if (dto.rating !== undefined) {
-      await this.reviews.setRating(
+      await this.ratings.setRating(
         userId,
         WorkTargetType.GAME,
         entry.gameItemId,
@@ -733,7 +423,7 @@ export class GameLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(
+      await this.ratings.getRating(
         userId,
         WorkTargetType.GAME,
         entry.gameItemId,
@@ -794,131 +484,6 @@ export class GameLibraryService {
         ),
       );
     }
-  }
-
-  /**
-   * Game detail page: catalogue metadata + the user's library state in one
-   * call. Served from the cache when the game is already persisted, otherwise
-   * fetched live (persisting nothing — a previewed game must not enter the
-   * on-demand cache).
-   */
-  async getGameDetail(
-    userId: string,
-    source: GameSource,
-    sourceId: string,
-  ): Promise<GameDetailResponseDto> {
-    const details = await this.gameItemService.getLiveDetails(source, sourceId);
-    const allowAdult = await this.ageGate.allowsAdultContent(userId);
-    this.ageGate.assertAdultAllowed(details.isAdult, allowAdult);
-
-    details.similarGames = filterAdultContent(details.similarGames, allowAdult);
-    details.franchises = details.franchises.map((franchise) => ({
-      ...franchise,
-      games: filterAdultContent(franchise.games, allowAdult),
-    }));
-    details.otherVersions = filterAdultContent(
-      details.otherVersions,
-      allowAdult,
-    );
-
-    const ref = await this.prisma.gameExternalId.findUnique({
-      where: { source_externalId: { source, externalId: sourceId } },
-    });
-
-    return {
-      ...details,
-      commentTargetId: ref?.gameItemId ?? null,
-      entry: ref ? await this.entryFor(userId, ref.gameItemId) : null,
-    };
-  }
-
-  /**
-   * The page's first paint for a game the instance already stores, without
-   * calling IGDB (see BookLibraryService.getStoredBookDetail). Null when
-   * nobody tracks it, or for an 18+ title the account can't see.
-   */
-  async getStoredGameDetail(
-    userId: string,
-    source: GameSource,
-    sourceId: string,
-  ): Promise<GameDetailResponseDto | null> {
-    const ref = await this.prisma.gameExternalId.findUnique({
-      where: { source_externalId: { source, externalId: sourceId } },
-      include: { gameItem: true },
-    });
-    if (!ref) return null;
-
-    const item = ref.gameItem;
-
-    if (item.isAdult && !(await this.ageGate.allowsAdultContent(userId))) {
-      return null;
-    }
-
-    const hasTimeToBeat =
-      item.timeToBeatHastilyMin !== null ||
-      item.timeToBeatNormallyMin !== null ||
-      item.timeToBeatCompletelyMin !== null;
-
-    return {
-      source,
-      sourceId,
-      title: item.title,
-      year: item.releaseDate?.getUTCFullYear() ?? null,
-      coverUrl: item.coverUrl,
-      isAdult: item.isAdult,
-      overview: item.overview,
-      backdropUrl: item.backdropUrl,
-      screenshots: [],
-      genres: item.genres,
-      platforms: item.platforms,
-      releaseDate: item.releaseDate ? utcDateKey(item.releaseDate) : null,
-      releaseDatePrecision: item.releaseDatePrecision,
-      upcoming: isItemUpcoming(item),
-      website: null,
-      stores: [],
-      languages: [],
-      similarGames: [],
-      developers: [],
-      publishers: [],
-      developerRefs: [],
-      publisherRefs: [],
-      gameModes: [],
-      playerPerspectives: [],
-      addons: [],
-      otherVersions: [],
-      franchises: [],
-      ratings: [],
-      storyline: null,
-      trailerVideoId: null,
-      ageRatingImageUrls: [],
-      multiplayerModes: [],
-      timeToBeat: hasTimeToBeat
-        ? {
-            hastilyMin: item.timeToBeatHastilyMin,
-            normallyMin: item.timeToBeatNormallyMin,
-            completelyMin: item.timeToBeatCompletelyMin,
-            submissions: item.timeToBeatSubmissions ?? 0,
-          }
-        : null,
-      commentTargetId: item.id,
-      entry: await this.entryFor(userId, item.id),
-    };
-  }
-
-  private async entryFor(
-    userId: string,
-    gameItemId: string,
-  ): Promise<GameEntryResponseDto | null> {
-    const entryRow = await this.prisma.gameEntry.findUnique({
-      where: { userId_gameItemId: { userId, gameItemId } },
-      include: ENTRY_INCLUDE,
-    });
-    if (!entryRow) return null;
-
-    return toEntryDto(
-      entryRow,
-      await this.reviews.getRating(userId, WorkTargetType.GAME, gameItemId),
-    );
   }
 
   private assertEntryOwnership(userId: string, entryId: string) {

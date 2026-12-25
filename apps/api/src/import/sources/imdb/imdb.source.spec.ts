@@ -1,10 +1,10 @@
 import { vi } from "vitest";
-import type { ListService } from "../../../lists/list.service";
 import type { MediaSummaryResponseDto } from "../../../media/dto/media-summary-response.dto";
 import type { MediaItemService } from "../../../media/media-item.service";
 import type { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import type { PrismaService } from "../../../prisma/prisma.service";
-import type { ReviewService } from "../../../reviews/review.service";
+import type { ImportListWriter } from "../../import-list.writer";
+import type { ImportReviewWriter } from "../../import-review.writer";
 import type { ProgressReporter } from "../../import-source";
 import type { MediaMatchResolver } from "../media/media-match-resolver";
 import { ImdbImportSource } from "./imdb.source";
@@ -68,8 +68,8 @@ function makeSource(
     } as unknown as PrismaService,
     {} as unknown as MediaItemService,
     { resolveMovie, resolveShow } as unknown as MediaMatchResolver,
-    {} as unknown as ReviewService,
-    {} as unknown as ListService,
+    {} as unknown as ImportReviewWriter,
+    { plan: vi.fn().mockResolvedValue([]) } as unknown as ImportListWriter,
     { findByImdbId, getSeriesSummaryByTmdbId } as unknown as TmdbProvider,
   );
   const progress: ProgressReporter & { total: number; done: number } = {

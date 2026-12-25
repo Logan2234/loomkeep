@@ -4,7 +4,7 @@ import { type Mock, vi } from "vitest";
 import { AppException } from "../common/app.exception";
 import { parsePageQuery } from "../common/pagination.util";
 import type { EventsGateway } from "../events/events.gateway";
-import type { ListService } from "../lists/list.service";
+import { ListCardService } from "../lists/list-card.service";
 import { notificationCopy } from "../notifications/notification-copy";
 import type { PushService } from "../notifications/push.service";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -237,7 +237,7 @@ function setup(
   } as unknown as ReviewService;
   const lists = {
     messageCards: vi.fn().mockResolvedValue(new Map()),
-  } as unknown as ListService;
+  } as unknown as ListCardService;
 
   const cards = new MessageCardService(prisma, reviews, lists);
   const conversations = new ConversationService(prisma, blocks, events, cards);

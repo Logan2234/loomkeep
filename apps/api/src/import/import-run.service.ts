@@ -210,7 +210,7 @@ export class ImportRunService {
     await this.achievements.evaluate(job.userId);
     // "import" (and often add_title/mark_complete/rate alongside it) is
     // one of the onboarding checklist's steps (see OnboardingService) —
-    // this also covers ratings the import itself set via ReviewService,
+    // this also covers ratings the import itself set via RatingService,
     // since a full checklist recompute follows any onboarding-updated
     // event rather than one keyed to a specific step.
     this.events.emitToUser(job.userId, RealtimeEvent.ONBOARDING_UPDATED);

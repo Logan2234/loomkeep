@@ -45,7 +45,7 @@ const MEDIA_STATUS_SORT_ORDER: EntryStatus[] = [
 /**
  * `statuses` accepts "DORMANT" and "GHOST" alongside real `EntryStatus`
  * values — see `isDormant` and `isGhost`. `lang` drives
- * `MediaItemService.translatedTitles` here, on top of the collation it drives
+ * `MediaTranslationService.translatedTitles` here, on top of the collation it drives
  * everywhere.
  */
 export interface ListEntriesFilters extends SharedListEntriesFilters {

@@ -1,8 +1,8 @@
 import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
+import { MediaBrowseService } from "../src/media/media-browse.service";
 import { MediaDetailService } from "../src/media/media-detail.service";
-import { MediaLibraryService } from "../src/media/media-library.service";
 import type { PrismaService } from "../src/prisma/prisma.service";
 import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
 
@@ -101,7 +101,7 @@ describe("Rewatch (e2e)", () => {
     expect(started.body.progress.nextEpisode.episodeId).toBe(e3);
 
     const watching = await app
-      .get(MediaLibraryService)
+      .get(MediaBrowseService)
       .listEntries(userId, { statuses: ["WATCHING"] });
     expect(watching.items.map((e) => e.id)).toContain(entryId);
 

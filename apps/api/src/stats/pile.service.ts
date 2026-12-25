@@ -1,10 +1,10 @@
 import { type StatsDomain } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
-import { BookLibraryService } from "../books/book-library.service";
-import { GameLibraryService } from "../games/game-library.service";
-import { MediaLibraryService } from "../media/media-library.service";
-import { MusicLibraryService } from "../music/music-library.service";
+import { BookBrowseService } from "../books/book-browse.service";
+import { GameBrowseService } from "../games/game-browse.service";
+import { MediaBrowseService } from "../media/media-browse.service";
+import { MusicBrowseService } from "../music/music-browse.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import type {
   DomainPileResponseDto,
@@ -21,10 +21,10 @@ import { filterEnabledDomains } from "./enabled-domains.util";
 export class PileService {
   constructor(
     private readonly domainGate: DomainGateService,
-    private readonly media: MediaLibraryService,
-    private readonly games: GameLibraryService,
-    private readonly books: BookLibraryService,
-    private readonly music: MusicLibraryService,
+    private readonly mediaBrowse: MediaBrowseService,
+    private readonly gameBrowse: GameBrowseService,
+    private readonly bookBrowse: BookBrowseService,
+    private readonly musicBrowse: MusicBrowseService,
   ) {}
 
   async getPiles(
@@ -50,13 +50,13 @@ export class PileService {
   ): Promise<PileSummaryResponseDto> {
     switch (domain) {
       case Domain.MEDIA:
-        return this.media.getPile(userId, {});
+        return this.mediaBrowse.getPile(userId, {});
       case Domain.GAMES:
-        return this.games.getPile(userId, {});
+        return this.gameBrowse.getPile(userId, {});
       case Domain.BOOKS:
-        return this.books.getPile(userId, {});
+        return this.bookBrowse.getPile(userId, {});
       case Domain.MUSIC:
-        return this.music.getPile(userId, {});
+        return this.musicBrowse.getPile(userId, {});
     }
   }
 }

@@ -9,8 +9,8 @@ import type {
 } from "./dto/music-discography-response.dto";
 import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
 import { MusicArtistService } from "./music-artist.service";
+import { MusicBrowseService } from "./music-browse.service";
 import { MusicItemService } from "./music-item.service";
-import { MusicLibraryService } from "./music-library.service";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 
 const COVERS_SHOWN = 2;
@@ -28,7 +28,7 @@ export class MusicDiscographyService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly items: MusicItemService,
-    private readonly library: MusicLibraryService,
+    private readonly musicBrowse: MusicBrowseService,
     private readonly artists: MusicArtistService,
     private readonly localCatalog: LocalMusicBrainzCatalog,
   ) {}
@@ -44,7 +44,7 @@ export class MusicDiscographyService {
     if (!artist) return { artist: null, albums: [] };
 
     const albums = await this.artists.studioAlbums(artist.id);
-    const statuses = await this.library.statusesBySourceId(
+    const statuses = await this.musicBrowse.statusesBySourceId(
       userId,
       albums.map((album) => album.sourceId),
     );

@@ -11,7 +11,7 @@ import {
   toExternalIdDtos,
 } from "../common/external-id.util";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import type { DomainAdapter, LibraryRow } from "../work/domain-adapter";
 import { csvDate, laterCompletions } from "../work/entry-export.util";
 import { LOAN_INCLUDE, loanFields } from "../work/entry-loan.util";
@@ -27,7 +27,7 @@ export class BooksDomainAdapter implements DomainAdapter<"BOOKS"> {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
   ) {}
 
   countEntries(userId: string): Promise<number> {
@@ -90,7 +90,7 @@ export class BooksDomainAdapter implements DomainAdapter<"BOOKS"> {
       },
       orderBy: { createdAt: "asc" },
     });
-    const ratings = await this.reviews.getRatings(
+    const ratings = await this.ratings.getRatings(
       userId,
       WorkTargetType.BOOK,
       entries.map((e) => e.bookItemId),
@@ -158,7 +158,7 @@ export class BooksDomainAdapter implements DomainAdapter<"BOOKS"> {
       },
       orderBy: { createdAt: "asc" },
     });
-    const ratings = await this.reviews.getRatings(
+    const ratings = await this.ratings.getRatings(
       userId,
       WorkTargetType.BOOK,
       entries.map((e) => e.bookItemId),

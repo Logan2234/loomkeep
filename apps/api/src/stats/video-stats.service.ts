@@ -11,7 +11,7 @@ import {
   withEpisodeLeftToWatch,
 } from "../media/status.util";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import { itemHref } from "../work/item-href.util";
 import { AdvancedStatsHolder } from "./advanced-stats.holder";
 import {
@@ -34,7 +34,7 @@ import {
 export class VideoStatsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly reviewService: ReviewService,
+    private readonly ratings: RatingService,
     private readonly advanced: AdvancedStatsHolder,
   ) {}
 
@@ -205,7 +205,7 @@ export class VideoStatsService {
   ): Promise<StatsWorkResponseDto[]> {
     const staleness = await this.fetchInProgressStaleness(userId);
     const matching = staleness.filter((s) => s.staleness === kind);
-    const ratingMap = await this.reviewService.getRatings(
+    const ratingMap = await this.ratings.getRatings(
       userId,
       "MEDIA",
       matching.map((s) => s.mediaItem.id),

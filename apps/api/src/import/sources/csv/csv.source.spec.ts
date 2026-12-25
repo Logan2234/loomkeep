@@ -2,6 +2,8 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import { AppException } from "../../../common/app.exception";
+import { ImportListWriter } from "../../import-list.writer";
+import { ImportReviewWriter } from "../../import-review.writer";
 import type { ProgressReporter } from "../../import-source";
 import { parseImportCsv } from "./csv.parser";
 import { CsvImportSource } from "./csv.source";
@@ -100,8 +102,8 @@ function setup() {
     igdb as never,
     {} as never,
     musicItems as never,
-    reviews as never,
-    lists as never,
+    new ImportReviewWriter(prisma as never, reviews as never, reviews as never),
+    new ImportListWriter(prisma as never, lists as never, lists as never),
     { allowsAdultContent: vi.fn().mockResolvedValue(false) } as never,
     {
       getEnabledDomains: vi.fn().mockResolvedValue(["GAMES", "MUSIC", "BOOKS"]),

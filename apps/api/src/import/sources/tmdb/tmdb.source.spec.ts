@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { ImportReviewWriter } from "../../import-review.writer";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { TmdbImportSource } from "./tmdb.source";
 
@@ -44,7 +45,11 @@ function makeSource() {
     prisma as never,
     { upsertFromSource } as never,
     resolver,
-    { setRating } as never,
+    new ImportReviewWriter(
+      prisma as never,
+      { setRating } as never,
+      { setRating } as never,
+    ),
   );
   return { source, upsertFromSource, mediaEntry, setRating };
 }

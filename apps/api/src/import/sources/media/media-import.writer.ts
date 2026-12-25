@@ -11,7 +11,6 @@ import { MediaItemService } from "../../../media/media-item.service";
 import { assertMediaReleased } from "../../../media/movie-release.util";
 import { materializedStatus } from "../../../media/status.util";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { ReviewService } from "../../../reviews/review.service";
 import {
   entryStatusFromProgress,
   furthestStatus,
@@ -56,16 +55,12 @@ export interface CommitTally {
  * ratings, merged with what the library already holds.
  */
 export class MediaImportWriter {
-  private readonly reviewWriter: ImportReviewWriter;
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly mediaItemService: MediaItemService,
-    private readonly reviews: ReviewService,
+    private readonly reviewWriter: ImportReviewWriter,
     private readonly entries: MediaEntryImportWriter,
-  ) {
-    this.reviewWriter = new ImportReviewWriter(prisma, reviews);
-  }
+  ) {}
 
   async writeShow(
     userId: string,
@@ -302,17 +297,12 @@ export class MediaImportWriter {
       if (rated.has(episodeId)) continue;
       rated.add(episodeId);
 
-      try {
-        await this.reviews.setRating(
-          userId,
-          WorkTargetType.EPISODE,
-          episodeId,
-          rating,
-          { imported: true },
-        );
-      } catch (error) {
-        if (!isUnreleasedError(error)) throw error;
-      }
+      await this.reviewWriter.rate(
+        userId,
+        WorkTargetType.EPISODE,
+        episodeId,
+        rating,
+      );
     }
   }
 

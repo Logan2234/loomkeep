@@ -2,9 +2,9 @@ import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { MediaItemService } from "../../../media/media-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { ReviewService } from "../../../reviews/review.service";
 import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
+import { ImportReviewWriter } from "../../import-review.writer";
 import type { CommitDecisions, ProgressReporter } from "../../import-source";
 import type { ParsedImport } from "../../media-import-model";
 import { MediaImportSource } from "../media/media-import.source";
@@ -22,9 +22,9 @@ export class MyAnimeListImportSource extends MediaImportSource<ParsedImport> {
     prisma: PrismaService,
     mediaItemService: MediaItemService,
     matchResolver: MyAnimeListMatchResolver,
-    reviews: ReviewService,
+    reviewWriter: ImportReviewWriter,
   ) {
-    super(prisma, mediaItemService, matchResolver, reviews);
+    super(prisma, mediaItemService, matchResolver, reviewWriter);
   }
 
   parseInput(input: string): ParsedImport {

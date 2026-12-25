@@ -3,6 +3,7 @@ import { makeZip } from "../../../../test/make-zip";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
 import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
+import { ImportReviewWriter } from "../../import-review.writer";
 import { ImportRunService } from "../../import-run.service";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { TraktImportSource } from "./trakt.source";
@@ -77,7 +78,7 @@ function makeService() {
     prisma as never,
     mediaItemService as never,
     matchResolver,
-    reviews as never,
+    new ImportReviewWriter(prisma as never, reviews as never, reviews as never),
   );
   const service = new ImportJobService(
     [source],

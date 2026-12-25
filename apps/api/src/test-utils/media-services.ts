@@ -1,14 +1,17 @@
 import type { EventsGateway } from "../events/events.gateway";
 import type { AchievementService } from "../gamification/achievements/achievement.service";
 import type { XpService } from "../gamification/xp.service";
-import type { ListService } from "../lists/list.service";
+import type { ListItemService } from "../lists/list-item.service";
+import { MediaBrowseService } from "../media/media-browse.service";
 import { MediaDetailService } from "../media/media-detail.service";
 import { MediaEpisodesService } from "../media/media-episodes.service";
 import type { MediaItemService } from "../media/media-item.service";
 import { MediaLibraryService } from "../media/media-library.service";
 import { MediaProgressService } from "../media/media-progress.service";
+import { MediaTranslationService } from "../media/media-translation.service";
 import { MediaWatchBatchService } from "../media/media-watch-batch.service";
 import type { PrismaService } from "../prisma/prisma.service";
+import { RatingService } from "../reviews/rating.service";
 import type { ReviewService } from "../reviews/review.service";
 import type { ActivityService } from "../social/activity.service";
 import type { AgeGateService } from "../users/age-gate.service";
@@ -24,7 +27,7 @@ export function mediaServices(
   xp: XpService,
   achievements: AchievementService,
   events: EventsGateway,
-  lists: ListService,
+  lists: ListItemService,
 ) {
   const bus = entryEventBus({ xp, activity, achievements });
   const progress = new MediaProgressService(prisma, bus);
@@ -38,28 +41,37 @@ export function mediaServices(
   const detail = new MediaDetailService(
     prisma,
     mediaItems,
+    mediaItems as unknown as MediaTranslationService,
     ageGate,
-    reviews,
+    reviews as unknown as RatingService,
+    progress,
+  );
+  const browse = new MediaBrowseService(
+    prisma,
+    mediaItems as unknown as MediaTranslationService,
+    reviews as unknown as RatingService,
     progress,
   );
   const library = new MediaLibraryService(
     prisma,
     mediaItems,
     ageGate,
-    reviews,
+    reviews as unknown as RatingService,
     bus,
     events,
     lists,
     progress,
     episodes,
+    browse,
   );
-  return { progress, episodes, watchBatches, detail, library };
+  return { progress, episodes, watchBatches, detail, browse, library };
 }
 
 // Public members only: the classes share private fields (prisma, xp…), and
 // an intersection of classes with the same private field is never.
 type Public<T> = Pick<T, keyof T>;
 export type MediaFacade = Public<MediaLibraryService> &
+  Public<MediaBrowseService> &
   Public<MediaEpisodesService> &
   Public<MediaWatchBatchService> &
   Public<MediaDetailService> &

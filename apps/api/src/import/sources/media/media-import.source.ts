@@ -4,17 +4,17 @@ import type { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { Domain, WorkTargetType } from "@loomkeep/shared/enums";
 import { Logger } from "@nestjs/common";
 import { mapWithConcurrency } from "../../../common/concurrency.util";
-import type { ListService } from "../../../lists/list.service";
+
 import { MediaEntryImportWriter } from "../../../media/media-entry-import.writer";
 import { MediaItemService } from "../../../media/media-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { ReviewService } from "../../../reviews/review.service";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ImportPlanGroupResponseDto } from "../../dto/import-plan-group-response.dto";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
 import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
 import { ImportListWriter } from "../../import-list.writer";
+import { ImportReviewWriter } from "../../import-review.writer";
 import {
   type CommitDecisions,
   type ImportReq,
@@ -60,24 +60,22 @@ export abstract class MediaImportSource<
     protected readonly prisma: PrismaService,
     protected readonly mediaItemService: MediaItemService,
     protected readonly matchResolver: MediaImportMatchResolver,
-    reviews: ReviewService,
+    reviewWriter: ImportReviewWriter,
     /** Only for sources that export lists (Letterboxd, IMDb). */
-    lists?: ListService,
+    private readonly listWriter?: ImportListWriter,
   ) {
     this.entryWriter = new MediaEntryImportWriter(prisma);
     this.titleWriter = new MediaImportWriter(
       prisma,
       mediaItemService,
-      reviews,
+      reviewWriter,
       this.entryWriter,
     );
-    this.listWriter = lists && new ImportListWriter(prisma, lists);
   }
 
   /** The library module's writes: an import never writes its tables itself. */
   protected readonly entryWriter: MediaEntryImportWriter;
   private readonly titleWriter: MediaImportWriter;
-  private readonly listWriter: ImportListWriter | undefined;
 
   abstract parseInput(input: string): TParsed;
 

@@ -1,7 +1,7 @@
 import type { Locale } from "@loomkeep/shared/catalog";
 import { Injectable } from "@nestjs/common";
 import { safeLang } from "../../common/locale.util";
-import { MediaItemService } from "../../media/media-item.service";
+import { MediaTranslationService } from "../../media/media-translation.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import type { ApiV1TargetResponseDto } from "./dto/api-v1-target-response.dto";
 import type { ApiV1WorkResponseDto } from "./dto/api-v1-work-response.dto";
@@ -16,7 +16,7 @@ import type { ApiV1WorkResponseDto } from "./dto/api-v1-work-response.dto";
 export class WorkTitlesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly mediaItems: MediaItemService,
+    private readonly translations: MediaTranslationService,
   ) {}
 
   async languageFor(userId: string, lang: Locale | undefined): Promise<string> {
@@ -34,7 +34,7 @@ export class WorkTitlesService {
     works: ApiV1WorkResponseDto[],
   ): Promise<void> {
     const media = works.filter((work) => work.domain === "MEDIA");
-    const titles = await this.mediaItems.translatedTitles(
+    const titles = await this.translations.translatedTitles(
       [...new Set(media.map((work) => work.id))],
       lang,
     );
@@ -47,7 +47,7 @@ export class WorkTitlesService {
     targets: ApiV1TargetResponseDto[],
   ): Promise<void> {
     const media = targets.filter((target) => target.type === "MEDIA");
-    const titles = await this.mediaItems.translatedTitles(
+    const titles = await this.translations.translatedTitles(
       [...new Set(media.map((target) => target.id))],
       lang,
     );

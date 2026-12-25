@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { BookItemService } from "../../../books/book-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { ReviewService } from "../../../reviews/review.service";
 import { AgeGateService } from "../../../users/age-gate.service";
+import { ImportReviewWriter } from "../../import-review.writer";
 import { BookCsvSource } from "./book-csv.source";
 import { parseGoodreadsCsv, type ParsedGoodreadsRow } from "./goodreads.parser";
 
@@ -18,9 +18,9 @@ export class GoodreadsImportSource extends BookCsvSource<ParsedGoodreadsRow> {
     prisma: PrismaService,
     bookItemService: BookItemService,
     ageGate: AgeGateService,
-    reviews: ReviewService,
+    reviewWriter: ImportReviewWriter,
   ) {
-    super(prisma, bookItemService, ageGate, reviews);
+    super(prisma, bookItemService, ageGate, reviewWriter);
   }
 
   protected parseCsv(csv: string): ParsedGoodreadsRow[] {

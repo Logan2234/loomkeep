@@ -3,7 +3,7 @@ import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { episodeRuntimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
-import { ReviewService } from "../../reviews/review.service";
+import { RatingService } from "../../reviews/rating.service";
 import { AdvancedStatsHolder } from "../../stats/advanced-stats.holder";
 import type {
   AdvancedStatsSource,
@@ -58,7 +58,7 @@ import {
 export class AdvancedStatsService implements AdvancedStatsSource {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly reviewService: ReviewService,
+    private readonly ratings: RatingService,
     private readonly videoStats: VideoStatsService,
     private readonly license: LicenseService,
     holder: AdvancedStatsHolder,
@@ -148,7 +148,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
   ): Promise<GameAdvanced | null> {
     if (!this.license.isActive()) return null;
 
-    const ratingMap = await this.reviewService.getRatings(
+    const ratingMap = await this.ratings.getRatings(
       userId,
       "GAME",
       entries.map((e) => e.itemId),

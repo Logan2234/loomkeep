@@ -4,6 +4,8 @@ import {
   WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { movieReleaseDates, movieReleaseInfo } from "@loomkeep/shared/rules";
+import { RatingService } from "../reviews/rating.service";
+import { MediaTranslationService } from "./media-translation.service";
 
 import { Injectable } from "@nestjs/common";
 import type { MediaItem } from "@prisma/client";
@@ -11,7 +13,6 @@ import { utcDateKey } from "../common/date.util";
 import { MediaItemService, storedTypesFor } from "./media-item.service";
 
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
 import { AgeGateService } from "../users/age-gate.service";
 import { normalizeAiringFinished } from "./status.util";
 
@@ -30,8 +31,9 @@ export class MediaDetailService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mediaItemService: MediaItemService,
+    private readonly translations: MediaTranslationService,
     private readonly ageGate: AgeGateService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
     private readonly progress: MediaProgressService,
   ) {}
 
@@ -147,9 +149,9 @@ export class MediaDetailService {
     acceptLanguage?: string,
   ): Promise<MediaDetailResponseDto> {
     // Only fetched/created when `lang` isn't the base row's own (English)
-    // language — see the note on MediaItemService.translationFor.
+    // language — see the note on MediaTranslationService.translationFor.
     const translation = lang
-      ? await this.mediaItemService.translationFor(
+      ? await this.translations.translationFor(
           media.id,
           source,
           sourceId,
@@ -180,12 +182,12 @@ export class MediaDetailService {
       },
     });
     const [seasonRatings, episodeRatings, episodeComments] = await Promise.all([
-      this.reviews.communityRatings(
+      this.ratings.communityRatings(
         userId,
         WorkTargetType.SEASON,
         seasons.map((s) => s.id),
       ),
-      this.reviews.communityRatings(
+      this.ratings.communityRatings(
         userId,
         WorkTargetType.EPISODE,
         seasons.flatMap((s) => s.episodes.map((e) => e.id)),
@@ -214,7 +216,7 @@ export class MediaDetailService {
       ? await this.progress.entryDto(
           userId,
           entryRow,
-          await this.reviews.getRating(userId, WorkTargetType.MEDIA, media.id),
+          await this.ratings.getRating(userId, WorkTargetType.MEDIA, media.id),
         )
       : null;
 

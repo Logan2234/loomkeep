@@ -33,6 +33,8 @@ import {
 import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
+import { BookBrowseService } from "./book-browse.service";
+import { BookDetailService } from "./book-detail.service";
 import { BookItemService } from "./book-item.service";
 import { BookLibraryService } from "./book-library.service";
 import { BookSagaService } from "./book-saga.service";
@@ -72,6 +74,8 @@ export class BooksController {
   constructor(
     private readonly bookItemService: BookItemService,
     private readonly bookLibraryService: BookLibraryService,
+    private readonly bookBrowse: BookBrowseService,
+    private readonly bookDetail: BookDetailService,
     private readonly goals: ReadingGoalService,
     private readonly bookSagaService: BookSagaService,
     private readonly bookSessionService: BookSessionService,
@@ -155,7 +159,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Query() query: BookEntriesQueryDto,
   ): Promise<PagedResult<BookEntryResponseDto>> {
-    return this.bookLibraryService.listEntries(user.sub, {
+    return this.bookBrowse.listEntries(user.sub, {
       ...parseListEntriesQuery(query),
       freeToRead: query.free === "true",
     });
@@ -203,7 +207,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Query() query: BookPileQueryDto,
   ): Promise<PileSummaryResponseDto> {
-    return this.bookLibraryService.getPile(user.sub, {
+    return this.bookBrowse.getPile(user.sub, {
       ...parseListEntriesQuery(query),
       freeToRead: query.free === "true",
     });
@@ -216,7 +220,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Query() query: BookStatusCountsQueryDto,
   ): Promise<EntryStatusCountResponseDto[]> {
-    return this.bookLibraryService.countStatuses(user.sub, {
+    return this.bookBrowse.countStatuses(user.sub, {
       ...parseListEntriesQuery(query),
       freeToRead: query.free === "true",
     });
@@ -237,7 +241,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
   ): Promise<BookEntryResponseDto> {
-    return this.bookLibraryService.getEntry(user.sub, entryId);
+    return this.bookBrowse.getEntry(user.sub, entryId);
   }
 
   @Patch("entries/:id")
@@ -331,7 +335,7 @@ export class BooksController {
     @Param("sourceId") sourceId: string,
   ): Promise<StoredBookDetailResponseDto> {
     return {
-      detail: await this.bookLibraryService.getStoredBookDetail(
+      detail: await this.bookDetail.getStoredBookDetail(
         user.sub,
         parseBookSource(sourceParam),
         sourceId,
@@ -353,7 +357,7 @@ export class BooksController {
     @Query("lang") lang?: string,
     @Query("edition") edition?: string,
   ): Promise<BookDetailResponseDto> {
-    return this.bookLibraryService.getBookDetail(
+    return this.bookDetail.getBookDetail(
       user.sub,
       parseBookSource(sourceParam),
       sourceId,

@@ -58,6 +58,8 @@ import { SetGameEntryAddonDto } from "./dto/set-game-entry-addon.dto";
 import { UpdateGameEntryDto } from "./dto/update-game-entry.dto";
 import { UpdateGameSessionDto } from "./dto/update-game-session.dto";
 import { UpsertGameEntryDto } from "./dto/upsert-game-entry.dto";
+import { GameBrowseService } from "./game-browse.service";
+import { GameDetailService } from "./game-detail.service";
 import { GameEntryAddonService } from "./game-entry-addon.service";
 import { GameItemService } from "./game-item.service";
 import { GameLibraryService } from "./game-library.service";
@@ -70,6 +72,8 @@ export class GamesController {
   constructor(
     private readonly gameItemService: GameItemService,
     private readonly gameLibraryService: GameLibraryService,
+    private readonly gameBrowse: GameBrowseService,
+    private readonly gameDetail: GameDetailService,
     private readonly gameSessionService: GameSessionService,
     private readonly ageGate: AgeGateService,
     private readonly gameSagaService: GameSagaService,
@@ -184,7 +188,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Query() query: GameEntriesQueryDto,
   ): Promise<PagedResult<GameEntryResponseDto>> {
-    return this.gameLibraryService.listEntries(user.sub, {
+    return this.gameBrowse.listEntries(user.sub, {
       platforms: query.platform ?? [],
       ...parseListEntriesQuery(query),
     });
@@ -213,7 +217,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Query() query: GamePileQueryDto,
   ): Promise<PileSummaryResponseDto> {
-    return this.gameLibraryService.getPile(user.sub, {
+    return this.gameBrowse.getPile(user.sub, {
       platforms: query.platform ?? [],
       ...parseListEntriesQuery(query),
     });
@@ -226,7 +230,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Query() query: GameStatusCountsQueryDto,
   ): Promise<EntryStatusCountResponseDto[]> {
-    return this.gameLibraryService.countStatuses(user.sub, {
+    return this.gameBrowse.countStatuses(user.sub, {
       platforms: query.platform ?? [],
       ...parseListEntriesQuery(query),
     });
@@ -236,7 +240,7 @@ export class GamesController {
   @Get("platforms")
   @ApiOkResponse({ type: [String] })
   async listPlatforms(@CurrentUser() user: JwtPayload): Promise<string[]> {
-    return this.gameLibraryService.listPlatforms(user.sub);
+    return this.gameBrowse.listPlatforms(user.sub);
   }
 
   @Put()
@@ -254,7 +258,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
   ): Promise<GameEntryResponseDto> {
-    return this.gameLibraryService.getEntry(user.sub, entryId);
+    return this.gameBrowse.getEntry(user.sub, entryId);
   }
 
   @Patch("entries/:id")
@@ -318,7 +322,7 @@ export class GamesController {
     @Param("sourceId") sourceId: string,
   ): Promise<StoredGameDetailResponseDto> {
     return {
-      detail: await this.gameLibraryService.getStoredGameDetail(
+      detail: await this.gameDetail.getStoredGameDetail(
         user.sub,
         parseGameSource(sourceParam),
         sourceId,
@@ -334,7 +338,7 @@ export class GamesController {
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
   ): Promise<GameDetailResponseDto> {
-    return this.gameLibraryService.getGameDetail(
+    return this.gameDetail.getGameDetail(
       user.sub,
       parseGameSource(sourceParam),
       sourceId,

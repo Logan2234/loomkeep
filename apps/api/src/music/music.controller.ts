@@ -53,6 +53,8 @@ import { MusicTrackCreditsResponseDto } from "./dto/music-track-credits-response
 import { MusicWikipediaResponseDto } from "./dto/music-wikipedia-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
+import { MusicBrowseService } from "./music-browse.service";
+import { MusicDetailService } from "./music-detail.service";
 import { MusicDiscographyService } from "./music-discography.service";
 import { MusicItemService } from "./music-item.service";
 import { MusicLibraryService } from "./music-library.service";
@@ -64,6 +66,8 @@ export class MusicController {
   constructor(
     private readonly musicItemService: MusicItemService,
     private readonly musicLibraryService: MusicLibraryService,
+    private readonly musicBrowse: MusicBrowseService,
+    private readonly musicDetail: MusicDetailService,
     private readonly relistens: RelistenService,
     private readonly discography: MusicDiscographyService,
   ) {}
@@ -110,7 +114,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Query() query: MusicEntriesQueryDto,
   ): Promise<PagedResult<MusicEntryResponseDto>> {
-    return this.musicLibraryService.listEntries(user.sub, {
+    return this.musicBrowse.listEntries(user.sub, {
       albumTypes: query.type ?? [],
       ...parseListEntriesQuery(query),
     });
@@ -123,7 +127,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Query() query: MusicPileQueryDto,
   ): Promise<PileSummaryResponseDto> {
-    return this.musicLibraryService.getPile(user.sub, {
+    return this.musicBrowse.getPile(user.sub, {
       albumTypes: query.type ?? [],
       ...parseListEntriesQuery(query),
     });
@@ -136,7 +140,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Query() query: MusicStatusCountsQueryDto,
   ): Promise<EntryStatusCountResponseDto[]> {
-    return this.musicLibraryService.countStatuses(user.sub, {
+    return this.musicBrowse.countStatuses(user.sub, {
       albumTypes: query.type ?? [],
       ...parseListEntriesQuery(query),
     });
@@ -157,7 +161,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
   ): Promise<MusicEntryResponseDto> {
-    return this.musicLibraryService.getEntry(user.sub, entryId);
+    return this.musicBrowse.getEntry(user.sub, entryId);
   }
 
   @Patch("entries/:id")
@@ -270,7 +274,7 @@ export class MusicController {
     @Param("sourceId") sourceId: string,
   ): Promise<StoredMusicDetailResponseDto> {
     return {
-      detail: await this.musicLibraryService.getStoredMusicDetail(
+      detail: await this.musicDetail.getStoredMusicDetail(
         user.sub,
         parseMusicSource(sourceParam),
         sourceId,
@@ -346,7 +350,7 @@ export class MusicController {
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
   ): Promise<MusicDetailResponseDto> {
-    return this.musicLibraryService.getMusicDetail(
+    return this.musicDetail.getMusicDetail(
       user.sub,
       parseMusicSource(sourceParam),
       sourceId,

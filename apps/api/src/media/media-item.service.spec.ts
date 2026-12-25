@@ -2,7 +2,9 @@ import { vi, type Mock } from "vitest";
 import type { JobRunService } from "../jobs/job-run.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { allDomainsConfig } from "../test-utils/stubs";
+import { syncEpisodes } from "./episode-sync.writer";
 import { MediaItemService } from "./media-item.service";
+import { MediaTranslationService } from "./media-translation.service";
 
 // Runs `fn` straight through without touching the DB — refreshStale's own
 // behaviour is what's under test here, not the job-recording wrapper.
@@ -25,6 +27,7 @@ describe("MediaItemService.refreshStale", () => {
       jobRunsStub,
       sagas as never,
       allDomainsConfig(),
+      new MediaTranslationService(prisma, undefined as never),
     );
     return { service, prisma, sagas };
   }
@@ -208,6 +211,10 @@ describe("MediaItemService.upsertFromSource series/anime type", () => {
       jobRunsStub,
       undefined as never,
       allDomainsConfig(),
+      new MediaTranslationService(
+        prisma as unknown as PrismaService,
+        tmdb as never,
+      ),
     );
     return { service, prisma };
   }
@@ -270,6 +277,7 @@ describe("MediaItemService refresh", () => {
       jobRunsStub,
       undefined as never,
       allDomainsConfig(),
+      new MediaTranslationService(prisma, undefined as never),
     );
     const refresh = (
       service as unknown as {
@@ -294,7 +302,7 @@ describe("MediaItemService refresh", () => {
   });
 });
 
-describe("MediaItemService episode sync", () => {
+describe("syncEpisodes", () => {
   function makeService(stored: unknown[]) {
     const prisma = {
       episode: {
@@ -304,32 +312,20 @@ describe("MediaItemService episode sync", () => {
         deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
     } as unknown as PrismaService;
-    const service = new MediaItemService(
-      prisma,
-      undefined as never,
-      jobRunsStub,
-      undefined as never,
-      allDomainsConfig(),
-    );
-    return { service, prisma };
+    return { prisma };
   }
 
-  function sync(service: MediaItemService, episodes: unknown[]) {
-    return (
-      service as unknown as {
-        syncEpisodes: (id: string, eps: unknown[]) => Promise<void>;
-      }
-    ).syncEpisodes("season-1", episodes);
-  }
+  const sync = (prisma: PrismaService, episodes: unknown[]) =>
+    syncEpisodes(prisma, "season-1", episodes as never);
 
   it("writes nothing when the provider listing matches what is stored", async () => {
     // The six-hourly cron's normal case should cost only the comparison read.
-    const { service, prisma } = makeService([
+    const { prisma } = makeService([
       { number: 1, title: "Pilote", airDate: new Date("2020-01-01") },
       { number: 2, title: "Suite", airDate: null },
     ]);
 
-    await sync(service, [
+    await sync(prisma, [
       { number: 1, title: "Pilote", airDate: "2020-01-01" },
       { number: 2, title: "Suite", airDate: null },
     ]);
@@ -339,11 +335,11 @@ describe("MediaItemService episode sync", () => {
   });
 
   it("inserts the whole missing tail in a single createMany", async () => {
-    const { service, prisma } = makeService([
+    const { prisma } = makeService([
       { number: 1, title: "Pilote", airDate: null },
     ]);
 
-    await sync(service, [
+    await sync(prisma, [
       { number: 1, title: "Pilote", airDate: null },
       { number: 2, title: "Deux", airDate: "2020-02-02" },
       { number: 3, title: "Trois", airDate: null },
@@ -358,13 +354,13 @@ describe("MediaItemService episode sync", () => {
   });
 
   it("updates only the episodes whose title or air date moved", async () => {
-    const { service, prisma } = makeService([
+    const { prisma } = makeService([
       { number: 1, title: "Ancien titre", airDate: null },
       { number: 2, title: "Stable", airDate: new Date("2020-02-02") },
       { number: 3, title: "Repoussé", airDate: new Date("2020-03-03") },
     ]);
 
-    await sync(service, [
+    await sync(prisma, [
       { number: 1, title: "Nouveau titre", airDate: null },
       { number: 2, title: "Stable", airDate: "2020-02-02" },
       { number: 3, title: "Repoussé", airDate: "2020-04-04" },
@@ -380,7 +376,7 @@ describe("MediaItemService episode sync", () => {
   it("backfills the runtime, overview and still of an already-stored episode", async () => {
     // Episodes stored before these columns existed must pick them up on the
     // next refresh, even though their title and air date did not move.
-    const { service, prisma } = makeService([
+    const { prisma } = makeService([
       {
         number: 1,
         title: "Pilote",
@@ -391,7 +387,7 @@ describe("MediaItemService episode sync", () => {
       },
     ]);
 
-    await sync(service, [
+    await sync(prisma, [
       {
         number: 1,
         title: "Pilote",
@@ -412,12 +408,12 @@ describe("MediaItemService episode sync", () => {
   });
 
   it("drops an episode the provider stopped listing, only if nothing points at it", async () => {
-    const { service, prisma } = makeService([
+    const { prisma } = makeService([
       { number: 1, title: "Pilote", airDate: null },
       { number: 2, title: "Retiré du catalogue", airDate: null },
     ]);
 
-    await sync(service, [{ number: 1, title: "Pilote", airDate: null }]);
+    await sync(prisma, [{ number: 1, title: "Pilote", airDate: null }]);
 
     // The watch, review or comment keeps it: the condition is in the delete
     // itself (episode-removed.e2e-spec.ts runs it against Postgres).
@@ -434,19 +430,19 @@ describe("MediaItemService episode sync", () => {
   });
 
   it("deletes nothing when the provider still lists every stored episode", async () => {
-    const { service, prisma } = makeService([
+    const { prisma } = makeService([
       { number: 1, title: "Pilote", airDate: null },
     ]);
 
-    await sync(service, [{ number: 1, title: "Pilote", airDate: null }]);
+    await sync(prisma, [{ number: 1, title: "Pilote", airDate: null }]);
 
     expect(prisma.episode.deleteMany).not.toHaveBeenCalled();
   });
 
   it("does not even read when the provider lists no episode", async () => {
-    const { service, prisma } = makeService([]);
+    const { prisma } = makeService([]);
 
-    await sync(service, []);
+    await sync(prisma, []);
 
     expect(prisma.episode.findMany).not.toHaveBeenCalled();
   });
@@ -471,7 +467,7 @@ const PROVIDER_DETAILS = {
   seasons: [],
 };
 
-describe("MediaItemService.translationFor", () => {
+describe("MediaTranslationService.translationFor", () => {
   function makeService(overrides: {
     findUnique?: Mock;
     upsert?: Mock;
@@ -486,13 +482,7 @@ describe("MediaItemService.translationFor", () => {
     const tmdbProvider = {
       getDetails: overrides.getDetails ?? vi.fn(),
     };
-    const service = new MediaItemService(
-      prisma,
-      tmdbProvider as never,
-      jobRunsStub,
-      undefined as never,
-      allDomainsConfig(),
-    );
+    const service = new MediaTranslationService(prisma, tmdbProvider as never);
     return { service, prisma, tmdbProvider };
   }
 
@@ -569,7 +559,7 @@ describe("MediaItemService.translationFor", () => {
   });
 });
 
-describe("MediaItemService season and episode translations", () => {
+describe("MediaTranslationService — seasons and episodes", () => {
   it("stores a series' localized seasons and episodes, never TMDB's placeholders", async () => {
     const prisma = {
       mediaItemTranslation: {
@@ -614,15 +604,12 @@ describe("MediaItemService season and episode translations", () => {
         },
       ],
     };
-    const service = new MediaItemService(
+    const translations = new MediaTranslationService(
       prisma as unknown as PrismaService,
       { getDetails: vi.fn().mockResolvedValue(localized) } as never,
-      jobRunsStub,
-      undefined as never,
-      allDomainsConfig(),
     );
 
-    await service.translationFor("m1", "TMDB", "42", "SERIES", "fr");
+    await translations.translationFor("m1", "TMDB", "42", "SERIES", "fr");
 
     expect(prisma.seasonTranslation.upsert).toHaveBeenCalledWith({
       where: { seasonId_locale: { seasonId: "s1", locale: "fr" } },
@@ -656,22 +643,21 @@ describe("MediaItemService season and episode translations", () => {
   });
 });
 
-describe("MediaItemService.translatedTitles", () => {
+describe("MediaTranslationService.translatedTitles", () => {
   it("skips the DB for the default locale or an empty id list", async () => {
     const findMany = vi.fn();
     const prisma = {
       mediaItemTranslation: { findMany },
     } as unknown as PrismaService;
-    const service = new MediaItemService(
+    const translations = new MediaTranslationService(
       prisma,
       undefined as never,
-      jobRunsStub,
-      undefined as never,
-      allDomainsConfig(),
     );
 
-    expect(await service.translatedTitles(["m1"], "en")).toEqual(new Map());
-    expect(await service.translatedTitles([], "fr")).toEqual(new Map());
+    expect(await translations.translatedTitles(["m1"], "en")).toEqual(
+      new Map(),
+    );
+    expect(await translations.translatedTitles([], "fr")).toEqual(new Map());
     expect(findMany).not.toHaveBeenCalled();
   });
 
@@ -684,15 +670,15 @@ describe("MediaItemService.translatedTitles", () => {
         ]),
       },
     } as unknown as PrismaService;
-    const service = new MediaItemService(
+    const translations = new MediaTranslationService(
       prisma,
       undefined as never,
-      jobRunsStub,
-      undefined as never,
-      allDomainsConfig(),
     );
 
-    const titles = await service.translatedTitles(["m1", "m2", "m3"], "fr");
+    const titles = await translations.translatedTitles(
+      ["m1", "m2", "m3"],
+      "fr",
+    );
 
     expect(titles.get("m1")).toBe("Le Titre");
     expect(titles.get("m2")).toBe("Un Autre");
@@ -733,6 +719,7 @@ describe("MediaItemService.forceRefresh (translation refresh)", () => {
       jobRunsStub,
       undefined as never,
       allDomainsConfig(),
+      new MediaTranslationService(prisma, tmdbProvider as never),
     );
 
     await service.forceRefresh("m1");
@@ -776,6 +763,7 @@ describe("MediaItemService.forceRefresh (translation refresh)", () => {
       jobRunsStub,
       undefined as never,
       allDomainsConfig(),
+      new MediaTranslationService(prisma, { getDetails } as never),
     );
     vi.spyOn(service["logger"], "error").mockImplementation(() => undefined);
 

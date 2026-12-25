@@ -1,7 +1,7 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { vi } from "vitest";
 import { AppException } from "../common/app.exception";
-import type { ListService } from "../lists/list.service";
+import type { ListItemService } from "../lists/list-item.service";
 import {
   addToList,
   applyBulkUpdate,
@@ -142,7 +142,7 @@ describe("addToList", () => {
         .mockRejectedValue(
           new AppException(409, ErrorCode.ListItemAlreadyExists),
         ),
-    } as unknown as ListService;
+    } as unknown as ListItemService;
 
     await expect(
       addToList(lists, "user-1", "list-1", "GAME", "item-1"),
