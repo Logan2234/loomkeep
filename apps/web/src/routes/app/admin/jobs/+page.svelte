@@ -27,7 +27,12 @@
   } from "#lib/constants/admin-presentation.js";
   import { m } from "#lib/paraglide/messages.js";
   import { useQueryClient } from "@tanstack/svelte-query";
+  import { page } from "$app/state";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import { slide } from "svelte/transition";
+  import { jobDuration, summarizeRuns } from "./job-runs";
+  import JobRow from "./JobRow.svelte";
 
   const queryClient = useQueryClient();
   const reduced = prefersReducedMotion();
@@ -115,27 +120,40 @@
     minute: "2-digit",
   };
 
-  const durationMs = (run: JobDto["runs"][number]): number =>
-    new Date(run.finishedAt).getTime() - new Date(run.startedAt).getTime();
+  // The V2's list: one line a task, narrowed to what needs a look.
+  const v2 = isUiV2();
+  type JobFilter = "all" | "late" | "failed";
+  let filter = $state<JobFilter>("all");
+  const isLate = (job: JobDto) => !!job.overdueSince && !job.runningSince;
+  const hasFailed = (job: JobDto) => job.runs[0]?.status === "FAILURE";
+  const filters = $derived([
+    {
+      value: "all" as const,
+      label: m.admin_jobs_filter_all(),
+      count: jobs?.length,
+    },
+    {
+      value: "late" as const,
+      label: m.admin_jobs_filter_late(),
+      count: jobs?.filter(isLate).length,
+    },
+    {
+      value: "failed" as const,
+      label: m.admin_jobs_filter_failed(),
+      count: jobs?.filter(hasFailed).length,
+    },
+  ]);
+  const kept = (job: JobDto) =>
+    filter === "all" || (filter === "late" ? isLate(job) : hasFailed(job));
 
-  /**
-   * Header figures for one job, derived from the run history the page already
-   * holds — `GET /admin/jobs` ships the last 50 retained runs per job in full, so an
-   * endpoint of its own would only re-fetch what's on screen. The window is
-   * therefore explicitly "the runs shown here", not "since the beginning".
-   * "Dernier run" isn't repeated: the banner right below already carries it,
-   * with its status and summary.
-   */
-  function summarize(runs: JobDto["runs"]) {
-    if (runs.length === 0) return null;
-    const failures = runs.filter((r) => r.status === "FAILURE").length;
-    const totalMs = runs.reduce((sum, r) => sum + durationMs(r), 0);
-    return {
-      failurePercent: Math.round((failures / runs.length) * 100),
-      averageMs: Math.round(totalMs / runs.length),
-      count: runs.length,
-    };
-  }
+  // A link from the overview opens the task it names.
+  let opened = $state<string[]>(
+    page.url.hash.startsWith("#job-") ? [page.url.hash.slice(5)] : [],
+  );
+  const toggleJob = (key: string) =>
+    (opened = opened.includes(key)
+      ? opened.filter((value) => value !== key)
+      : [...opened, key]);
 </script>
 
 <div>
@@ -161,6 +179,41 @@
         <div class="card h-40 animate-pulse"></div>
       {/each}
     </div>
+  {:else if jobs && v2}
+    <SegmentedControl
+      label={m.common_filter()}
+      options={filters}
+      value={filter}
+      onChange={(value) => (filter = value)}
+      class="mb-3" />
+    <ul>
+      {#each apiJobs.filter(kept) as job (job.key)}
+        {@render jobRow(job)}
+      {/each}
+    </ul>
+    {#if hostJobs.some(kept)}
+      <section aria-labelledby="host-jobs-title" class="mt-11">
+        <h2 id="host-jobs-title" class="text-lg font-semibold">
+          {m.admin_jobs_host_title()}
+        </h2>
+        <p class="text-soft mt-1 mb-2 max-w-2xl text-[15px]">
+          {m.admin_jobs_host_intro()}
+        </p>
+        <ul>
+          {#each hostJobs.filter(kept) as job (job.key)}
+            {@render jobRow(job)}
+          {/each}
+        </ul>
+      </section>
+    {/if}
+    {#if !jobs.some(kept)}
+      <p class="text-dim py-10 text-center">{m.admin_jobs_filter_none()}</p>
+    {/if}
+    {#if jobs[0]?.timeZone}
+      <p class="text-dim mt-6 text-sm">
+        {m.admin_jobs_time_zone({ zone: jobs[0].timeZone })}
+      </p>
+    {/if}
   {:else if jobs}
     {#if jobs[0]?.timeZone}<p class="text-dim mb-4 text-xs">
         {m.admin_jobs_time_zone({ zone: jobs[0].timeZone })}
@@ -196,9 +249,21 @@
   {/if}
 </div>
 
+{#snippet jobRow(job: JobDto)}
+  {@const state = adminJobButtonState(
+    runJobMut.loading ? (runJobMut.variables ?? null) : null,
+    job.key,
+  )}
+  <JobRow
+    {job}
+    open={opened.includes(job.key)}
+    ontoggle={() => toggleJob(job.key)}
+    launch={{ ...state, run: () => runJob(job.key) }} />
+{/snippet}
+
 {#snippet jobCard(job: JobDto, heading: "h2" | "h3")}
   {@const last = job.runs[0]}
-  {@const stats = summarize(job.runs)}
+  {@const stats = summarizeRuns(job.runs)}
   {@const buttonState = adminJobButtonState(
     runJobMut.loading ? (runJobMut.variables ?? null) : null,
     job.key,
@@ -334,7 +399,7 @@
                     {run.status === "FAILURE" ? run.error : run.summary}
                   </span>
                   <span class="text-dim text-right text-xs tabular-nums">
-                    {formatDurationMs(durationMs(run))}
+                    {formatDurationMs(jobDuration(run))}
                   </span>
                 </div>
               {/each}

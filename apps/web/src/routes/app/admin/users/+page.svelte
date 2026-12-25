@@ -33,7 +33,13 @@
   import Tabs from "#lib/ui/Tabs.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
-  import { formatDate, formatNumber, formatRelative } from "#lib/ui/format.js";
+  import {
+    formatDate,
+    formatDateTime,
+    formatNumber,
+    formatRelative,
+  } from "#lib/ui/format.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -53,6 +59,7 @@
   type Tab = "accounts" | "invitations";
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
   const tab = $derived<Tab>(
     page.url.searchParams.get("tab") === "invitations"
       ? "invitations"
@@ -208,6 +215,10 @@
       { replace: true, reset: false },
     );
   }
+
+  // Beside a name, words rather than badges.
+  const TAG =
+    "v2:border-0 v2:bg-transparent v2:p-0 v2:text-sm v2:font-normal v2:normal-case";
 
   const activityLabel = (u: AdminUserDto): string =>
     u.online
@@ -380,7 +391,9 @@
             bind:value={query}
             oninput={onQueryInput}
             placeholder={m.admin_users_search()}
-            class="border-border bg-surface w-full max-w-xs rounded-lg border px-3 py-2 text-sm" />
+            class={v2
+              ? "input bg-surface min-w-0 flex-1 basis-60 border-transparent"
+              : "border-border bg-surface w-full max-w-xs rounded-lg border px-3 py-2 text-sm"} />
           <Combobox
             label={m.common_filter()}
             options={FILTERS}
@@ -397,32 +410,45 @@
                 if (key !== sort) changeSort(key);
               }} />
           </div>
+          {#if v2}
+            <button
+              type="button"
+              class="btn btn-ghost"
+              aria-expanded={advancedOpen}
+              aria-controls="admin-user-advanced-filters"
+              onclick={() => (advancedOpen = !advancedOpen)}>
+              <Icon name="sliders" class="h-4 w-4" />
+              {m.common_filters()}
+              {#if activeAdvanced.length > 0}({activeAdvanced.length}){/if}
+            </button>
+          {/if}
         </div>
 
-        <div class="border-border w-full rounded-lg border">
-          <button
-            type="button"
-            class="text-fg flex w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-left text-sm font-semibold"
-            aria-expanded={advancedOpen}
-            aria-controls="admin-user-advanced-filters"
-            onclick={() => (advancedOpen = !advancedOpen)}>
-            <span class="flex flex-wrap items-center gap-2">
-              {m.admin_users_advanced_filters()}
-              {#if activeAdvanced.length > 0}
-                <span class="text-dim">({activeAdvanced.length})</span>
-              {/if}
-            </span>
-            <Icon
-              name="chevron-right"
-              class="h-4 w-4 shrink-0 transition-transform {advancedOpen
-                ? 'rotate-90'
-                : ''}" />
-          </button>
+        <div
+          class="border-border v2:rounded-2xl v2:border-0 v2:bg-surface w-full rounded-lg border">
+          {#if !v2}<button
+              type="button"
+              class="text-fg flex w-full items-center justify-between gap-3 rounded-lg px-4 py-3 text-left text-sm font-semibold"
+              aria-expanded={advancedOpen}
+              aria-controls="admin-user-advanced-filters"
+              onclick={() => (advancedOpen = !advancedOpen)}>
+              <span class="flex flex-wrap items-center gap-2">
+                {m.admin_users_advanced_filters()}
+                {#if activeAdvanced.length > 0}
+                  <span class="text-dim">({activeAdvanced.length})</span>
+                {/if}
+              </span>
+              <Icon
+                name="chevron-right"
+                class="h-4 w-4 shrink-0 transition-transform {advancedOpen
+                  ? 'rotate-90'
+                  : ''}" />
+            </button>{/if}
           <div id="admin-user-advanced-filters">
             {#if advancedOpen}
               <div transition:slide={{ duration: reduced ? 0 : 180 }}>
                 <div
-                  class="border-border grid gap-4 border-t px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
+                  class="border-border v2:border-t-0 v2:p-5 grid gap-4 border-t px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
                   {#each DATE_FIELDS as field (field.key)}
                     <label class="text-dim flex flex-col gap-1.5 text-sm">
                       {field.label}
@@ -485,12 +511,12 @@
         <div
           transition:fade={{ duration: reduced ? 0 : 120 }}
           aria-busy={filtering}
-          class="card overflow-x-auto">
-          <table class="w-full border-collapse text-sm">
+          class="card v2:border-0 v2:bg-transparent overflow-x-auto">
+          <table class="v2:text-[15px] w-full border-collapse text-sm">
             <thead>
               <tr
-                class="border-border text-dim border-b text-left text-xs font-semibold uppercase">
-                <th class="px-4 py-2.5">
+                class="border-border text-dim v2:text-sm v2:font-normal v2:normal-case border-b text-left text-xs font-semibold uppercase">
+                <th class="v2:px-0 px-4 py-2.5">
                   {m.common_account()}
                 </th>
                 {#snippet sortHeader(key: AdminUserSort, label: string)}
@@ -504,7 +530,7 @@
                     <button
                       type="button"
                       onclick={() => changeSort(key)}
-                      class="hover:text-fg flex w-full items-center gap-1 px-4 py-2.5 text-left uppercase transition-colors {sort ===
+                      class="hover:text-fg v2:normal-case v2:px-2.5 flex w-full items-center gap-1 px-4 py-2.5 text-left uppercase transition-colors {sort ===
                       key
                         ? 'text-accent'
                         : ''}">
@@ -523,10 +549,14 @@
                 {@render sortHeader("active", m.common_active())}
                 {@render sortHeader("created", m.admin_users_created())}
                 {@render sortHeader("library", m.common_library())}
-                <th class="hidden px-4 py-2.5 lg:table-cell">
-                  {m.common_domains()}
-                </th>
-                <th class="hidden px-4 py-2.5 lg:table-cell">
+                <!-- The V2 leaves them to the account's own page: the library
+                     bar already tells the ones in use. -->
+                {#if !v2}
+                  <th class="v2:px-2.5 hidden px-4 py-2.5 lg:table-cell">
+                    {m.common_domains()}
+                  </th>
+                {/if}
+                <th class="v2:px-2.5 hidden px-4 py-2.5 lg:table-cell">
                   {m.common_security()}
                 </th>
                 {#if appConfig.gamificationEnabled}
@@ -542,7 +572,7 @@
                   in:fade|global={{ duration: reduced ? 0 : 140 }}
                   out:fade={{ duration: reduced ? 0 : 100 }}
                   class="border-border hover:bg-surface-2/60 border-b transition-colors last:border-b-0">
-                  <td class="px-4 py-3">
+                  <td class="v2:px-0 px-4 py-3">
                     <a
                       href="/app/admin/users/{u.id}"
                       class="hover:bg-surface-2 -m-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg p-2 text-left transition-colors">
@@ -561,17 +591,17 @@
                             {u.displayName}
                           </span>
                           {#if u.role === "ADMIN"}
-                            <Pill tone="accent" small>
+                            <Pill tone="accent" small class={TAG}>
                               {m.common_admin()}
                             </Pill>
                           {/if}
                           {#if isHostedInstance() && u.plan === "PREMIUM"}
-                            <Pill tone="warning" small>
+                            <Pill tone="warning" small class={TAG}>
                               {m.common_premium()}
                             </Pill>
                           {/if}
                           {#if !u.emailVerified}
-                            <Pill tone="neutral" outline small>
+                            <Pill tone="neutral" outline small class={TAG}>
                               {m.admin_users_unverified()}
                             </Pill>
                           {/if}
@@ -580,7 +610,7 @@
                               tone="danger"
                               outline
                               small
-                              class="whitespace-nowrap">
+                              class="{TAG} whitespace-nowrap">
                               {m.admin_users_suspended_badge({
                                 date: formatDate(u.suspendedUntil, {
                                   day: "2-digit",
@@ -594,7 +624,7 @@
                               tone="danger"
                               outline
                               small
-                              class="whitespace-nowrap">
+                              class="{TAG} whitespace-nowrap">
                               {m.admin_users_deletion_badge({
                                 date: formatDate(u.deletionScheduledFor, {
                                   day: "2-digit",
@@ -604,7 +634,7 @@
                             </Pill>
                           {/if}
                           {#if !u.onboarded}
-                            <Pill tone="warning" outline small>
+                            <Pill tone="warning" outline small class={TAG}>
                               {m.admin_users_onboarding_badge()}
                             </Pill>
                           {/if}
@@ -613,7 +643,7 @@
                               tone="neutral"
                               outline
                               small
-                              class="whitespace-nowrap">
+                              class="{TAG} whitespace-nowrap">
                               {u.invitation.createdByName
                                 ? m.admin_invitations_invited_by({
                                     name: u.invitation.createdByName,
@@ -622,7 +652,8 @@
                             </Pill>
                           {/if}
                         </div>
-                        <p class="text-dim truncate text-xs">
+                        <p
+                          class="text-dim v2:text-soft v2:text-sm truncate text-xs">
                           @{u.username} · {u.email}
                         </p>
 
@@ -651,15 +682,19 @@
                       </div>
                     </a>
                   </td>
-                  <td class="hidden px-4 py-3 md:table-cell">
-                    <div class="flex flex-col text-xs">
+                  <td class="v2:px-2.5 hidden px-4 py-3 md:table-cell">
+                    <div
+                      class="v2:text-[15px] v2:whitespace-nowrap flex flex-col text-xs">
                       <span
-                        class="font-semibold {u.online
+                        title={u.lastActiveAt
+                          ? formatDateTime(u.lastActiveAt)
+                          : undefined}
+                        class="v2:font-normal font-semibold {u.online
                           ? 'text-success'
-                          : 'text-fg'}">
+                          : 'text-fg v2:text-soft'}">
                         {activityLabel(u)}
                       </span>
-                      {#if u.lastActiveAt && !u.online}
+                      {#if !v2 && u.lastActiveAt && !u.online}
                         <span class="text-dim timecode">
                           {formatDate(u.lastActiveAt, {
                             day: "2-digit",
@@ -671,59 +706,66 @@
                     </div>
                   </td>
                   <td
-                    class="text-dim timecode hidden px-4 py-3 text-xs md:table-cell">
+                    class="text-dim timecode v2:text-soft v2:text-[15px] v2:px-2.5 hidden px-4 py-3 text-xs md:table-cell">
                     {formatDate(u.createdAt, {
                       day: "2-digit",
                       month: "2-digit",
                       year: "2-digit",
                     })}
                   </td>
-                  <td class="hidden px-4 py-3 md:table-cell">
-                    <span class="text-fg font-semibold tabular-nums">
-                      {formatNumber(total)}
-                    </span>
-                    <span
-                      class="bg-surface-2 mt-1 flex h-1.5 w-24 overflow-hidden rounded-full"
-                      aria-hidden="true">
-                      {#each DOMAIN_KEYS as d (d.domain)}
-                        {#if u.libraryCounts[d.count]}
+                  <td class="v2:px-2.5 hidden px-4 py-3 md:table-cell">
+                    <div class="v2:flex v2:items-center v2:gap-3">
+                      <span
+                        class="text-fg v2:min-w-6 font-semibold tabular-nums">
+                        {formatNumber(total)}
+                      </span>
+                      <span
+                        class="bg-surface-2 v2:mt-0 v2:gap-0.5 v2:w-18 mt-1 flex h-1.5 w-24 overflow-hidden rounded-full"
+                        aria-hidden="true">
+                        {#each DOMAIN_KEYS as d (d.domain)}
+                          {#if u.libraryCounts[d.count]}
+                            <span
+                              style:flex-grow={u.libraryCounts[d.count]}
+                              style:background={DOMAINS[d.domain].accent}
+                            ></span>
+                          {/if}
+                        {/each}
+                      </span>
+                    </div>
+                  </td>
+                  {#if !v2}
+                    <td class="v2:px-2.5 hidden px-4 py-3 lg:table-cell">
+                      <span class="flex gap-1">
+                        {#each DOMAIN_KEYS as d (d.domain)}
+                          {@const on = u.enabledDomains.includes(d.domain)}
+                          {@const label = on
+                            ? DOMAINS[d.domain].label
+                            : m.admin_users_domain_off({
+                                domain: DOMAINS[d.domain].label,
+                              })}
                           <span
-                            style:flex-grow={u.libraryCounts[d.count]}
-                            style:background={DOMAINS[d.domain].accent}></span>
-                        {/if}
-                      {/each}
-                    </span>
-                  </td>
-                  <td class="hidden px-4 py-3 lg:table-cell">
-                    <span class="flex gap-1">
-                      {#each DOMAIN_KEYS as d (d.domain)}
-                        {@const on = u.enabledDomains.includes(d.domain)}
-                        {@const label = on
-                          ? DOMAINS[d.domain].label
-                          : m.admin_users_domain_off({
-                              domain: DOMAINS[d.domain].label,
-                            })}
-                        <span
-                          role="img"
-                          aria-label={label}
-                          title={label}
-                          class="grid h-6 w-6 place-items-center rounded-md {on
-                            ? ''
-                            : 'border-border text-dim border border-dashed'}"
-                          style:color={on
-                            ? DOMAINS[d.domain].accent
-                            : undefined}
-                          style:background-color={on
-                            ? `color-mix(in srgb, ${DOMAINS[d.domain].accent} 15%, transparent)`
-                            : undefined}>
-                          <Icon
-                            name={DOMAINS[d.domain].icon}
-                            class="h-3.5 w-3.5" />
-                        </span>
-                      {/each}
-                    </span>
-                  </td>
-                  <td class="hidden px-4 py-3 text-xs lg:table-cell">
+                            role="img"
+                            aria-label={label}
+                            title={label}
+                            class="grid h-6 w-6 place-items-center rounded-md {on
+                              ? ''
+                              : 'border-border text-dim border border-dashed'}"
+                            style:color={on
+                              ? DOMAINS[d.domain].accent
+                              : undefined}
+                            style:background-color={on
+                              ? `color-mix(in srgb, ${DOMAINS[d.domain].accent} 15%, transparent)`
+                              : undefined}>
+                            <Icon
+                              name={DOMAINS[d.domain].icon}
+                              class="h-3.5 w-3.5" />
+                          </span>
+                        {/each}
+                      </span>
+                    </td>
+                  {/if}
+                  <td
+                    class="v2:text-[15px] v2:whitespace-nowrap v2:px-2.5 hidden px-4 py-3 text-xs lg:table-cell">
                     {#if u.secondFactors.length}
                       <span class="text-success flex items-center gap-1">
                         <Icon name="lock" class="h-3.5 w-3.5" />
@@ -733,13 +775,15 @@
                       </span>
                     {:else}
                       <span class="text-dim">
-                        {m.admin_users_password_only()}
+                        {v2
+                          ? m.common_password()
+                          : m.admin_users_password_only()}
                       </span>
                     {/if}
                   </td>
                   {#if appConfig.gamificationEnabled}
                     <td
-                      class="text-fg hidden px-4 py-3 font-semibold tabular-nums md:table-cell">
+                      class="text-fg v2:px-2.5 hidden px-4 py-3 font-semibold tabular-nums md:table-cell">
                       {formatNumber(u.xp)}
                     </td>
                   {/if}
