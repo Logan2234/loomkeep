@@ -42,12 +42,20 @@ DELETE FROM "JobRun" WHERE "jobKey" = 'music.catalogImport' AND id NOT IN (
 SQL
 }
 
+# Optional dead-man's switch: Healthchecks.io alerts on a failed run, and on
+# one that never happens.
+ping_healthcheck() {
+  [ -n "${HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL:-}" ] || return 0
+  curl -fsS -m 10 -o /dev/null "$HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL$1" || true
+}
+
 on_exit() {
   code=$?
   rm -rf "$WORK"
   if [ "$code" -ne 0 ]; then
     catalog -c "UPDATE catalog_state SET status = 'failed', finished_at = now()" 2>/dev/null || true
     record_run FAILURE "" "Failed while $STEP (exit $code)"
+    ping_healthcheck /fail
     echo "MusicBrainz import failed while $STEP." >&2
   fi
 }
@@ -282,6 +290,7 @@ STEP="finishing"
 COUNT="$(catalog -tA -c "SELECT count(*) FROM release_group")"
 catalog -c "UPDATE catalog_state SET status = 'ready', finished_at = now(), release_groups = $COUNT"
 record_run SUCCESS "$COUNT albums ($EXPORT)" ""
+ping_healthcheck ""
 echo "MusicBrainz import done: $COUNT albums from $EXPORT."
 }
 

@@ -61,15 +61,10 @@ Loomkeep alerts the admins by [email and push](/self-hosting/email-and-push/),
 and again once it succeeds. **Admin › Jobs & tasks** shows each job's last
 runs, and flags one that is late.
 
-The off-site backup script runs outside the API and sends no alert of its
-own: put a [Healthchecks.io](https://healthchecks.io) ping URL in
-`HEALTHCHECKS_OFFSITE_BACKUP_URL` to hear when it fails or stops running.
-
-With this override, Prometheus can also read Healthchecks.io's own metrics,
-for that check's health in Grafana: write a read-only API key (**Project Settings ›
-API Access**) to `docker/observability/healthchecks_token`, and your
-project's id in the `healthchecks` job of
-`docker/observability/prometheus.yml`.
+The two [server tasks](/self-hosting/scheduled-jobs/#server-tasks) run
+outside the API and send no alert of their own. To hear when one fails or
+stops running, put a [Healthchecks.io](https://healthchecks.io) ping URL in
+`HEALTHCHECKS_OFFSITE_BACKUP_URL` or `HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL`.
 
 <Aside title="Uptime monitors behind a login">
   If Grafana sits behind Cloudflare Access or another login gate, an uptime

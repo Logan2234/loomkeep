@@ -17,7 +17,7 @@ const MAX_CLOCK_SKEW_SECONDS = 300;
  * if older than 5 minutes. Needs `rawBody: true` in main.ts's NestFactory
  * options — the signature is computed over the exact bytes Quackback sent,
  * not a re-serialization of the parsed body. Fails closed if the secret env
- * var isn't set, same convention as PublicStatsGuard.
+ * var isn't set, same convention as MetricsGuard.
  */
 @Injectable()
 export class QuackbackWebhookGuard implements CanActivate {

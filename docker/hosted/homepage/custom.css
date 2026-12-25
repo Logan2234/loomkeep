@@ -1,8 +1,0 @@
-/* Loaded automatically by Homepage from the config directory — needs the
- * volume mount in docker-compose.homepage.yml, and the container recreated
- * (`up -d`, not `restart`) the first time this file's mount is added.
- * Collapsed groups sit flush against each other with no vertical gap.
- */
-.services-group {
-  margin-bottom: 1rem;
-}

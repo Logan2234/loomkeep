@@ -1,5 +1,5 @@
 # Optional add-on, public-instance-specific: a Cloudflare Tunnel exposing
-# the admin-only hostnames (Grafana, GlitchTip, Unleash, Homepage)
+# the admin-only hostnames (Grafana, GlitchTip, Unleash)
 # without opening any inbound port for them — cloudflared only holds an
 # outbound connection to Cloudflare's edge, so Cloudflare Access (GitHub SSO
 # + MFA) is the only way in, and there's no origin IP left to bypass it with

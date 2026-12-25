@@ -9,14 +9,14 @@ comment next to it, in its compose or Caddy file.
 
 ## What's here
 
-| Files                                                                        | For                                                                        |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `docker-compose.yml`, `docker-compose.prod.yml`, `Caddyfile`, `maintenance/` | Loomkeep itself: every instance                                            |
-| `docker-compose.ci.yml`                                                      | CI's e2e stack                                                             |
-| `docker-compose.{observability,glitchtip,umami,unleash}.yml`                 | Optional services, documented for self-hosters                             |
-| `docker-compose.{cloudflare,tunnel}.yml`                                     | Running behind Cloudflare, documented for self-hosters                     |
-| `backup-offsite.sh`                                                          | Offsite backups, documented for self-hosters                               |
-| `hosted/`                                                                    | loomkeep.app only (Quackback, Homepage): nothing a self-hoster should need |
+| Files                                                                        | For                                                              |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `docker-compose.yml`, `docker-compose.prod.yml`, `Caddyfile`, `maintenance/` | Loomkeep itself: every instance                                  |
+| `docker-compose.ci.yml`                                                      | CI's e2e stack                                                   |
+| `docker-compose.{observability,glitchtip,umami,unleash}.yml`                 | Optional services, documented for self-hosters                   |
+| `docker-compose.{cloudflare,tunnel}.yml`                                     | Running behind Cloudflare, documented for self-hosters           |
+| `backup-offsite.sh`                                                          | Offsite backups, documented for self-hosters                     |
+| `hosted/`                                                                    | loomkeep.app only (Quackback): nothing a self-hoster should need |
 
 An override in `hosted/` writes its paths relative to `docker/`, like every
 other override: Compose resolves them from the first file's folder.
@@ -149,27 +149,6 @@ change. The override here only routes Caddy to its published port. The
 in-app launcher appears only when the web has `PUBLIC_QUACKBACK_URL`
 (`https://feedback.loomkeep.app` here): a self-hosted instance loads nothing
 from the board unless it sets its own.
-
-## Homepage dashboard
-
-`hosted/homepage/` is loomkeep.app's own admin start page, behind Cloudflare
-Access (it has no login of its own). The choices behind it:
-
-- **No Docker socket.** Tiles read each tool's API. Per-container stats were
-  left to Grafana and cAdvisor.
-- **Loomkeep's tile** reads `GET /api/public-stats/summary`, four cheap
-  counts behind `HOMEPAGE_STATS_API_KEY`, not the admin stats (too heavy for
-  a 10 s poll) nor Terminus's `/health`, whose `error: {}` field crashes
-  Homepage's `customapi` widget.
-- **GitHub tiles** share `HOMEPAGE_GITHUB_TOKEN`, a fine-grained token with
-  Dependabot alerts and Code scanning alerts read-only: both are gated even
-  on a public repo. Alert totals are capped at 100, GitHub's page size.
-- **Layout**: widgets stacked with `widgets:` always render vertically, so
-  multi-call tiles are two rows. `style: row` is required for `columns` to
-  apply. Group icons accept `mdi-`/`si-` names but not emoji. Value
-  highlighting isn't supported on `customapi` widgets.
-- A full reskin was tried and reverted: the tile markup is fixed. Only one
-  `custom.css` rule is left.
 
 ## Operator checklist
 

@@ -30,7 +30,7 @@ const COMPARISON_KEY = randomBytes(32);
  * dismissed as a false positive, and following its advice would make things
  * worse — a deliberately slow KDF on every API request is a denial-of-service
  * vector, and it protects nothing here since no digest is ever stored or sent.
- * Its callers are `PublicStatsGuard` and `MetricsGuard` (machine API keys)
+ * Its callers are `MetricsGuard` (machine API key)
  * and `QuackbackWebhookGuard` (an already-computed HMAC digest) — keep it to
  * that kind of secret.
  */

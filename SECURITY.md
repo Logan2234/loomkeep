@@ -43,7 +43,7 @@ under a new key — implementing one would mean holding both keys during the
 transition, which is on the roadmap only if the need turns out to be real.
 
 Everything else in `.env` is rotatable freely: provider API keys, SMTP
-credentials, webhook secrets, `HOMEPAGE_STATS_API_KEY`, `METRICS_API_KEY`.
+credentials, webhook secrets, `METRICS_API_KEY`.
 None of them decrypts stored data.
 
 ## Reporting a vulnerability
