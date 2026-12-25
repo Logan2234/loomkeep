@@ -34,6 +34,10 @@ history from before it was started.
 
 - Admin › Feature flags: a new page to choose which accounts get the new
   interface.
+- Scanning a book shows a frame to aim the barcode with, and a button to type
+  the ISBN instead.
+- A work, a list, a person or a studio that can't load says so in the middle of
+  its page, with another try and the way back.
 - The weekly MusicBrainz catalog import can ping Healthchecks.io
   (`HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL`), to report a failed or missed run.
 - In the app, the announcement strip sits above the page only: it no longer

@@ -32,6 +32,7 @@
   import ReportModal from "../reports/ReportModal.svelte";
   import ReviewCard from "./ReviewCard.svelte";
   import ReviewFormModal from "./ReviewFormModal.svelte";
+  import Combobox from "../ui/Combobox.svelte";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
   import { useQueryClient, type InfiniteData } from "@tanstack/svelte-query";
 
@@ -193,7 +194,7 @@
           {m.reviews_title()}
           {#if othersCount > 0}
             <span class="text-dim font-sans text-sm font-normal">
-              {formatNumber(othersCount)}
+              {formatNumber(othersCount + (myReview ? 1 : 0))}
             </span>
           {/if}
         {:else}
@@ -205,6 +206,20 @@
     </h2>
     <div class="flex shrink-0 items-center gap-1">
       <!-- My review's own card carries "Edit"; this one is for when it's absent. -->
+      {#if v2 && appConfig.socialEnabled && othersCount > 0}
+        <span class="text-soft font-sans text-sm">
+          <Combobox
+            inline
+            label={m.reviews_sort_label()}
+            options={ARRANGEMENTS.map((option) => ({
+              value: option.value,
+              label: option.label(),
+            }))}
+            values={[arrangement]}
+            onChange={([next]) =>
+              (arrangement = (next as ReviewArrangement) ?? arrangement)} />
+        </span>
+      {/if}
       {#if mine.loaded && !mineCardShown && !firstToWrite}
         <button class="btn btn-ghost btn-sm" onclick={() => (editing = true)}>
           {myReview ? m.common_edit() : m.common_add()}
@@ -213,9 +228,10 @@
     </div>
   </div>
 
-  <div class="flex flex-col gap-2.5">
+  <div class="v2:gap-1 flex flex-col gap-2.5">
     {#if appConfig.socialEnabled && showSummary && summary}
-      <div class="card grid grid-cols-[auto_1fr] items-center gap-4.5 p-4">
+      <div
+        class="card v2:mb-3 v2:border-0 v2:bg-transparent v2:p-0 grid grid-cols-[auto_1fr] items-center gap-4.5 p-4">
         <div class="flex flex-col items-start">
           <span
             class="font-display text-[2.6rem] leading-none font-extrabold tabular-nums">
@@ -269,7 +285,7 @@
       </div>
     {/if}
 
-    {#if appConfig.socialEnabled && othersCount > 0}
+    {#if appConfig.socialEnabled && othersCount > 0 && !v2}
       <div class="max-w-full overflow-x-auto">
         <SegmentedControl
           label={m.reviews_sort_label()}

@@ -196,9 +196,9 @@
   "gamification_rarity": "Unlocked by {percent} of members",
   "gamification_rarity_under": "Unlocked by less than {percent} of members",
   "gamification_xp_history_title": "XP history",
-  "gamification_xp_history_summary": "{xp} XP · level {level} · {toNext} to level {next}",
+  "gamification_xp_history_summary": "Level {level}, {xp} XP. {toNext} to go before level {next}.",
   "gamification_xp_history_chart_label": "XP earned per day over the last 14 days",
-  "gamification_xp_history_chart_caption": "14 DAYS · {net} XP",
+  "gamification_xp_history_chart_caption": "{net} XP in 14 days.",
   "gamification_xp_history_level_up": "Reached level {level}",
   "gamification_xp_history_level_down": "Back to level {level}",
   "gamification_xp_history_revoked": "Taken back · {reason}",
@@ -277,5 +277,7 @@
   "gamification_standing": "You're no. {rank}.",
   "gamification_standing_ahead": "{xp} XP ahead of {name}.",
   "gamification_standing_behind": "{xp} XP behind {name}.",
-  "gamification_level_xp_before_next": "{xp} XP to go before level {level}"
+  "gamification_level_xp_before_next": "{xp} XP to go before level {level}",
+  "gamification_xp_episodes_watched": "{count} episodes watched",
+  "gamification_xp_history_chart_legend": "In amber, the days you changed level."
 }

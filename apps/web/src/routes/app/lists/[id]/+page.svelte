@@ -27,6 +27,7 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Banner from "#lib/ui/Banner.svelte";
+  import PageError from "#lib/ui/PageError.svelte";
   import DomainOffMark from "#lib/work/DomainOffMark.svelte";
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
@@ -500,9 +501,12 @@
 {/if}
 
 {#if error}
-  <div class="mx-auto max-w-3xl px-4 py-6 md:py-8">
-    <Banner variant="error">{error}</Banner>
-  </div>
+  <PageError
+    message={error}
+    icon="list"
+    title={m.list_error_title()}
+    backHref="/app/lists"
+    backLabel={m.lists_title()} />
 {:else if loading && v2}
   <StageSkeleton backHref="/app/lists" backLabel={m.lists_title()} portrait />
 {:else if loading}

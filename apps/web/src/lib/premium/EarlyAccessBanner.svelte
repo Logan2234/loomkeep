@@ -30,7 +30,7 @@
   <Banner variant="neutral" class={cls}>
     <div class="flex items-start gap-3">
       <p class="min-w-0 flex-1">
-        <EarlyAccessBadge class="mr-1.5" />
+        <EarlyAccessBadge class="v2:hidden mr-1.5" />
         {@render children()}
       </p>
       <button

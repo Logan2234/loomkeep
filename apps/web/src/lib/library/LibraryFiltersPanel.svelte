@@ -4,6 +4,7 @@
   // bottom on a phone and sliding in from the right on a wide screen. The
   // list behind updates as each control changes; the footer only closes.
   import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import type {
     LibraryPosterSize,
     LibraryViewMode,
@@ -91,6 +92,7 @@
     beside?: boolean;
   } = $props();
 
+  const v2 = isUiV2();
   let drawer = $state<Drawer | null>(null);
   const titleId = "library-filters-title";
 
@@ -110,7 +112,7 @@
 </script>
 
 {#snippet heading(label: string)}
-  {#if beside}
+  {#if v2}
     <h3 class="mt-5 mb-2 font-semibold">{label}</h3>
   {:else}
     <h3
@@ -129,7 +131,9 @@
 )}
   <button
     type="button"
-    class="chip bg-hover inline-flex min-h-9 items-center gap-1.5"
+    class="chip {beside
+      ? 'bg-hover'
+      : 'bg-surface-2'} inline-flex min-h-9 items-center gap-1.5"
     class:chip-on={on}
     aria-pressed={on}
     title={hint}
@@ -166,7 +170,9 @@
           {@const on = extra.includes(option.value)}
           <button
             type="button"
-            class="chip {beside ? 'bg-hover min-h-9' : ''}"
+            class="chip {v2
+              ? `min-h-9 ${beside ? 'bg-hover' : 'bg-surface-2'}`
+              : ''}"
             class:chip-on={on}
             aria-pressed={on}
             onclick={() => toggleExtra(option.value)}>
@@ -176,7 +182,7 @@
       </div>
     {/if}
 
-    {#if beside && (favorites || switches.length > 0)}
+    {#if v2 && (favorites || switches.length > 0)}
       {@render heading(m.library_filters_only())}
       <div class="flex flex-wrap gap-2">
         {#if favorites}
@@ -208,7 +214,7 @@
       </label>
     {/if}
 
-    {#each beside ? [] : switches as item (item.key)}
+    {#each v2 ? [] : switches as item (item.key)}
       <label
         class="flex min-h-11 cursor-pointer items-center justify-between gap-3"
         class:mt-4={!favorites}
@@ -315,7 +321,7 @@
   </div>
 
   <div
-    class="border-border flex shrink-0 items-center gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+    class="border-border v2:border-t-0 flex shrink-0 items-center gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
     <button type="button" class="btn btn-ghost" onclick={onReset}>
       {m.common_reset()}
     </button>

@@ -1,6 +1,7 @@
 import type { ReviewDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { fireEvent, screen } from "@testing-library/svelte";
@@ -132,5 +133,60 @@ describe("ReviewsSection", () => {
     expect(screen.queryByRole("button", { name: m.common_load_more() })).toBe(
       null,
     );
+  });
+});
+
+describe("ReviewsSection, V2", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  it("names each author beside their rating, and votes on others' only", async () => {
+    appConfig.socialEnabled = true;
+    stubReview(mine);
+    const other = {
+      ...mine,
+      id: "r2",
+      rating: 8.5,
+      text: "Dense",
+      voteScore: 1,
+      author: {
+        username: "alice",
+        displayName: "Alice",
+        avatarUrl: null,
+        xp: 0,
+      },
+    };
+    let voted = false;
+    server.use(
+      http.get(apiUrl("/reviews/GAME/g1"), () =>
+        HttpResponse.json({ items: [other], hasMore: false }),
+      ),
+      http.get(apiUrl("/reviews/GAME/g1/summary"), () =>
+        HttpResponse.json({
+          count: 2,
+          othersCount: 1,
+          average: 8.3,
+          friendsAverage: null,
+          distribution: Array(11).fill(0),
+        }),
+      ),
+      http.put(apiUrl("/reviews/r2/vote"), () => {
+        voted = true;
+        return HttpResponse.json({ score: 2, myVote: "UP" });
+      }),
+    );
+    renderSection();
+
+    expect(await screen.findByText(m.reviews_mine_title())).toBeTruthy();
+    expect(await screen.findByText("Alice")).toBeTruthy();
+    expect(screen.getByText("8.5")).toBeTruthy();
+
+    await fireEvent.click(
+      screen.getByRole("button", { name: m.reviews_section_vote_up() }),
+    );
+    expect(
+      await screen.findByText(m.reviews_useful_score({ score: 2 })),
+    ).toBeTruthy();
+    expect(voted).toBe(true);
   });
 });

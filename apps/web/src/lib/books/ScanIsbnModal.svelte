@@ -17,6 +17,7 @@
   let {
     onclose,
     ondetect,
+    onmanual,
     accept = isIsbnBarcode,
     formats = ["ean_13"],
     title = m.scan_isbn_title(),
@@ -24,6 +25,8 @@
   }: {
     onclose: () => void;
     ondetect: (code: string) => void;
+    /** Leaves the camera to type the code. */
+    onmanual?: () => void;
     accept?: (code: string) => boolean;
     formats?: string[];
     title?: string;
@@ -69,10 +72,23 @@
 
 <Modal {title} {onclose}>
   <div class="flex flex-col items-center gap-3">
-    <CameraFrame onready={scan} />
+    <CameraFrame onready={scan}>
+      {#snippet overlay()}
+        <!-- The barcode of a back cover: wide and short. -->
+        <div
+          class="border-btn pointer-events-none absolute inset-x-[12%] top-[32%] h-[36%] rounded-2xl border-3 shadow-[0_0_0_100vmax_rgb(8_9_12/0.5)]"
+          aria-hidden="true">
+        </div>
+      {/snippet}
+    </CameraFrame>
 
     <p class="text-dim max-w-xs text-center text-sm">
       {hint}
     </p>
+    {#if onmanual}
+      <button type="button" class="btn btn-ghost" onclick={onmanual}>
+        {m.scan_isbn_manual()}
+      </button>
+    {/if}
   </div>
 </Modal>

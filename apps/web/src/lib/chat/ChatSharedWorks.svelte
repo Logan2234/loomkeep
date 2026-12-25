@@ -46,9 +46,9 @@
     <div class="flex flex-col">
       {#each months as month (month.label)}
         <h3
-          class="text-dim text-micro mt-2.5 mb-0.5 flex items-center gap-2 font-mono tracking-widest uppercase first:mt-0">
+          class="text-dim text-micro v2:block v2:text-soft v2:mt-4 v2:font-sans v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case v2:first-letter:uppercase mt-2.5 mb-0.5 flex items-center gap-2 font-mono tracking-widest uppercase first:mt-0">
           {month.label}
-          <span class="bg-border h-px flex-1"></span>
+          <span class="bg-border v2:hidden h-px flex-1"></span>
         </h3>
         <ul class="flex flex-col">
           {#each month.works as work (work.href)}

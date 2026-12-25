@@ -61,7 +61,7 @@
   } from "#lib/search/search-selection.svelte.js";
   import { isPastedLink } from "#lib/share/share-link.js";
   import { Domain, type MediaType } from "@loomkeep/shared/enums";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import MemberSearchPanel from "#lib/social/MemberSearchPanel.svelte";
@@ -316,6 +316,14 @@
     });
   }
 
+  function typeIsbn() {
+    scan.close();
+    bookMode = "isbn";
+    void tick().then(() =>
+      document.querySelector<HTMLInputElement>("main [type=search]")?.focus(),
+    );
+  }
+
   function onIsbnScanned(isbn: string) {
     bookMode = "isbn";
     query = isbn;
@@ -545,5 +553,8 @@
     title={m.scan_disc_title()}
     hint={m.scan_disc_hint()} />
 {:else if scan.open}
-  <ScanIsbnModal onclose={scan.close} ondetect={onIsbnScanned} />
+  <ScanIsbnModal
+    onclose={scan.close}
+    ondetect={onIsbnScanned}
+    onmanual={typeIsbn} />
 {/if}

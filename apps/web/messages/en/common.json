@@ -249,5 +249,6 @@
   "common_you": "You",
   "common_early_access": "Early access",
   "common_podcast": "podcast",
-  "common_later": "Later"
+  "common_later": "Later",
+  "common_page_error_title": "This page won't open"
 }

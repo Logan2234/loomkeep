@@ -278,7 +278,7 @@
       : 'visibility: hidden;'}"
     transition:scale={{ duration: reduced ? 0 : 120, start: 0.95 }}
     onkeydown={onPanelKeydown}
-    class="border-border bg-surface fixed z-40 flex flex-col overflow-hidden rounded-lg border shadow-lg {panelClass}">
+    class="menu-panel border-border bg-surface v2:rounded-[14px] v2:border-transparent v2:shadow-xl fixed z-40 flex flex-col overflow-hidden rounded-lg border shadow-lg {panelClass}">
     {@render children({ close })}
   </div>
 {/if}
