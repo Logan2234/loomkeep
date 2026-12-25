@@ -1,6 +1,7 @@
 import type { ConnectionDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -171,4 +172,16 @@ describe("ProfileConnectionsModal on your own profile", () => {
     );
     expect(calls.unfollow).toHaveBeenCalledWith("camille");
   });
+});
+
+it("names a friend beside their username in the V2", async () => {
+  applyUiVersion(true);
+  renderModal("followers");
+
+  const friend = await screen.findByText("Camille Roux");
+  expect(row(friend.textContent!).textContent).toContain(
+    `@camille, ${m.profile_connections_friend().toLowerCase()}`,
+  );
+  expect(row("Jules Fabre").textContent).not.toContain("@jules,");
+  applyUiVersion(false);
 });

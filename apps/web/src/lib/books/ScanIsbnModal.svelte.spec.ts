@@ -1,5 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
-import { render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ScanIsbnModal from "./ScanIsbnModal.svelte";
 
@@ -78,5 +78,22 @@ describe("ScanIsbnModal", () => {
     render(ScanIsbnModal, { onclose: vi.fn(), ondetect: vi.fn() });
 
     expect(await screen.findByText(message)).toBeTruthy();
+  });
+
+  it("offers to type the ISBN where a page can take it", async () => {
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      mediaDevices: { getUserMedia: () => new Promise(() => {}) },
+    });
+    const onmanual = vi.fn();
+    const props = { onclose: vi.fn(), ondetect: vi.fn() };
+
+    const { rerender } = render(ScanIsbnModal, props);
+    const name = m.scan_isbn_manual();
+    expect(screen.queryByRole("button", { name })).toBeNull();
+
+    await rerender({ ...props, onmanual });
+    await fireEvent.click(screen.getByRole("button", { name }));
+    expect(onmanual).toHaveBeenCalled();
   });
 });
