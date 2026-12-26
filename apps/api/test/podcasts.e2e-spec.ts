@@ -215,7 +215,12 @@ describe("Podcasts (e2e)", () => {
 
     it("lists it among the shows to listen to, and tells of its new episodes", async () => {
       expect((await get("/api/podcasts/to-listen")).body).toEqual([
-        expect.objectContaining({ id: entryId, episodesToListen: 3 }),
+        expect.objectContaining({
+          id: entryId,
+          episodesToListen: 3,
+          latestEpisodeTitle: "Episode 1000",
+          latestEpisodeDurationSec: 1800,
+        }),
       ]);
 
       const updated = await request(http)

@@ -104,6 +104,7 @@ export class MediaBrowseService {
           ),
           this.titlesIn(mediaItemIds, filters.lang),
         ]);
+        await this.progress.describeNextEpisodes(progressByMedia, filters.lang);
         return entries.map((entry) => {
           const p = progressByMedia.get(entry.mediaItemId);
           return toEntryDto(

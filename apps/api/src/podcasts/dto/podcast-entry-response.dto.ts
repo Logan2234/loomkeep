@@ -22,3 +22,9 @@ export class PodcastEntryResponseDto {
   /** Episodes out since the show was started and not heard yet; 0 unless it is being listened to. */
   episodesToListen!: number;
 }
+
+/** A show with episodes waiting, and the latest of them. */
+export class PodcastToListenResponseDto extends PodcastEntryResponseDto {
+  latestEpisodeTitle!: string;
+  latestEpisodeDurationSec!: number | null;
+}

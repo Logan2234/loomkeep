@@ -723,5 +723,32 @@ describe("Library listing (e2e)", () => {
         .set("Cookie", cookies)
         .expect(200);
     });
+
+    it("names the next episode in the reader's language, with its length", async () => {
+      const next = async (lang: string) => {
+        const { body } = await request(http)
+          .get(`/api/media?lang=${lang}&sort=title&type=SERIES`)
+          .set("Cookie", cookies)
+          .expect(200);
+        return body.items.find(
+          (e: { mediaItem: { title: string } }) => e.mediaItem.title === "Dark",
+        ).progress.nextEpisode;
+      };
+
+      await prisma.episode.update({
+        where: { id: (await next("en")).episodeId },
+        data: {
+          title: "The Eye",
+          runtimeMin: 52,
+          translations: { create: { locale: "fr", title: "L'Œil" } },
+        },
+      });
+
+      expect(await next("fr")).toMatchObject({
+        title: "L'Œil",
+        runtimeMin: 52,
+      });
+      expect(await next("en")).toMatchObject({ title: "The Eye" });
+    });
   });
 });

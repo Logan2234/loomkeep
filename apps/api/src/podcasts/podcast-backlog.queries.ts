@@ -44,19 +44,28 @@ export async function episodesToListen(
   );
 }
 
+interface WaitingShow extends Row {
+  latestTitle: string;
+  latestDurationSec: number | null;
+}
+
 /** A member's entries with episodes waiting, the freshest episode first. */
-export async function showsToListen(
+export function showsToListen(
   prisma: PrismaService,
   userId: string,
-): Promise<Map<string, number>> {
-  return countsOf(
-    await prisma.$queryRaw<Row[]>`
-      SELECT entry."id", COUNT(*)::int AS "count"
-      ${WAITING_EPISODES}
-      AND entry."userId" = ${userId}
-      GROUP BY entry."id"
-      ORDER BY MAX(episode."publishedAt") DESC
-      LIMIT ${MAX_SHOWS_TO_LISTEN}
-    `,
-  );
+): Promise<WaitingShow[]> {
+  return prisma.$queryRaw<WaitingShow[]>`
+    SELECT
+      entry."id",
+      COUNT(*)::int AS "count",
+      (ARRAY_AGG(episode."title" ORDER BY episode."publishedAt" DESC))[1]
+        AS "latestTitle",
+      (ARRAY_AGG(episode."durationSec" ORDER BY episode."publishedAt" DESC))[1]
+        AS "latestDurationSec"
+    ${WAITING_EPISODES}
+    AND entry."userId" = ${userId}
+    GROUP BY entry."id"
+    ORDER BY MAX(episode."publishedAt") DESC
+    LIMIT ${MAX_SHOWS_TO_LISTEN}
+  `;
 }

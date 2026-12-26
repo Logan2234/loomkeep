@@ -53,7 +53,10 @@ import {
 import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
 import type { BulkUpdatePodcastEntriesBody } from "./dto/bulk-update-podcast-entries.dto";
 import type { PodcastDetailResponseDto } from "./dto/podcast-detail-response.dto";
-import type { PodcastEntryResponseDto } from "./dto/podcast-entry-response.dto";
+import type {
+  PodcastEntryResponseDto,
+  PodcastToListenResponseDto,
+} from "./dto/podcast-entry-response.dto";
 import { UpdatePodcastEntryDto } from "./dto/update-podcast-entry.dto";
 import { UpsertPodcastEntryDto } from "./dto/upsert-podcast-entry.dto";
 import { episodesToListen, showsToListen } from "./podcast-backlog.queries";
@@ -348,10 +351,10 @@ export class PodcastLibraryService {
   }
 
   /** The shows with an episode waiting, the freshest one first. */
-  async listToListen(userId: string): Promise<PodcastEntryResponseDto[]> {
+  async listToListen(userId: string): Promise<PodcastToListenResponseDto[]> {
     const waiting = await showsToListen(this.prisma, userId);
     const entries = await this.prisma.podcastEntry.findMany({
-      where: { id: { in: [...waiting.keys()] } },
+      where: { id: { in: waiting.map((show) => show.id) } },
       include: ENTRY_INCLUDE,
     });
     const ratings = await this.ratings.getRatings(
@@ -360,10 +363,20 @@ export class PodcastLibraryService {
       entries.map((e) => e.podcastItemId),
     );
     const byId = new Map(entries.map((e) => [e.id, e]));
-    return [...waiting].flatMap(([id, count]) => {
-      const entry = byId.get(id);
+    return waiting.flatMap((show) => {
+      const entry = byId.get(show.id);
       return entry
-        ? [toEntryDto(entry, ratings.get(entry.podcastItemId) ?? null, count)]
+        ? [
+            {
+              ...toEntryDto(
+                entry,
+                ratings.get(entry.podcastItemId) ?? null,
+                show.count,
+              ),
+              latestEpisodeTitle: show.latestTitle,
+              latestEpisodeDurationSec: show.latestDurationSec,
+            },
+          ]
         : [];
     });
   }
