@@ -103,7 +103,6 @@ describe("ProfileService.getProfile xp", () => {
       userAchievement: { findMany: vi.fn().mockResolvedValue([]) },
       follow: { count: vi.fn().mockResolvedValue(0) },
       review: { findMany: vi.fn().mockResolvedValue([]) },
-      comment: { count: vi.fn().mockResolvedValue(0) },
       list: { findMany: vi.fn().mockResolvedValue([]) },
       // resolveFacet always returns true for a self-viewer regardless of the
       // audience setting, so the self-view tests below still hit these.
@@ -221,7 +220,6 @@ describe("ProfileService.getProfile xp", () => {
       },
       follow: { count: vi.fn().mockResolvedValue(0) },
       review: { findMany: vi.fn().mockResolvedValue([]) },
-      comment: { count: vi.fn().mockResolvedValue(0) },
       list: { findMany: vi.fn().mockResolvedValue([]) },
       // resolveFacet always returns true for a self-viewer regardless of the
       // audience setting, so the self-view tests below still hit these.
@@ -280,7 +278,6 @@ describe("ProfileService.getProfile streak", () => {
       },
       follow: { count: vi.fn().mockResolvedValue(0) },
       review: { findMany: vi.fn().mockResolvedValue([]) },
-      comment: { count: vi.fn().mockResolvedValue(0) },
       list: { findMany: vi.fn().mockResolvedValue([]) },
       mediaEntry: { count: vi.fn().mockResolvedValue(0) },
       gameEntry: { count: vi.fn().mockResolvedValue(0) },

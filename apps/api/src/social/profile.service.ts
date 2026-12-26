@@ -97,7 +97,6 @@ export class ProfileService {
         xp: null,
         equippedBadges: [],
         reviewsCount: 0,
-        commentsCount: 0,
         listsCount: 0,
         locked: true,
       };
@@ -140,41 +139,32 @@ export class ProfileService {
     const xpVisible =
       relation.isSelf || !preferencesOf(target.preferences).hideProgression;
 
-    const [
-      activityStats,
-      xp,
-      equippedBadges,
-      reviewsCount,
-      commentsCount,
-      listsCount,
-    ] = await Promise.all([
-      this.computeActivityStats(target.id, relation.isSelf),
-      gamificationEnabled && xpVisible
-        ? this.fetchRealXp(target.id)
-        : Promise.resolve(null),
-      gamificationEnabled && xpVisible
-        ? this.fetchEquippedBadges(target.id, target.equippedBadgeKeys)
-        : Promise.resolve([]),
-      this.countOwnVisible(
-        this.prisma.review.findMany({
-          where: { userId: target.id },
-          select: { visibility: true },
-        }),
-        target.profileAccess,
-        relation,
-      ),
-      this.prisma.comment.count({
-        where: { authorId: target.id, deletedAt: null },
-      }),
-      this.countOwnVisible(
-        this.prisma.list.findMany({
-          where: { userId: target.id },
-          select: { visibility: true },
-        }),
-        target.profileAccess,
-        relation,
-      ),
-    ]);
+    const [activityStats, xp, equippedBadges, reviewsCount, listsCount] =
+      await Promise.all([
+        this.computeActivityStats(target.id, relation.isSelf),
+        gamificationEnabled && xpVisible
+          ? this.fetchRealXp(target.id)
+          : Promise.resolve(null),
+        gamificationEnabled && xpVisible
+          ? this.fetchEquippedBadges(target.id, target.equippedBadgeKeys)
+          : Promise.resolve([]),
+        this.countOwnVisible(
+          this.prisma.review.findMany({
+            where: { userId: target.id },
+            select: { visibility: true },
+          }),
+          target.profileAccess,
+          relation,
+        ),
+        this.countOwnVisible(
+          this.prisma.list.findMany({
+            where: { userId: target.id },
+            select: { visibility: true },
+          }),
+          target.profileAccess,
+          relation,
+        ),
+      ]);
 
     return {
       id: target.id,
@@ -192,7 +182,6 @@ export class ProfileService {
       xp,
       equippedBadges,
       reviewsCount,
-      commentsCount,
       listsCount,
       locked: false,
     };
