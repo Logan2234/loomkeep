@@ -7,6 +7,8 @@ import { createRawSnippet } from "svelte";
 import { expect, it } from "vitest";
 import TrendPeriodCard from "./TrendPeriodCard.svelte";
 
+type Trend = ReturnType<typeof trend>;
+
 const trend = (period: TrendPeriod, total: number) => ({
   period,
   points: [],
@@ -14,12 +16,12 @@ const trend = (period: TrendPeriod, total: number) => ({
 });
 
 it("keeps the curve on screen while another period loads", async () => {
-  const answers: ((value: ReturnType<typeof trend>) => void)[] = [];
-  renderWithQuery(TrendPeriodCard<ReturnType<typeof trend>>, {
+  const answers: ((value: Trend) => void)[] = [];
+  renderWithQuery(TrendPeriodCard<Trend>, {
     title: "New accounts",
     initial: trend("week", 7),
     load: () => new Promise((resolve) => answers.push(resolve)),
-    footer: createRawSnippet((shown) => ({
+    footer: createRawSnippet<[Trend]>((shown) => ({
       render: () => `<p data-testid="total">${shown().total}</p>`,
       setup: (node) => {
         $effect(() => {
