@@ -1,5 +1,4 @@
 <script lang="ts">
-  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { toneClasses } from "#lib/ui/tone.js";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { JobDto } from "#lib/api/generated/contracts.js";
@@ -27,7 +26,6 @@
     adminJobSchedule,
   } from "#lib/constants/admin-presentation.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { useQueryClient } from "@tanstack/svelte-query";
   import { page } from "$app/state";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
@@ -35,7 +33,6 @@
   import { jobDuration, summarizeRuns } from "./job-runs";
   import JobRow from "./JobRow.svelte";
 
-  const queryClient = useQueryClient();
   const reduced = prefersReducedMotion();
   let expandedJobs = $state<string[]>([]);
   let activeJob = $state<string | null>(null);
@@ -158,19 +155,7 @@
 </script>
 
 <div>
-  <PageHeader icon="calendar" title={m.admin_jobs_title()} back="/app/admin">
-    {#snippet actions()}
-      <button
-        onclick={() =>
-          queryClient.refetchQueries({ queryKey: keys.admin.jobs() })}
-        disabled={loading}
-        class="btn btn-ghost shrink-0">
-        <BusyLabel busy={loading} busyLabel={m.common_loading()}>
-          {m.common_refresh()}
-        </BusyLabel>
-      </button>
-    {/snippet}
-  </PageHeader>
+  <PageHeader icon="calendar" title={m.admin_jobs_title()} back="/app/admin" />
 
   {#if error}
     <QueryErrorBanner message={error} queryKey={keys.admin.jobs()} />

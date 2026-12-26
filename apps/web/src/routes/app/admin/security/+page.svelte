@@ -119,6 +119,7 @@
         identifier: identifierFilter || undefined,
         page,
       }),
+    refetchInterval: 30_000,
   }));
   function resetFilters() {
     identifierDebounce.cancel();
@@ -180,6 +181,7 @@
   const summaryQuery = createApiQuery(() => ({
     key: keys.admin.securitySummary(),
     fetch: getAdminSecuritySummary,
+    refetchInterval: 30_000,
   }));
   const summary = $derived(summaryQuery.data);
 
