@@ -32,7 +32,7 @@ beforeAll(async () => {
 
 /** The selector a utility comes out with. */
 const selectorOf = (utility: string) => {
-  const name = utility.replace(/[:/]/g, "\\$&");
+  const name = utility.replace(/[\\:/]/g, "\\$&");
   return css.split("\n").find((line) => line.includes(`.${name}`)) ?? "";
 };
 
