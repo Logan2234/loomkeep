@@ -136,8 +136,9 @@
     <!-- A phone gets an app bar, not a page title: one 56dp row with the
          actions at its end, so the content starts high on the screen. -->
     <!-- min-h, not h: with a large system font the title wraps rather
-         than being cut. -->
-    <div class="flex min-h-14 items-center gap-2 py-1">
+         than being cut. Its longest word is its least width: the actions go
+         under it before it breaks. -->
+    <div class="flex min-h-14 flex-wrap items-center gap-2 py-1">
       {#if backHref}{@render backLink("")}{/if}
       {#if brand}
         <ProviderMark {brand} decorative class="h-5 w-5 shrink-0" />
@@ -145,7 +146,7 @@
         <Icon name={icon} class="text-accent h-5 w-5 shrink-0" />
       {/if}
       <h1
-        class="font-display min-w-0 flex-1 text-xl font-extrabold tracking-tight text-balance wrap-anywhere">
+        class="font-display max-w-full min-w-min flex-1 text-xl font-extrabold tracking-tight text-balance wrap-break-word">
         {title}
       </h1>
       {#if isNew}<NewBadge />{/if}
