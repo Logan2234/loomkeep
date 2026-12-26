@@ -122,7 +122,7 @@ it("offers a note on the V2 page, not an ownership no podcast has", async () => 
   renderPage(DETAIL);
 
   expect(
-    await screen.findByRole("button", { name: m.list_item_note_add() }),
+    await screen.findByRole("button", { name: m.tracking_write_note() }),
   ).toBeTruthy();
-  expect(screen.queryByText(m.tracking_add_details())).toBeNull();
+  expect(screen.queryByText(m.tracking_add_ownership())).toBeNull();
 });

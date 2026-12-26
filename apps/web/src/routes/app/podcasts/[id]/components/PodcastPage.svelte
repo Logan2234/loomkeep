@@ -11,7 +11,6 @@
     PODCAST_STATUS_ORDER,
   } from "#lib/constants/status-labels.js";
   import { STATUS_LOOKS } from "#lib/constants/status-looks.js";
-  import NoteField from "#lib/library/NoteField.svelte";
   import { getStatusCorrections } from "#lib/library/status-corrections.js";
   import { m } from "#lib/paraglide/messages.js";
   import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
@@ -226,16 +225,12 @@
       data={friendsQuery.data} />
   {/if}
   {#if entry}
-    <TrackingBlock
-      note={entry.notes}
-      onNoteChange={(notes) => onPatch({ notes })}>
-      {#key entry.id}
-        <NoteField
-          value={entry.notes}
-          placeholder={m.music_note_placeholder()}
-          onChange={(notes) => onPatch({ notes })} />
-      {/key}
-    </TrackingBlock>
+    {#key entry.id}
+      <TrackingBlock
+        note={entry.notes}
+        placeholder={m.music_note_placeholder()}
+        onNoteChange={(notes) => onPatch({ notes })} />
+    {/key}
   {/if}
   {#if facts.length > 0}
     <SideBlock title={m.common_details()}>

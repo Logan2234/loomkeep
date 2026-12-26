@@ -126,7 +126,9 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       @apply p-1.5;
     }
 
-    .menu-panel > .menu-item {
+    /* The second: what opens a submenu. */
+    .menu-panel > .menu-item,
+    .menu-panel > [role="none"] > .menu-item {
       @apply min-h-10 rounded-[9px] font-semibold;
     }
 

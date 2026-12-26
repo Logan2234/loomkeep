@@ -6,10 +6,8 @@
   import { m } from "#lib/paraglide/messages.js";
   import Dropdown from "../ui/Dropdown.svelte";
   import Icon from "../ui/Icon.svelte";
-  import LoanFields, {
-    type EntryLoan,
-    type EntryLoanPatch,
-  } from "./LoanFields.svelte";
+  import type { EntryLoan, EntryLoanPatch } from "./loan";
+  import LoanFields from "./LoanFields.svelte";
   import OwnershipMenuItems from "./OwnershipMenuItems.svelte";
 
   // Possession status (physique/numérique/abonnement…/emprunté) plus an
@@ -44,8 +42,7 @@
 </script>
 
 <div class="flex flex-col gap-2">
-  <span
-    class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-[0.18em] uppercase">
+  <span class="timecode text-micro tracking-[0.18em] uppercase">
     {m.ownership_title()}
   </span>
   <Dropdown placement="bottom-start" role="menu" class="min-w-52">

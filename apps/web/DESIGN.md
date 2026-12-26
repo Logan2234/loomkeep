@@ -229,6 +229,10 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
 - Right column: rating, where to watch, friends, tracking, details. A block with
   nothing to say isn't drawn. A phone gets one column, what the page is opened
   for first and the details last.
+- "My tracking" (`TrackingBlock`): one block, a line per thing kept (how it is
+  owned, who has it, the platform, the note). Each line is changed where it
+  stands, with no edit mode; "Returned" takes one press. An empty line invites
+  in the same place its fact will take.
 - Rating: the wave (`RatingWave`), twenty bars for half points. It is a slider:
   arrows, drag or tap.
 - Sessions (`lib/sessions/stage/`): a week of bars (time for a game, pages for a
@@ -359,6 +363,17 @@ floating window and the phone's sheet:
   still does.
 - "Seen at" takes the place of the time. Days and the unread line are plain
   words.
+
+**Tags** (`TAG_V2`: `Pill`, `NewBadge`, `EarlyAccessBadge`, `BetaBadge`): one
+shape wherever a word qualifies what it sits beside, a feature or a state. 13px,
+in lower case, on a tint of its own colour, never outlined.
+
+**Lines of a block** (`.ruled-row`): parted by a rule that stops short of the
+edges, so that the line pointed at keeps its rounded corners.
+
+**Personal links** (`lib/ee/feeds`): pick the app, then two or three numbered
+steps, one thing to press in each. The address isn't shown, unless the browser
+refuses to copy it.
 
 **Statistics** (`routes/app/stats`, `lib/stats`):
 

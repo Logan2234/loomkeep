@@ -50,7 +50,7 @@
   ];
 
   const BUTTON =
-    "grid h-8 min-w-8 place-items-center rounded-md px-1 text-xs font-bold transition-[background-color,color,scale] duration-150 active:scale-95 motion-reduce:transition-none v2:h-9 v2:rounded-lg v2:text-sm";
+    "grid h-8 min-w-8 place-items-center rounded-md px-1 text-xs font-bold transition-[background-color,color,scale] duration-150 active:scale-95 motion-reduce:transition-none v2:h-9 v2:max-w-11 v2:min-w-0 v2:flex-1 v2:basis-0 v2:rounded-lg v2:text-sm";
 </script>
 
 <!-- A press keeps the field focused, and the phone's keyboard open. -->

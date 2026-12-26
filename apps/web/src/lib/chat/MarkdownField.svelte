@@ -35,6 +35,7 @@
     mentions = [],
     maxLength,
     note = false,
+    autofocus = false,
     class: cls = "",
     oninput,
     onselect,
@@ -50,6 +51,8 @@
     maxLength?: number;
     /** A private note: headings, separators and numbered lists too. */
     note?: boolean;
+    /** The caret is at the end of the text as soon as the field is there. */
+    autofocus?: boolean;
     /** `--field-max-height` is how tall it grows before it scrolls. */
     class?: string;
     /** The writer changed the text (not `value` set from outside). */
@@ -222,6 +225,10 @@
       if (gone) return editor.destroy();
       created = editor;
       view = editor;
+      if (autofocus) {
+        select(editor.state.doc.length);
+        editor.focus();
+      }
     });
     return () => {
       gone = true;

@@ -10,10 +10,17 @@
     value = null,
     placeholder = m.notefield_placeholder(),
     onChange,
+    onleave,
   }: {
     value?: string | null;
     placeholder?: string;
     onChange: (value: string | null) => void;
+    /**
+     * The note is written in place of its text: the caret is there at once, and
+     * this is called once the field and its toolbar are left, unless the note is
+     * too long to have been saved.
+     */
+    onleave?: () => void;
   } = $props();
 
   let draft = $state(untrack(() => value ?? ""));
@@ -41,22 +48,35 @@
     onChange(text === "" ? null : text);
   }
 
+  function onfocusout(event: FocusEvent) {
+    const next = event.relatedTarget;
+    const within =
+      next instanceof Node &&
+      (event.currentTarget as HTMLElement).contains(next);
+    // Another window taking over isn't leaving the note.
+    if (within || !document.hasFocus()) return;
+    if (draft.trim().length <= ENTRY_NOTES_MAX_LENGTH) onleave?.();
+  }
+
   // Leaving the page doesn't always blur the field first. Once destroyed it's
   // too late: `onChange` may already speak for the next work.
   beforeNavigate(save);
   onDestroy(() => (destroyed = true));
 </script>
 
-<div class="flex flex-col gap-1.5">
-  <span
-    class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-[0.18em] uppercase"
-    aria-hidden="true">
-    {m.notefield_label()}
-  </span>
+<div class="flex flex-col gap-1.5" {onfocusout}>
+  {#if !onleave}
+    <span
+      class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-[0.18em] uppercase"
+      aria-hidden="true">
+      {m.notefield_label()}
+    </span>
+  {/if}
   <NoteEditor
     bind:value={draft}
     label={m.notefield_label()}
     {placeholder}
     maxLength={ENTRY_NOTES_MAX_LENGTH}
+    autofocus={!!onleave}
     onblur={save} />
 </div>

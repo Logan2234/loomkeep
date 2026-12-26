@@ -37,6 +37,7 @@
     placeholder = "",
     maxLength,
     disabled = false,
+    autofocus = false,
     onblur,
   }: {
     value?: string;
@@ -46,6 +47,7 @@
     /** Going over is said, never cut: the caller must not save it. */
     maxLength: number;
     disabled?: boolean;
+    autofocus?: boolean;
     onblur?: () => void;
   } = $props();
 
@@ -152,6 +154,7 @@
       bind:this={field}
       bind:value
       note
+      {autofocus}
       {label}
       {placeholder}
       class="selection:bg-accent/30 v2:px-4 v2:pt-3.5 v2:pb-3 v2:text-base v2:leading-relaxed v2:[&_.cm-content]:min-h-32 px-3 py-2 text-sm [--field-max-height:min(60vh,32rem)] [&_.cm-content]:min-h-12"
@@ -185,7 +188,7 @@
       onseparator={() => apply((_, end) => insertSeparator(value, end))}>
       {#if value.length > maxLength * 0.9}
         <span
-          class="ml-auto px-2 text-xs tabular-nums {tooLong
+          class="v2:w-full v2:text-right ml-auto px-2 text-xs tabular-nums {tooLong
             ? 'text-danger'
             : 'text-dim'}">
           {value.length} / {maxLength}

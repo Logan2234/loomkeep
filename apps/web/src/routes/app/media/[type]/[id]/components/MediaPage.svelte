@@ -17,8 +17,6 @@
     MEDIA_STATUS_META,
   } from "#lib/constants/status-labels.js";
   import CreatorNames from "#lib/creators/CreatorNames.svelte";
-  import NoteField from "#lib/library/NoteField.svelte";
-  import OwnershipField from "#lib/library/OwnershipField.svelte";
   import WatchOffers from "#lib/media/WatchOffers.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
@@ -39,8 +37,9 @@
   import FriendsBlock from "#lib/work/stage/FriendsBlock.svelte";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import StatusPill from "#lib/work/stage/StatusPill.svelte";
+  import LoanRow from "#lib/work/stage/LoanRow.svelte";
+  import OwnershipRow from "#lib/work/stage/OwnershipRow.svelte";
   import TrackingBlock from "#lib/work/stage/TrackingBlock.svelte";
-  import { trackingFacts } from "#lib/work/stage/tracking-facts.js";
   import type { WorkAction } from "#lib/work/stage/work-action.js";
   import { friendsOnBar } from "#lib/work/stage/work-progress.js";
   import WorkActions from "#lib/work/stage/WorkActions.svelte";
@@ -522,41 +521,41 @@
 
 {#snippet tracking()}
   {#if entry && !upcoming}
-    <TrackingBlock
-      facts={trackingFacts(entry, MEDIA_OWNERSHIP_STATUS_OPTIONS)}
-      note={entry.notes}
-      onNoteChange={(notes) => onPatch({ notes })}
-      seriesHref={isMovie
-        ? null
-        : workPath({
-            domain: "MEDIA",
-            type: detail.type,
-            sourceId: detail.sourceId,
-          })}>
-      <OwnershipField
-        status={entry.ownershipStatus}
-        source={entry.ownershipSource}
-        statusOptions={MEDIA_OWNERSHIP_STATUS_OPTIONS}
-        sourceOptionsByStatus={MEDIA_OWNERSHIP_SOURCES}
-        loan={entry}
-        onLoanChange={onPatch}
-        onChange={(ownershipStatus, ownershipSource) =>
-          onPatch({ ownershipStatus, ownershipSource })} />
-      {#key entry.id}
-        <NoteField
-          value={entry.notes}
-          placeholder={m.media_note_placeholder()}
-          onChange={(notes) => onPatch({ notes })} />
-      {/key}
-      {#snippet extra()}
-        {#if isMovie && entry.replays.length > 0}
-          <MovieReplays
-            replays={entry.replays}
-            disabled={saving}
-            onRemove={onRemoveReplay} />
-        {/if}
-      {/snippet}
-    </TrackingBlock>
+    {#key entry.id}
+      <TrackingBlock
+        note={entry.notes}
+        placeholder={m.media_note_placeholder()}
+        onNoteChange={(notes) => onPatch({ notes })}
+        seriesHref={isMovie
+          ? null
+          : workPath({
+              domain: "MEDIA",
+              type: detail.type,
+              sourceId: detail.sourceId,
+            })}>
+        {#snippet rows()}
+          <OwnershipRow
+            status={entry.ownershipStatus}
+            source={entry.ownershipSource}
+            options={MEDIA_OWNERSHIP_STATUS_OPTIONS}
+            sourcesByStatus={MEDIA_OWNERSHIP_SOURCES}
+            onChange={(status, ownershipSource) =>
+              onPatch({ ownershipStatus: status, ownershipSource })} />
+          <LoanRow
+            status={entry.ownershipStatus}
+            loan={entry}
+            onChange={onPatch} />
+        {/snippet}
+        {#snippet extra()}
+          {#if isMovie && entry.replays.length > 0}
+            <MovieReplays
+              replays={entry.replays}
+              disabled={saving}
+              onRemove={onRemoveReplay} />
+          {/if}
+        {/snippet}
+      </TrackingBlock>
+    {/key}
   {/if}
 {/snippet}
 
