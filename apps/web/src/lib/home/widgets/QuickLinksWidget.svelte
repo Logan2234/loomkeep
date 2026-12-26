@@ -32,14 +32,27 @@
   // The V2 titles the block like the others, unless it is too short for both.
   const MIN_TITLED_HEIGHT = 150;
   const titled = $derived(size.height >= MIN_TITLED_HEIGHT);
-  // One column shares the height between its rows: a block sized before the
-  // title still shows every link. A phone's block grows with them instead.
-  const rowHeight = $derived(
+  // The tiles fill the width: all on one line when they fit, two by two in a
+  // narrow block. The icon goes beside the label once they are too low.
+  const STACKED = 58;
+  const body = $derived(
+    titled
+      ? bodyOf(size)
+      : { width: size.width - 34, height: size.height - 16 },
+  );
+  const tileColumns = $derived(
+    Math.max(
+      1,
+      Math.min(links.length, Math.max(2, Math.floor(body.width / 125))),
+    ),
+  );
+  const tileRows = $derived(Math.ceil(links.length / tileColumns));
+  const tileHeight = $derived(
     layout.compact
-      ? 44
+      ? 68
       : Math.min(
-          44,
-          Math.max(32, Math.floor(bodyOf(size).height / links.length)),
+          84,
+          Math.max(38, Math.floor((body.height + 10) / tileRows) - 10),
         ),
   );
 </script>
@@ -56,22 +69,28 @@
     {@render empty()}
   {:else}
     <ul
-      class="no-scrollbar max-h-full {columns > 1
-        ? 'flex flex-wrap gap-1.5'
-        : '-mx-2'} overflow-y-auto">
+      class="no-scrollbar grid gap-2.5 {layout.compact
+        ? ''
+        : 'h-full'} overflow-y-auto"
+      style:grid-template-columns={`repeat(${tileColumns}, minmax(0, 1fr))`}
+      style:grid-auto-rows={`${tileHeight}px`}>
       {#each links as link (link.key)}
         <li>
           <a
             href={link.href}
             target={link.external ? "_blank" : undefined}
             rel={link.external ? "noopener noreferrer" : undefined}
-            style:height={columns > 1 ? undefined : `${rowHeight}px`}
-            class="flex items-center gap-2.5 rounded-[10px] px-2 font-medium transition-[background-color,transform] active:scale-[0.98] {columns >
-            1
-              ? 'bg-hover hover:bg-surface-2 h-9 px-3 text-sm'
-              : 'hover:bg-hover'}">
-            <LinkIcon icon={link.icon} emoji={link.emoji} />
-            <span class="min-w-0 truncate">{link.label}</span>
+            class="group bg-surface hover:bg-surface-2 flex h-full rounded-[13px] px-3 transition-[background-color,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none {tileHeight >=
+            STACKED
+              ? 'flex-col justify-between py-2.5'
+              : 'items-center gap-2.5'}">
+            <span
+              class="transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transition-none">
+              <LinkIcon icon={link.icon} emoji={link.emoji} />
+            </span>
+            <span class="min-w-0 truncate text-[14.5px] font-semibold">
+              {link.label}
+            </span>
           </a>
         </li>
       {/each}

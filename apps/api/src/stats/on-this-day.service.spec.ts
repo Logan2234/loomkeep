@@ -55,6 +55,35 @@ describe("OnThisDayService.onThisDay", () => {
     ]);
   });
 
+  it("goes back as many years as asked, the latest first", async () => {
+    const findMany = vi.fn(
+      ({ where }: { where: { watchedAt: { gte: Date } } }) => {
+        const year = where.watchedAt.gte.getUTCFullYear();
+        return Promise.resolve(
+          year === 2024
+            ? []
+            : [
+                watch(
+                  show(String(year), `Show ${year}`),
+                  `${year}-09-25T20:00:00Z`,
+                ),
+              ],
+        );
+      },
+    );
+    const service = makeService(["MEDIA"], {
+      episodeWatch: { findMany },
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    });
+
+    const entries = await service.onThisDay("user-1", "2026-09-25", 3);
+
+    expect(entries.map((entry) => entry.title)).toEqual([
+      "Show 2025",
+      "Show 2023",
+    ]);
+  });
+
   it("shows a book finished that week as finished, not started", async () => {
     const service = makeService(["BOOKS"], {
       bookEntry: {

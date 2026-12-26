@@ -16,6 +16,7 @@ import { OnThisDayEntryResponseDto } from "./dto/on-this-day-entry-response.dto"
 import { ProfileFiguresResponseDto } from "./dto/profile-figures-response.dto";
 import { HomeStatsService } from "./home-stats.service";
 import { OnThisDayService } from "./on-this-day.service";
+import { MAX_YEARS_BACK } from "./on-this-day.util";
 
 const LOCAL_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -35,10 +36,14 @@ export class HomeStatsController {
   onThisDay(
     @CurrentUser() user: JwtPayload,
     @Query("date") date = "",
+    @Query("years") yearsParam = "1",
   ): Promise<OnThisDayEntryResponseDto[]> {
     if (!LOCAL_DAY.test(date) || Number.isNaN(Date.parse(date)))
       throw invalid("date", date);
-    return this.anniversaries.onThisDay(user.sub, date);
+    const years = Number(yearsParam);
+    if (!Number.isInteger(years) || years < 1 || years > MAX_YEARS_BACK)
+      throw invalid("years", yearsParam);
+    return this.anniversaries.onThisDay(user.sub, date, years);
   }
 
   /** The « Mon année » widget: the client sends its own year, as above. */

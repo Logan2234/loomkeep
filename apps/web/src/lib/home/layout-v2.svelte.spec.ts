@@ -34,8 +34,8 @@ it("puts the quick links last, without the search nor a year ago", () => {
     ["activity", 0, 13, 8],
     ["levelStreak", 8, 0, 4],
     ["thisWeek", 8, 3, 4],
-    ["tonightPick", 8, 8, 4],
-    ["readingGoal", 8, 13, 4],
+    ["readingGoal", 8, 8, 4],
+    ["tonightPick", 8, 11, 4],
     ["musicToListen", 8, 16, 4],
     ["quickLinks", 0, 20, 12],
   ]);

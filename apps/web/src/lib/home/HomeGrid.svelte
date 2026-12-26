@@ -11,6 +11,7 @@
     HOME_GAP,
     HOME_GRID_MIN_WIDTH,
     HOME_ROW_HEIGHT,
+    hasGround,
     isFilled,
     isUntitled,
     rowsToPixels,
@@ -32,12 +33,18 @@
 
   /** A ground stops at the page's edges, which the grid itself runs past. */
   const BLEED = 17;
-  const groundWidth = (widget: HomeWidgetBody) =>
-    columnsToPixels(widget.w, width) -
-    (isFilled(widget.type)
-      ? (widget.x === 0 ? BLEED : 0) +
-        (widget.x + widget.w === HOME_GRID_COLUMNS ? BLEED : 0)
-      : 0);
+  const sizeOf = (widget: HomeWidgetBody) => ({
+    width: columnsToPixels(widget.w, width),
+    height: rowsToPixels(widget.h),
+  });
+  /** What a ground leaves on each side, at the edges of the page. */
+  const insets = (widget: HomeWidgetBody) => {
+    const inset = hasGround(widget.type, sizeOf(widget)) ? BLEED : 0;
+    return {
+      left: widget.x === 0 ? inset : 0,
+      right: widget.x + widget.w === HOME_GRID_COLUMNS ? inset : 0,
+    };
+  };
 
   const reduced = prefersReducedMotion();
   // The page settles in reading order, a beat apart — short enough that the
@@ -60,50 +67,46 @@
       style:gap={`${HOME_GAP}px`}>
       {#each widgets as widget (widget.id)}
         {@const joint = joints.get(widget.id)}
+        {@const inset = insets(widget)}
+        {@const { width: cell, height } = sizeOf(widget)}
         <div
           class="min-w-0 {isUntitled(widget.type) ? 'v2:px-[17px]' : ''} {joint
             ? 'home-ground'
             : ''}"
           class:joined-above={joint?.above}
           class:joined-below={joint?.below}
-          style:margin-left={joint && widget.x === 0 ? `${BLEED}px` : undefined}
-          style:margin-right={joint && widget.x + widget.w === HOME_GRID_COLUMNS
-            ? `${BLEED}px`
-            : undefined}
+          style:margin-left={`${inset.left}px`}
+          style:margin-right={`${inset.right}px`}
           style:grid-column={`${widget.x + 1} / span ${widget.w}`}
           style:grid-row={`${widget.y + 1} / span ${widget.h}`}
           data-welcome-land
           in:fly|global={settle(widget.id)}>
           <HomeWidget
             {widget}
-            size={{
-              width: groundWidth(widget),
-              height: rowsToPixels(widget.h),
-            }} />
+            size={{ width: cell - inset.left - inset.right, height }} />
         </div>
       {/each}
     </div>
   {:else if width > 0}
     <div class="flex flex-col" style:gap={`${HOME_GAP}px`}>
       {#each stacked as widget (widget.id)}
+        {@const height = rowsToPixels(widget.h)}
+        {@const grounded = hasGround(widget.type, { width, height })}
         <div
-          class={isFilled(widget.type)
-            ? "home-ground mx-[17px]"
+          class="{grounded ? 'mx-[17px]' : ''} {isFilled(widget.type)
+            ? 'home-ground'
             : isUntitled(widget.type)
-              ? "v2:px-[17px]"
-              : ""}
+              ? 'v2:px-[17px]'
+              : ''}"
           style:height={widget.type === "quickLinks"
             ? undefined
-            : `${rowsToPixels(widget.h)}px`}
-          style:min-height={`${rowsToPixels(widget.h)}px`}
+            : `${height}px`}
+          style:min-height={`${height}px`}
           data-welcome-land
           in:fly|global={settle(widget.id)}>
           <HomeWidget
             {widget}
-            size={{
-              width: isFilled(widget.type) ? width - 2 * BLEED : width,
-              height: rowsToPixels(widget.h),
-            }} />
+            size={{ width: grounded ? width - 2 * BLEED : width, height }} />
         </div>
       {/each}
     </div>

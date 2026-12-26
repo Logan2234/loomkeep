@@ -17,9 +17,11 @@
   import { m } from "#lib/paraglide/messages.js";
   import { MEDIA_SYNTHETIC_STATUS } from "@loomkeep/shared/contracts";
 
+  import CoverShelf from "../CoverShelf.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";
-  import { epCode, mediaHref } from "./media";
+  import { entryPct, epCode, mediaHref, stepShort } from "./media";
 
   let { size }: { size: BoxSize } = $props();
 
@@ -79,39 +81,81 @@
   title={def.title()}
   href="/app/media"
   linkLabel={m.common_see_more()}>
-  <PosterRail
-    label={def.title()}
-    items={dormant}
-    keyOf={(e) => e.id}
-    info={(e) => ({
-      href: mediaHref(e.mediaItem),
-      title: e.mediaItem.title,
-      imageUrl: e.mediaItem.coverUrl,
-      subtitle: m.home_resume_paused_days({ days: pausedDays(e) }),
-    })}
-    {size}
-    metaHeight={16}
-    loading={dormantQuery.loading}
-    emptyArt="tv"
-    empty={m.home_nothing_to_resume()}>
-    {#snippet meta(e)}
-      <p class="timecode text-micro mt-0.5 truncate">
-        {m.home_resume_paused_days({ days: pausedDays(e) })}
-      </p>
-    {/snippet}
-    {#snippet action(e, variant)}
-      {@const next = e.progress?.nextEpisode}
-      {#if next}
-        <button
-          type="button"
-          class="btn btn-primary btn-sm {variant === 'strip'
-            ? 'h-6 w-full'
-            : 'shrink-0'}"
-          disabled={resumeMut.loading && resumeMut.variables?.id === e.id}
-          onclick={() => resume(e)}>
-          ▶ {epCode(next)}
-        </button>
-      {/if}
-    {/snippet}
-  </PosterRail>
+  {#if isUiV2()}
+    <CoverShelf
+      label={def.title()}
+      items={dormant}
+      keyOf={(e) => e.id}
+      itemOf={(e) => {
+        const next = e.progress?.nextEpisode;
+        const { title, coverUrl } = e.mediaItem;
+        const count = pausedDays(e);
+        return {
+          href: mediaHref(e.mediaItem),
+          title,
+          imageUrl: coverUrl,
+          detail: stepShort(e),
+          rowDetail:
+            count > 1
+              ? m.home_since_days_many({ count })
+              : m.home_since_days_one({ count }),
+          badge: m.home_days_short({ count }),
+          progress: {
+            value: entryPct(e),
+            label: m.common_selection_summary({
+              label: m.common_progress(),
+              selection: title,
+            }),
+          },
+          action: next
+            ? {
+                icon: "check",
+                label: m.home_resume_label({ code: epCode(next), title }),
+                busy: resumeMut.loading && resumeMut.variables?.id === e.id,
+                onclick: () => resume(e),
+              }
+            : undefined,
+        };
+      }}
+      {size}
+      loading={dormantQuery.loading}
+      emptyArt="tv"
+      empty={m.home_nothing_to_resume()} />
+  {:else}
+    <PosterRail
+      label={def.title()}
+      items={dormant}
+      keyOf={(e) => e.id}
+      info={(e) => ({
+        href: mediaHref(e.mediaItem),
+        title: e.mediaItem.title,
+        imageUrl: e.mediaItem.coverUrl,
+        subtitle: m.home_resume_paused_days({ days: pausedDays(e) }),
+      })}
+      {size}
+      metaHeight={16}
+      loading={dormantQuery.loading}
+      emptyArt="tv"
+      empty={m.home_nothing_to_resume()}>
+      {#snippet meta(e)}
+        <p class="timecode text-micro mt-0.5 truncate">
+          {m.home_resume_paused_days({ days: pausedDays(e) })}
+        </p>
+      {/snippet}
+      {#snippet action(e, variant)}
+        {@const next = e.progress?.nextEpisode}
+        {#if next}
+          <button
+            type="button"
+            class="btn btn-primary btn-sm {variant === 'strip'
+              ? 'h-6 w-full'
+              : 'shrink-0'}"
+            disabled={resumeMut.loading && resumeMut.variables?.id === e.id}
+            onclick={() => resume(e)}>
+            ▶ {epCode(next)}
+          </button>
+        {/if}
+      {/snippet}
+    </PosterRail>
+  {/if}
 </WidgetShell>

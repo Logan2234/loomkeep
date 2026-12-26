@@ -20,6 +20,7 @@
   import { bodyOf, rowsLayout, type BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
+  import WeekDays from "./WeekDays.svelte";
   import WidgetShell from "../WidgetShell.svelte";
 
   let { size }: { size: BoxSize } = $props();
@@ -32,9 +33,7 @@
     enabled: !!auth.user,
   }));
 
-  const rows = $derived(
-    rowsLayout(bodyOf(size), isUiV2() ? { rowHeight: 64 } : undefined),
-  );
+  const rows = $derived(rowsLayout(bodyOf(size)));
   const shown = $derived((calendarQuery.data ?? []).slice(0, rows.count));
   const filled = $derived(shown.length === rows.count);
 
@@ -73,19 +72,21 @@
         </div>
       {/each}
     </div>
+  {:else if isUiV2() && calendarQuery.data?.length}
+    <WeekDays entries={calendarQuery.data} body={bodyOf(size)} />
   {:else if shown.length > 0}
     <!-- Like PosterRail's rows: filled, they share the leftover height. -->
     <ul
       class="grid gap-x-4 {filled ? 'h-full' : ''}"
       style:grid-template-columns={`repeat(${rows.columns}, minmax(0, 1fr))`}
       style:grid-template-rows={filled
-        ? `repeat(${rows.count / rows.columns}, minmax(${isUiV2() ? "4rem" : "3.5rem"}, 1fr))`
+        ? `repeat(${rows.count / rows.columns}, minmax(3.5rem, 1fr))`
         : undefined}>
       {#each shown as e (keyOf(e))}
-        <li class="border-border v2:border-0 border-b last:border-b-0">
+        <li class="border-border border-b last:border-b-0">
           <a
             href={calendarHref(e)}
-            class="v2:min-h-16 flex h-full min-h-14 items-center gap-3">
+            class="flex h-full min-h-14 items-center gap-3">
             <div class="w-8 shrink-0 overflow-hidden rounded-md">
               <Poster
                 src={calendarPoster(e)}
@@ -100,7 +101,7 @@
               <p class="timecode text-xs">{calendarCode(e)}</p>
             </div>
             <span
-              class="border-accent/40 text-accent timecode v2:text-soft v2:border-0 v2:px-0 v2:text-sm shrink-0 rounded-md border px-1.5 py-0.5 text-[0.65rem]">
+              class="border-accent/40 text-accent timecode shrink-0 rounded-md border px-1.5 py-0.5 text-[0.65rem]">
               {dayShort(e)}
             </span>
           </a>

@@ -127,8 +127,9 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   under the pointer: in place of the logo when folded, right of the name when
   open. The choice is kept on the device; without one, it starts open from
   1024px. The settings, which have a column of their own, fold it.
-- The first-steps pill, the floating bell and the three navigation
-  styles stay; the V2 menu takes the place of Marquee. Dock sizes its buttons on
+- The bell is an entry under Messages, in the admin too: its panel opens beside
+  the menu (`bell.svelte.ts`), and nothing floats over the page's top any more.
+- The first-steps pill and the three navigation styles stay; the V2 menu takes the place of Marquee. Dock sizes its buttons on
   the height of the window, so seven domains still fit.
 - Phone: "Library" and "Profile" get short labels (`tabLabel`), the avatar stays. The active
   tab's amber disc, the menu handle and the edge tab (alerts and messages)
@@ -136,24 +137,44 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
 
 **Home** (`lib/home/`, the V1's blocks and grid):
 
-- Blocks sit on the page without a frame, lined up with its title; the frames
-  come back while customising. Titles keep their icon and lose the domain
-  prefix ("Games in progress"); in a narrow block they stay at 16px.
+- Covers sit straight on the page, lined up with its title. What is only read
+  (days, figures, names: `isFilled`) gets a ground, and the filled blocks
+  stacked with the same edges share one, parted by a rule: `stackedJoints` finds
+  them, there is nothing to set. The frames come back while customising. On a
+  phone each keeps its own ground.
+- A title keeps its icon and loses the domain prefix ("Games in progress"); in a
+  narrow block it stays at 16px. A chevron at its end leads to the page.
+- `CoverShelf` is the body of every block of works: covers side by side when
+  there is room, rows when it is narrow or low, both saying the same things
+  (`ShelfItem`). A work has one button, on its cover: a tick.
+- Each says where you stand, then what is left: "S04E07, 4 left", "21 h of
+  23 h", "102 pages left" and the percentage, the episodes waiting. The game
+  first in line is shown large, a book has its figures beside its cover.
 - "To watch" has a third display, `featured`: one large work, its next step and
   the others as thumbnails. It is the default of a home never customised; a
   customised home keeps its row of posters until its owner picks it. The page
   then glows with the poster's colour (`glow.svelte.ts`).
-- Level and streak: the days of the week (UTC, like the streak; sent to the
-  profile's owner only) and "36 XP to go". No sentence that nudges. The XP
-  gained floats up on both shells.
-- "What to watch tonight?" shows the day's pick, then "Another idea" goes
-  through the others, each once.
-- Default page: tonight's pick and music in the right column, quick links across
-  the bottom. The search ("Search" is one click away in the menu), "A year ago"
-  and the version number are left out; the search block can still be added.
-  Counts are written out ("Page 212 of 544").
-- Quick links: a list in one column, pills once there is room for several. A
-  link to a site wears an icon of the set or an emoji.
+- "This week": the days first (`WeekDays`), seven columns when it is wide.
+- Reading goal: a shelf, a spine per book, filled once read; a bar past 24.
+- Level and streak: a medal ringed by what is left before the next level, a
+  flame per active day (UTC, like the streak; sent to the profile's owner only).
+  No sentence that nudges. The XP gained floats up on both shells.
+- Podium: steps in gold, silver and bronze; wide, the ranking and what is
+  missing to pass the one above.
+- An album's record slides out of its sleeve when pointed at; lists open like a
+  hand of covers; a ranked list wears its ranks as large as its covers.
+- "What to watch tonight?" shows the day's pick over the whole block, with its
+  length, its rating and where to watch it, then "Another idea" goes through the
+  others, each once.
+- "A year ago" is the same day of the five years before, each year named once.
+- A note is a sheet of paper, the same in both themes, its first line as a
+  title; touching it opens the private notes' editor.
+- A horizontal divider can carry a title, for the blocks under it.
+- Default page: level, week and goal share the ground of the right column, then
+  tonight's pick and music; quick links, as tiles, across the bottom. The search
+  ("Search" is one click away in the menu), "A year ago" and the version number
+  are left out; the search block can still be added.
+- A link to a site wears an icon of the set or an emoji.
 - "Customize home" is a quiet link at the very end of the home, on both shells:
   it serves twice a year, so it takes no room at the top.
 - Customising happens on the home itself (`/app?customize`, where the settings

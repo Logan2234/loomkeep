@@ -56,13 +56,13 @@
 {:else if widget.type === "savedView"}
   <SavedViewWidget {widget} {size} />
 {:else if widget.type === "dividerHorizontal"}
-  <DividerWidget />
+  <DividerWidget title={widget.config?.text} />
 {:else if widget.type === "dividerVertical"}
   <DividerWidget vertical />
 {:else if widget.type === "note"}
   <NoteWidget {widget} />
 {:else if widget.type === "friendsPodium"}
-  <FriendsPodiumWidget {widget} />
+  <FriendsPodiumWidget {widget} {size} />
 {:else if widget.type === "levelStreak"}
   <LevelStreakWidget {size} />
 {:else if widget.type === "favorites"}
@@ -72,7 +72,7 @@
 {:else if widget.type === "onThisDay"}
   <OnThisDayWidget {size} />
 {:else if widget.type === "myYear"}
-  <MyYearWidget />
+  <MyYearWidget {size} />
 {:else if widget.type === "quickSearch"}
   <QuickSearchWidget {size} />
 {/if}

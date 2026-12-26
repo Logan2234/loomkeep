@@ -18,10 +18,13 @@
   let {
     event,
     anonymous = false,
+    compact = false,
   }: {
     event: ActivityEventDto;
     /** Without its author: on their own profile, every line is theirs. */
     anonymous?: boolean;
+    /** In a home widget, narrower than the feed. */
+    compact?: boolean;
   } = $props();
 
   const rating = $derived(activityRating(event));
@@ -34,25 +37,27 @@
   {event}
   barClass={!event.imageUrl
     ? undefined
-    : anonymous
+    : anonymous || compact
       ? "right-[4.625rem]"
       : "right-[5.875rem]"}
-  class="focus-within:bg-hover hover:bg-hover -mx-3 flex items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-150 md:gap-4.5">
+  class="focus-within:bg-hover hover:bg-hover -mx-3 flex items-center gap-3 rounded-xl px-3 transition-colors duration-150 {compact
+    ? 'py-2'
+    : 'py-3 md:gap-4.5'}">
   {#snippet children(reactions)}
     {#if !anonymous}
       <a href={profilePath(event.actor.username)} class="shrink-0">
         <Avatar
           seed={event.actor.username}
           url={event.actor.avatarUrl}
-          size={44} />
+          size={compact ? 38 : 44} />
       </a>
     {/if}
 
     <div class="min-w-0 flex-1">
       <p
-        class="leading-snug wrap-anywhere {anonymous
-          ? 'first-letter:uppercase'
-          : ''}">
+        class="leading-snug wrap-anywhere {compact
+          ? 'text-[15.5px]'
+          : ''} {anonymous ? 'first-letter:uppercase' : ''}">
         {#if !anonymous}
           <a
             href={profilePath(event.actor.username)}
@@ -77,7 +82,9 @@
 
     {#if rating !== null}
       <span
-        class="text-accent font-display shrink-0 text-[1.75rem] leading-none font-extrabold md:text-4xl">
+        class="text-accent font-display shrink-0 text-[1.75rem] leading-none font-extrabold {compact
+          ? ''
+          : 'md:text-4xl'}">
         <span aria-hidden="true">{formatRating(rating)}</span>
         <span class="sr-only">{formatRating(rating)}/10</span>
       </span>
@@ -91,7 +98,11 @@
         href={event.href ?? undefined}
         aria-hidden={event.href ? "true" : undefined}
         tabindex={event.href ? -1 : undefined}
-        class="shrink-0 {anonymous ? 'w-11' : 'w-13 md:w-16'}">
+        class="shrink-0 {compact
+          ? 'w-10.5'
+          : anonymous
+            ? 'w-11'
+            : 'w-13 md:w-16'}">
         <Poster
           src={event.imageUrl}
           title={event.title}

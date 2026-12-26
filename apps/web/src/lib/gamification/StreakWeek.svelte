@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from "#lib/ui/Icon.svelte";
   import { DAY_MS } from "#lib/ui/date.js";
   import { m } from "#lib/paraglide/messages.js";
   import { formatDate } from "#lib/ui/format.js";
@@ -30,15 +31,17 @@
   });
 </script>
 
-<div role="img" aria-label={summary} class="flex w-full gap-1.5">
+<div role="img" aria-label={summary} class="flex justify-between gap-1">
   {#each week as active, i (i)}
     <span class="flex min-w-0 flex-1 flex-col items-center gap-1">
       <span
-        class="h-1.5 w-full rounded-full transition-colors duration-300 {active
-          ? 'bg-accent'
-          : 'bg-surface-2'} {i === today
-          ? 'ring-accent ring-offset-bg ring-1 ring-offset-2'
-          : ''}"></span>
+        class="grid aspect-square w-full max-w-6.5 place-items-center rounded-full transition-colors duration-300 {active
+          ? 'bg-btn text-btn-fg'
+          : i === today
+            ? 'shadow-[inset_0_0_0_2px_var(--btn)]'
+            : 'bg-surface-2'}">
+        {#if active}<Icon name="flame" class="h-3/5 w-3/5" />{/if}
+      </span>
       <span
         class="text-xs leading-4 uppercase {i === today
           ? 'text-fg font-semibold'

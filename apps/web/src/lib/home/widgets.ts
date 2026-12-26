@@ -1,3 +1,4 @@
+import { tonightLook, type BoxSize } from "#lib/home/sizing.js";
 import { m } from "#lib/paraglide/messages.js";
 import { isUiV2 } from "#lib/shell/ui-version.js";
 import type { IconName } from "#lib/types/icon-name.js";
@@ -330,6 +331,10 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
     max: { w: 12, h: 1 },
     initial: { w: 12, h: 1 },
     repeatable: true,
+    // Its title, which only the V2 shows.
+    get configurable() {
+      return isUiV2();
+    },
     available: always,
   },
   dividerVertical: {
@@ -424,6 +429,13 @@ const FILLED: ReadonlySet<HomeWidgetType> = new Set([
  */
 export const isFilled = (type: HomeWidgetType): boolean =>
   isUiV2() && FILLED.has(type);
+
+/** A filled widget, or one that draws a ground of its own: a sheet, a poster. */
+export const hasGround = (type: HomeWidgetType, size: BoxSize): boolean =>
+  isFilled(type) ||
+  (isUiV2() &&
+    (type === "note" ||
+      (type === "tonightPick" && tonightLook(size) !== "facts")));
 
 /** Whether a stored widget is shown: a known, shipped kind the gate allows. */
 export function isWidgetShown(type: string, gate: HomeGate): boolean {
