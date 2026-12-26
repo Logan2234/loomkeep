@@ -3,10 +3,9 @@
   // edge, the title and the domain's meta line under it. Favorites show as a
   // star on the poster; a pointer can toggle it there, a finger goes through
   // the long-press sheet instead.
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import FavoriteStar from "#lib/ui/FavoriteStar.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import type { Snippet } from "svelte";
-  import { scale } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
   import Poster from "./Poster.svelte";
 
@@ -35,8 +34,6 @@
     /** An album cover: square rather than a poster's 2:3. */
     square?: boolean;
   } = $props();
-
-  const reduced = prefersReducedMotion();
 </script>
 
 <div class="group relative min-w-0">
@@ -85,16 +82,10 @@
       class="absolute top-2 right-2 z-10 hidden h-8 w-8 place-items-center rounded-full bg-black/70 text-white transition-[opacity,transform] group-hover:opacity-100 focus-visible:opacity-100 active:scale-90 md:grid {favorite
         ? 'opacity-100'
         : 'opacity-0'}">
-      {#key favorite}
-        <!-- Keyed on `favorite` so the icon remounts (and pops) on every
-             toggle, not just its first appearance. Transition sits on this
-             wrapping span since directives can't target a component tag. -->
-        <span in:scale|global={{ duration: reduced ? 0 : 200, start: 0.5 }}>
-          <Icon
-            name="star"
-            class="h-4 w-4 {favorite ? 'fill-accent text-accent' : ''}" />
-        </span>
-      {/key}
+      <FavoriteStar
+        on={favorite}
+        class="h-4 w-4"
+        fill="fill-accent text-accent" />
     </button>
   {/if}
 </div>

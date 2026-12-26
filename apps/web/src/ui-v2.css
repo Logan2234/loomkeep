@@ -765,3 +765,319 @@ html[data-ui="v2"] .drop-zone {
     }
   }
 }
+
+/* What moves by itself, once, when a value changes (lib/ui/pop.ts and the
+   components that draw it). */
+html[data-ui="v2"] {
+  /* A tick is drawn, not placed. */
+  .draw-in path {
+    stroke-dasharray: 24;
+    animation: draw-in 300ms ease-out backwards;
+  }
+
+  .toast-icon.draw-in path {
+    animation-delay: 160ms;
+  }
+
+  .star-spark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin: -2px;
+    border-radius: 50%;
+    background: var(--btn);
+    animation: star-spark 460ms ease-out forwards;
+  }
+
+  .bell-bar {
+    stroke-dasharray: 25;
+    stroke-dashoffset: 25;
+    transition: stroke-dashoffset 260ms ease-out;
+
+    &.struck {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .busy-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentcolor;
+    animation: busy-dot 900ms infinite;
+
+    &:nth-child(2) {
+      animation-delay: 130ms;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 260ms;
+    }
+  }
+
+  /* Working isn't unavailable: the button keeps its colours. */
+  .btn:disabled:has(.is-busy) {
+    opacity: 1;
+  }
+
+  .btn:has(.is-copied) {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--success) 22%, var(--surface));
+    color: var(--fg);
+    box-shadow: none;
+  }
+
+  .input[aria-invalid="true"]:not(:focus-visible) {
+    border-color: var(--danger);
+  }
+
+  /* One ground follows the pointer (lib/ui/menu-mark.ts). */
+  .menu-mark {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    background: var(--surface-2-hover);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      translate 150ms ease-out,
+      height 150ms ease-out,
+      opacity 120ms;
+  }
+
+  .menu-marked {
+    background-color: transparent !important;
+  }
+
+  /* The ground of a chip opens from its middle. */
+  .chip {
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--surface-2);
+      opacity: 0;
+      scale: 0.5;
+      transition:
+        scale 260ms var(--ease-pop),
+        opacity 120ms;
+    }
+  }
+
+  .chip-on {
+    background: none;
+
+    &::before {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  /* The same light goes over every placeholder. */
+  .skeleton {
+    background: linear-gradient(
+        100deg,
+        var(--surface-2) 35%,
+        color-mix(in srgb, var(--fg) 9%, var(--surface-2)) 50%,
+        var(--surface-2) 65%
+      )
+      100% 0 / 300% 100%;
+    animation: skeleton-sweep 1700ms ease-in-out infinite;
+  }
+
+  /* A chosen cover steps back within its ring. */
+  .pickable-cover {
+    transition:
+      scale 240ms var(--ease-pop),
+      box-shadow 160ms;
+  }
+
+  .picked-cover {
+    box-shadow:
+      0 0 0 3px var(--bg),
+      0 0 0 6px var(--btn);
+    scale: 0.9;
+  }
+
+  /* The entries of the menu. */
+  .nav-link [data-icon] {
+    transition:
+      scale 240ms var(--ease-pop),
+      rotate 240ms var(--ease-pop);
+  }
+
+  .nav-label {
+    transition:
+      opacity 150ms,
+      translate 200ms ease-out;
+  }
+
+  .nav-slot {
+    transition:
+      background-color 150ms,
+      color 150ms,
+      scale 120ms;
+  }
+
+  :is(a, button):active > .nav-slot {
+    scale: 0.88;
+  }
+
+  /* Charts. */
+  .year-day {
+    transition: scale 160ms var(--ease-pop);
+    animation: day-in 260ms ease-out backwards;
+    animation-delay: calc(var(--w) * 14ms);
+  }
+
+  .rank-bar,
+  .rank-value {
+    transition:
+      opacity 160ms,
+      color 160ms;
+  }
+
+  .trend-reveal {
+    animation: trend-reveal 800ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  @media (hover: hover) {
+    .nav-link:hover {
+      [data-icon] {
+        rotate: -6deg;
+        scale: 1.15;
+      }
+
+      .nav-label {
+        translate: 3px 0;
+      }
+    }
+
+    .year-day[data-date]:hover {
+      position: relative;
+      outline: 2px solid var(--bg);
+      scale: 1.5;
+    }
+
+    .rank-bars:hover .rank-bar:not(:hover) {
+      opacity: 0.45;
+    }
+
+    .rank-bar:hover .rank-value {
+      color: var(--accent);
+    }
+  }
+
+  /* The icon of a button does what the button does. */
+  :is(.btn, .btn-icon, .btn-icon-bordered, .stage-icon, .stage-button)
+    > [data-icon] {
+    &,
+    path {
+      transition:
+        rotate 300ms var(--ease-pop),
+        translate 240ms var(--ease-pop),
+        scale 240ms var(--ease-pop);
+    }
+  }
+
+  @media (hover: hover) {
+    :is(.btn, .btn-icon, .btn-icon-bordered, .stage-icon, .stage-button):not(
+        :disabled
+      ):hover {
+      > :is([data-icon="plus"], [data-icon="x"]) {
+        rotate: 90deg;
+      }
+
+      > [data-icon="refresh"] {
+        rotate: 180deg;
+      }
+
+      > [data-icon="gear"] {
+        rotate: 60deg;
+      }
+
+      > [data-icon="edit"] {
+        rotate: -14deg;
+      }
+
+      > [data-icon="download"] > path:first-of-type {
+        translate: 0 2px;
+      }
+
+      > [data-icon="trash"] > path:first-of-type {
+        rotate: -10deg;
+        transform-origin: 20% 30%;
+        translate: 0 -1.5px;
+      }
+
+      > :is([data-icon="share"], [data-icon="play"], [data-icon="calendar"]) {
+        scale: 1.14;
+      }
+
+      > :is([data-icon="send"], [data-icon="external"]) {
+        translate: 2px -2px;
+      }
+    }
+  }
+}
+
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+
+@keyframes star-spark {
+  from {
+    transform: rotate(var(--angle)) translateY(-6px);
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-22px) scale(0.4);
+  }
+}
+
+@keyframes busy-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    translate: 0 0;
+  }
+
+  30% {
+    opacity: 1;
+    translate: 0 -3px;
+  }
+}
+
+@keyframes skeleton-sweep {
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes day-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes trend-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}

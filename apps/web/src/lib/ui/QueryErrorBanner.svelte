@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { useQueryClient, type QueryKey } from "@tanstack/svelte-query";
   import Banner from "./Banner.svelte";
@@ -37,7 +38,9 @@
       class="btn btn-ghost btn-sm shrink-0"
       onclick={retry}
       disabled={retrying}>
-      {retrying ? m.common_loading() : m.common_retry()}
+      <BusyLabel busy={retrying} busyLabel={m.common_loading()}>
+        {m.common_retry()}
+      </BusyLabel>
     </button>
   </div>
 </Banner>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MenuCount from "#lib/shell/MenuCount.svelte";
   import { cappedCount } from "#lib/ui/format.js";
   import { type Snippet } from "svelte";
 
@@ -96,18 +97,16 @@
     aria-current={active ? "page" : undefined}
     {...item.href === ALERTS_HREF ? bellLink() : {}}
     aria-label={item.label}
-    class="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-colors {active
+    class="nav-link relative grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-colors {active
       ? 'bg-accent/15 text-accent'
       : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}">
     <Icon name={item.icon} class="h-5 w-5" />
-    {#if waiting(item.href) > 0}
-      <!-- Said in words by the board, which opens on focus. -->
-      <span
-        class="bg-btn text-btn-fg absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold"
-        aria-hidden="true">
-        {cappedCount(waiting(item.href), 9)}
-      </span>
-    {/if}
+    <!-- Said in words by the board, which opens on focus. -->
+    <MenuCount
+      count={waiting(item.href)}
+      max={9}
+      class="bg-btn text-btn-fg absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold"
+      aria-hidden="true" />
   </a>
 {/snippet}
 
@@ -125,12 +124,10 @@
         ? 'v2:bg-accent v2:shadow-none bg-[#f5b841] shadow-[0_0_6px_1px_#f5b841]'
         : 'v2:bg-border bg-white/15'}"></span>
     {item.label}
-    {#if waiting(item.href) > 0}
-      <span
-        class="bg-btn text-btn-fg ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold">
-        {cappedCount(waiting(item.href), 99)}
-      </span>
-    {/if}
+    <MenuCount
+      count={waiting(item.href)}
+      max={99}
+      class="bg-btn text-btn-fg ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold" />
     {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
       <span
         class="ml-auto h-1.5 w-1.5 rounded-full bg-[#f5b841]"

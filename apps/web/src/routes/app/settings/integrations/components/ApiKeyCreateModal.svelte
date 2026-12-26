@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import type { CreatedApiKeyDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -329,9 +330,11 @@
           form={FORM_ID}
           class="btn btn-primary"
           disabled={!canSubmit || createMut.loading}>
-          {createMut.loading
-            ? m.settings_api_keys_creating()
-            : m.settings_api_keys_create_submit()}
+          <BusyLabel
+            busy={createMut.loading}
+            busyLabel={m.settings_api_keys_creating()}>
+            {m.settings_api_keys_create_submit()}
+          </BusyLabel>
         </button>
       {:else}
         <button type="button" class="btn btn-primary" onclick={onclose}>

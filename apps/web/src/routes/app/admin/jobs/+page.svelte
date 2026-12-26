@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { toneClasses } from "#lib/ui/tone.js";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { JobDto } from "#lib/api/generated/contracts.js";
@@ -164,7 +165,9 @@
           queryClient.refetchQueries({ queryKey: keys.admin.jobs() })}
         disabled={loading}
         class="btn btn-ghost shrink-0">
-        {loading ? m.common_loading() : m.common_refresh()}
+        <BusyLabel busy={loading} busyLabel={m.common_loading()}>
+          {m.common_refresh()}
+        </BusyLabel>
       </button>
     {/snippet}
   </PageHeader>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CountUp from "#lib/ui/CountUp.svelte";
   import { formatNumber } from "#lib/ui/format.js";
   import type { Snippet } from "svelte";
 
@@ -27,9 +28,8 @@
     class="font-display leading-none font-extrabold tracking-tight tabular-nums {large
       ? 'text-[2.5rem] md:text-[2.75rem]'
       : 'text-[1.75rem]'}">
-    {typeof value === "number" ? formatNumber(value) : value}{unit
-      ? ` ${unit.trim()}`
-      : ""}
+    <CountUp
+      text={`${typeof value === "number" ? formatNumber(value) : value}${unit ? ` ${unit.trim()}` : ""}`} />
   </p>
   <p class="text-soft mt-1.5 leading-snug">{label}</p>
   {#if hint}<p class="text-dim text-sm">{hint}</p>{/if}

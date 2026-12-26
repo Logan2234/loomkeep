@@ -1,15 +1,14 @@
 <script lang="ts">
+  import FavoriteStar from "#lib/ui/FavoriteStar.svelte";
   import AddToListButton from "#lib/lists/AddToListButton.svelte";
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import ShareWorkMenuItem from "#lib/work/ShareWorkMenuItem.svelte";
   import WorkMoreMenu from "#lib/work/WorkMoreMenu.svelte";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import type { ListItemTargetType } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
-  import { scale } from "svelte/transition";
 
   // The sticky action bar of a game, book or album page (FIC-06), the same
   // shape as the video one: status (the title once stuck), discussion,
@@ -56,8 +55,6 @@
     leading?: Snippet;
     socialActions?: Snippet;
   } = $props();
-
-  const reduced = prefersReducedMotion();
 </script>
 
 {#snippet statusLine(inline: boolean)}
@@ -145,13 +142,7 @@
           class="btn-icon h-9 w-9 border {favorite
             ? 'border-accent text-accent'
             : 'border-border text-dim hover:bg-surface-2 hover:text-fg'}">
-          {#key favorite}
-            <span in:scale|global={{ duration: reduced ? 0 : 200, start: 0.5 }}>
-              <Icon
-                name="star"
-                class="h-4 w-4 {favorite ? 'fill-accent' : ''}" />
-            </span>
-          {/key}
+          <FavoriteStar on={favorite} class="h-4 w-4" fill="fill-accent" />
         </button>
 
         <Dropdown placement="bottom-end" class="min-w-64">

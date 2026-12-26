@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CopyLabel from "#lib/ui/CopyLabel.svelte";
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { TAG_V2 } from "#lib/ui/tone.js";
   import { BACKUP_JOB_KEY } from "#lib/constants/admin-presentation.js";
   import type { AdminUpdateStatusDto } from "#lib/api/generated/contracts.js";
@@ -121,7 +123,12 @@
             class="btn btn-ghost"
             disabled={checkMut.loading}
             onclick={() => checkMut.mutate()}>
-            {checkMut.loading ? m.common_loading() : m.admin_update_check()}
+            <BusyLabel
+              busy={checkMut.loading}
+              done={!checkMut.error}
+              busyLabel={m.common_loading()}>
+              {m.admin_update_check()}
+            </BusyLabel>
           </button>
         </div>
       </div>
@@ -202,9 +209,12 @@
             class="btn btn-ghost btn-sm"
             disabled={backupMut.loading}
             onclick={() => backupMut.mutate()}>
-            {backupMut.loading
-              ? m.common_loading()
-              : m.admin_update_backup_now()}
+            <BusyLabel
+              busy={backupMut.loading}
+              done={!backupMut.error}
+              busyLabel={m.common_loading()}>
+              {m.admin_update_backup_now()}
+            </BusyLabel>
           </button>
         </li>
         <li
@@ -223,7 +233,10 @@
               type="button"
               class="btn btn-primary btn-sm shrink-0"
               onclick={() => copyFeedback.copy(UPDATE_COMMAND, true)}>
-              {copyFeedback.value ? m.common_copied() : m.common_copy()}
+              <CopyLabel
+                copied={!!copyFeedback.value}
+                label={m.common_copy()}
+                copiedLabel={m.common_copied()} />
             </button>
           </div>
         </li>
@@ -259,7 +272,12 @@
         class="link-accent text-xs font-semibold"
         disabled={checkMut.loading}
         onclick={() => checkMut.mutate()}>
-        {checkMut.loading ? m.common_loading() : m.admin_update_check()}
+        <BusyLabel
+          busy={checkMut.loading}
+          done={!checkMut.error}
+          busyLabel={m.common_loading()}>
+          {m.admin_update_check()}
+        </BusyLabel>
       </button>
     </div>
   {/if}

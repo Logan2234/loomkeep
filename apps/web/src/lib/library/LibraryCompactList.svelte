@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
   // The V2's compact mode: titles alone, on as many columns as fit, each with
   // where it stands at the end of its line.
+  import { arrive } from "#lib/ui/entrances.js";
   import { cardLine } from "#lib/library/card-line.js";
   import type {
     LibraryItemView,
@@ -39,7 +40,7 @@
       class="min-w-0"
       data-library-item={keyOf(entry)}
       animate:flip={{ duration: reduced ? 0 : 250 }}
-      in:fade|global={{ duration: reduced ? 0 : 150 }}
+      in:arrive|global
       out:fade={{ duration: reduced ? 0 : 100 }}>
       <a
         href={item.href}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { m } from "#lib/paraglide/messages.js";
   let {
     query,
@@ -17,5 +18,7 @@
   class={className}
   disabled={query.isFetchingNextPage}
   onclick={() => query.fetchNextPage()}>
-  {query.isFetchingNextPage ? m.common_loading() : m.common_load_more()}
+  <BusyLabel busy={query.isFetchingNextPage} busyLabel={m.common_loading()}>
+    {m.common_load_more()}
+  </BusyLabel>
 </button>

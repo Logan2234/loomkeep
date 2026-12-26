@@ -1,5 +1,6 @@
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { createRawSnippet } from "svelte";
@@ -155,5 +156,35 @@ describe("Dropdown", () => {
 
     expect(screen.queryByRole("menu")).toBeNull();
     expect(actions().getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("the V2's menu", () => {
+  afterEach(() => applyUiVersion(false));
+
+  it("has one ground, which goes to the row pointed at", async () => {
+    applyUiVersion(true);
+    const user = userEvent.setup();
+    renderMenu();
+    await user.click(screen.getByRole("button", { name: "Actions" }));
+    const [rename, , share] = screen.getAllByRole("menuitem");
+
+    await user.hover(rename);
+    expect(rename.classList).toContain("menu-marked");
+
+    await user.hover(share);
+    expect(share.classList).toContain("menu-marked");
+    expect(rename.classList).not.toContain("menu-marked");
+  });
+
+  it("leaves a row that can't be chosen unmarked", async () => {
+    applyUiVersion(true);
+    const user = userEvent.setup();
+    renderMenu();
+    await user.click(screen.getByRole("button", { name: "Actions" }));
+
+    const archive = screen.getByRole("menuitem", { name: "Archive" });
+    await user.hover(archive);
+    expect(archive.classList).not.toContain("menu-marked");
   });
 });

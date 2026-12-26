@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CopyLabel from "#lib/ui/CopyLabel.svelte";
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { keys } from "#lib/api/keys.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -72,7 +74,9 @@
         class="btn btn-primary"
         disabled={renewMut.loading}
         onclick={() => renewMut.mutate()}>
-        {renewMut.loading ? m.common_regenerating() : m.chat_invite_renew()}
+        <BusyLabel busy={renewMut.loading} busyLabel={m.common_regenerating()}>
+          {m.chat_invite_renew()}
+        </BusyLabel>
       </button>
     </div>
   {:else}
@@ -86,8 +90,11 @@
         type="button"
         class="btn btn-primary justify-center"
         onclick={() => copyFeedback.copy(invitation.url, true)}>
-        <Icon name={copyFeedback.value ? "check" : "link"} class="h-4 w-4" />
-        {copyFeedback.value ? m.common_link_copied() : m.common_copy_link()}
+        <CopyLabel
+          copied={!!copyFeedback.value}
+          label={m.common_copy_link()}
+          copiedLabel={m.common_link_copied()}
+          icon="link" />
       </button>
       {#if canShare}
         <button

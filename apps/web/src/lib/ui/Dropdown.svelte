@@ -2,6 +2,8 @@
   import { viewportBounds } from "./viewport";
   import { isCoarsePointer } from "#lib/ui/pointer.js";
   import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import { menuRows } from "#lib/ui/menu-mark.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { Snippet } from "svelte";
@@ -54,6 +56,9 @@
   let asSheet = $state(false);
   let drawer = $state<{ close: () => void }>();
   setContext(IN_MENU_SHEET, () => asSheet);
+  const v2 = isUiV2();
+  let menuMark = $state<HTMLElement | null>(null);
+  let originX = $state("center");
   let positioned = $state(false);
   let triggerElement = $state<HTMLElement | null>(null);
   let panelElement = $state<HTMLDivElement | null>(null);
@@ -101,6 +106,11 @@
       nextPosition.originY !== panelPos.originY
     ) {
       panelPos = nextPosition;
+    }
+    if (v2) {
+      // It unfolds from what opened it, not from its own middle.
+      const from = trigger.left + trigger.width / 2 - nextPosition.left;
+      originX = `${Math.max(0, Math.min(panelElement.offsetWidth, from))}px`;
     }
     positioned = true;
   }
@@ -274,11 +284,18 @@
     data-escape-consumer
     role={role === "presentation" ? undefined : role}
     style="top: {panelPos.top}px; left: {panelPos.left}px; {positioned
-      ? `max-width: ${panelPos.maxWidth}px; max-height: ${panelPos.maxHeight}px; transform-origin: center ${panelPos.originY};`
+      ? `max-width: ${panelPos.maxWidth}px; max-height: ${panelPos.maxHeight}px; transform-origin: ${originX} ${panelPos.originY};`
       : 'visibility: hidden;'}"
-    transition:scale={{ duration: reduced ? 0 : 120, start: 0.95 }}
+    use:menuRows={() => menuMark}
+    transition:scale={{
+      duration: reduced ? 0 : v2 ? 180 : 120,
+      start: v2 ? 0.82 : 0.95,
+    }}
     onkeydown={onPanelKeydown}
-    class="menu-panel border-border bg-surface v2:rounded-[14px] v2:border-transparent v2:shadow-xl fixed z-40 flex flex-col overflow-hidden rounded-lg border shadow-lg {panelClass}">
+    class="menu-panel border-border bg-surface v2:rounded-[14px] v2:border-transparent v2:shadow-xl v2:isolate fixed z-40 flex flex-col overflow-hidden rounded-lg border shadow-lg {panelClass}">
     {@render children({ close })}
+    {#if v2}
+      <span bind:this={menuMark} class="menu-mark" aria-hidden="true"></span>
+    {/if}
   </div>
 {/if}

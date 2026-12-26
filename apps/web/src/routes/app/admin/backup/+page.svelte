@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { BACKUP_JOB_KEY } from "#lib/constants/admin-presentation.js";
   import type {
@@ -179,9 +180,12 @@
         disabled={runNowMut.loading}
         onclick={runNow}>
         <Icon name="archive" class="mr-1.5 inline h-4 w-4" />
-        {runNowMut.loading
-          ? m.admin_backup_generating()
-          : m.admin_backup_create()}
+        <BusyLabel
+          busy={runNowMut.loading}
+          done={!runNowMut.error}
+          busyLabel={m.admin_backup_generating()}>
+          {m.admin_backup_create()}
+        </BusyLabel>
       </button>
     {/snippet}
   </PageHeader>
@@ -413,9 +417,11 @@
             class="btn btn-danger"
             disabled={restoreMut.loading || confirmText !== confirmPhrase}
             onclick={confirmRestore}>
-            {restoreMut.loading
-              ? m.admin_backup_restoring()
-              : m.admin_backup_restore_confirm()}
+            <BusyLabel
+              busy={restoreMut.loading}
+              busyLabel={m.admin_backup_restoring()}>
+              {m.admin_backup_restore_confirm()}
+            </BusyLabel>
           </button>
         </div>
       {/if}

@@ -87,6 +87,18 @@ the classes are at the end of `ui-v2.css`:
   directly in a link to a profile has it). A link in a text (`.ink-link`)
   fills its line from the left.
 - A file to drop: the arrow falls into the tray (`.drop-zone`).
+- The icon of a button makes the gesture of what it does: a plus turns, a lid
+  lifts, an arrow goes down (by its `data-icon`, nothing to add in the markup).
+- What waits keeps its size: `BusyLabel` in a button, `.skeleton` for content.
+  What arrives together comes up one after the other (`in:arrive`).
+
+What moves by itself says that a value changed, once, and never when it first
+shows (`lib/ui/pop.ts`): a star bursts (`FavoriteStar`), a bell rings
+(`AlertBell`), a count pops when it grows (`MenuCount`), a word rolls
+(`SwapText`, `CopyLabel`, `EmoteCount`). A large figure is the exception: it
+counts up when it comes on screen (`CountUp`). Windows, toasts and messages
+come with a little momentum and leave faster (`lib/ui/entrances.ts`). Going
+from one page to another on a wide screen isn't animated.
 
 A cover pointed at (`CoverFrame`, everywhere) glows in its own colours and comes
 closer inside its frame: the frame, and what lies over it, don't move.

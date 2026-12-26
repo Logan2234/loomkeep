@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -72,9 +73,11 @@
         class="btn btn-primary"
         disabled={regenerateMut.loading}
         onclick={() => regenerateMut.mutate()}>
-        {regenerateMut.loading
-          ? m.common_regenerating()
-          : m.common_regenerate()}
+        <BusyLabel
+          busy={regenerateMut.loading}
+          busyLabel={m.common_regenerating()}>
+          {m.common_regenerate()}
+        </BusyLabel>
       </button>
     </div>
   {:else}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { foldAway } from "#lib/ui/entrances.js";
   import {
     STORAGE_KEYS,
     LEGACY_STORAGE_KEYS,
@@ -62,8 +63,10 @@
 </script>
 
 {#if shown}
-  <NewsBannerStrip
-    banner={shown}
-    {inApp}
-    onDismiss={() => dismiss(shown.updatedAt)} />
+  <div out:foldAway>
+    <NewsBannerStrip
+      banner={shown}
+      {inApp}
+      onDismiss={() => dismiss(shown.updatedAt)} />
+  </div>
 {/if}

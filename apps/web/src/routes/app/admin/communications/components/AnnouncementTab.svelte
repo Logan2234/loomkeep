@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { Locale } from "@loomkeep/shared/catalog";
   import {
@@ -267,7 +268,9 @@
         class="btn btn-primary"
         disabled={!publishable || publishMut.loading}
         onclick={() => publishMut.mutate()}>
-        {publishMut.loading ? m.common_sending() : m.common_publish()}
+        <BusyLabel busy={publishMut.loading} busyLabel={m.common_sending()}>
+          {m.common_publish()}
+        </BusyLabel>
       </button>
       {#if saved}
         <button

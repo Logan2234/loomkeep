@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { slide } from "svelte/transition";
   import { type Tone, toneClasses } from "#lib/ui/tone.js";
@@ -300,7 +301,9 @@
           queryClient.refetchQueries({ queryKey: keys.admin.services() })}
         disabled={loading}
         class="btn btn-ghost shrink-0">
-        {loading ? m.common_loading() : m.common_refresh()}
+        <BusyLabel busy={loading} busyLabel={m.common_loading()}>
+          {m.common_refresh()}
+        </BusyLabel>
       </button>
     {/snippet}
   </PageHeader>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import type { ListItemDto } from "#lib/api/generated/contracts.js";
   import { LIST_LIMITS } from "@loomkeep/shared/contracts";
 
@@ -83,7 +84,9 @@
         disabled={saving}
         type="submit"
         form="list-item-note-form">
-        {saving ? m.common_save_loading() : m.common_save()}
+        <BusyLabel busy={saving} busyLabel={m.common_save_loading()}>
+          {m.common_save()}
+        </BusyLabel>
       </button>
     </div>
   {/snippet}

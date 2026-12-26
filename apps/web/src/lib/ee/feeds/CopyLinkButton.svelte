@@ -1,7 +1,7 @@
 <script lang="ts">
+  import CopyLabel from "#lib/ui/CopyLabel.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
-  import Icon from "#lib/ui/Icon.svelte";
 
   // Copies a personal link without showing it: too long to be read, it is of no
   // use on screen. Except when the browser refuses to copy, which it does on an
@@ -21,8 +21,11 @@
   type="button"
   class="btn {primary ? 'btn-primary' : 'btn-ghost'} px-4"
   onclick={async () => (refused = !(await feedback.copy(url, true)))}>
-  <Icon name={feedback.value ? "check" : "link"} class="h-4 w-4" />
-  {feedback.value ? m.common_link_copied() : label}
+  <CopyLabel
+    copied={!!feedback.value}
+    {label}
+    copiedLabel={m.common_link_copied()}
+    icon="link" />
 </button>
 {#if refused}
   <code

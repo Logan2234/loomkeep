@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { toneClasses } from "#lib/ui/tone.js";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
@@ -498,11 +499,12 @@
       onclick={sendTestEmail}
       disabled={!smtpConfigured || !testTo || sendTestEmailMut.loading}
       class="btn btn-primary shrink-0">
-      {sendTestEmailMut.loading
-        ? m.common_sending()
-        : v2
-          ? m.common_send()
-          : m.admin_communications_send_test()}
+      <BusyLabel
+        busy={sendTestEmailMut.loading}
+        done={!sendTestEmailMut.error}
+        busyLabel={m.common_sending()}>
+        {v2 ? m.common_send() : m.admin_communications_send_test()}
+      </BusyLabel>
     </button>
   </div>
 {/snippet}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AlertBell from "#lib/ui/AlertBell.svelte";
   import type { ListDetailDto } from "#lib/api/generated/contracts.js";
   import {
     LIST_KIND_LABEL,
@@ -69,7 +70,11 @@
     title={label}
     {disabled}
     {onclick}>
-    <Icon name={icon} class="h-5 w-5" />
+    {#if icon === "bell" || icon === "bell-off"}
+      <AlertBell on={icon === "bell"} class="h-5 w-5" />
+    {:else}
+      <Icon name={icon} class="h-5 w-5" />
+    {/if}
   </button>
 {/snippet}
 

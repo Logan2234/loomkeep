@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MenuCount from "#lib/shell/MenuCount.svelte";
   import { cappedCount } from "#lib/ui/format.js";
   import { type Snippet } from "svelte";
 
@@ -92,12 +93,10 @@
           class="bg-accent ring-surface absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2"
           aria-hidden="true"></span>
       {/if}
-      {#if waiting(item.href) > 0}
-        <span
-          class="bg-btn text-btn-fg absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold">
-          {cappedCount(waiting(item.href), 9)}
-        </span>
-      {/if}
+      <MenuCount
+        count={waiting(item.href)}
+        max={9}
+        class="bg-btn text-btn-fg absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold" />
     </a>
     <span
       class="bg-fg text-bg pointer-events-none absolute top-1/2 left-full ml-3 -translate-y-1/2 rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-has-aria-expanded:opacity-0">

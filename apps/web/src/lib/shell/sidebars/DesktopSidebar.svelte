@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { ringWhen } from "#lib/ui/pop.js";
+  import MenuCount from "#lib/shell/MenuCount.svelte";
   import { TAG_V2 } from "#lib/ui/tone.js";
   import { cappedCount } from "#lib/ui/format.js";
   import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
@@ -192,30 +194,30 @@
     {...item.href === ALERTS_HREF ? bellLink() : {}}
     title={expanded ? undefined : item.label}
     class="
-                flex shrink-0 items-center overflow-hidden rounded-xl
+                nav-link flex shrink-0 items-center overflow-hidden rounded-xl
                 transition-colors
                 {active
       ? 'text-accent'
       : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}
                 ">
-    <span class="relative grid h-10 w-10 shrink-0 place-items-center">
+    <span
+      class="relative grid h-10 w-10 shrink-0 place-items-center"
+      use:ringWhen={item.href === ALERTS_HREF ? waiting(item.href) : 0}>
       <Icon name={item.icon} class="h-5 w-5" />
       {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
         <span
           class="bg-accent ring-surface v2:ring-bg absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2"
           aria-hidden="true"></span>
       {/if}
-      {#if waiting(item.href) > 0 && !expanded}
-        <span
+      {#if !expanded}<MenuCount
+          count={waiting(item.href)}
+          max={9}
           class="bg-btn text-btn-fg absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold"
-          aria-hidden="true">
-          {cappedCount(waiting(item.href), 9)}
-        </span>
-      {/if}
+          aria-hidden="true" />{/if}
     </span>
 
     <span
-      class="flex flex-1 items-center gap-1.5 text-sm font-semibold whitespace-nowrap transition-opacity
+      class="nav-label flex flex-1 items-center gap-1.5 text-sm font-semibold whitespace-nowrap
                   {expanded ? 'opacity-100' : 'opacity-0'}">
       {item.label}
       {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
@@ -224,12 +226,10 @@
       {#if item.domain && DOMAINS[item.domain].earlyAccess}
         <EarlyAccessBadge />
       {/if}
-      {#if waiting(item.href) > 0}
-        <span
-          class="bg-btn text-btn-fg mr-2 ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold">
-          {cappedCount(waiting(item.href), 99)}
-        </span>
-      {/if}
+      <MenuCount
+        count={waiting(item.href)}
+        max={99}
+        class="bg-btn text-btn-fg mr-2 ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold" />
     </span>
   </a>
 {/snippet}
@@ -245,7 +245,7 @@
     href={link.href}
     title={expanded ? undefined : link.label}
     aria-current={active ? "page" : undefined}
-    class="flex w-full items-center overflow-hidden rounded-xl transition-colors {active
+    class="nav-link flex w-full items-center overflow-hidden rounded-xl transition-colors {active
       ? 'bg-accent/15 text-accent'
       : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}">
     <span class="relative grid h-10 w-10 shrink-0 place-items-center">
@@ -258,7 +258,7 @@
       {/if}
     </span>
     <span
-      class="text-sm font-semibold whitespace-nowrap transition-opacity duration-150 {expanded
+      class="nav-label text-sm font-semibold whitespace-nowrap {expanded
         ? 'opacity-100'
         : 'opacity-0'}">
       {link.label}
@@ -382,7 +382,7 @@
               <Icon name="home" class="h-5 w-5" />
             </span>
             <span
-              class="text-sm font-semibold whitespace-nowrap transition-opacity duration-150 {expanded
+              class="nav-label text-sm font-semibold whitespace-nowrap {expanded
                 ? 'opacity-100'
                 : 'opacity-0'}">
               {m.common_overview()}
@@ -434,7 +434,7 @@
                   {/if}
                 </span>
                 <span
-                  class="text-sm font-semibold whitespace-nowrap transition-opacity duration-150 {expanded
+                  class="nav-label text-sm font-semibold whitespace-nowrap {expanded
                     ? 'opacity-100'
                     : 'opacity-0'}">
                   {item.label}
@@ -576,7 +576,7 @@
             <Icon name="chevron-left" class="h-5 w-5" />
           </span>
           <span
-            class="text-sm font-semibold whitespace-nowrap transition-opacity duration-150 {expanded
+            class="nav-label text-sm font-semibold whitespace-nowrap {expanded
               ? 'opacity-100'
               : 'opacity-0'}">
             {m.nav_app_label()}

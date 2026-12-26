@@ -221,7 +221,22 @@
   let fading: ReturnType<typeof setTimeout> | undefined;
   $effect(() => () => clearTimeout(fading));
 
+  // The caps go down one by one, before the shortcut is whole.
+  let held = $state<string[]>([]);
+  const MODIFIERS: Record<string, string> = {
+    Shift: "⇧",
+    Control: mod,
+    Meta: mod,
+    Alt: alt,
+  };
+
   function light(event: KeyboardEvent) {
+    const cap =
+      MODIFIERS[event.key] ??
+      /^Digit(\d)$/.exec(event.code)?.[1] ??
+      NAMES[event.key] ??
+      (event.key === "Tab" ? "Tab" : event.key.toUpperCase());
+    if (!held.includes(cap)) held = [...held, cap];
     if (["Shift", "Control", "Alt", "Meta"].includes(event.key)) return;
     clearTimeout(fading);
     // The digit's key rather than what it types: "&" on a French keyboard.
@@ -245,7 +260,11 @@
 
 <svelte:window
   onkeydown={v2 ? light : undefined}
-  onkeyup={() => (fading = setTimeout(() => (lit = ""), 700))} />
+  onkeyup={() => {
+    held = [];
+    fading = setTimeout(() => (lit = ""), 700);
+  }}
+  onblur={() => (held = [])} />
 
 <div class="v2:max-w-4xl max-w-3xl">
   <PageHeader
@@ -275,7 +294,10 @@
                     {/if}
                     <span class="flex gap-1">
                       {#each combo.split(" ") as key (key)}
-                        <KeyCap label={key} lit={combo === lit} />
+                        <KeyCap
+                          label={key}
+                          lit={combo === lit}
+                          down={held.includes(key)} />
                       {/each}
                     </span>
                   {/each}

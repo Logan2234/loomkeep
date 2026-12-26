@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import CacheItemPanel from "./CacheItemPanel.svelte";
   import Pill from "#lib/ui/Pill.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
@@ -548,9 +549,12 @@
       onclick={() => bulkResyncMut.mutate()}
       disabled={bulkResyncMut.loading}
       class="btn btn-primary">
-      {bulkResyncMut.loading
-        ? m.admin_cache_resync_loading()
-        : m.admin_cache_update_old({ count: staleTotal })}
+      <BusyLabel
+        busy={bulkResyncMut.loading}
+        done={!bulkResyncMut.error}
+        busyLabel={m.admin_cache_resync_loading()}>
+        {m.admin_cache_update_old({ count: staleTotal })}
+      </BusyLabel>
     </button>
   {/if}
 {/snippet}

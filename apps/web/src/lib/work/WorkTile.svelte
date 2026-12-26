@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { fly, scale } from "svelte/transition";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { arrive } from "#lib/ui/entrances.js";
   import {
     selectableWork,
     type SearchSelection,
@@ -51,7 +54,27 @@
     class?: string;
   } = $props();
 
+  const ms = (duration: number) => (prefersReducedMotion() ? 0 : duration);
   const picked = $derived(!!selection?.has(href));
+
+  // Added to the library, the cover hops.
+  let cover = $state<HTMLElement | null>(null);
+  // svelte-ignore state_referenced_locally
+  let tracked = !!status;
+  $effect(() => {
+    if (status && !tracked && !prefersReducedMotion()) {
+      cover?.animate?.(
+        [
+          { translate: "0 0" },
+          { translate: "0 -9px", scale: 1.03, offset: 0.35 },
+          { translate: "0 2px", offset: 0.7 },
+          { translate: "0 0" },
+        ],
+        { duration: 420, easing: "ease-out" },
+      );
+    }
+    tracked = !!status;
+  });
 </script>
 
 <div
@@ -60,11 +83,12 @@
   class="group relative isolate min-w-0 transition-opacity duration-150 {selection?.active &&
   status
     ? 'opacity-40'
-    : ''} {cls}">
-  <div class="relative">
+    : ''} {cls}"
+  in:arrive|global>
+  <div class="relative" bind:this={cover}>
     <CoverFrame
       src={coverUrl}
-      class="rounded-xl {picked ? 'ring-btn ring-3' : ''}">
+      class="pickable-cover rounded-xl {picked ? 'picked-cover' : ''}">
       <Poster src={coverUrl} {title} alt="" {square} />
     </CoverFrame>
     {#if badge}
@@ -93,7 +117,13 @@
   </p>
   {#if status || meta}
     <p class="text-dim truncate text-sm">
-      <StatusLine {status} text={meta} />
+      {#if status}
+        <span class="block truncate" in:fly={{ y: 8, duration: ms(240) }}>
+          <StatusLine {status} text={meta} />
+        </span>
+      {:else}
+        <StatusLine {status} text={meta} />
+      {/if}
     </p>
   {/if}
   {#if note}<p class="text-dim truncate text-sm" title={note}>{note}</p>{/if}
@@ -111,6 +141,7 @@
       aria-label={m.chat_work_add({ title })}
       title={m.search_result_add()}
       disabled={adding}
+      out:scale={{ start: 0, duration: ms(180) }}
       onclick={onAdd}>
       <Icon name="plus" class="h-4.5 w-4.5" />
     </button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import AuthTitle from "#lib/auth/AuthTitle.svelte";
   import AuthField from "#lib/auth/AuthField.svelte";
   import { goto } from "$app/navigation";
@@ -91,7 +92,9 @@
         type="submit"
         class="btn btn-primary"
         disabled={resetMut.loading || !isPasswordValid(newPassword)}>
-        {resetMut.loading ? m.common_save_loading() : m.common_reset()}
+        <BusyLabel busy={resetMut.loading} busyLabel={m.common_save_loading()}>
+          {m.common_reset()}
+        </BusyLabel>
       </button>
     </form>
   {/if}

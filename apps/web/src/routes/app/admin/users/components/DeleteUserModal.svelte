@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import ModerationStatementFields from "#lib/admin/ModerationStatementFields.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import Avatar from "#lib/ui/Avatar.svelte";
@@ -131,9 +132,9 @@
         class="btn btn-danger"
         disabled={busy || confirmText !== username || !reasonText.trim()}
         onclick={confirm}>
-        {busy
-          ? m.settings_delete_account_deleting()
-          : m.admin_users_delete_permanently()}
+        <BusyLabel {busy} busyLabel={m.settings_delete_account_deleting()}>
+          {m.admin_users_delete_permanently()}
+        </BusyLabel>
       </button>
     </div>
   {/snippet}

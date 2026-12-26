@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmoteCount from "#lib/ui/EmoteCount.svelte";
   import type { Emote } from "@loomkeep/shared/enums";
   import { getActivityReactors } from "#lib/api/activity.js";
   import { keys } from "#lib/api/keys.js";
@@ -56,8 +57,10 @@
       : 'v2:bg-surface-2 border-border text-fg'}"
     aria-pressed={current.canReact ? current.mine === emote : undefined}
     onclick={() => press(emote)}>
-    {EMOTE_GLYPHS[emote]}
-    <span class="tabular-nums">{formatNumber(count)}</span>
+    <EmoteCount
+      glyph={EMOTE_GLYPHS[emote]}
+      {count}
+      mine={current.mine === emote} />
   </button>
 {/snippet}
 
