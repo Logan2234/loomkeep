@@ -49,7 +49,7 @@
     role="tab"
     aria-selected={tab === value}
     class={v2
-      ? `rounded-[11px] px-3.5 py-2 text-[15px] font-semibold tabular-nums transition-[background-color,color,transform] duration-150 active:scale-95 ${
+      ? `rounded-[11px] px-3.5 py-2 text-[0.9375rem] font-semibold tabular-nums transition-[background-color,color,transform] duration-150 active:scale-95 ${
           tab === value
             ? "bg-fg text-bg"
             : "bg-surface-2 hover:bg-(--surface-2-hover)"
@@ -86,7 +86,7 @@
         url={user.avatarUrl}
         size={44} />
       <span
-        class="bg-surface absolute -right-2 -bottom-1.5 grid h-6 w-6 place-items-center rounded-full text-[15px]"
+        class="bg-surface absolute -right-2 -bottom-1.5 grid h-6 w-6 place-items-center rounded-full text-[0.9375rem]"
         aria-hidden="true">
         {EMOTE_GLYPHS[emote]}
       </span>

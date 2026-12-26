@@ -183,7 +183,7 @@
     class="setting-panel max-md:bg-btn/13 p-5 md:flex md:items-center md:gap-6 md:p-6">
     <div class="min-w-0 flex-1">
       <h2 class="setting-title">{m.settings_export_all_title()}</h2>
-      <p class="text-soft mt-1 text-[15px]">
+      <p class="text-soft mt-1 text-[0.9375rem]">
         {m.settings_export_all_body()}
       </p>
       {#if exportMut.error}
@@ -209,7 +209,7 @@
     use:flashAnchor={{ anchor: "export-csv", hash: page.url.hash }}
     class="rounded-[18px]">
     <h2 class="setting-title">{m.settings_export_csv_title()}</h2>
-    <p class="text-soft mt-0.5 mb-3 text-[15px]">
+    <p class="text-soft mt-0.5 mb-3 text-[0.9375rem]">
       {m.settings_export_csv_hint()}
     </p>
     <ul class="setting-rows">
@@ -222,7 +222,7 @@
           <div class="min-w-0 flex-1">
             <p class="font-semibold">{d.label}</p>
             {#if count > 0}
-              <p class="text-soft text-[15px]">
+              <p class="text-soft text-[0.9375rem]">
                 {count > 1
                   ? m.settings_domain_tracked_many({ count })
                   : m.settings_domain_tracked_one({ count })}

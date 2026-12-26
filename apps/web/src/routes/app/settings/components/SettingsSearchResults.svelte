@@ -65,7 +65,7 @@
             <a
               href={hitHref(hit)}
               onclick={() => settingsSearch.clear()}
-              class="setting-link hover:bg-surface-2 v2:text-soft v2:py-2.5 v2:text-[15px] text-dim hover:text-fg block py-3 pr-4 pl-12 text-sm transition-colors">
+              class="setting-link hover:bg-surface-2 v2:text-soft v2:py-2.5 v2:text-[0.9375rem] text-dim hover:text-fg block py-3 pr-4 pl-12 text-sm transition-colors">
               <span class="v2:pl-13.5">{hit.entryLabel}</span>
             </a>
           </li>

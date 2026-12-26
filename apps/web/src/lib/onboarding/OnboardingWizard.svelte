@@ -996,7 +996,7 @@
         class="member-card bg-surface border-border v2:border-transparent relative mb-6 flex max-w-xl overflow-hidden rounded-[18px] border shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] md:rounded-[22px]">
         <div class="min-w-0 flex-1 py-4.5 pr-4 pl-4.5 md:px-7 md:py-6.5">
           <p
-            class="timecode v2:text-[13px] v2:tracking-normal v2:normal-case text-[0.7rem] tracking-[0.06em] uppercase md:text-xs">
+            class="timecode v2:text-[0.8125rem] v2:tracking-normal v2:normal-case text-[0.7rem] tracking-[0.06em] uppercase md:text-xs">
             {m.onboarding_done_member_since({ date: memberSince })}
           </p>
           <p

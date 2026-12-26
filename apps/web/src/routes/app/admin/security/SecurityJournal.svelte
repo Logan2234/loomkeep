@@ -89,7 +89,7 @@
                 {/if}
               </span>
             </span>
-            <span class="text-dim shrink-0 text-[15px] tabular-nums">
+            <span class="text-dim shrink-0 text-[0.9375rem] tabular-nums">
               {time(event.createdAt)}
             </span>
             <Icon
@@ -106,10 +106,10 @@
                 {#each line.events as attempt (attempt.id)}
                   <li
                     class="bg-bg flex flex-wrap items-start gap-x-4 gap-y-2 rounded-xl px-4 py-3">
-                    <span class="text-soft text-[15px] tabular-nums">
+                    <span class="text-soft text-[0.9375rem] tabular-nums">
                       {time(attempt.createdAt)}
                     </span>
-                    <div class="min-w-0 flex-1 basis-60 text-[15px]">
+                    <div class="min-w-0 flex-1 basis-60 text-[0.9375rem]">
                       {#if attempt.detail}
                         <p class="break-words">{attempt.detail}</p>
                       {/if}

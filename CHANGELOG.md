@@ -39,6 +39,8 @@ history from before it was started.
 - In the administration, an account's page says how many reviews, comments,
   follows, lists and reports it has before you open them, and names its devices
   ("Chrome on Linux"). The newsletter page no longer filters by date.
+- The density setting, and the system's font size in the Android app, now reach
+  every text.
 - Quick links on the home can also lead to Messages, Notifications, your
   sagas, imports, exports and the main settings; the calendar is offered to
   whoever follows only games.

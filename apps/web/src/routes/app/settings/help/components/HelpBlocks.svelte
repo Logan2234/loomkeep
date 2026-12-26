@@ -107,20 +107,22 @@
         <Icon name={action.icon} class="h-6 w-6" />
       </span>
       <span class="min-w-0 flex-1 md:mt-4 md:block">
-        <span class="flex items-center gap-2 text-[17px] font-semibold">
+        <span class="flex items-center gap-2 text-[1.0625rem] font-semibold">
           <span class="flex-1">{action.title}</span>
           <Icon
             name={action.href ? "external" : "chevron-right"}
             class="text-dim h-4 w-4 shrink-0" />
         </span>
-        <span class="text-soft mt-0.5 block text-[15px]">{action.detail}</span>
+        <span class="text-soft mt-0.5 block text-[0.9375rem]">
+          {action.detail}
+        </span>
       </span>
     </svelte:element>
   {/each}
 </div>
 
 {#if appConfig.version}
-  <p class="text-soft mt-3 flex items-center gap-4 px-1 text-[15px]">
+  <p class="text-soft mt-3 flex items-center gap-4 px-1 text-[0.9375rem]">
     <span class="flex-1">
       {m.settings_help_technical_hint({ info: technical })}
     </span>

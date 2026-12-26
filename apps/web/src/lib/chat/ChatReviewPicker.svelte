@@ -70,7 +70,7 @@
         {/if}
       </span>
       <span
-        class="text-dim v2:text-soft v2:line-clamp-2 v2:text-[14.5px] v2:leading-snug v2:whitespace-normal block truncate text-xs">
+        class="text-dim v2:text-soft v2:line-clamp-2 v2:text-[0.90625rem] v2:leading-snug v2:whitespace-normal block truncate text-xs">
         {review.text ?? m.chat_review_rating_only()}
       </span>
     </span>

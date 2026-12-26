@@ -361,7 +361,7 @@
             <span
               class="grid min-w-0 flex-1 items-center gap-x-4 md:grid-cols-[minmax(0,1fr)_7rem_10rem]">
               <span class="truncate font-semibold">{item.title}</span>
-              <span class="text-soft text-[15px]">
+              <span class="text-soft text-[0.9375rem]">
                 {item.referenceCount === 0
                   ? m.admin_cache_orphan()
                   : item.referenceCount === 1
@@ -372,7 +372,7 @@
               </span>
               <span
                 title={formatDateTime(item.lastSyncedAt)}
-                class="flex items-center gap-2 text-[15px] {item.stale
+                class="flex items-center gap-2 text-[0.9375rem] {item.stale
                   ? 'text-accent'
                   : 'text-soft'}">
                 <span

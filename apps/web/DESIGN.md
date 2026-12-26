@@ -51,6 +51,11 @@ only `code`, `kbd` and `pre` stay monospaced. Sizes are 13 (`text-xs`,
 `.text-micro`), 15 (`text-sm`), 16, 20 (`text-xl`), 28 (`text-3xl`) and 44 px
 (`text-5xl`); a redone screen uses no other, the landing's headline aside.
 Titles are in sentence case, never small capitals.
+On a computer the root is 15px: these become 12, 14, 15, 19, 26 and 41, read
+from further away but on a screen that holds more. So a size is always in rem
+(`text-sm`, `text-[1.05rem]`), never in px, which would ignore this and the
+density setting; `text-sizes.spec.ts` checks it. Spacing and page widths are in
+px and don't move.
 
 **Shapes**: space separates blocks, not lines; a block gets a background when
 it can be moved or clicked. Radius 10px for controls, 44px high at least on

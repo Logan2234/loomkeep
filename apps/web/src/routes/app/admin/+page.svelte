@@ -693,7 +693,9 @@
             </span>
             <span class="min-w-0 flex-1">
               <span class="block font-semibold">{item.title}</span>
-              <span class="text-soft block text-[15px]">{item.detail}</span>
+              <span class="text-soft block text-[0.9375rem]">
+                {item.detail}
+              </span>
             </span>
             <Icon
               name="chevron-right"
@@ -708,7 +710,9 @@
       <p class="text-soft">{m.admin_attention_empty()}</p>
     {/if}
     {#if todoPartial}
-      <p class="text-warning mt-3 text-[15px]">{m.admin_attention_partial()}</p>
+      <p class="text-warning mt-3 text-[0.9375rem]">
+        {m.admin_attention_partial()}
+      </p>
     {/if}
     {#if surveyState === "link"}
       <button
@@ -735,7 +739,7 @@
                 <Icon name={item.icon} class="text-accent h-5 w-5 shrink-0" />
                 <span class="min-w-0 flex-1 font-semibold">{item.label}</span>
                 {#if metricByHref[item.href]}
-                  <span class="text-dim shrink-0 text-[15px]">
+                  <span class="text-dim shrink-0 text-[0.9375rem]">
                     {metricByHref[item.href]}
                   </span>
                 {/if}

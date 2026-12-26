@@ -32,7 +32,7 @@
         <p class="v2:text-base text-sm font-semibold">
           {m.settings_app_lock_label()}
         </p>
-        <p class="text-muted v2:text-soft v2:text-[15px] mt-0.5 text-sm">
+        <p class="text-muted v2:text-soft v2:text-[0.9375rem] mt-0.5 text-sm">
           {status.available
             ? m.settings_app_lock_desc()
             : m.settings_app_lock_unavailable()}

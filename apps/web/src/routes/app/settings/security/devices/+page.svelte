@@ -124,7 +124,7 @@
     {#if otherSessions.length > 0}
       {#if v2}
         <h2 class="setting-title">{m.settings_sessions_others()}</h2>
-        <p class="text-soft mt-0.5 mb-3 text-[15px]">
+        <p class="text-soft mt-0.5 mb-3 text-[0.9375rem]">
           {m.settings_sessions_others_hint()}
         </p>
       {/if}

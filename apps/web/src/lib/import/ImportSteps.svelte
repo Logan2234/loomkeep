@@ -17,7 +17,7 @@
 
 <ol
   aria-label={m.import_steps_label()}
-  class="mb-7 flex items-center gap-2 text-[15px] font-semibold md:gap-3">
+  class="mb-7 flex items-center gap-2 text-[0.9375rem] font-semibold md:gap-3">
   {#each steps as step, i (step)}
     {@const here = i === current}
     <li
@@ -30,7 +30,7 @@
       {/if}
       <span
         aria-hidden="true"
-        class="grid h-6.5 w-6.5 place-items-center rounded-full text-[13px] transition-colors duration-200 {here
+        class="grid h-6.5 w-6.5 place-items-center rounded-full text-[0.8125rem] transition-colors duration-200 {here
           ? 'bg-btn text-btn-fg'
           : 'bg-surface-2'}">
         {#if i < current}

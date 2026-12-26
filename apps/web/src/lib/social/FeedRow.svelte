@@ -56,7 +56,7 @@
     <div class="min-w-0 flex-1">
       <p
         class="leading-snug wrap-anywhere {compact
-          ? 'text-[15.5px]'
+          ? 'text-[0.96875rem]'
           : ''} {anonymous ? 'first-letter:uppercase' : ''}">
         {#if !anonymous}
           <a

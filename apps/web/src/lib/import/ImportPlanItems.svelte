@@ -164,7 +164,7 @@
               {/if}
             </p>
             {#if facts.length > 0}
-              <p class="text-soft text-[15px] leading-snug wrap-anywhere">
+              <p class="text-soft text-[0.9375rem] leading-snug wrap-anywhere">
                 {facts.join(" · ")}
               </p>
             {/if}
@@ -197,7 +197,7 @@
           {:else}
             <button
               type="button"
-              class="text-dim hover:text-fg shrink-0 text-[15px] transition-colors"
+              class="text-dim hover:text-fg shrink-0 text-[0.9375rem] transition-colors"
               onclick={() => search.toggle(item, match)}>
               {m.common_change()}
             </button>

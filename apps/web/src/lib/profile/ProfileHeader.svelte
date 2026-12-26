@@ -303,7 +303,7 @@
 
     <div class="min-w-0 lg:col-span-2 lg:self-end lg:pr-14">
       <h1
-        class="font-display text-[2rem] leading-[1.05] font-extrabold tracking-tight wrap-anywhere md:text-[2.75rem]">
+        class="font-display text-[2rem] leading-[1.05] font-extrabold tracking-tight wrap-anywhere md:text-[2.25rem]">
         {profile.displayName}
       </h1>
       <p class="text-dim mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">

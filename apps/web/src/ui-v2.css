@@ -35,6 +35,29 @@ html[data-ui="v2"] {
   --text-5xl: 2.75rem;
 }
 
+/* A computer's text is a step under a phone's. Sizes follow the root's, spacing
+   is in px: only the text shrinks. The density setting keeps its two steps. */
+@media (width >= 768px) and (height >= 600px) and (pointer: fine) {
+  html[data-ui="v2"] {
+    font-size: calc(93.75% * var(--system-font-scale, 1)) !important;
+
+    /* A page is as wide as it was. */
+    --container-3xl: 768px;
+    --container-4xl: 896px;
+    --container-5xl: 1024px;
+    --container-6xl: 1152px;
+    --container-7xl: 1280px;
+  }
+
+  html[data-ui="v2"].a11y-compact {
+    font-size: calc(14px * var(--system-font-scale, 1)) !important;
+  }
+
+  html[data-ui="v2"].a11y-comfortable {
+    font-size: calc(16px * var(--system-font-scale, 1)) !important;
+  }
+}
+
 html[data-ui="v2"]:where(.dark) {
   --bg: #0e0f13;
   --surface: #15171d;

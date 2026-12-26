@@ -110,7 +110,7 @@
             {percentOf(e)}
           </span>
         {/if}
-        <span class="text-soft mb-2 block text-[13.5px]">{left(e)}</span>
+        <span class="text-soft mb-2 block text-[0.84375rem]">{left(e)}</span>
         {#if barOf(e)}<ProgressBar {...barOf(e)!} height="h-1" />{/if}
       </span>
     </a>

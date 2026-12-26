@@ -91,8 +91,8 @@
       <button
         type="button"
         class="{v2
-          ? 'h-13.5 flex-1 rounded-[14px] text-[30px]'
-          : 'h-[42px] w-[42px] rounded-full text-[26px]'} grid place-items-center transition-[translate,scale,background-color] duration-150 active:-translate-y-1.5 active:scale-125 motion-reduce:transition-none
+          ? 'h-13.5 flex-1 rounded-[14px] text-[1.875rem]'
+          : 'h-[42px] w-[42px] rounded-full text-[1.625rem]'} grid place-items-center transition-[translate,scale,background-color] duration-150 active:-translate-y-1.5 active:scale-125 motion-reduce:transition-none
           {mine === emote ? 'bg-accent/15 v2:bg-btn/24' : ''}"
         aria-pressed={mine === emote}
         onclick={() => pickEmote(emote)}>

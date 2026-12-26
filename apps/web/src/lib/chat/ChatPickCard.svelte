@@ -66,7 +66,7 @@
       {work.title}
     </b>
     <span
-      class="bg-surface mt-4 grid h-11 place-items-center rounded-xl text-[15px] font-semibold transition-colors duration-150 group-hover:bg-(--surface-2-hover)">
+      class="bg-surface mt-4 grid h-11 place-items-center rounded-xl text-[0.9375rem] font-semibold transition-colors duration-150 group-hover:bg-(--surface-2-hover)">
       {m.chat_work_open()}
     </span>
   </a>
