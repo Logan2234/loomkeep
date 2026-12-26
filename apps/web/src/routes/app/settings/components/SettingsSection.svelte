@@ -8,7 +8,16 @@
   import type { Snippet } from "svelte";
   import { findSection, sectionHref } from "../nav";
 
-  let { slug, children }: { slug: string; children: Snippet } = $props();
+  let {
+    slug,
+    subtitle = true,
+    children,
+  }: {
+    slug: string;
+    /** False when the page's first block already says it. */
+    subtitle?: boolean;
+    children: Snippet;
+  } = $props();
 
   const section = $derived(findSection(slug));
   const desktop = new MediaQuery(TABLET_QUERY);
@@ -17,7 +26,7 @@
 {#if section}
   <PageHeader
     title={section.label}
-    subtitle={section.description}
+    subtitle={subtitle ? section.description : undefined}
     icon={section.icon}
     isNew={section.newBadgeKey ? isFeatureNew(section.newBadgeKey) : false}
     back={section.parent

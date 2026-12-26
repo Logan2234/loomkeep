@@ -39,13 +39,17 @@
 </script>
 
 <div
-  class="hover:bg-surface-2/60 v2:hover:bg-hover v2:-mx-4 v2:rounded-xl transition-colors motion-reduce:transition-none">
+  class="hover:bg-surface-2/60 transition-colors motion-reduce:transition-none">
   <button
     type="button"
-    class="flex w-full items-center gap-4 px-4 py-3 text-left"
+    class="setting-link flex w-full items-center gap-4 px-4 py-3 text-left"
     aria-expanded={open}
     onclick={() => (open = !open)}>
-    <Icon name="key" class="text-dim hidden h-5 w-5 shrink-0 sm:block" />
+    <span class="setting-mark">
+      <Icon
+        name="key"
+        class="text-dim v2:block v2:text-soft hidden h-5 w-5 shrink-0 sm:block" />
+    </span>
     <span class="grid min-w-0 flex-1">
       <span class="flex items-center gap-2 font-semibold">
         <span class="truncate">{apiKey.name}</span>
@@ -75,7 +79,7 @@
 
   {#if open}
     <div
-      class="flex flex-col gap-3 px-4 pb-4 sm:pl-13"
+      class="v2:px-0 v2:pt-7 v2:pb-1 v2:sm:pl-14 flex flex-col gap-3 px-4 pb-4 sm:pl-13"
       transition:slide={{ duration: reduced ? 0 : 180 }}>
       <dl
         class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">

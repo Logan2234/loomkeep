@@ -322,9 +322,9 @@
 
             {#if status && status.webauthnCredentials.length > 0}
               <div
-                class="border-border divide-border divide-y rounded-lg border border-dashed">
+                class="border-border divide-border v2:border-0 divide-y rounded-lg border border-dashed">
                 {#each status.webauthnCredentials as credential (credential.id)}
-                  <div class="flex items-center gap-3 px-3 py-2.5">
+                  <div class="v2:px-0 flex items-center gap-3 px-3 py-2.5">
                     <span
                       class="bg-surface-2 text-dim grid h-8 w-8 shrink-0 place-items-center rounded-lg">
                       <Icon name="key" class="h-4 w-4" />
@@ -334,7 +334,7 @@
                         {credential.name}
                       </p>
                       <p
-                        class="text-dim text-micro font-mono tracking-wide uppercase">
+                        class="text-dim text-micro v2:tracking-normal v2:normal-case font-mono tracking-wide uppercase">
                         {credential.lastUsedAt
                           ? m.settings_mfa_webauthn_used_at({
                               date: formatDate(
@@ -397,23 +397,25 @@
           class="v2:font-display v2:text-fg v2:text-xl v2:font-bold text-dim mb-3 text-sm font-semibold">
           {m.settings_mfa_account_recovery()}
         </h2>
-        <SettingRow
-          anchor="mfa-recovery"
-          label={m.settings_mfa_recovery_title()}
-          description={recoveryLow
-            ? m.settings_mfa_recovery_low_warning({
-                count: status.recoveryCodesRemaining,
-              })
-            : m.settings_mfa_recovery_hint()}
-          icon={recoveryLow ? "warning" : "shield"}>
-          {#snippet control()}
-            <button
-              class="link-accent shrink-0 text-sm"
-              onclick={() => (openModal = "recovery-regenerate-confirm")}>
-              {m.common_regenerate()}
-            </button>
-          {/snippet}
-        </SettingRow>
+        <div class="setting-rows">
+          <SettingRow
+            anchor="mfa-recovery"
+            label={m.settings_mfa_recovery_title()}
+            description={recoveryLow
+              ? m.settings_mfa_recovery_low_warning({
+                  count: status.recoveryCodesRemaining,
+                })
+              : m.settings_mfa_recovery_hint()}
+            icon={recoveryLow ? "warning" : "shield"}>
+            {#snippet control()}
+              <button
+                class="link-accent shrink-0 text-sm"
+                onclick={() => (openModal = "recovery-regenerate-confirm")}>
+                {m.common_regenerate()}
+              </button>
+            {/snippet}
+          </SettingRow>
+        </div>
       </section>
     {/if}
   </div>

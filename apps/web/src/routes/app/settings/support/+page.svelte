@@ -64,7 +64,7 @@
 
   const KOFI = TILES[0];
   const LOOMKEEP_URL = "https://loomkeep.app";
-  const BLOCK = "bg-surface rounded-2xl p-1";
+  const BLOCK = "setting-rows";
   const TITLE = "font-display mt-9 mb-3 text-xl font-bold";
 
   const v2 = isUiV2();

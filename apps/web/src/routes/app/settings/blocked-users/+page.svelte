@@ -12,6 +12,7 @@
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import SettingsSection from "../components/SettingsSection.svelte";
 
   const blockedQuery = createPagedQuery(() => ({
@@ -36,10 +37,9 @@
       <p class="text-sm">{m.settings_blocked_users_empty_body()}</p>
     </EmptyState>
   {:else}
-    <ul class="flex flex-col gap-2.5">
+    <ul class={isUiV2() ? "setting-list" : "flex flex-col gap-2.5"}>
       {#each blockedUsers as user (user.id)}
-        <li
-          class="inset-card v2:bg-transparent v2:px-0 v2:py-1.5 flex items-center gap-3 p-4">
+        <li class="inset-card flex items-center gap-3 p-4">
           <Avatar seed={user.username} url={user.avatarUrl} size={40} />
           <a
             href={profilePath(user.username)}

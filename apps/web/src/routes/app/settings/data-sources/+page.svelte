@@ -115,7 +115,7 @@
           </span>
           {DOMAINS[domain].label}
         </h2>
-        <div class="bg-surface rounded-2xl p-1">
+        <div class="setting-rows">
           {#each PROVIDERS.filter((p) => p.domain === domain) as p (p.name)}
             <BlockRow
               anchor={anchorOf(p.name)}
@@ -128,7 +128,7 @@
                   <ProviderMark
                     brand={p.brand}
                     decorative
-                    class="h-6.5 w-6.5 text-[0.8rem]" />
+                    class="h-6 w-6 text-[0.8rem]" />
                 {:else}
                   <Icon name="podcast" class="text-soft h-6 w-6" />
                 {/if}

@@ -271,6 +271,23 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   status in words, and "+" always visible when it isn't tracked.
 - A list of members has quiet buttons: the page keeps its one yellow button.
 
+**Settings, account and admin settings** (`.setting-rows`, `.setting-list`):
+
+- One rule for all of them: a section's title and its sentence on the page, its
+  lines in one block on a wide screen, parted by a rule, and a tile each on a
+  phone. Neither a line nor a page sets its own padding. A menu of links
+  (`.setting-plain`) stays straight on the page.
+- `.setting-panel` is the same block for what isn't lines: a table, the themes,
+  the services. A control on a block sits on the page's colour (`--track`), a
+  menu on `surface-2` (`--picker`), or neither would show.
+- A line's icon sits on a tile (`.setting-mark`), in its domain's colour when it
+  stands for one. A line that leads somewhere is clickable to its edges
+  (`.setting-link`).
+- A switch that is on tints its tile on a phone. The domains keep their own
+  colour instead.
+- Alerts: a table on a wide screen, each channel under its icon and its name; on
+  a phone a tile per alert, with a button per channel.
+
 **Person, studio and franchise pages** (`lib/creators/`, on `WorkStage`):
 
 - Same header as a work, in the colours of the portrait, or of the best known

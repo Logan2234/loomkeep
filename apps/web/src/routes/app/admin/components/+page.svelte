@@ -347,7 +347,7 @@
   }
   const sectionTerms: Record<string, string> = {
     foundations:
-      "Tokens Bricolage Hanken btn btn-icon btn-icon-bordered chip Pill badges KeyCap NewBadge BetaBadge EarlyAccessBadge PremiumLockBadge Icon figure-tile ruled-row " +
+      "Tokens Bricolage Hanken btn btn-icon btn-icon-bordered chip Pill badges KeyCap NewBadge BetaBadge EarlyAccessBadge PremiumLockBadge Icon figure-tile setting-rows BlockRow " +
       SWATCH_GROUPS.flatMap((group) => group.swatches).join(" ") +
       " " +
       BUTTONS.map((button) => button.className).join(" ") +
@@ -500,7 +500,11 @@
             m.admin_components_badges_detail(),
             badges,
           )}
-          {@render specimen(".figure-tile + .ruled-row", null, surfaces)}
+          {@render specimen(
+            ".figure-tile + .setting-rows + BlockRow",
+            null,
+            surfaces,
+          )}
         </div>
       </section>
 

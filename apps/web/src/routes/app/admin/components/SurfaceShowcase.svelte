@@ -21,7 +21,7 @@
       {/snippet}
     </Figure>
   </div>
-  <div class="bg-surface self-start rounded-2xl p-1">
+  <div class="setting-rows self-start">
     <BlockRow
       icon="library"
       title={m.admin_components_sample_title_one()}

@@ -26,21 +26,23 @@
 </script>
 
 {#if supported && status}
-  <section class="setting-block v2:mt-10 mt-3 flex items-center gap-4">
-    <div class="min-w-0 flex-1">
-      <p class="text-sm font-semibold">
-        {m.settings_app_lock_label()}
-      </p>
-      <p class="text-muted mt-0.5 text-sm">
-        {status.available
-          ? m.settings_app_lock_desc()
-          : m.settings_app_lock_unavailable()}
-      </p>
+  <section class="setting-block setting-rows v2:mt-3 mt-3">
+    <div class="setting-row flex items-center gap-4">
+      <div class="min-w-0 flex-1">
+        <p class="v2:text-base text-sm font-semibold">
+          {m.settings_app_lock_label()}
+        </p>
+        <p class="text-muted v2:text-soft v2:text-[15px] mt-0.5 text-sm">
+          {status.available
+            ? m.settings_app_lock_desc()
+            : m.settings_app_lock_unavailable()}
+        </p>
+      </div>
+      <Switch
+        label={m.settings_app_lock_label()}
+        checked={status.enabled && status.available}
+        disabled={!status.available || toggleMut.loading}
+        onChange={(enabled) => toggleMut.mutate(enabled)} />
     </div>
-    <Switch
-      label={m.settings_app_lock_label()}
-      checked={status.enabled && status.available}
-      disabled={!status.available || toggleMut.loading}
-      onChange={(enabled) => toggleMut.mutate(enabled)} />
   </section>
 {/if}

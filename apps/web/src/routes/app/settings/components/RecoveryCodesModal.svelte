@@ -101,7 +101,7 @@
       </button>
       <button type="button" class="btn btn-ghost" onclick={downloadCodes}>
         <Icon name="download" class="h-4 w-4" />
-        {m.settings_mfa_recovery_download_short()}
+        {m.common_download()}
       </button>
     </div>
     <button

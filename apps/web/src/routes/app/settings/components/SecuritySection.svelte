@@ -25,6 +25,7 @@
   import PasswordRequirements from "#lib/auth/PasswordRequirements.svelte";
   import { normalizeCodeInput } from "#lib/auth/one-time-code.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { USER_LIMITS, OTP_CODE_LENGTH } from "@loomkeep/shared/contracts";
   import {
@@ -215,16 +216,23 @@
 
 {#if auth.user}
   <section class="setting-block">
+    {#if isUiV2()}
+      <h2 class="setting-title mb-3">{m.auth_login_title()}</h2>
+    {/if}
     <div class="setting-rows">
       <div
         id="username"
         use:flashAnchor={{ anchor: "username", hash: page.url.hash }}
         class="flex items-center justify-between gap-4 py-4 first:pt-0">
         <div>
-          <p class="text-dim text-sm">{m.common_username()}</p>
+          <p class="text-dim v2:text-soft text-sm">{m.common_username()}</p>
           <p class="font-semibold">{auth.user.username}</p>
         </div>
-        <button class="link-accent text-sm" onclick={openUsernameModal}>
+        <button
+          class={isUiV2()
+            ? "btn btn-ghost btn-sm shrink-0"
+            : "link-accent text-sm"}
+          onclick={openUsernameModal}>
           {m.common_edit()}
         </button>
       </div>
@@ -233,7 +241,7 @@
         use:flashAnchor={{ anchor: "email", hash: page.url.hash }}
         class="flex items-center justify-between gap-4 py-4">
         <div class="min-w-0">
-          <p class="text-dim text-sm">{m.common_email()}</p>
+          <p class="text-dim v2:text-soft text-sm">{m.common_email()}</p>
           <p class="flex items-center gap-1.5 font-semibold">
             <span class="truncate">{auth.user.email}</span>
             {#if auth.user.emailVerified}
@@ -285,7 +293,11 @@
           {/if}
         </div>
 
-        <button class="link-accent text-sm" onclick={openEmailModal}>
+        <button
+          class={isUiV2()
+            ? "btn btn-ghost btn-sm shrink-0"
+            : "link-accent text-sm"}
+          onclick={openEmailModal}>
           {m.common_edit()}
         </button>
       </div>
@@ -294,10 +306,14 @@
         use:flashAnchor={{ anchor: "password", hash: page.url.hash }}
         class="flex items-center justify-between gap-4 py-4 last:pb-0">
         <div>
-          <p class="text-dim text-sm">{m.common_password()}</p>
+          <p class="text-dim v2:text-soft text-sm">{m.common_password()}</p>
           <p class="font-semibold tracking-widest">••••••••</p>
         </div>
-        <button class="link-accent text-sm" onclick={openPasswordModal}>
+        <button
+          class={isUiV2()
+            ? "btn btn-ghost btn-sm shrink-0"
+            : "link-accent text-sm"}
+          onclick={openPasswordModal}>
           {m.common_edit()}
         </button>
       </div>

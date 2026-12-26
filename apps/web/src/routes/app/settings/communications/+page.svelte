@@ -15,6 +15,9 @@
   import Switch from "#lib/ui/Switch.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import { flashAnchor } from "#lib/shell/flash-anchor.js";
+  import { page } from "$app/state";
   import {
     disablePush,
     enablePush,
@@ -225,6 +228,8 @@
     },
   ];
 
+  const v2 = isUiV2();
+
   const adminGroups: AlertGroupRows[] = [
     {
       alerts: [
@@ -239,6 +244,40 @@
     },
   ];
 </script>
+
+{#snippet releaseAlerts()}
+  {#if v2}
+    <div
+      id="paused-reminder"
+      use:flashAnchor={{ anchor: "paused-reminder", hash: page.url.hash }}
+      class="rounded-[18px]">
+      <AlertGrid
+        anchor="saga-alerts"
+        title=""
+        description=""
+        groups={[
+          { alerts: [...sagaGroups, ...pausedGroups].flatMap((g) => g.alerts) },
+        ]}
+        columns={["bell", "push", "email"]}
+        {pushBlocked} />
+    </div>
+  {:else}
+    <AlertGrid
+      anchor="saga-alerts"
+      title=""
+      description=""
+      groups={sagaGroups}
+      columns={["bell", "push", "email"]}
+      {pushBlocked} />
+    <AlertGrid
+      anchor="paused-reminder"
+      title=""
+      description=""
+      groups={pausedGroups}
+      columns={["push", "email"]}
+      {pushBlocked} />
+  {/if}
+{/snippet}
 
 <SettingsSection slug="communications">
   {#if auth.user}
@@ -312,21 +351,9 @@
                 onChange={(v) => setCadence("notifyPush", v)} />
             {/snippet}
           </SettingRow>
-          <AlertGrid
-            anchor="saga-alerts"
-            title=""
-            description=""
-            groups={sagaGroups}
-            columns={["bell", "push", "email"]}
-            {pushBlocked} />
-          <AlertGrid
-            anchor="paused-reminder"
-            title=""
-            description=""
-            groups={pausedGroups}
-            columns={["push", "email"]}
-            {pushBlocked} />
+          {#if !v2}{@render releaseAlerts()}{/if}
         </div>
+        {#if v2}{@render releaseAlerts()}{/if}
       </section>
 
       <section class="setting-block">
@@ -387,18 +414,20 @@
 
       {#if isHostedInstance()}
         <section class="setting-block">
-          <SettingRow
-            anchor="newsletter"
-            label={m.common_newsletter()}
-            description={m.settings_communications_newsletter_desc()}
-            mutation={newsletterMut}>
-            {#snippet control()}
-              <Switch
-                label={m.common_newsletter()}
-                checked={user.notifyNewsletter}
-                onChange={toggleNewsletter} />
-            {/snippet}
-          </SettingRow>
+          <div class="setting-rows">
+            <SettingRow
+              anchor="newsletter"
+              label={m.common_newsletter()}
+              description={m.settings_communications_newsletter_desc()}
+              mutation={newsletterMut}>
+              {#snippet control()}
+                <Switch
+                  label={m.common_newsletter()}
+                  checked={user.notifyNewsletter}
+                  onChange={toggleNewsletter} />
+              {/snippet}
+            </SettingRow>
+          </div>
           <p class="text-dim v2:text-sm mt-3 flex items-start gap-2 text-xs">
             <Icon name="shield" class="mt-px h-4 w-4 shrink-0" />
             {m.settings_communications_security_note()}

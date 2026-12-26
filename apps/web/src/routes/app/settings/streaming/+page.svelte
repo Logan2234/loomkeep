@@ -154,10 +154,10 @@
       <section
         id="streaming-region"
         use:flashAnchor={{ anchor: "streaming-region", hash: page.url.hash }}
-        class="setting-block flex flex-wrap items-center justify-between gap-3">
+        class="setting-block setting-panel flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
           <p class="font-semibold">{m.settings_streaming_region_label()}</p>
-          <p class="text-dim mt-1 max-w-xl text-sm">
+          <p class="text-dim v2:text-soft v2:mt-0 mt-1 max-w-xl text-sm">
             {m.settings_streaming_region_body()}
           </p>
         </div>
@@ -191,7 +191,7 @@
           <p class="timecode mt-4 text-xs">{m.common_loading()}</p>
         {:else}
           <div
-            class="v2:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] v2:gap-x-1 v2:gap-y-3 mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
+            class="v2:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] v2:gap-x-1 v2:gap-y-3 setting-panel v2:p-3 v2:mt-3 mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
             {#each featured as provider (provider.id)}
               <div
                 class="grid"
@@ -260,7 +260,7 @@
         use:flashAnchor={{ anchor: "streaming-music", hash: page.url.hash }}
         class="setting-block">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <p class="font-semibold">
+          <p class="setting-title">
             {m.settings_streaming_music_title()}
             {#if isFeatureNew("listen-links")}<NewBadge />{/if}
           </p>
@@ -270,7 +270,7 @@
           {m.settings_streaming_music_body()}
         </p>
         <div
-          class="v2:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] v2:gap-x-1 v2:gap-y-3 mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
+          class="v2:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] v2:gap-x-1 v2:gap-y-3 setting-panel v2:p-3 v2:mt-3 mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
           {#each LISTEN_SERVICES as service (service)}
             {@const brand = SERVICE_BRANDS[service]}
             {@const isMine = myListen.has(service)}

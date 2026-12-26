@@ -37,7 +37,7 @@
   </p>
   <div class="v2:space-y-5 space-y-3">
     {#each resultGroups as group (group.section.slug)}
-      <section class="setting-list">
+      <section class="setting-list setting-plain">
         <SettingsLinkRow
           icon={group.section.icon}
           iconClass="h-5 w-5 shrink-0 {group.section.danger
@@ -60,7 +60,7 @@
           </span>
         </SettingsLinkRow>
         {#if group.entries.length > 0}
-          <ul class="setting-rows">
+          <ul class="setting-rows setting-plain">
             {#each group.entries as hit (hit.entryId)}
               <li>
                 <a

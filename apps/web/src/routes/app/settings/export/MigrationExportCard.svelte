@@ -8,6 +8,7 @@
   import Switch from "#lib/ui/Switch.svelte";
   import { downloadBlob, datedFilename } from "#lib/ui/download.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import type { ProviderBrandKey } from "#lib/work/provider-brands.js";
@@ -85,50 +86,54 @@
   <h2 class="setting-title">
     {m.settings_export_services_title()}
   </h2>
-  <p class="text-dim mt-1 max-w-xl text-sm">
+  <p
+    class="text-dim v2:text-soft v2:mt-0.5 v2:mb-3 v2:text-[15px] mt-1 max-w-xl text-sm">
     {m.settings_export_services_body()}
   </p>
-
-  <div
-    class="border-border v2:mt-1 v2:border-t-0 mt-4 flex items-start gap-4 border-t py-4">
-    <div class="min-w-0 flex-1">
-      <p class="v2:text-base v2:font-semibold text-sm font-medium">
-        {m.settings_export_reviews_label()}
-      </p>
-      <p class="text-dim v2:text-soft v2:text-[15px] mt-0.5 max-w-xl text-xs">
-        {m.settings_export_reviews_hint()}
-      </p>
-    </div>
-    <Switch
-      label={m.settings_export_reviews_label()}
-      checked={withReviews}
-      onChange={(value) => (withReviews = value)} />
-  </div>
-
-  {#each SERVICES as service (service.id)}
+  <div class={isUiV2() ? "setting-rows" : "contents"}>
     <div
-      class="border-border v2:border-t-0 v2:py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-4 last:pb-0">
-      <div class="flex min-w-0 flex-[1_1_14rem] items-start gap-3">
-        <ProviderMark
-          brand={service.brand}
-          decorative
-          class="mt-0.5 h-5 w-5 shrink-0" />
-        <div class="min-w-0">
-          <p class="v2:font-semibold font-medium">{service.name}</p>
-          <p class="text-dim text-sm">{service.description}</p>
-        </div>
+      class="setting-row border-border v2:mt-0 v2:items-center mt-4 flex items-start gap-4 border-t py-4">
+      <div class="min-w-0 flex-1">
+        <p class="v2:text-base v2:font-semibold text-sm font-medium">
+          {m.settings_export_reviews_label()}
+        </p>
+        <p class="text-dim v2:text-soft v2:text-[15px] mt-0.5 max-w-xl text-xs">
+          {m.settings_export_reviews_hint()}
+        </p>
       </div>
-      <button
-        class="btn btn-ghost"
-        disabled={exportMut.loading}
-        onclick={() => exportMut.mutate(service.id)}>
-        <Icon name="download" class="mr-1.5 inline h-4 w-4" />
-        {exportMut.loading && exportMut.variables === service.id
-          ? m.settings_export_action_loading()
-          : service.action}
-      </button>
+      <Switch
+        label={m.settings_export_reviews_label()}
+        checked={withReviews}
+        onChange={(value) => (withReviews = value)} />
     </div>
-  {/each}
+
+    {#each SERVICES as service (service.id)}
+      <div
+        class="border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t py-4 last:pb-0">
+        <div class="flex min-w-0 flex-[1_1_14rem] items-start gap-3">
+          <span class="setting-mark">
+            <ProviderMark
+              brand={service.brand}
+              decorative
+              class="v2:mt-0 mt-0.5 h-5 w-5 shrink-0" />
+          </span>
+          <div class="min-w-0">
+            <p class="v2:font-semibold font-medium">{service.name}</p>
+            <p class="text-dim text-sm">{service.description}</p>
+          </div>
+        </div>
+        <button
+          class="btn btn-ghost"
+          disabled={exportMut.loading}
+          onclick={() => exportMut.mutate(service.id)}>
+          <Icon name="download" class="mr-1.5 inline h-4 w-4" />
+          {exportMut.loading && exportMut.variables === service.id
+            ? m.settings_export_action_loading()
+            : service.action}
+        </button>
+      </div>
+    {/each}
+  </div>
 
   {#if letterboxdFiles.length > 1}
     <p class="bg-surface-2 mt-4 rounded-lg px-3 py-2.5 text-sm">

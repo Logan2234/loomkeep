@@ -81,7 +81,7 @@
     errorToast: true,
   }));
 
-  const BLOCK = "bg-surface rounded-2xl p-1";
+  const BLOCK = "setting-rows";
   const TITLE = "font-display mt-9 mb-3 text-xl font-bold";
 </script>
 

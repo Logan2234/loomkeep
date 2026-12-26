@@ -29,6 +29,7 @@
     formatDateTime,
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { deferUndoable } from "#lib/ui/deferred-action.js";
@@ -187,8 +188,7 @@
 
   <section
     class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:mb-12 mb-5 p-5 md:p-6">
-    <h2
-      class="font-display v2:font-sans v2:text-xl v2:font-semibold mb-3 text-lg font-bold">
+    <h2 class="font-display v2:text-xl mb-3 text-lg font-bold">
       {m.admin_backups()}
     </h2>
 
@@ -202,13 +202,15 @@
       </div>
     {:else if files && files.length > 0}
       <ul
-        class="border-border divide-border v2:rounded-none v2:border-0 divide-y overflow-hidden rounded-lg border">
+        class={isUiV2()
+          ? "setting-list"
+          : "border-border divide-border divide-y overflow-hidden rounded-lg border"}>
         {#each files as f (f.id)}
           <li
             animate:flip={{ duration: reduced ? 0 : 160 }}
             in:fade|global={{ duration: reduced ? 0 : 140 }}
             out:fade={{ duration: reduced ? 0 : 100 }}
-            class="v2:min-h-14 v2:px-0 flex items-center gap-3 px-3 py-2.5">
+            class="flex items-center gap-3 px-3 py-2.5">
             <div class="min-w-0 flex-1">
               <p class="text-fg v2:text-base truncate text-sm font-semibold">
                 {f.filename}
@@ -257,19 +259,20 @@
     <section
       transition:slide={{ duration: reduced ? 0 : 180 }}
       class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:mb-12 mb-5 p-5 md:p-6">
-      <h2
-        class="font-display v2:font-sans v2:text-xl v2:font-semibold mb-1 text-lg font-bold">
+      <h2 class="font-display v2:text-xl mb-1 text-lg font-bold">
         {m.admin_backup_orphans()}
       </h2>
       <p class="text-dim mb-3 text-sm">{m.admin_backup_orphans_hint()}</p>
       <ul
-        class="border-border divide-border v2:rounded-none v2:border-0 divide-y rounded-lg border">
+        class={isUiV2()
+          ? "setting-list"
+          : "border-border divide-border divide-y rounded-lg border"}>
         {#each orphans as file (file.filename)}
           <li
             animate:flip={{ duration: reduced ? 0 : 160 }}
             in:fade|global={{ duration: reduced ? 0 : 140 }}
             out:fade={{ duration: reduced ? 0 : 100 }}
-            class="v2:min-h-14 v2:px-0 flex items-center gap-3 px-3 py-2.5">
+            class="flex items-center gap-3 px-3 py-2.5">
             <div class="min-w-0 flex-1">
               <p class="text-fg v2:text-base truncate text-sm font-semibold">
                 {file.filename}
@@ -293,9 +296,9 @@
   {/if}
 
   <section
-    class="card border-danger/40 v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 p-5 md:p-6">
+    class="card border-danger/40 v2:border-transparent v2:rounded-[18px] p-5 md:p-6">
     <h2
-      class="font-display text-danger v2:font-sans v2:text-xl v2:font-semibold mb-1 text-lg font-bold">
+      class="font-display text-danger v2:text-fg v2:text-xl mb-1 text-lg font-bold">
       {m.admin_restore()}
     </h2>
     <p class="text-dim mb-4 text-sm">
