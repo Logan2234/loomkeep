@@ -191,7 +191,11 @@
   // at each letter: Enter, or opening one of its results.
   function rememberOnOpen(event: MouseEvent) {
     if (selection.active) return;
-    if ((event.target as Element).closest("a")) rememberSearch(query);
+    const link = (event.target as Element).closest("a");
+    // A person, a studio or a franchise is remembered itself (openCreator), not
+    // the letters that found it.
+    if (link && !/^\/app\/(people|studios|franchises)\//.test(link.pathname))
+      rememberSearch(query);
   }
 
   // Tab cycles the domain instead of leaving the field — the tabs above the

@@ -71,6 +71,7 @@
       </span>
       <b
         class="font-display text-accent relative text-[2.75rem] leading-11 font-extrabold"
+        role="img"
         aria-label={m.chat_review_rating({
           rating: ratingLabel(review.rating),
         })}>

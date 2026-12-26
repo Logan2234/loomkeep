@@ -315,4 +315,22 @@ describe("SearchPage, V2", () => {
     );
     expect(screen.getByRole("link", { name: /Dune E/ })).toBeTruthy();
   });
+
+  it("keeps an opened creator among the recent searches, without the letters typed", async () => {
+    serve([VILLENEUVE], ["Villeneuve Pironi"]);
+    visit("/app/search?query=villeneuve");
+    renderWithQuery(SearchPage, {});
+    const user = userEvent.setup();
+
+    const link = await screen.findByRole("link", { name: /Denis Villeneuve/ });
+    link.addEventListener("click", (e) => e.preventDefault());
+    await user.click(link);
+
+    expect(readRecentSearches()).toEqual([
+      expect.objectContaining({
+        href: "/app/people/tmdb/137427",
+        name: "Denis Villeneuve",
+      }),
+    ]);
+  });
 });

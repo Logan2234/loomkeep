@@ -615,6 +615,29 @@ describe("the V2's cards", () => {
     auth.user = null;
   });
 
+  it("says a quoted review's rating to a screen reader", () => {
+    renderV2({
+      ...received,
+      review: {
+        id: "r1",
+        rating: 9.5,
+        text: "The loop explains itself.",
+        spoiler: false,
+        target: {
+          title: "Outer Wilds",
+          imageUrl: null,
+          href: "/app/games/11737",
+        },
+      },
+    });
+
+    expect(
+      screen.getByRole("img", {
+        name: m.chat_review_rating({ rating: ratingLabel(9.5) }),
+      }),
+    ).toBeTruthy();
+  });
+
   it("says who recommends a work, and what they rated it", () => {
     renderV2({ ...received, works: [SEVERANCE] });
 
