@@ -2,7 +2,6 @@
   // The wall mode of LibraryBrowser: posters only, many per row. The title
   // and status show on hover or focus; a hairline at the bottom carries the
   // progress, so nothing but the artwork takes room.
-  import { arrive } from "#lib/ui/entrances.js";
   import { formatRating, joinMeta } from "#lib/ui/format.js";
   import type {
     LibraryItemView,
@@ -79,7 +78,7 @@
         selection.toggle(entry, e.shiftKey);
       }}
       animate:flip={{ duration: reduced ? 0 : 250 }}
-      in:arrive|global
+      in:fade|global={{ duration: reduced ? 0 : 150 }}
       out:fade={{ duration: reduced ? 0 : 100 }}>
       {#if v2 && !selection.active}<PosterGlow src={item.imageUrl} />{/if}
       <!-- Its own element: the anchor's transform belongs to animate:flip. -->

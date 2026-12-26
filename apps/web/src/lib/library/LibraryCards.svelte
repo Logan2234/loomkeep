@@ -1,5 +1,4 @@
 <script lang="ts" generics="T">
-  import { arrive } from "#lib/ui/entrances.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -51,7 +50,7 @@
         : "has-focus-visible:ring-accent has-focus-visible:ring-offset-bg relative rounded-lg transition-shadow has-focus-visible:ring-2 has-focus-visible:ring-offset-2"}
       data-library-item={keyOf(entry)}
       animate:flip={{ duration: reduced ? 0 : 250 }}
-      in:arrive|global
+      in:fade|global={{ duration: reduced ? 0 : 150 }}
       out:fade={{ duration: reduced ? 0 : 100 }}>
       {#if v2}
         <LibraryCard

@@ -618,9 +618,11 @@ html[data-ui="v2"] {
       background-size 240ms ease-out;
   }
 
-  .btn-text {
+  .btn-text,
+  .link-accent {
     background: linear-gradient(currentcolor, currentcolor) 0 100% / 0 2px
       no-repeat;
+    text-decoration: none;
     transition:
       color 150ms,
       background-size 240ms ease-out;

@@ -84,13 +84,12 @@ the classes are at the end of `ui-v2.css`:
   (`ThemePreview`, `NavStylePreview`) rises and plays what it stands for; its
   tick (`PickedTick`) pops in.
 - A face or a medal that opens a page grows within a ring (`.face`; any avatar
-  directly in a link to a profile has it). A link in a text (`.ink-link`)
-  fills its line from the left.
+  directly in a link to a profile has it). A link (`.ink-link` in a text,
+  `.link-accent`, `.btn-text`) fills its line from the left.
 - A file to drop: the arrow falls into the tray (`.drop-zone`).
 - The icon of a button makes the gesture of what it does: a plus turns, a lid
   lifts, an arrow goes down (by its `data-icon`, nothing to add in the markup).
 - What waits keeps its size: `BusyLabel` in a button, `.skeleton` for content.
-  What arrives together comes up one after the other (`in:arrive`).
 
 What can't be used stays still under the pointer: `hover:` and `active:` skip
 what is disabled (`app.css`), and a hover written by hand says it itself.

@@ -12,22 +12,6 @@ const landing = (t: number) => {
   return back * back * ((overshoot + 1) * back + overshoot) + 1;
 };
 
-const STEP_MS = 35;
-const MAX_STEPS = 12;
-let batch = 0;
-
-/** Works that arrive together come up one after the other, quickly. */
-export function arrive(node: Element): TransitionConfig {
-  if (prefersReducedMotion()) return { duration: 0 };
-  if (!isUiV2()) return fade(node, { duration: 150 });
-  // The page itself is already sliding in.
-  if (document.documentElement.dataset.pageTransition) return { duration: 0 };
-
-  if (batch === 0) requestAnimationFrame(() => (batch = 0));
-  const delay = Math.min(batch++, MAX_STEPS) * STEP_MS;
-  return fly(node, { y: 14, duration: 280, delay, easing: cubicOut });
-}
-
 export function windowIn(node: Element): TransitionConfig {
   if (prefersReducedMotion()) return { duration: 0 };
   if (!isUiV2()) return scale(node, { duration: 180, start: 0.9 });

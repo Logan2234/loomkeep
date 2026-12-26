@@ -1,7 +1,6 @@
 <script lang="ts">
   import { fly, scale } from "svelte/transition";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { arrive } from "#lib/ui/entrances.js";
   import {
     selectableWork,
     type SearchSelection,
@@ -83,8 +82,7 @@
   class="relative isolate min-w-0 transition-opacity duration-150 {selection?.active &&
   status
     ? 'opacity-40'
-    : 'group'} {cls}"
-  in:arrive|global>
+    : 'group'} {cls}">
   <div class="relative" bind:this={cover}>
     <CoverFrame
       src={coverUrl}
