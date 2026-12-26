@@ -37,6 +37,10 @@
   import StateShowcase from "./StateShowcase.svelte";
   import SurfaceShowcase from "./SurfaceShowcase.svelte";
   import TagShowcase from "./TagShowcase.svelte";
+  import DateShowcase from "./DateShowcase.svelte";
+  import MotionShowcase from "./MotionShowcase.svelte";
+  import PageError from "#lib/ui/PageError.svelte";
+  import WorkTile from "#lib/work/WorkTile.svelte";
 
   type ViewMode = "compact" | "comfortable";
 
@@ -347,22 +351,22 @@
   }
   const sectionTerms: Record<string, string> = {
     foundations:
-      "Tokens Bricolage Hanken btn btn-icon btn-icon-bordered chip Pill badges KeyCap NewBadge BetaBadge EarlyAccessBadge PremiumLockBadge Icon figure-tile setting-rows BlockRow " +
+      "Tokens Bricolage Hanken btn btn-icon btn-icon-bordered chip Pill badges KeyCap NewBadge BetaBadge EarlyAccessBadge PremiumLockBadge Icon figure-tile setting-rows BlockRow BrandMark Wordmark SealedEnvelope " +
       SWATCH_GROUPS.flatMap((group) => group.swatches).join(" ") +
       " " +
       BUTTONS.map((button) => button.className).join(" ") +
       " " +
       ICONS.join(" "),
     forms:
-      "input FieldError PasswordInput PasswordRequirements Switch SegmentedControl Tabs TabPanels Combobox AnimatedNumberInput Wizard ModalFormActions stress",
+      "input FieldError PasswordInput PasswordRequirements Switch SegmentedControl Tabs TabPanels Combobox AnimatedNumberInput DateField DateRangeField DateTimeField BirthDateField Calendar Wizard ModalFormActions stress",
     feedback:
-      "Banner ProgressBar EmptyState EmptyArt CardRowSkeleton KpiStripSkeleton RankBarsSkeleton loading SeeMore ClampedText LoadMoreButton QueryErrorBanner RollingNumber CountFlash",
+      "Banner ProgressBar EmptyState EmptyArt CardRowSkeleton KpiStripSkeleton RankBarsSkeleton loading SeeMore ClampedText LoadMoreButton QueryErrorBanner RollingNumber CountFlash BusyLabel CopyLabel FavoriteStar AlertBell EmoteCount SwapText CountUp PickedTick AnimatedHeight PageError",
     overlays:
-      "Modal Drawer Dropdown Tooltip Toast FocusOverlay Lightbox SidePanel stress",
+      "Modal Drawer Dropdown DropdownSubmenu Tooltip Toast FocusOverlay Lightbox SidePanel stress",
     content:
-      "Avatar RelativeTime Poster PosterGrid PosterCard ProviderMark RatingSlider AchievementMedallion QrCode Carousel",
+      "Avatar RelativeTime Poster PosterGrid PosterCard WorkTile SwipeDeck ProviderMark RatingSlider AchievementMedallion QrCode Carousel",
     statistics:
-      "Figure StatFigure KpiStrip RankBars HistogramBars Columns LineChart StackedBar YearHeatmap InsufficientDataNotice TrendChart",
+      "Figure StatFigure KpiStrip RankBars HistogramBars Columns LineChart StackedBar YearHeatmap CountryMap InsufficientDataNotice TrendChart",
   };
   function sectionMatches(id: string) {
     return matches(
@@ -505,6 +509,11 @@
             null,
             surfaces,
           )}
+          {@render specimen(
+            "BrandMark + Wordmark + SealedEnvelope",
+            null,
+            brand,
+          )}
         </div>
       </section>
 
@@ -537,6 +546,11 @@
             comboboxes,
           )}
           {@render specimen("AnimatedNumberInput", null, numberInputs)}
+          {@render specimen(
+            "DateField + DateTimeField + BirthDateField + DateRangeField + Calendar",
+            null,
+            dates,
+          )}
           {@render specimen(
             "Stress Combobox Banner EmptyState CardRowSkeleton",
             m.admin_components_stress(),
@@ -592,6 +606,17 @@
             more,
           )}
           {@render specimen("RollingNumber + CountFlash", null, numbers)}
+          {@render specimen(
+            "BusyLabel + CopyLabel + FavoriteStar + AlertBell + EmoteCount",
+            null,
+            livelyButtons,
+          )}
+          {@render specimen(
+            "SwapText + CountUp + PickedTick + AnimatedHeight",
+            null,
+            livelyValues,
+          )}
+          {@render specimen("PageError", null, pageError)}
         </div>
       </section>
 
@@ -606,7 +631,8 @@
         <div>
           <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
             <h3 class="font-display text-lg font-bold">
-              Modal, Drawer, SidePanel, Dropdown, Tooltip, Toast
+              Modal, Drawer, SidePanel, Dropdown, DropdownSubmenu, Tooltip,
+              Toast
             </h3>
             <p class="text-dim text-sm">
               {m.admin_components_overlays_detail()}
@@ -635,6 +661,8 @@
             m.admin_components_poster_detail(),
             posters,
           )}
+          {@render specimen("WorkTile", null, workTiles)}
+          {@render specimen("SwipeDeck", null, deck)}
           {@render specimen(
             "PosterGrid + PosterCard",
             m.admin_components_poster_grid_detail(),
@@ -992,6 +1020,43 @@
 {/snippet}
 
 {#snippet stress()}<StressShowcase />{/snippet}
+
+{#snippet brand()}<MotionShowcase part="brand" />{/snippet}
+{#snippet dates()}<DateShowcase />{/snippet}
+{#snippet livelyButtons()}<MotionShowcase part="buttons" />{/snippet}
+{#snippet livelyValues()}<MotionShowcase part="values" />{/snippet}
+{#snippet deck()}<MotionShowcase part="deck" />{/snippet}
+
+{#snippet pageError()}
+  <PageError
+    message={m.admin_components_banner_error()}
+    icon="warning"
+    backHref="/app/admin"
+    backLabel={m.common_back()} />
+{/snippet}
+
+{#snippet workTiles()}
+  <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+    <WorkTile
+      href="#specimen-worktile"
+      title={m.admin_components_sample_title_one()}
+      coverUrl={null}
+      meta="2026"
+      onAdd={() => {}} />
+    <WorkTile
+      href="#specimen-worktile"
+      title={m.admin_components_sample_title_two()}
+      coverUrl={null}
+      status={{ domain: "GAMES", status: "PLAYING" }}
+      meta="2024" />
+    <WorkTile
+      href="#specimen-worktile"
+      title={m.admin_components_sample_title_three()}
+      coverUrl={null}
+      square
+      note={m.admin_components_sample_meta()} />
+  </div>
+{/snippet}
 
 {#snippet passwordRules()}<InputShowcase part="password" />{/snippet}
 {#snippet tabs()}<InputShowcase part="tabs" />{/snippet}

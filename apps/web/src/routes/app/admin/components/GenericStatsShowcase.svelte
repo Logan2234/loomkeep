@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CountryMap from "#lib/stats/CountryMap.svelte";
   import Columns from "#lib/stats/Columns.svelte";
   import Figure from "#lib/stats/Figure.svelte";
   import HistogramBars from "#lib/stats/HistogramBars.svelte";
@@ -83,6 +84,7 @@
   {@render specimen("StackedBar", stacked)}
   {@render specimen("YearHeatmap", year)}
   {@render specimen("TrendChart", trend)}
+  {@render specimen("CountryMap", countries)}
   {@render specimen("InsufficientDataNotice", insufficient)}
 </div>
 
@@ -160,6 +162,17 @@
 
 {#snippet trend()}
   {#if empty}{@render noData()}{:else}<TrendChart {points} period="day" />{/if}
+{/snippet}
+
+{#snippet countries()}
+  {#if empty}{@render noData()}{:else}
+    <CountryMap
+      countries={[
+        { country: "US", titles: 24, minutes: 3120 },
+        { country: "FR", titles: 11, minutes: 1290 },
+        { country: "JP", titles: 9, minutes: 2100 },
+      ]} />
+  {/if}
 {/snippet}
 
 {#snippet insufficient()}
