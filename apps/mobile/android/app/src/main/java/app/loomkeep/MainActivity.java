@@ -145,11 +145,13 @@ public class MainActivity extends BridgeActivity {
     }
 
     // SystemBars repaints the window in the theme's windowBackground on every
-    // configuration change, a theme change included.
+    // configuration change, a theme change included: in a task it posts from
+    // super, so ours has to be posted behind it.
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        getWindow().getDecorView().setBackgroundColor(ShellAppearance.backgroundColor(this));
+        View decor = getWindow().getDecorView();
+        decor.post(() -> decor.setBackgroundColor(ShellAppearance.backgroundColor(this)));
         lockPhoneToPortrait(newConfig);
     }
 

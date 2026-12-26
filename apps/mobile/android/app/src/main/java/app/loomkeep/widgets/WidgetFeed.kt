@@ -2,9 +2,7 @@ package app.loomkeep.widgets
 
 import android.content.Context
 import android.net.Uri
-import java.text.SimpleDateFormat
-import java.util.Locale
-import java.util.TimeZone
+import java.time.Instant
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -169,12 +167,7 @@ data class WidgetFeed(
     }
 }
 
-// java.time only exists from Android 8; the app runs from 7.
-private fun parseIsoDate(iso: String): Long {
-    val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSX", Locale.ROOT)
-    format.timeZone = TimeZone.getTimeZone("UTC")
-    return format.parse(iso)!!.time
-}
+private fun parseIsoDate(iso: String): Long = Instant.parse(iso).toEpochMilli()
 
 private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
 
