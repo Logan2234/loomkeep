@@ -112,7 +112,7 @@
               <Tooltip text={figure.hint} class="inline-flex">
                 <button
                   type="button"
-                  class="hover:text-fg -my-1 grid h-6 w-6 place-items-center transition-colors"
+                  class="hover:text-fg -my-1 grid h-6 w-6 cursor-default place-items-center transition-colors"
                   aria-label={`${m.common_details()}, ${figure.label}`}>
                   <Icon name="info" class="h-3.5 w-3.5" />
                 </button>

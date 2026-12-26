@@ -7,7 +7,8 @@
   // A curve card owning its own bucket-size picker: /admin/stats has no global
   // period selector, so each temporal card re-queries its own endpoint. The
   // payload carries the default (weekly) curve; picking another period
-  // overrides it locally, and remounting the section drops the override.
+  // overrides it locally, and remounting the section drops the override. The
+  // curve on screen stays until the next one is there.
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import TrendChart from "#lib/ui/TrendChart.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
@@ -44,14 +45,19 @@
     year: m.admin_trend_cadence_year(),
   };
 
+  let picked = $state.raw<T | null>(null);
   const periodMut = createApiMutation(() => ({
     mutate: (period: TrendPeriod) => load(period),
+    onSuccess: (next) => (picked = next),
   }));
 
-  const trend = $derived(periodMut.data ?? initial);
+  const trend = $derived(picked ?? initial);
+  const selected = $derived(
+    periodMut.loading ? periodMut.variables! : trend.period,
+  );
 
   function setPeriod(period: TrendPeriod) {
-    if (period === trend.period || periodMut.loading) return;
+    if (period === selected || periodMut.loading) return;
     periodMut.mutate(period);
   }
 </script>
@@ -74,7 +80,7 @@
         ...period,
         disabled: periodMut.loading,
       }))}
-      value={trend.period}
+      value={selected}
       onChange={setPeriod} />
   </div>
 

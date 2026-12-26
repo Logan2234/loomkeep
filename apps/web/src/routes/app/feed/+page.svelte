@@ -108,8 +108,7 @@
 
   {#if domainTabs.length > 1}
     <Tabs
-      pills={v2}
-      class={v2 ? "-mx-5 mb-6 px-2 py-1 md:mx-0 md:-ml-3 md:px-0" : "mb-5"}
+      class="v2:mb-7 mb-5"
       label={m.common_activity_feed()}
       {tabs}
       current={domain ?? "ALL"}
