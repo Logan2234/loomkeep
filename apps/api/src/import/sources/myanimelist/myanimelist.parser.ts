@@ -55,7 +55,6 @@ export function parseMyAnimeListXml(input: string): ParsedImport {
   }
 
   return {
-    source: "myanimelist",
     shows: entries.map(parseAnime),
     movies: [],
   };
@@ -98,7 +97,6 @@ function parseAnime(xml: string): ImportShow {
     episodes: Array.from({ length: watchedEpisodes }, (_, index) => ({
       season: 1,
       episode: index + 1,
-      sourceEpisodeId: `mal:${malId}:${index + 1}`,
       watchedAt: null,
       totalWatches: 1,
     })),

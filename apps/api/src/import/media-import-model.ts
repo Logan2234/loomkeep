@@ -20,8 +20,6 @@ type ExternalIdMap = {
 interface ImportWatchedEpisode {
   season: number;
   episode: number;
-  /** The source's own episode id (e.g. TVDB) — used to fold in rewatch counts. */
-  sourceEpisodeId: string;
   /** Approximate: sources store record-creation time, not real watch time. */
   watchedAt: Date | null;
   /** Base watch + rewatches. Always >= 1. */
@@ -136,8 +134,6 @@ export interface ImportList {
 }
 
 export interface ParsedImport {
-  /** Which source produced this (matches the source id). */
-  source: string;
   shows: ImportShow[];
   movies: ImportMovie[];
   /** Custom lists, when the source exports any. */

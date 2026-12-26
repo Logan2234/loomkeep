@@ -126,20 +126,12 @@ export class BookItemService {
   }
 
   /**
-   * Resolve one book (an ISBN and/or a free-text query) to a single catalogue
-   * work: ISBN first, then by query. Unlike `search()`, this does NOT swallow
-   * provider errors — a bulk import needs to tell "the API call failed" apart
-   * from "genuinely no match", so callers catch and handle it themselves.
+   * The catalogue's best match for a free-text query. Unlike `search()`, this
+   * does NOT swallow provider errors — a bulk import needs to tell "the API
+   * call failed" apart from "genuinely no match", so callers catch and handle
+   * it themselves.
    */
-  async resolve(
-    isbn: string | null,
-    query: string,
-  ): Promise<BookSummaryResponseDto | null> {
-    if (isbn) {
-      const byIsbn = await this.openLibraryProvider.searchByIsbn(isbn);
-      if (byIsbn) return byIsbn;
-    }
-
+  async firstMatch(query: string): Promise<BookSummaryResponseDto | null> {
     const results = await this.openLibraryProvider.search(query);
     return results[0] ?? null;
   }

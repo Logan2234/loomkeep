@@ -131,7 +131,6 @@ const EXTERNAL_LINK_LABELS: Record<string, string> = {
 @Injectable()
 export class MusicBrainzProvider implements MusicCatalogProvider {
   private readonly logger = new Logger(MusicBrainzProvider.name);
-  readonly source = MusicSource.MUSICBRAINZ;
 
   private readonly client: ProviderHttpClient;
 
@@ -173,7 +172,6 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       albumType: releaseGroup["primary-type"] ?? null,
       releaseDate: toIsoDate(date),
       releaseDatePrecision: datePrecision(date),
-      primaryArtistId: releaseGroup["artist-credit"]?.[0]?.artist?.id ?? null,
       artistCredits: (releaseGroup["artist-credit"] ?? []).flatMap(
         ({ artist }) =>
           artist

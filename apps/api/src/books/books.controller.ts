@@ -314,7 +314,6 @@ export class BooksController {
   @Get(":source/:sourceId/editions")
   @ApiOkResponse({ type: [BookEditionResponseDto] })
   async getBookEditions(
-    @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
     @Query("lang") lang?: string,

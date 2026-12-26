@@ -40,7 +40,7 @@ function setup() {
       matches: new Map([["9780441172719", dune]]),
       failedIsbns: [],
     }),
-    resolve: vi.fn(),
+    firstMatch: vi.fn(),
     providerFor: () => ({
       getStoredDetails: vi
         .fn()

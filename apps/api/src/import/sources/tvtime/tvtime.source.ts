@@ -57,7 +57,6 @@ export class TvTimeImportSource extends MediaImportSource<ParsedImport> {
     const files = extractFiles(Buffer.from(input, "base64"));
     const { shows, movies, lists } = parseTvTimeExport(files);
     return {
-      source: this.id,
       shows: shows.map(toImportShow),
       movies: movies.map(toImportMovie),
       lists: lists.map(toImportList),
@@ -72,7 +71,6 @@ function toImportShow(show: ParsedShow): ImportShow {
     episodes: show.episodes.map((e) => ({
       season: e.season,
       episode: e.episode,
-      sourceEpisodeId: e.tvdbEpisodeId,
       watchedAt: e.watchedAt,
       totalWatches: e.totalWatches,
       rating: e.rating,

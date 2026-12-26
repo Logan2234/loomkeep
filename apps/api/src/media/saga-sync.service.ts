@@ -1,4 +1,3 @@
-import type { MediaType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { ExpiringCache } from "../common/expiring-cache.util";
 import { PrismaService } from "../prisma/prisma.service";
@@ -7,6 +6,8 @@ import type { MediaSagaResponseDto } from "./dto/media-saga-response.dto";
 import { TmdbProvider } from "./providers/tmdb.provider";
 
 const MAX_CACHED_WORKS = 5000;
+
+const cacheKey = (sourceId: string, lang = "") => `${sourceId}:${lang}`;
 
 /**
  * Reads the saga a film belongs to — its TMDB collection — and keeps the
@@ -28,13 +29,10 @@ export class SagaSyncService {
 
   /** The saga as the source shows it now, in the language asked for. */
   async read(
-    type: MediaType,
     sourceId: string,
     lang?: string,
   ): Promise<MediaSagaResponseDto | null> {
-    if (type !== "MOVIE") return null;
-
-    const keyOf = (id: string) => `${type}:${id}:${lang ?? ""}`;
+    const keyOf = (id: string) => cacheKey(id, lang);
 
     const cached = this.cache.get(keyOf(sourceId));
     if (cached !== undefined) return cached;
@@ -59,7 +57,7 @@ export class SagaSyncService {
     memberIds: string[],
     lang: string,
   ): Promise<MediaSagaResponseDto | null> {
-    const keyOf = (id: string) => `MOVIE:${id}:${lang}`;
+    const keyOf = (id: string) => cacheKey(id, lang);
     const cached = memberIds
       .map((id) => this.cache.get(keyOf(id)))
       .find((saga) => saga !== undefined);
@@ -90,14 +88,13 @@ export class SagaSyncService {
    * A work that joins a saga already saved is stamped `announcedAt`: the
    * sequel alert's cue.
    */
-  async sync(type: MediaType, sourceId: string): Promise<void> {
-    const saga = await this.read(type, sourceId);
-    if (saga) await this.save(type, saga);
+  async sync(sourceId: string): Promise<void> {
+    const saga = await this.read(sourceId);
+    if (saga) await this.save(saga);
   }
 
   /** Tags the tracked works of the saga with its key. */
   async rememberMembership(
-    type: MediaType,
     sourceIds: string[],
     sagaKey: string,
   ): Promise<number> {
@@ -106,7 +103,7 @@ export class SagaSyncService {
         externalIds: {
           some: {
             source: "TMDB",
-            type,
+            type: "MOVIE",
             externalId: { in: sourceIds },
           },
         },
@@ -117,15 +114,12 @@ export class SagaSyncService {
     return count;
   }
 
-  private async save(
-    type: MediaType,
-    saga: MediaSagaResponseDto,
-  ): Promise<void> {
+  private async save(saga: MediaSagaResponseDto): Promise<void> {
     const ids = saga.members.map((m) => m.sourceId);
     const tracked = await this.prisma.mediaItem.count({
       where: {
         externalIds: {
-          some: { source: "TMDB", type, externalId: { in: ids } },
+          some: { source: "TMDB", type: "MOVIE", externalId: { in: ids } },
         },
       },
     });
@@ -147,7 +141,7 @@ export class SagaSyncService {
       ...saga.members.map((member, position) => {
         const fields = {
           source: "TMDB" as const,
-          type,
+          type: "MOVIE" as const,
           position,
           title: member.title,
           coverUrl: member.coverUrl,
@@ -174,6 +168,6 @@ export class SagaSyncService {
       }),
     ]);
 
-    await this.rememberMembership(type, ids, saga.key);
+    await this.rememberMembership(ids, saga.key);
   }
 }

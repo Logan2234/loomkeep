@@ -6,7 +6,6 @@ import { randomBytes } from "node:crypto";
 import { Secret, TOTP } from "otpauth";
 import { vi, type Mock } from "vitest";
 import type { EventsGateway } from "../events/events.gateway";
-import type { MailService } from "../mail/mail.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { SecurityEventService } from "../security/security-event.service";
 import { TotpEnabledEvent } from "./auth.events";
@@ -82,7 +81,6 @@ function makeService() {
     getOrThrow: vi.fn(() => ENCRYPTION_KEY),
   } as unknown as ConfigService;
 
-  const mail = {} as unknown as MailService;
   const eventBus = {
     emitAsync: vi.fn().mockResolvedValue([]),
   } as unknown as EventEmitter2;
@@ -94,7 +92,6 @@ function makeService() {
     service: new MfaService(
       prisma,
       configService,
-      mail,
       eventBus,
       security,
       sessionCache,

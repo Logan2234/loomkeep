@@ -1,9 +1,5 @@
 import { ErrorCode, LEGAL_VERSION } from "@loomkeep/shared/catalog";
-import {
-  HOME_GRID_COLUMNS,
-  OTP_CODE_LENGTH,
-  RealtimeEvent,
-} from "@loomkeep/shared/contracts";
+import { HOME_GRID_COLUMNS, RealtimeEvent } from "@loomkeep/shared/contracts";
 import { AcquisitionSource, Domain, XpReason } from "@loomkeep/shared/enums";
 import { isAdult } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -21,7 +17,7 @@ import {
 import { SessionCacheService } from "../auth/session-cache.service";
 import { revokeSessionsWith } from "../auth/session-revocation.util";
 import { AppException } from "../common/app.exception";
-import { randomNumericCode, sha256Hex } from "../common/crypto.util";
+import { randomOtpCode, sha256Hex } from "../common/crypto.util";
 import { HOUR_MS } from "../common/date.util";
 import { HibpService } from "../common/hibp.service";
 import { parseEnumParam } from "../common/parse-enum-param.util";
@@ -659,7 +655,7 @@ export class UsersService {
       );
     }
 
-    const code = randomNumericCode(OTP_CODE_LENGTH);
+    const code = randomOtpCode();
     await this.prisma.$transaction([
       this.prisma.emailChangeRequest.deleteMany({ where: { userId } }),
       this.prisma.emailChangeRequest.create({

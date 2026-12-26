@@ -5,7 +5,7 @@ import {
 import { GameStatus } from "@loomkeep/shared/enums";
 import type { GameStatus as DbGameStatus, Prisma } from "@prisma/client";
 import { parseEnumList } from "../common/parse-enum-param.util";
-import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
+import { compareTitles } from "../common/sort.util";
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   nullableDateSort,
@@ -30,37 +30,24 @@ const GAME_STATUS_SORT_ORDER = [
 ] as const;
 
 /** What ranking a game entry reads — a light slice of its DTO. */
-type GameRow = Pick<
-  GameEntryResponseDto,
-  | "id"
-  | "status"
-  | "rating"
-  | "playtimeMinutes"
-  | "startedAt"
-  | "finishedAt"
-  | "createdAt"
-> & {
-  game: Pick<GameItemResponseDto, "title"> & { releaseDate: string | null };
+type GameRow = Pick<GameEntryResponseDto, "id" | "status" | "rating"> & {
+  game: Pick<GameItemResponseDto, "title">;
 };
 
 export const GAME_ROW_SELECT = {
   id: true,
   gameItemId: true,
   status: true,
-  playtimeMinutes: true,
-  startedAt: true,
-  finishedAt: true,
-  createdAt: true,
-  gameItem: { select: { title: true, releaseDate: true } },
+  gameItem: { select: { title: true } },
 } satisfies Prisma.GameEntrySelect;
 
-// The sorts on a stored column, which Postgres pages itself. Unset dates go
-// last in the natural (newest first) order, where `timeMs` ranks them.
-export const GAME_SQL_SORTS: Partial<
-  Record<
-    GameSortKey,
-    (asc: boolean) => Prisma.GameEntryOrderByWithRelationInput[]
-  >
+/** The sorts on a stored column, which Postgres pages itself. */
+type GameSqlSort = "added" | "playtime" | "finished" | "started" | "released";
+
+// Unset dates go last in the natural (newest first) order.
+export const GAME_SQL_SORTS: Record<
+  GameSqlSort,
+  (asc: boolean) => Prisma.GameEntryOrderByWithRelationInput[]
 > = {
   added: (asc) => [{ createdAt: asc ? "asc" : "desc" }],
   playtime: (asc) => [{ playtimeMinutes: asc ? "asc" : "desc" }],
@@ -85,7 +72,7 @@ export const GAME_SQL_SORTS: Partial<
 
 // Base comparator per criterion (its natural order); `order: "asc"` negates it.
 export function compareGameEntries(
-  sort: GameSortKey,
+  sort: Exclude<GameSortKey, GameSqlSort>,
   a: GameRow,
   b: GameRow,
   locale: string | undefined,
@@ -95,21 +82,11 @@ export function compareGameEntries(
       return compareTitles(a.game.title, b.game.title, locale);
     case "rating":
       return (b.rating ?? -1) - (a.rating ?? -1);
-    case "playtime":
-      return b.playtimeMinutes - a.playtimeMinutes;
-    case "finished":
-      return timeMs(b.finishedAt) - timeMs(a.finishedAt);
-    case "started":
-      return timeMs(b.startedAt) - timeMs(a.startedAt);
-    case "released":
-      return compareReleases(a.game.releaseDate, b.game.releaseDate);
     case "status":
       return (
         GAME_STATUS_SORT_ORDER.indexOf(a.status) -
         GAME_STATUS_SORT_ORDER.indexOf(b.status)
       );
-    case "added":
-      return b.createdAt.localeCompare(a.createdAt);
   }
 }
 

@@ -79,7 +79,6 @@ export class MediaCatalogController {
   @Get("premieres")
   @ApiOkResponse({ type: [PremiereResponseDto] })
   async getPremieres(
-    @CurrentUser() user: JwtPayload,
     @Query("lang") lang?: string,
   ): Promise<PremiereResponseDto[]> {
     return this.tmdb.listPremieres(safeLang(lang));

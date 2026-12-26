@@ -62,7 +62,7 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
     const { shows, movies, ratedEpisodes, lists } = parseImdbExport(
       readImportFiles(input),
     );
-    return { source: this.id, shows, movies, ratedEpisodes, lists };
+    return { shows, movies, ratedEpisodes, lists };
   }
 
   protected override async load(
@@ -204,7 +204,6 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
       show.episodes.push({
         season: episode.season,
         episode: episode.episode,
-        sourceEpisodeId: `tmdb:${episode.seriesTmdbId}:${episode.season}:${episode.episode}`,
         // IMDb dates the rating, not the viewing (see the parser).
         watchedAt: null,
         totalWatches: 1,

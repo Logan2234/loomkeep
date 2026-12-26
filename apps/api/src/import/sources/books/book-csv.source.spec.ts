@@ -33,7 +33,7 @@ function summary(
 
 function setup(
   overrides: {
-    resolve?: Mock;
+    firstMatch?: Mock;
     resolveByIsbns?: Mock;
     getStoredDetails?: Mock;
     inLibraryRefs?: {
@@ -49,7 +49,7 @@ function setup(
 ) {
   const getStoredDetails = overrides.getStoredDetails ?? vi.fn();
   const bookItemService = {
-    resolve: overrides.resolve ?? vi.fn().mockResolvedValue(null),
+    firstMatch: overrides.firstMatch ?? vi.fn().mockResolvedValue(null),
     resolveByIsbns:
       overrides.resolveByIsbns ??
       vi.fn().mockResolvedValue({ matches: new Map(), failedIsbns: [] }),
@@ -154,11 +154,11 @@ describe("BookCsvSource (via StoryGraphImportSource)", () => {
       ]),
       failedIsbns: [],
     });
-    const resolve = vi
+    const firstMatch = vi
       .fn()
       .mockResolvedValueOnce(summary({ sourceId: "G-2", title: "Second" }))
       .mockResolvedValueOnce(null); // Unmatched.
-    const { service } = setup({ resolve, resolveByIsbns });
+    const { service } = setup({ firstMatch, resolveByIsbns });
 
     const csv = [
       HEADER,
@@ -195,12 +195,12 @@ describe("BookCsvSource (via StoryGraphImportSource)", () => {
   });
 
   it("counts API failures separately from genuine non-matches", async () => {
-    const resolve = vi
+    const firstMatch = vi
       .fn()
       .mockResolvedValueOnce(summary({ sourceId: "OL1W" }))
       .mockRejectedValueOnce(new Error("rate limited"))
       .mockResolvedValueOnce(null);
-    const { service } = setup({ resolve });
+    const { service } = setup({ firstMatch });
 
     const csv = [
       HEADER,

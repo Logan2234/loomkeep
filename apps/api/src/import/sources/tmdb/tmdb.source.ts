@@ -23,6 +23,6 @@ export class TmdbImportSource extends MediaImportSource<ParsedImport> {
   }
 
   parseInput(input: string): ParsedImport {
-    return { source: this.id, ...parseTmdbExport(readImportFiles(input)) };
+    return parseTmdbExport(readImportFiles(input));
   }
 }

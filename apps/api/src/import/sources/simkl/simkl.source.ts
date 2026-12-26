@@ -49,7 +49,7 @@ export class SimklImportSource extends MediaImportSource<SimklParsed> {
   }
 
   parseInput(input: string): SimklParsed {
-    return { source: this.id, code: input.trim(), shows: [], movies: [] };
+    return { code: input.trim(), shows: [], movies: [] };
   }
 
   protected override async load(parsed: SimklParsed): Promise<void> {

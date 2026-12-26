@@ -48,7 +48,6 @@ export interface ProviderBookSeries {
 }
 
 export interface BookCatalogProvider {
-  readonly source: BookSource;
   /** `lang` (ISO 639-1, e.g. "fr"): the signed-in user's locale, when known. */
   search(query: string, lang?: string): Promise<BookSummaryResponseDto[]>;
   /** Resolve a single work by ISBN; null when the source knows none. */

@@ -65,7 +65,6 @@ export interface ProviderGameSaga {
 }
 
 export interface GameCatalogProvider {
-  readonly source: GameSource;
   search(query: string): Promise<GameSearchResultResponseDto[]>;
   getDetails(sourceId: string): Promise<ProviderGameDetails>;
 }

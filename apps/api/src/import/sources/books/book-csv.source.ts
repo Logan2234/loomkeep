@@ -403,7 +403,7 @@ export abstract class BookCsvSource<
     const query = [row.title, row.authors[0]].filter(Boolean).join(" ");
 
     try {
-      const summary = await this.bookItemService.resolve(null, query);
+      const summary = await this.bookItemService.firstMatch(query);
       return { summary, apiError: false };
     } catch {
       return { summary: null, apiError: true };
