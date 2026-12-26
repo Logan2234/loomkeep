@@ -1,4 +1,5 @@
-import type { MessageDto } from "#lib/api/generated/contracts.js";
+import type { MessageDto, UserDto } from "#lib/api/generated/contracts.js";
+import { auth } from "#lib/auth/auth.svelte.js";
 import { ratingLabel } from "#lib/chat/attachments.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
@@ -609,7 +610,10 @@ describe("the V2's cards", () => {
     });
   }
 
-  afterEach(() => applyUiVersion(false));
+  afterEach(() => {
+    applyUiVersion(false);
+    auth.user = null;
+  });
 
   it("says who recommends a work, and what they rated it", () => {
     renderV2({ ...received, works: [SEVERANCE] });
@@ -647,6 +651,7 @@ describe("the V2's cards", () => {
   });
 
   it("answers first with the service both members have", async () => {
+    auth.user = { id: "me" } as UserDto;
     const member = (id: string, displayName: string) => ({
       id,
       username: id,
@@ -676,7 +681,9 @@ describe("the V2's cards", () => {
     renderV2({ ...received, where: true, works: [SEVERANCE] });
 
     expect(
-      await screen.findByText(m.chat_where_both({ service: "Netflix" })),
+      await screen.findByText(
+        m.chat_where_both({ name: "Alice", service: "Netflix" }),
+      ),
     ).toBeTruthy();
     expect(screen.getByText(m.chat_where_has({ name: "Alice" }))).toBeTruthy();
   });

@@ -611,7 +611,7 @@
   "chat_saga_they_all": "{name} has finished it.",
   "chat_pick_mine": "My whole pile, {count}",
   "chat_pick_common": "In common, {count}",
-  "chat_where_both": "You both have {service}",
+  "chat_where_both": "You and {name} both have {service}",
   "chat_where_has": "{name} has it",
   "chat_where_you_have": "You have it",
   "chat_where_included": "Included in the subscription",

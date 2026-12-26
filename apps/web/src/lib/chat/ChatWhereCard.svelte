@@ -38,14 +38,23 @@
   /** A service every member has: two of them, in a conversation. */
   const both = $derived(sorted.find((offer) => offer.members.length > 1));
 
+  const firstName = (name: string) => name.split(" ")[0];
+
+  function bothHave(offer: Offer): string {
+    const other = offer.members.find(({ id }) => id !== auth.user?.id);
+    return m.chat_where_both({
+      name: firstName(other?.displayName ?? ""),
+      service: offer.provider.name,
+    });
+  }
+
   function holders(offer: Offer): string {
-    if (offer.members.length > 1)
-      return m.chat_where_both({ service: offer.provider.name });
+    if (offer.members.length > 1) return bothHave(offer);
     const [holder] = offer.members;
     if (!holder) return KIND[offer.kind]();
     return holder.id === auth.user?.id
       ? m.chat_where_you_have()
-      : m.chat_where_has({ name: holder.displayName.split(" ")[0] });
+      : m.chat_where_has({ name: firstName(holder.displayName) });
   }
 
   const KIND: Record<WatchOfferKind, () => string> = {
@@ -166,7 +175,7 @@
           {@render service(both, "h-11 w-11")}
           <span class="min-w-0">
             <b class="block leading-tight">
-              {m.chat_where_both({ service: both.provider.name })}
+              {bothHave(both)}
             </b>
             <span class="text-soft text-sm">
               {both.kind === "flatrate"

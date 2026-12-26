@@ -1149,7 +1149,7 @@
                 <span
                   class="grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-transform duration-200 group-hover/command:scale-108 motion-reduce:transition-none"
                   style:color={command.color}
-                  style:background="color-mix(in srgb, {command.color} 16%, transparent)">
+                  style:background={`color-mix(in srgb, ${command.color} 16%, transparent)`}>
                   <Icon name={command.icon} class="h-5 w-5" />
                 </span>
                 <span class="min-w-0">

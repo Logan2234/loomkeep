@@ -611,7 +611,7 @@
   "chat_saga_they_all": "{name} a tout fini.",
   "chat_pick_mine": "Toute ma pile, {count}",
   "chat_pick_common": "En commun, {count}",
-  "chat_where_both": "Vous avez tous les deux {service}",
+  "chat_where_both": "Toi et {name} avez {service}",
   "chat_where_has": "{name} l'a",
   "chat_where_you_have": "Tu l'as",
   "chat_where_included": "Inclus dans l'abonnement",
