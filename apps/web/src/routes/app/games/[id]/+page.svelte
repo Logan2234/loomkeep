@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AlertBell from "#lib/ui/AlertBell.svelte";
   import type { GameEntryDto } from "#lib/api/generated/contracts.js";
   import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
@@ -558,9 +559,7 @@
           ? m.media_movie_reminder_cancel()
           : m.media_movie_reminder_enable()}
       onclick={() => releaseAlertsMut.mutate(!entry.releaseAlertsEnabled)}>
-      <Icon
-        name={entry.releaseAlertsEnabled ? "bell" : "bell-off"}
-        class="h-5 w-5" />
+      <AlertBell on={entry.releaseAlertsEnabled} class="h-5 w-5" />
     </button>
   {/snippet}
 

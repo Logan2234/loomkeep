@@ -1,6 +1,6 @@
 <script lang="ts">
+  import CopyLabel from "#lib/ui/CopyLabel.svelte";
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
-  import Icon from "#lib/ui/Icon.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import type { Snippet } from "svelte";
 
@@ -24,8 +24,11 @@
       type="button"
       class="btn btn-ghost btn-sm shrink-0"
       onclick={() => copyFeedback.copy(url, true)}>
-      <Icon name={copyFeedback.value ? "check" : "link"} class="h-4 w-4" />
-      {copyFeedback.value ? m.common_link_copied() : m.common_copy_link()}
+      <CopyLabel
+        copied={!!copyFeedback.value}
+        label={m.common_copy_link()}
+        copiedLabel={m.common_link_copied()}
+        icon="link" />
     </button>
   </div>
   {#if hint}

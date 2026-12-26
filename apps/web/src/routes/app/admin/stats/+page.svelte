@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -185,7 +186,9 @@
         onclick={refresh}
         disabled={loading}
         class="btn btn-ghost shrink-0">
-        {loading ? m.common_loading() : m.common_refresh()}
+        <BusyLabel busy={loading} busyLabel={m.common_loading()}>
+          {m.common_refresh()}
+        </BusyLabel>
       </button>
     {/snippet}
   </PageHeader>

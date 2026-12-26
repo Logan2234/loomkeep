@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CopyLabel from "#lib/ui/CopyLabel.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
@@ -97,7 +98,10 @@
     <div class="mt-3.5 grid grid-cols-2 gap-2.5">
       <button type="button" class="btn btn-ghost" onclick={copyAllCodes}>
         <Icon name={recoveryCopied ? "check" : "copy"} class="h-4 w-4" />
-        {recoveryCopied ? m.common_copied() : m.common_copy()}
+        <CopyLabel
+          copied={!!recoveryCopied}
+          label={m.common_copy()}
+          copiedLabel={m.common_copied()} />
       </button>
       <button type="button" class="btn btn-ghost" onclick={downloadCodes}>
         <Icon name="download" class="h-4 w-4" />

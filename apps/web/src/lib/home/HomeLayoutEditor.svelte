@@ -881,7 +881,7 @@
     font-weight: 600;
     transition: background-color 150ms;
   }
-  .dock-action:hover {
+  .dock-action:not(:disabled):hover {
     background-color: var(--surface-2);
   }
   .dock-action:disabled {

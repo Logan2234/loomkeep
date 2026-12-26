@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateField from "#lib/ui/DateField.svelte";
   import type { ReportDto } from "#lib/api/generated/contracts.js";
   import ModerationStatementFields from "#lib/admin/ModerationStatementFields.svelte";
   import { USER_LIMITS } from "@loomkeep/shared/contracts";
@@ -260,11 +261,10 @@
     onChange={(v) => (draft.suspendFor = v)} />
   {#if draft.suspendFor === "custom"}
     <div class="pt-2" transition:slide={{ duration: reduced ? 0 : 180 }}>
-      <input
+      <DateField
         id="measure-suspend-date"
-        type="date"
-        class="input w-auto text-sm"
-        aria-label={m.admin_reports_suspend_end()}
+        class="v2:w-44 w-auto text-sm"
+        label={m.admin_reports_suspend_end()}
         bind:value={draft.suspendDate} />
     </div>
   {/if}

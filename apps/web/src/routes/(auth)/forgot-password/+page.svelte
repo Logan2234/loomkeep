@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import AuthTitle from "#lib/auth/AuthTitle.svelte";
   import AuthField from "#lib/auth/AuthField.svelte";
   import { forgotPassword } from "#lib/api/client.js";
@@ -56,9 +57,9 @@
         type="submit"
         class="btn btn-primary"
         disabled={submitMut.loading}>
-        {submitMut.loading
-          ? m.common_sending()
-          : m.auth_forgot_password_action()}
+        <BusyLabel busy={submitMut.loading} busyLabel={m.common_sending()}>
+          {m.auth_forgot_password_action()}
+        </BusyLabel>
       </button>
     </form>
   {:else}

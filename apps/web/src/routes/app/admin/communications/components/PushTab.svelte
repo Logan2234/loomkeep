@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { toneClasses } from "#lib/ui/tone.js";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { PUSH_LIMITS } from "@loomkeep/shared/contracts";
@@ -288,9 +289,12 @@
       onclick={sendPush}
       disabled={!email || sendPushMut.loading}
       class="btn btn-primary">
-      {sendPushMut.loading
-        ? m.common_sending()
-        : m.admin_communications_send_test()}
+      <BusyLabel
+        busy={sendPushMut.loading}
+        done={!sendPushMut.error}
+        busyLabel={m.common_sending()}>
+        {m.admin_communications_send_test()}
+      </BusyLabel>
     </button>
 
     {#if pushSendError}

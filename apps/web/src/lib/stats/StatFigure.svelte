@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CountUp from "#lib/ui/CountUp.svelte";
   import { formatNumber } from "#lib/ui/format.js";
   let {
     value,
@@ -16,7 +17,7 @@
   <span
     class="font-display v2:text-[1.375rem] v2:leading-tight text-xl font-extrabold tabular-nums"
     class:text-danger={alert}>
-    {typeof value === "number" ? formatNumber(value) : value}
+    <CountUp text={typeof value === "number" ? formatNumber(value) : value} />
   </span>
   <span class="text-dim v2:text-soft v2:text-sm text-[0.71875rem]">
     {label}

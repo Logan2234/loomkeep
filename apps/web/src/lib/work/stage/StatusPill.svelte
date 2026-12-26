@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SwapText from "#lib/ui/SwapText.svelte";
   import { STATUS_LOOKS } from "#lib/constants/status-looks.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -42,8 +43,7 @@
 </script>
 
 {#snippet face(open: boolean | null)}
-  <Icon name={icon ?? look.icon} class="h-4 w-4" />
-  {label}
+  <SwapText text={label} icon={icon ?? look.icon} />
   {#if open !== null}
     <Icon
       name="chevron-down"
@@ -60,7 +60,7 @@
     {#snippet trigger({ open, toggle, onkeydown })}
       <button
         type="button"
-        class="{cls} relative transition-[filter,transform] duration-150 after:absolute after:inset-x-0 after:-inset-y-1.5 hover:brightness-110 active:scale-[0.96]"
+        class="{cls} relative transition-[filter,scale,background-color,color] duration-200 after:absolute after:inset-x-0 after:-inset-y-1.5 hover:brightness-110 active:scale-[0.96]"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={m.work_status_change({ status: label })}

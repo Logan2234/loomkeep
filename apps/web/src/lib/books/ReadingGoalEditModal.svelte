@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { keys } from "#lib/api/keys.js";
   import { useQueryClient } from "@tanstack/svelte-query";
   import type { ReadingGoalDto } from "#lib/api/generated/contracts.js";
@@ -82,7 +83,9 @@
         disabled={saving}
         type="submit"
         form="reading-goal-form">
-        {saving ? m.common_save_loading() : m.common_save()}
+        <BusyLabel busy={saving} busyLabel={m.common_save_loading()}>
+          {m.common_save()}
+        </BusyLabel>
       </button>
     </div>
   {/snippet}

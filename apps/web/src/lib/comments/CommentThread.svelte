@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import CommentComposer, { type CommentDraft } from "./CommentComposer.svelte";
   import CommentMenuItems, {
     type CommentActions,
@@ -647,9 +648,11 @@
                 class="timecode text-dim hover:text-fg text-xs"
                 disabled={query.isFetchingNextPage}
                 onclick={loadOlder}>
-                {query.isFetchingNextPage
-                  ? m.common_loading()
-                  : m.common_load_more()}
+                <BusyLabel
+                  busy={query.isFetchingNextPage}
+                  busyLabel={m.common_loading()}>
+                  {m.common_load_more()}
+                </BusyLabel>
               </button>
             </div>
           {/if}

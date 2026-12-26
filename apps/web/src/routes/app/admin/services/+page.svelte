@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { slide } from "svelte/transition";
   import { type Tone, toneClasses } from "#lib/ui/tone.js";
@@ -300,7 +301,9 @@
           queryClient.refetchQueries({ queryKey: keys.admin.services() })}
         disabled={loading}
         class="btn btn-ghost shrink-0">
-        {loading ? m.common_loading() : m.common_refresh()}
+        <BusyLabel busy={loading} busyLabel={m.common_loading()}>
+          {m.common_refresh()}
+        </BusyLabel>
       </button>
     {/snippet}
   </PageHeader>
@@ -361,11 +364,11 @@
     {#each sections as { title, services: rows } (title)}
       {#if rows.length > 0}
         <section class="mb-9">
-          <div class="mb-1 flex items-baseline justify-between gap-3">
+          <div class="mb-2.5 flex items-baseline justify-between gap-3">
             <h2 class="text-xl font-semibold">{title}</h2>
             <span class="text-soft">{rows.length}</span>
           </div>
-          <ul>
+          <ul class="data-list">
             {#each rows as service (service.key)}<ServiceRow {service} />{/each}
           </ul>
         </section>
@@ -387,7 +390,7 @@
       </button>
       {#if unsetOpen}
         <ul
-          class="mt-1"
+          class="data-list mt-2"
           transition:slide={{ duration: prefersReducedMotion() ? 0 : 220 }}>
           {#each unset as service (service.key)}<ServiceRow {service} />{/each}
         </ul>

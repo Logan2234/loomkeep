@@ -2,6 +2,9 @@
   // What a free account sees of the premium statistics, closing the page: a
   // sentence, then blurred blocks under a lock. The API sends these fields empty
   // for such an account, so the shapes behind the blur are made up.
+  import Columns from "#lib/stats/Columns.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import type { ChartDatum } from "#lib/types/chart.js";
   import Icon from "#lib/ui/Icon.svelte";
   import HistogramBars from "#lib/stats/HistogramBars.svelte";
   import RankBars from "#lib/stats/RankBars.svelte";
@@ -41,10 +44,23 @@
   </div>
 {/snippet}
 
-{#snippet ratings()}<HistogramBars bars={RATINGS} />{/snippet}
-{#snippet decades()}<HistogramBars bars={DECADES} />{/snippet}
+{#snippet bars(points: ChartDatum[], label: string)}
+  {#if isUiV2()}
+    <Columns {points} {label} />
+  {:else}
+    <HistogramBars bars={points} />
+  {/if}
+{/snippet}
+{#snippet ratings()}{@render bars(
+    RATINGS,
+    m.stats_rating_distribution(),
+  )}{/snippet}
+{#snippet decades()}{@render bars(DECADES, m.stats_decade())}{/snippet}
 {#snippet possession()}<RankBars items={POSSESSION} />{/snippet}
-{#snippet activity()}<HistogramBars bars={ACTIVITY} />{/snippet}
+{#snippet activity()}{@render bars(
+    ACTIVITY,
+    m.stats_temporal_section(),
+  )}{/snippet}
 
 <section class="mt-10">
   <p class="font-semibold">{m.stats_premium_block()}</p>

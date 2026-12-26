@@ -1,4 +1,5 @@
 <script lang="ts" generics="T">
+  import FavoriteStar from "#lib/ui/FavoriteStar.svelte";
   import { TABLET_QUERY } from "#lib/constants/media-queries.js";
 
   // The table and compact modes of LibraryBrowser. Below md a table doesn't
@@ -113,13 +114,7 @@
     class="hover:text-fg relative grid h-8 w-8 shrink-0 place-items-center rounded-full transition-[color,transform] active:scale-90 {item.favorite
       ? 'text-accent'
       : 'text-dim'}">
-    {#key item.favorite}
-      <span in:scale|global={{ duration: reduced ? 0 : 200, start: 0.5 }}>
-        <Icon
-          name="star"
-          class="h-4 w-4 {item.favorite ? 'fill-accent' : ''}" />
-      </span>
-    {/key}
+    <FavoriteStar on={item.favorite} class="h-4 w-4" fill="fill-accent" />
   </button>
 {/snippet}
 

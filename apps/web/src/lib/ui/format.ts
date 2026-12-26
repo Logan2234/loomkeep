@@ -6,6 +6,9 @@ import { regionalLocale } from "@loomkeep/shared/catalog";
 const resolveLocale = (locale?: string) =>
   locale ?? regionalLocale(auth.user?.locale ?? getLocale());
 
+/** The locale dates and numbers are written in, region included. */
+export const displayLocale = (): string => resolveLocale();
+
 function messageLocale(locale: string) {
   const language = new Intl.Locale(locale).language;
   return isLocale(language) ? language : getLocale();

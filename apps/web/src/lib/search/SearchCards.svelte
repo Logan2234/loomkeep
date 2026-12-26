@@ -56,11 +56,13 @@
         in:fly|global={{ y: 8, duration: enterMs }}
         data-search-work={href}
         data-tracked={work.status ? "" : undefined}
-        class="card group hover:border-accent relative flex flex-col transition-[transform,border-color,opacity] duration-150 hover:-translate-y-0.5 {selection?.has(
+        class="card relative flex flex-col transition-[transform,border-color,opacity] duration-150 {selection?.has(
           href,
         )
           ? 'ring-accent ring-3'
-          : ''} {selection?.active && work.status ? 'opacity-40' : ''}">
+          : ''} {selection?.active && work.status
+          ? 'opacity-40'
+          : 'group hover:border-accent hover:-translate-y-0.5'}">
         <a
           {href}
           use:selectableWork={{ selection, href, tracked: !!work.status }}

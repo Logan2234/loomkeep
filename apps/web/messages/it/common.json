@@ -252,5 +252,16 @@
   "common_later": "Più tardi",
   "common_page_error_title": "Questa scheda non si apre",
   "common_or": "o",
-  "common_download": "Scarica"
+  "common_download": "Scarica",
+  "common_date_open_calendar": "Apri il calendario",
+  "common_date_previous_month": "Mese precedente",
+  "common_date_next_month": "Mese successivo",
+  "common_date_choose_year": "{month}, scegli un altro anno",
+  "common_date_day_placeholder": "gg",
+  "common_date_month_placeholder": "mm",
+  "common_date_year_placeholder": "aaaa",
+  "common_date_range": "Dal {from} al {to}",
+  "common_date_since": "Dal {date}",
+  "common_date_until": "Fino al {date}",
+  "common_date_invalid": "Questa data non esiste o non è completa."
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { toneClasses } from "#lib/ui/tone.js";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { JobDto } from "#lib/api/generated/contracts.js";
@@ -164,7 +165,9 @@
           queryClient.refetchQueries({ queryKey: keys.admin.jobs() })}
         disabled={loading}
         class="btn btn-ghost shrink-0">
-        {loading ? m.common_loading() : m.common_refresh()}
+        <BusyLabel busy={loading} busyLabel={m.common_loading()}>
+          {m.common_refresh()}
+        </BusyLabel>
       </button>
     {/snippet}
   </PageHeader>
@@ -186,7 +189,7 @@
       value={filter}
       onChange={(value) => (filter = value)}
       class="mb-3" />
-    <ul>
+    <ul class="data-list">
       {#each apiJobs.filter(kept) as job (job.key)}
         {@render jobRow(job)}
       {/each}
@@ -196,10 +199,10 @@
         <h2 id="host-jobs-title" class="text-lg font-semibold">
           {m.admin_jobs_host_title()}
         </h2>
-        <p class="text-soft mt-1 mb-2 max-w-2xl text-[15px]">
+        <p class="text-soft mt-1 mb-2.5 max-w-2xl text-[15px]">
           {m.admin_jobs_host_intro()}
         </p>
-        <ul>
+        <ul class="data-list">
           {#each hostJobs.filter(kept) as job (job.key)}
             {@render jobRow(job)}
           {/each}

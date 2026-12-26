@@ -34,7 +34,7 @@
 </script>
 
 {#snippet row(item: (typeof items)[number])}
-  <li>
+  <li class="rank-bar">
     <div
       class="v2:mb-1.5 v2:text-base mb-1 flex items-center justify-between gap-2 text-sm">
       <span class="flex min-w-0 items-center gap-1.5">
@@ -49,7 +49,7 @@
           </span>
         {/if}
       </span>
-      <span class="timecode v2:text-soft v2:text-base shrink-0">
+      <span class="rank-value timecode v2:text-soft v2:text-base shrink-0">
         {item.display ?? formatNumber(item.value)}
       </span>
     </div>
@@ -68,14 +68,14 @@
 {#if items.length === 0}
   <p class="text-dim text-sm">{m.common_nothing_yet()}</p>
 {:else}
-  <ul class="flex flex-col gap-3">
+  <ul class="rank-bars flex flex-col gap-3">
     {#each first as item (item.label)}
       {@render row(item)}
     {/each}
   </ul>
   {#if expanded && rest.length > 0}
     <div transition:slide={{ duration: reduced ? 0 : 260, easing: cubicOut }}>
-      <ul class="flex flex-col gap-3 pt-3">
+      <ul class="rank-bars flex flex-col gap-3 pt-3">
         {#each rest as item (item.label)}
           {@render row(item)}
         {/each}

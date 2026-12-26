@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CopyLabel from "#lib/ui/CopyLabel.svelte";
   import { page } from "$app/state";
   import { deviceName } from "#lib/admin/device-name.js";
   import { updateMe } from "#lib/api/auth.js";
@@ -127,7 +128,10 @@
       type="button"
       class="link-accent shrink-0"
       onclick={() => copied.copy(technical, true)}>
-      {copied.value ? m.common_copied() : m.common_copy()}
+      <CopyLabel
+        copied={!!copied.value}
+        label={m.common_copy()}
+        copiedLabel={m.common_copied()} />
     </button>
   </p>
 {/if}

@@ -56,8 +56,8 @@
 
 {#each days as { day, lines } (day)}
   <section class="mb-7">
-    <h2 class="text-soft font-semibold">{dayLabel(day)}</h2>
-    <ul>
+    <h2 class="text-soft mb-2 font-semibold">{dayLabel(day)}</h2>
+    <ul class="data-list">
       {#each lines as line (line.events[0].id)}
         {@const event = line.events[0]}
         {@const shown = open.includes(event.id)}
@@ -67,7 +67,7 @@
             aria-expanded={shown}
             aria-controls="security-{event.id}"
             onclick={() => toggle(event.id)}
-            class="flex min-h-13 w-full items-center gap-3.5 py-2 text-left">
+            class="fold-row flex min-h-13 w-full items-center gap-3.5 py-2 text-left">
             <span
               class="h-2.5 w-2.5 shrink-0 rounded-full {DOT[
                 tones[event.type]
@@ -94,7 +94,7 @@
             </span>
             <Icon
               name="chevron-down"
-              class="text-dim h-4 w-4 shrink-0 transition-transform duration-200 {shown
+              class="fold-chevron text-dim h-4 w-4 shrink-0 {shown
                 ? 'rotate-180'
                 : ''}" />
           </button>
@@ -105,7 +105,7 @@
               <ul class="mb-3 grid gap-2">
                 {#each line.events as attempt (attempt.id)}
                   <li
-                    class="bg-surface flex flex-wrap items-start gap-x-4 gap-y-2 rounded-xl px-4 py-3">
+                    class="bg-bg flex flex-wrap items-start gap-x-4 gap-y-2 rounded-xl px-4 py-3">
                     <span class="text-soft text-[15px] tabular-nums">
                       {time(attempt.createdAt)}
                     </span>

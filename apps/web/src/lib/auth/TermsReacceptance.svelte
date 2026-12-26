@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { acceptTerms } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -50,7 +51,9 @@
       type="submit"
       class="btn btn-primary"
       disabled={acceptMut.loading || !checked}>
-      {acceptMut.loading ? m.common_save_loading() : m.common_continue()}
+      <BusyLabel busy={acceptMut.loading} busyLabel={m.common_save_loading()}>
+        {m.common_continue()}
+      </BusyLabel>
     </button>
   </form>
 </Modal>

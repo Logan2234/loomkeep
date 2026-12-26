@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CopyLabel from "#lib/ui/CopyLabel.svelte";
   import QrCode from "#lib/ui/QrCode.svelte";
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
 
@@ -41,8 +42,11 @@
         </button>
       {/if}
       <button class="btn btn-ghost w-full" onclick={copyLink}>
-        <Icon name={copied ? "check" : "link"} class="h-4 w-4" />
-        {copied ? m.common_link_copied() : m.common_copy_link()}
+        <CopyLabel
+          copied={!!copied}
+          label={m.common_copy_link()}
+          copiedLabel={m.common_link_copied()}
+          icon="link" />
       </button>
     </div>
   </div>

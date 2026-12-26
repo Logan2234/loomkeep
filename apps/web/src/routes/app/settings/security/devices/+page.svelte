@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import type { SessionDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import {
@@ -216,9 +217,11 @@
             class="btn btn-danger"
             disabled={revokeMut.loading}
             onclick={confirmRevoke}>
-            {revokeMut.loading
-              ? m.settings_sessions_disconnecting()
-              : m.settings_sessions_disconnect()}
+            <BusyLabel
+              busy={revokeMut.loading}
+              busyLabel={m.settings_sessions_disconnecting()}>
+              {m.settings_sessions_disconnect()}
+            </BusyLabel>
           </button>
         </div>
       </div>

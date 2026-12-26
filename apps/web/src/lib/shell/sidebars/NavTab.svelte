@@ -23,6 +23,7 @@
 </script>
 
 <script lang="ts">
+  import { popWhen } from "#lib/ui/pop.js";
   import { page } from "$app/state";
   import Icon from "#lib/ui/Icon.svelte";
   import { scrollUpOnReselect } from "#lib/shell/navigation.js";
@@ -67,7 +68,8 @@
       aria-hidden="true"></span>
   {/if}
   <span
-    class="relative grid place-items-center rounded-full transition-colors {look.slot} {active
+    use:popWhen={active}
+    class="nav-slot relative grid place-items-center rounded-full transition-colors {look.slot} {active
       ? glyph
         ? 'ring-accent ring-offset-surface ring-2 ring-offset-2'
         : look.slotActive

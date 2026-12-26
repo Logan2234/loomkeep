@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { fly } from "svelte/transition";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import SwapText from "#lib/ui/SwapText.svelte";
   import { TAG_V2 } from "#lib/ui/tone.js";
   import { profilePath } from "@loomkeep/shared/rules";
   import type { MemberDto } from "#lib/api/generated/contracts.js";
@@ -84,7 +87,9 @@
     <a
       href={profilePath(member.username)}
       class="btn btn-ghost btn-sm v2:h-9.5 v2:px-3.5 v2:text-sm shrink-0">
-      {m.members_profile()}
+      <span in:fly={{ y: 14, duration: prefersReducedMotion() ? 0 : 200 }}>
+        {m.members_profile()}
+      </span>
     </a>
   {:else}
     <button
@@ -97,10 +102,10 @@
         : undefined}
       disabled={followMut.loading}
       onclick={() => followMut.mutate()}>
-      {#if action === "request"}
-        <Icon name="lock" class="h-3.5 w-3.5" />
-      {/if}
-      {memberActionLabel(action)}
+      <SwapText
+        text={memberActionLabel(action)}
+        icon={action === "request" ? "lock" : undefined}
+        iconClass="h-3.5 w-3.5" />
     </button>
   {/if}
 </div>

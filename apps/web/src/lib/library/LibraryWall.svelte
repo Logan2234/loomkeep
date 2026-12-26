@@ -83,8 +83,10 @@
       {#if v2 && !selection.active}<PosterGlow src={item.imageUrl} />{/if}
       <!-- Its own element: the anchor's transform belongs to animate:flip. -->
       <div
-        class="group-focus-visible:ring-accent group-focus-visible:ring-offset-bg relative overflow-hidden rounded-lg transition-[transform,box-shadow] duration-200 group-focus-visible:ring-2 group-focus-visible:ring-offset-2 {on
-          ? 'ring-accent ring-3'
+        class="group-focus-visible:ring-accent group-focus-visible:ring-offset-bg pickable-cover relative overflow-hidden rounded-lg transition-[transform,box-shadow] duration-200 group-focus-visible:ring-2 group-focus-visible:ring-offset-2 {on
+          ? v2
+            ? 'picked-cover'
+            : 'ring-accent ring-3'
           : ''} ease-[cubic-bezier(.34,1.56,.64,1)] group-active:scale-[0.95] group-active:duration-75 group-active:ease-out">
         <div
           class="transition-transform duration-300 group-hover:scale-[1.04] group-focus-visible:scale-[1.04]">

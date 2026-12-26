@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import QrCode from "#lib/ui/QrCode.svelte";
   import type { AdminInvitationLinkDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -396,9 +397,11 @@
               class="btn btn-primary"
               disabled={!canSubmit || createMut.loading}>
               <Icon name="send" class="h-4 w-4" />
-              {createMut.loading
-                ? m.admin_invitations_creating()
-                : m.admin_invitations_create()}
+              <BusyLabel
+                busy={createMut.loading}
+                busyLabel={m.admin_invitations_creating()}>
+                {m.admin_invitations_create()}
+              </BusyLabel>
             </button>
           {:else}
             {#if canShare}

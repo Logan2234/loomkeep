@@ -666,7 +666,7 @@
 
 {#snippet todoList()}
   <section class="mb-11" aria-labelledby="admin-attention-title">
-    <div class="mb-1 flex items-baseline justify-between gap-3">
+    <div class="mb-2.5 flex items-baseline justify-between gap-3">
       <h2 id="admin-attention-title" class="text-xl font-semibold">
         {m.admin_attention()}
       </h2>
@@ -674,7 +674,7 @@
         <span class="text-soft">{todo.length}</span>
       {/if}
     </div>
-    <ul>
+    <ul class="data-list">
       {#each todo as item (`${item.href}${item.title}`)}
         <li class="border-border border-b last:border-b-0">
           <svelte:element

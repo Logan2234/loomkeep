@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
 
   import SettingsSection from "../components/SettingsSection.svelte";
@@ -108,9 +109,12 @@
           disabled={exportMut.loading}
           onclick={() => exportMut.mutate()}>
           <Icon name="download" class="mr-1.5 inline h-4 w-4" />
-          {exportMut.loading
-            ? m.settings_export_action_loading()
-            : m.settings_export_action()}
+          <BusyLabel
+            busy={exportMut.loading}
+            done={!exportMut.error}
+            busyLabel={m.settings_export_action_loading()}>
+            {m.settings_export_action()}
+          </BusyLabel>
         </button>
         {#if exportMut.error}
           <p class="text-danger mt-2 text-sm">{exportMut.error}</p>
@@ -187,9 +191,12 @@
       disabled={exportMut.loading}
       onclick={() => exportMut.mutate()}>
       <Icon name="download" class="h-4.5 w-4.5" />
-      {exportMut.loading
-        ? m.settings_export_action_loading()
-        : m.common_download()}
+      <BusyLabel
+        busy={exportMut.loading}
+        done={!exportMut.error}
+        busyLabel={m.settings_export_action_loading()}>
+        {m.common_download()}
+      </BusyLabel>
     </button>
   </section>
 

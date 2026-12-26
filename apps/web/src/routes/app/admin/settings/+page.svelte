@@ -264,7 +264,7 @@
 {/snippet}
 
 {#snippet toggleRow(key: ToggleKey, label: string, hint: string)}
-  <div class="setting-row flex items-start gap-4 p-4">
+  <div class="setting-row v2:items-center flex items-start gap-4 p-4">
     <div class="min-w-0 flex-1">
       <p class="font-semibold">
         {label}
@@ -368,7 +368,7 @@
           {@const key = DOMAIN_SETTING[domain]}
           {@const missing = settings.missingEnv[key]}
           {@const isLast = offered.length === 1 && offered[0] === domain}
-          <div class="setting-row flex items-start gap-4 p-4">
+          <div class="setting-row v2:items-center flex items-start gap-4 p-4">
             <div class="min-w-0 flex-1">
               <p class="font-semibold">{DOMAINS[domain].label}</p>
               <p class="text-dim text-sm">{hint}</p>
@@ -418,7 +418,7 @@
           m.admin_settings_public_api_enabled_hint(),
         )}
         {#each LIMITS as limit (limit.key)}
-          <label class="flex items-start gap-4 p-4">
+          <label class="v2:items-center flex items-start gap-4 p-4">
             <span class="min-w-0 flex-1">
               <span class="block font-semibold">{limit.label}</span>
               <span class="text-dim block text-sm">

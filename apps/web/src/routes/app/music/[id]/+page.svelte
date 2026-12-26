@@ -1,14 +1,14 @@
 <script lang="ts">
+  import AlertBell from "#lib/ui/AlertBell.svelte";
   import WikipediaCredit from "#lib/work/WikipediaCredit.svelte";
   import type { MusicEntryDto } from "#lib/api/generated/contracts.js";
   import Icon from "#lib/ui/Icon.svelte";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import ClampedText from "#lib/ui/ClampedText.svelte";
   import CreatorNames from "#lib/creators/CreatorNames.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
-  import { scale } from "svelte/transition";
+
   import { SvelteMap } from "svelte/reactivity";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
 
@@ -342,7 +342,6 @@
     starMut.mutate({ recordingId, title, starred });
   }
 
-  const reduced = prefersReducedMotion();
   let statusEditorOpen = $state(false);
   const statusCorrections = $derived(
     entry ? getStatusCorrections(STATUS_ORDER, entry.status) : [],
@@ -696,15 +695,7 @@
           ? m.media_movie_reminder_cancel()
           : m.media_movie_reminder_enable()}
       onclick={() => releaseAlertsMut.mutate(!entry.releaseAlertsEnabled)}>
-      {#key entry.releaseAlertsEnabled}
-        <span
-          class="grid place-items-center"
-          in:scale={{ duration: reduced ? 0 : 200, start: 0.5 }}>
-          <Icon
-            name={entry.releaseAlertsEnabled ? "bell" : "bell-off"}
-            class="h-5 w-5" />
-        </span>
-      {/key}
+      <AlertBell on={entry.releaseAlertsEnabled} class="h-5 w-5" />
     </button>
   {/snippet}
 

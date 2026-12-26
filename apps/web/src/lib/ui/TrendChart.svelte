@@ -111,8 +111,13 @@
       stroke="var(--border)"
       stroke-width="1" />
 
-    <path d={areaPath} fill="var(--accent)" opacity="0.12" />
     <path
+      class="trend-reveal"
+      d={areaPath}
+      fill="var(--accent)"
+      opacity="0.12" />
+    <path
+      class="trend-reveal"
       d={linePath}
       fill="none"
       stroke="var(--accent)"

@@ -102,11 +102,13 @@
                 in:fly={{ y: 6, duration: reduced ? 0 : 200 }}
                 data-search-work={hit.href}
                 data-tracked={hit.status ? "" : undefined}
-                class="hover:bg-surface-2 relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2 transition-[background-color,opacity] duration-150 {selection?.has(
+                class="relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2 transition-[background-color,opacity] duration-150 {selection?.has(
                   hit.href,
                 )
                   ? 'bg-accent/10 ring-accent ring-2'
-                  : ''} {selection?.active && hit.status ? 'opacity-40' : ''}">
+                  : ''} {selection?.active && hit.status
+                  ? 'opacity-40'
+                  : 'hover:bg-surface-2'}">
                 <a
                   href={hit.href}
                   use:selectableWork={{

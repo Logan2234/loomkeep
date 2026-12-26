@@ -193,7 +193,7 @@
         </div>{/each}
     </div>
   {:else if sends.length}
-    <ul class="divide-border divide-y">
+    <ul class="data-list divide-border divide-y">
       {#each sends as send (send.id)}
         {#if v2}
           <li class="flex items-center gap-2">

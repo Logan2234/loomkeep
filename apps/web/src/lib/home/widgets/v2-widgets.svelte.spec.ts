@@ -3,6 +3,7 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
 import { applyUiVersion } from "#lib/shell/ui-version.js";
+import { focusField } from "#lib/test/field.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
@@ -191,7 +192,7 @@ describe("the week", () => {
 });
 
 describe("the note", () => {
-  it("takes its first line as a title and saves what is written over it", async () => {
+  it("takes its first line as a title and saves what is written in it", async () => {
     const widget = {
       ...place,
       type: "note" as const,
@@ -215,13 +216,15 @@ describe("the note", () => {
     const field = await screen.findByRole("textbox", {
       name: m.home_note_write(),
     });
-    await user.clear(field);
-    await user.type(field, "Popcorn");
+    await focusField(field);
+    await user.type(field, " tonight", { skipClick: true });
     await user.click(screen.getByRole("button", { name: m.common_save() }));
 
     await waitFor(() =>
       expect(saved).toEqual({
-        widgets: [{ ...widget, config: { text: "Popcorn" } }],
+        widgets: [
+          { ...widget, config: { text: `${widget.config.text} tonight` } },
+        ],
       }),
     );
   });
