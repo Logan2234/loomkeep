@@ -98,7 +98,6 @@
     sagaKey,
     shownIds,
     saving,
-    reviewMeta,
     onAdd,
     onPatch,
     onRemove,
@@ -115,7 +114,6 @@
     /** Games the page already shows in a block of their own. */
     shownIds: Set<string>;
     saving: boolean;
-    reviewMeta: string;
     onAdd: () => void;
     onPatch: (changes: Patch) => void;
     onRemove: () => void;
@@ -360,7 +358,6 @@
         targetType="GAME"
         targetId={entry.game.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
     <ExternalRatingChips ratings={detail.ratings} />
@@ -464,7 +461,6 @@
         targetType="GAME"
         targetId={entry.game.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl}
         compact />
     </SideBlock>
@@ -589,7 +585,6 @@
         targetType="GAME"
         targetId={entry.game.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
   </div>

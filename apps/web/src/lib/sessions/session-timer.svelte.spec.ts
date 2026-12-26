@@ -1,10 +1,10 @@
+import SessionTimerProbe from "#lib/test/SessionTimerProbe.svelte";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { waitFor } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import SessionTimerControl from "./SessionTimerControl.svelte";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
 
@@ -19,11 +19,11 @@ const TIMER = {
 
 function mount(entryId = "entry-1") {
   const onFinish = vi.fn();
-  renderWithQuery(SessionTimerControl, { domain: "BOOKS", entryId, onFinish });
+  renderWithQuery(SessionTimerProbe, { entryId, onFinish });
   return onFinish;
 }
 
-describe("SessionTimerControl", () => {
+describe("the session timer", () => {
   beforeEach(() => {
     server.use(
       http.get(apiUrl("/session-timer"), () => HttpResponse.json(TIMER)),

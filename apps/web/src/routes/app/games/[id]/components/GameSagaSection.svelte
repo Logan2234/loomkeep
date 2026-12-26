@@ -62,5 +62,4 @@
     finish: (view) => save(view, "COMPLETED").then(() => true),
   }}
   invalidates={invalidate.libraryEntry(sagaKey)}
-  addButton={m.game_status_backlog()}
   addLabel={(title) => m.game_saga_add_label({ title })} />

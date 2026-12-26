@@ -18,7 +18,7 @@ describe("DeleteUserModal", () => {
     });
 
     const field = screen.getByRole("textbox", {
-      name: new RegExp(m.admin_users_confirm_type().trim()),
+      name: m.admin_user_delete_confirm(),
     });
     expect(field.getAttribute("name")).toBe("confirmation");
   });

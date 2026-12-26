@@ -24,7 +24,9 @@ describe("GameLanguagePill", () => {
     });
 
     await user.click(
-      screen.getByRole("button", { name: m.game_language_text({ language }) }),
+      screen.getByRole("button", {
+        name: new RegExp(m.game_language_row_text({ language })),
+      }),
     );
 
     const table = within(screen.getByRole("dialog")).getByRole("table");

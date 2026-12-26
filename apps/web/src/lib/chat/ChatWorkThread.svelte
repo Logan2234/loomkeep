@@ -193,13 +193,11 @@
 
 <svelte:window onkeydown={onwindowkeydown} />
 
-<!-- On the full-screen page, the V1 fixes the notification bell in the same
-     top-right corner: the header leaves it room. -->
 <header
   bind:this={root}
-  class="border-border v2:gap-1.5 v2:border-b-0 v2:py-3.5 flex shrink-0 items-center gap-2.5 border-b py-2.5
+  class="border-border flex shrink-0 items-center gap-1.5 border-b-0 py-3.5
     {mode === 'sheet' ? 'pl-1' : 'pl-4'}
-    {mode === 'full' ? 'v2:pr-5 pr-20' : 'pr-2.5'}">
+    {mode === 'full' ? 'pr-5 ' : 'pr-2.5'}">
   {#if mode === "sheet"}
     <button
       type="button"
@@ -210,8 +208,7 @@
     </button>
   {/if}
   {#if thread}
-    <span
-      class="v2:mr-2 v2:w-10 v2:rounded-md w-8 shrink-0 overflow-hidden rounded">
+    <span class="mr-2 w-10 shrink-0 overflow-hidden rounded-md">
       <Poster
         src={thread.imageUrl}
         title={thread.title}
@@ -225,8 +222,8 @@
   {/if}
   <div class="min-w-0 flex-1">
     <p
-      class="v2:font-display v2:text-xl v2:font-bold v2:leading-tight truncate font-semibold
-        {mode === 'full' ? 'font-display text-xl font-extrabold' : ''}">
+      class="font-display truncate text-xl leading-tight font-bold
+        {mode === 'full' ? '  ' : ''}">
       {#if thread?.href}
         <a
           href={thread.href}
@@ -242,22 +239,20 @@
           aria-hidden="true"></span>
       {/if}
     </p>
-    <p class="text-dim v2:text-sm flex min-w-0 items-center gap-1.5 text-xs">
+    <p class="text-dim flex min-w-0 items-center gap-1.5 text-sm">
       {#if context}
-        <span
-          class="text-accent v2:font-sans v2:font-semibold font-mono font-bold">
+        <span class="text-accent font-sans font-semibold">
           {context}
         </span>
         <span aria-hidden="true">·</span>
       {/if}
-      <span class="bg-accent v2:bg-success h-1.5 w-1.5 shrink-0 rounded-full"
-      ></span>
+      <span class="bg-success h-1.5 w-1.5 shrink-0 rounded-full"></span>
       <span class="truncate">{peopleHereLabel}</span>
     </p>
   </div>
   <button
     type="button"
-    class="btn-icon v2:h-9 v2:w-9 transition-colors duration-150 {showSpoilers
+    class="btn-icon h-9 w-9 transition-colors duration-150 {showSpoilers
       ? 'text-accent bg-accent/10'
       : ''}"
     aria-pressed={showSpoilers}
@@ -270,7 +265,7 @@
     {#snippet trigger({ open, toggle, onkeydown })}
       <button
         type="button"
-        class="btn-icon v2:h-9 v2:w-9"
+        class="btn-icon h-9 w-9"
         aria-label={m.common_more_actions()}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -318,7 +313,7 @@
     {#if onexpand}
       <button
         type="button"
-        class="btn-icon v2:h-9 v2:w-9"
+        class="btn-icon h-9 w-9"
         aria-label={m.chat_fullscreen()}
         title={m.chat_fullscreen()}
         onclick={onexpand}>
@@ -328,7 +323,7 @@
     {#if onclose}
       <button
         type="button"
-        class="btn-icon v2:h-9 v2:w-9"
+        class="btn-icon h-9 w-9"
         aria-label={m.common_close()}
         onclick={onclose}>
         <Icon name="x" class="h-4.5 w-4.5" />

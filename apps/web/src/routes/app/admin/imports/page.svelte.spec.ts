@@ -126,9 +126,11 @@ it("passes inclusive date filters, displays ongoing imports, and opens their det
   expect(requests[0].searchParams.get("from")).toBe(from.toISOString());
   expect(requests[0].searchParams.get("to")).toBe(to.toISOString());
   expect(requests[0].searchParams.get("status")).toBe("RUNNING");
-  await userEvent
-    .setup()
-    .click(screen.getByRole("button", { name: m.admin_imports_details() }));
+  await userEvent.setup().click(
+    screen.getByRole("button", {
+      name: new RegExp(m.admin_imports_details()),
+    }),
+  );
   const dialog = await screen.findByRole("dialog");
   expect(await within(dialog).findByText("Selected movie")).toBeTruthy();
   const tabs = within(dialog).getByRole("tablist", { name: m.common_status() });
@@ -189,9 +191,11 @@ it("labels an active analysis without presenting it as a committed import", asyn
   );
   renderWithQuery(Imports, {});
   await screen.findByText(m.import_analyzing());
-  await userEvent
-    .setup()
-    .click(screen.getByRole("button", { name: m.admin_imports_details() }));
+  await userEvent.setup().click(
+    screen.getByRole("button", {
+      name: new RegExp(m.admin_imports_details()),
+    }),
+  );
   const dialog = await screen.findByRole("dialog");
   expect(
     within(dialog).getAllByText(m.import_analyzing()).length,

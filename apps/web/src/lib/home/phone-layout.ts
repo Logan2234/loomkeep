@@ -2,7 +2,6 @@ import type {
   HomePhoneLayoutBody,
   HomePhoneWidgetBody,
 } from "#lib/api/generated/contracts.js";
-import { isUiV2 } from "#lib/shell/ui-version.js";
 import type { HomeWidgetType } from "@loomkeep/shared/contracts";
 import type { BoxSize } from "./sizing";
 import {
@@ -47,7 +46,7 @@ export function defaultPhoneLayout(gate: HomeGate): HomePhoneWidgetBody[] {
     (type) => ({
       id: type,
       type,
-      ...(type === "toWatch" && isUiV2()
+      ...(type === "toWatch"
         ? { config: { display: "featured" as const } }
         : {}),
     }),
@@ -79,23 +78,20 @@ const ROWS_HEIGHT = 238;
 const FEATURED_HEIGHT = 452;
 
 const isFeatured = (widget: HomePhoneWidgetBody) =>
-  isUiV2() &&
-  widget.type === "toWatch" &&
-  widget.config?.display === "featured";
+  widget.type === "toWatch" && widget.config?.display === "featured";
 
-// On the page itself, a V2 block has none of the padding sizing.ts takes off
+// On the page itself, a block has none of the padding sizing.ts takes off
 // its width; on a ground, it does.
-const V2_DROPPED_WIDTH = 34;
+const DROPPED_WIDTH = 34;
 
 /** The room a widget gets on the phone home, which it lays itself out in. */
 export function phoneWidgetSize(
   widget: HomePhoneWidgetBody,
   columnWidth: number,
 ): BoxSize {
-  const width =
-    isUiV2() && !isFilled(widget.type)
-      ? columnWidth + V2_DROPPED_WIDTH
-      : columnWidth;
+  const width = !isFilled(widget.type)
+    ? columnWidth + DROPPED_WIDTH
+    : columnWidth;
   if (isFeatured(widget)) return { width, height: FEATURED_HEIGHT };
 
   if (PHONE_DISPLAY_TYPES.includes(widget.type)) {
@@ -110,7 +106,7 @@ export function phoneWidgetSize(
 
 // A poster shelf sits on the page without its block's 18px top and bottom
 // padding (app.css, .panel-body:has(.panel-bleed)); the sizing still counts
-// them, so its box gives them back. No V2 block has them, and the widgets
+// them, so its box gives them back. No block has them, and the widgets
 // without a title never did.
 const SHELF_DROPPED_PADDING = 36;
 
@@ -121,22 +117,21 @@ export function phoneBoxHeight(
 ): number {
   const { height } = phoneWidgetSize(widget, width);
   const bare =
-    (isUiV2() && !isUntitled(widget.type) && !isFilled(widget.type)) ||
+    (!isUntitled(widget.type) && !isFilled(widget.type)) ||
     (PHONE_DISPLAY_TYPES.includes(widget.type) &&
       widget.config?.display !== "rows");
   return bare ? height - SHELF_DROPPED_PADDING : height;
 }
 
 /**
- * Blocks the V2 draws only as tall as what they show: without a frame, the
+ * Blocks only as tall as what they show: without a frame, the
  * height kept for a list with one line reads as a hole in the page.
  */
 export const isContentSized = (type: HomeWidgetType): boolean =>
   type === "quickLinks" ||
   type === "note" ||
-  (isUiV2() &&
-    (PHONE_DISPLAY_TYPES.includes(type) ||
-      type === "thisWeek" ||
-      type === "resume" ||
-      type === "onThisDay" ||
-      type === "myLists"));
+  PHONE_DISPLAY_TYPES.includes(type) ||
+  type === "thisWeek" ||
+  type === "resume" ||
+  type === "onThisDay" ||
+  type === "myLists";

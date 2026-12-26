@@ -14,7 +14,7 @@
   import { scale } from "svelte/transition";
   import ChatWorkPicker from "./ChatWorkPicker.svelte";
 
-  // The V2's poll being written: its question, its choices and its button in
+  // The poll being written: its question, its choices and its button in
   // one place. It takes the composer's room until it is sent or dropped.
   let {
     question = $bindable(),

@@ -1,7 +1,4 @@
-import type {
-  FinishSessionTimerDto,
-  SessionWeekDayDto,
-} from "#lib/api/generated/contracts.js";
+import type { SessionWeekDayDto } from "#lib/api/generated/contracts.js";
 import type {
   SessionCycleAction,
   TrackingCycleStatus,
@@ -122,6 +119,3 @@ export interface SessionDomainAdapter<
     historyOnlyHelp: () => string;
   };
 }
-
-/** The domain fields a finished timer's session carries (a book's pages). */
-export type TimerExtras = Omit<FinishSessionTimerDto, "notes" | "cycleAction">;

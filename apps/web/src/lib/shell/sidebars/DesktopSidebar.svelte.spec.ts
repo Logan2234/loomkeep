@@ -1,17 +1,15 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
-import { keys } from "#lib/api/keys.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
 import { bell } from "#lib/notifications/bell.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { fireEvent, screen, within } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
-import { createRawSnippet, tick } from "svelte";
+import { createRawSnippet } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import DesktopSidebar from "./DesktopSidebar.svelte";
 
@@ -49,7 +47,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  applyUiVersion(false);
   localStorage.clear();
   Object.assign(appConfig, {
     socialEnabled: false,
@@ -58,8 +55,7 @@ afterEach(() => {
   });
 });
 
-it("lists Messages with its unread count in the V2", async () => {
-  applyUiVersion(true);
+it("lists Messages with its unread count", async () => {
   renderWithQuery(DesktopSidebar, { children });
 
   const messages = await screen.findByRole("link", {
@@ -68,8 +64,7 @@ it("lists Messages with its unread count in the V2", async () => {
   expect(messages.getAttribute("href")).toBe("/app/messages");
 });
 
-it("holds the bell under Messages in the V2, in the admin too", async () => {
-  applyUiVersion(true);
+it("holds the bell under Messages, in the admin too", async () => {
   bell.badge = 6;
   const { unmount } = renderWithQuery(DesktopSidebar, { children });
 
@@ -94,7 +89,6 @@ it("holds the bell under Messages in the V2, in the admin too", async () => {
 });
 
 it("draws the admin's entries as the app's, with what waits behind them", async () => {
-  applyUiVersion(true);
   auth.user = { ...auth.user, role: "ADMIN" } as UserDto;
   server.use(
     http.get(apiUrl("/admin/reports/pending-count"), () =>
@@ -119,8 +113,7 @@ it("draws the admin's entries as the app's, with what waits behind them", async 
   }
 });
 
-it("keeps settings and the account, with its level, apart from the V2's list", async () => {
-  applyUiVersion(true);
+it("keeps settings and the account, with its level, apart from the list", async () => {
   renderWithQuery(DesktopSidebar, { children });
 
   expect(
@@ -133,7 +126,6 @@ it("keeps settings and the account, with its level, apart from the V2's list", a
 });
 
 it("writes no level where the instance has no gamification", async () => {
-  applyUiVersion(true);
   appConfig.gamificationEnabled = false;
   renderWithQuery(DesktopSidebar, { children });
 
@@ -141,8 +133,7 @@ it("writes no level where the instance has no gamification", async () => {
   expect(screen.queryByText(m.gamification_level({ level: 1 }))).toBeNull();
 });
 
-it("stays folded under the pointer in the V2, until its button opens it", async () => {
-  applyUiVersion(true);
+it("stays folded under the pointer, until its button opens it", async () => {
   localStorage.setItem(STORAGE_KEYS.railPinned, "false");
   const { container } = renderWithQuery(DesktopSidebar, { children });
 
@@ -162,8 +153,7 @@ it("stays folded under the pointer in the V2, until its button opens it", async 
   expect(localStorage.getItem(STORAGE_KEYS.railPinned)).toBe("false");
 });
 
-it("folds in the V2's settings, where its button still opens it", async () => {
-  applyUiVersion(true);
+it("folds in the settings, where its button still opens it", async () => {
   visit("/app/settings");
   renderWithQuery(DesktopSidebar, { children });
 
@@ -171,24 +161,4 @@ it("folds in the V2's settings, where its button still opens it", async () => {
     screen.getByRole("button", { name: m.nav_expand_menu() }),
   );
   expect(screen.getByText(m.common_library())).toBeTruthy();
-});
-
-it("still unfolds under the pointer in the V1", async () => {
-  localStorage.clear();
-  const { container } = renderWithQuery(DesktopSidebar, { children });
-
-  await fireEvent.mouseEnter(container.querySelector("aside")!);
-  expect(screen.getByText(m.nav_section_library())).toBeTruthy();
-});
-
-it("leaves the V1 as it was", async () => {
-  const { client } = renderWithQuery(DesktopSidebar, { children });
-  // The home's level widget shares this entry.
-  client.setQueryData(keys.gamification.progression(), { xp: 0 });
-  await tick();
-
-  expect(listed()).not.toContain("/app/messages");
-  expect(screen.queryByRole("link", { name: m.common_settings() })).toBeNull();
-  expect(screen.getByText(m.nav_section_library())).toBeTruthy();
-  expect(screen.queryByText(m.gamification_level({ level: 1 }))).toBeNull();
 });

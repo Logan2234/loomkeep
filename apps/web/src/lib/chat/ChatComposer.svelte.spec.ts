@@ -6,7 +6,6 @@ import type {
 import { chatDrafts } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { fieldText, focusField, selectInField } from "#lib/test/field.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -98,7 +97,6 @@ beforeEach(() => {
 
 afterEach(() => {
   layout.compact = true;
-  applyUiVersion(false);
 });
 
 function review(id: string, title: string, rating: number) {
@@ -237,24 +235,6 @@ describe("ChatComposer", () => {
       screen.getByRole("button", { name: m.chat_reply_cancel() }),
     );
     expect(oncancelreply).toHaveBeenCalledTimes(2);
-  });
-
-  it("offers the commands on /, and sends a /spoiler message masked", async () => {
-    const user = userEvent.setup();
-    const box = await renderComposer();
-
-    await user.type(box, "/", { skipClick: true });
-    expect(screen.getByRole("option", { name: /\/spoiler/ })).toBeTruthy();
-
-    await user.keyboard("{Enter}");
-    expect(fieldText(box)).toBe("/spoiler ");
-
-    await user.type(box, "Mark reste{Enter}", { skipClick: true });
-
-    await waitFor(() =>
-      expect(sent).toEqual([{ text: "Mark reste", spoiler: true }]),
-    );
-    expect(fieldText(box)).toBe("");
   });
 
   it("attaches the work /reco finds, and sends it with the message", async () => {
@@ -594,8 +574,10 @@ describe("ChatComposer", () => {
 
     await user.type(box, "/poll", { skipClick: true });
     await user.keyboard("{Enter}");
-    expect(screen.getByText(m.chat_poll_builder())).toBeTruthy();
-    await user.type(box, "On regarde quoi ?", { skipClick: true });
+    await user.type(
+      screen.getByRole("textbox", { name: m.chat_poll_question() }),
+      "On regarde quoi ?",
+    );
 
     await user.type(
       screen.getByRole("textbox", {
@@ -604,18 +586,18 @@ describe("ChatComposer", () => {
       "#seve",
     );
     await user.click(await screen.findByRole("option", { name: /Severance/ }));
+    const send = screen
+      .getAllByRole<HTMLButtonElement>("button", { name: m.common_send() })
+      .find((button) => button.textContent?.trim() === m.common_send())!;
     // One option is not a poll.
-    expect(
-      screen.getByRole<HTMLButtonElement>("button", { name: m.common_send() })
-        .disabled,
-    ).toBe(true);
+    expect(send.disabled).toBe(true);
     await user.type(
       screen.getByRole("textbox", {
         name: m.chat_poll_option_label({ number: 2 }),
       }),
       "Un vieux Pixar",
     );
-    await user.click(screen.getByRole("button", { name: m.common_send() }));
+    await user.click(send);
 
     await waitFor(() =>
       expect(sent).toEqual([
@@ -639,14 +621,13 @@ describe("ChatComposer", () => {
     await user.type(box, "/poll", { skipClick: true });
     await user.keyboard("{Enter}");
 
-    for (let i = 0; i < 3; i++) {
-      await user.click(screen.getByRole("button", { name: m.chat_poll_add() }));
-    }
+    const choice = (number: number) =>
+      screen.queryByRole("textbox", {
+        name: m.chat_poll_option_label({ number }),
+      });
+    for (let i = 1; i <= 5; i++) await user.type(choice(i)!, `Film ${i}`);
 
-    expect(screen.queryByRole("button", { name: m.chat_poll_add() })).toBe(
-      null,
-    );
-    expect(screen.getByText(m.chat_poll_max({ max: 5 }))).toBeTruthy();
+    expect(choice(6)).toBeNull();
   });
 
   it("draws with /pick once a domain is picked, from the pile or what's in common", async () => {
@@ -677,9 +658,7 @@ describe("ChatComposer", () => {
 
     await user.type(box, "/pick", { skipClick: true });
     await user.keyboard("{Enter}");
-    expect(
-      await screen.findByRole("option", { name: /\/pick video/ }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("option", { name: /Video/ })).toBeTruthy();
     // No domain, no message.
     await user.keyboard("{Escape}");
     await user.type(box, "/pick ", { skipClick: true });
@@ -688,7 +667,7 @@ describe("ChatComposer", () => {
     expect(await screen.findByText("Perfect Days")).toBeTruthy();
     await user.click(
       screen.getByRole("button", {
-        name: m.chat_pick_scope_shared({ count: 3 }),
+        name: m.chat_pick_common({ count: 3 }),
       }),
     );
     expect(await screen.findByText("Dune : Deuxième partie")).toBeTruthy();
@@ -742,7 +721,7 @@ describe("ChatComposer", () => {
     await user.type(box, "/pick ", { skipClick: true });
     await user.keyboard("{Enter}");
 
-    expect(await screen.findByText("Shōgun")).toBeTruthy();
+    expect(await screen.findByText(m.chat_pick_drawing())).toBeTruthy();
     expect(send()).toHaveProperty("disabled", true);
     await waitFor(() => expect(send()).toHaveProperty("disabled", false), {
       timeout: 3000,
@@ -896,9 +875,8 @@ describe("ChatComposer", () => {
   });
 });
 
-describe("the V2's + button", () => {
+describe("the + button", () => {
   it("offers the commands, and gives back what was being written", async () => {
-    applyUiVersion(true);
     const user = userEvent.setup();
     renderWithQuery(ChatComposer, {
       conversationId: "cv1",
@@ -939,7 +917,6 @@ describe("the V2's + button", () => {
   });
 
   it("turns a typed /spoiler into a mark that can be taken off", async () => {
-    applyUiVersion(true);
     const user = userEvent.setup();
     renderWithQuery(ChatComposer, {
       conversationId: "cv1",
@@ -964,7 +941,6 @@ describe("the V2's + button", () => {
   });
 
   it("writes a poll whole, its question included, and opens a line as the last fills", async () => {
-    applyUiVersion(true);
     const user = userEvent.setup();
     renderWithQuery(ChatComposer, {
       conversationId: "cv1",

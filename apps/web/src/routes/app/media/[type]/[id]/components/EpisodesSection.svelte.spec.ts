@@ -9,7 +9,6 @@ import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -179,7 +178,9 @@ function renderSection(
 }
 
 const seasonTab = (number: number) =>
-  screen.getByRole("tab", { name: new RegExp(`^S${number} `) });
+  screen.getByRole("tab", {
+    name: new RegExp(`^${m.common_season()} ${number},`),
+  });
 
 async function openSeason(user: ReturnType<typeof userEvent.setup>, n = 1) {
   await user.click(seasonTab(n));
@@ -209,11 +210,11 @@ describe("EpisodesSection", () => {
 
     expect(seasonTab(2).getAttribute("aria-selected")).toBe("true");
     expect(openRow(2, 2)).toBeTruthy();
-    expect(screen.queryByText("Episode 1.1")).toBeNull();
+    expect(screen.queryByText("1. Episode 1.1")).toBeNull();
 
     await openSeason(user, 1);
     expect(openRow(1, 1)).toBeTruthy();
-    expect(screen.queryByText("Episode 2.1")).toBeNull();
+    expect(screen.queryByText("1. Episode 2.1")).toBeNull();
   });
 
   it("opens the first tab of a show not followed", () => {
@@ -239,15 +240,19 @@ describe("EpisodesSection", () => {
     await openSeason(user);
 
     expect(screen.getByText("Inès prend la garde.")).toBeTruthy();
-    expect(screen.getByText("48:00")).toBeTruthy();
+    expect(screen.getByText(/48 min/)).toBeTruthy();
     expect(
-      screen.getByText(m.media_score_tmdb({ score: scoreLabel(8.1) })),
+      screen.getByText(
+        new RegExp(m.media_score_tmdb({ score: scoreLabel(8.1) })),
+      ),
     ).toBeTruthy();
     expect(
-      screen.getByText(m.media_score_loomkeep({ score: scoreLabel(7) })),
+      screen.getByText(
+        new RegExp(m.media_score_loomkeep({ score: scoreLabel(7) })),
+      ),
     ).toBeTruthy();
     // Nothing invented for episodes the sources know nothing about.
-    expect(screen.getAllByText(/^TMDB /)).toHaveLength(1);
+    expect(screen.getAllByText(/TMDB /)).toHaveLength(1);
   });
 
   it("marks the next episode watched right away", async () => {
@@ -323,43 +328,18 @@ describe("EpisodesSection", () => {
     ).toBeTruthy();
   });
 
-  it("opens an episode's panel with its details and full history", async () => {
-    const s = season(1, [1], 2);
-    s.episodes[0] = { ...episode(1, 1, 2), overview: "Le pilote." };
-    const { user } = renderSection([s]);
-
-    await user.click(
-      screen.getByRole("button", {
-        name: m.media_episode_open({ code: "S01E01" }),
-      }),
-    );
-
-    const dialog = within(panel());
-    expect(dialog.getByRole("heading", { name: /Episode 1\.1/ })).toBeTruthy();
-    expect(dialog.getByText("Le pilote.")).toBeTruthy();
-    expect(dialog.getByText(m.media_episode_times({ count: 2 }))).toBeTruthy();
-    // The viewings as a timeline: the first, then the rewatch.
-    expect(dialog.getByText(m.media_episode_watched())).toBeTruthy();
-    expect(dialog.getByText(m.media_episode_rewatched())).toBeTruthy();
-  });
-
   it("walks previous/next across seasons, with nothing past either end", async () => {
     const { user } = renderSection([season(1, [1, 2, 3], 2), season(2, [], 2)]);
     await openSeason(user, 1);
     await user.click(openRow(1, 1));
 
-    expect(
-      within(panel()).queryByRole("button", {
-        name: m.media_episode_previous(),
-      }),
-    ).toBeNull();
+    const to = (title: RegExp) =>
+      within(panel()).queryByRole("button", { name: title });
+    expect(to(/Episode 1\.2/)).toBeTruthy();
 
-    await user.click(
-      within(panel()).getByRole("button", { name: m.media_episode_next() }),
-    );
-    await user.click(
-      within(panel()).getByRole("button", { name: m.media_episode_next() }),
-    );
+    await user.click(to(/Episode 1\.2/)!);
+    expect(to(/Episode 1\.1/)).toBeTruthy();
+    await user.click(to(/Episode 2\.1/)!);
 
     // Past season 1's last episode comes season 2's first, the list too.
     expect(
@@ -367,12 +347,9 @@ describe("EpisodesSection", () => {
     ).toBeTruthy();
     expect(seasonTab(2).getAttribute("aria-selected")).toBe("true");
 
-    await user.click(
-      within(panel()).getByRole("button", { name: m.media_episode_next() }),
-    );
-    expect(
-      within(panel()).queryByRole("button", { name: m.media_episode_next() }),
-    ).toBeNull();
+    await user.click(to(/Episode 2\.2/)!);
+    expect(to(/Episode 2\.1/)).toBeTruthy();
+    expect(to(/Episode 2\.3/)).toBeNull();
   });
 
   it("rewatches or undoes an episode from its panel", async () => {
@@ -412,7 +389,7 @@ describe("EpisodesSection", () => {
     ).toBeTruthy();
 
     await user.click(
-      within(panel()).getByRole("button", { name: m.media_episode_previous() }),
+      within(panel()).getByRole("button", { name: /Episode 1\.2/ }),
     );
     expect(
       within(panel()).getByRole("heading", { name: /Episode 1\.2/ }),
@@ -455,8 +432,9 @@ describe("EpisodesSection", () => {
     s.coverUrl = "https://image.tmdb.org/t/p/w500/main.jpg";
     const { user } = renderSection([s]);
 
+    await user.click(screen.getByRole("button", { name: m.work_about() }));
     await user.click(
-      screen.getByRole("button", { name: m.media_season_images() }),
+      await screen.findByRole("button", { name: m.media_season_images() }),
     );
 
     // The poster shown first, then the other one — not the same one twice.
@@ -490,7 +468,9 @@ describe("EpisodesSection", () => {
     await openSeason(user);
 
     await user.click(
-      screen.getByRole("button", { name: m.media_undo_season() }),
+      screen.getByRole("button", {
+        name: new RegExp(m.media_undo_season()),
+      }),
     );
 
     await waitFor(() =>
@@ -567,7 +547,7 @@ describe("EpisodesSection", () => {
     const { user } = renderSection([season(1)], null);
     await openSeason(user);
 
-    expect(screen.getByText("Episode 1.1")).toBeTruthy();
+    expect(screen.getByText("1. Episode 1.1")).toBeTruthy();
     expect(screen.queryByText("0/3")).toBeNull();
     expect(
       screen.queryByRole("button", { name: m.media_mark_watched_short() }),
@@ -619,17 +599,17 @@ describe("EpisodesSection", () => {
     it("cuts a very long season, rendering one slice, its card once", async () => {
       const { user } = renderSection([season(1, [], 250)]);
 
-      expect(screen.getByRole("tab", { name: /^1–100 / })).toBeTruthy();
-      expect(screen.getByRole("tab", { name: /^201–250 / })).toBeTruthy();
-      expect(screen.getByText("Episode 1.100")).toBeTruthy();
-      expect(screen.queryByText("Episode 1.101")).toBeNull();
+      expect(screen.getByRole("tab", { name: /^1–100/ })).toBeTruthy();
+      expect(screen.getByRole("tab", { name: /^201–250/ })).toBeTruthy();
+      expect(screen.getByText("100. Episode 1.100")).toBeTruthy();
+      expect(screen.queryByText("101. Episode 1.101")).toBeNull();
       expect(
         screen.getByText(m.media_episodes_range({ from: "1", to: "100" })),
       ).toBeTruthy();
 
-      await user.click(screen.getByRole("tab", { name: /^101–200 / }));
+      await user.click(screen.getByRole("tab", { name: /^101–200/ }));
 
-      expect(screen.getByText("Episode 1.101")).toBeTruthy();
+      expect(screen.getByText("101. Episode 1.101")).toBeTruthy();
       expect(
         screen.getAllByRole("button", {
           name: m.media_mark_aired_watched(),
@@ -650,10 +630,10 @@ describe("EpisodesSection", () => {
       await user.clear(field);
       await user.type(field, "212{Enter}");
 
-      expect(await screen.findByText("Episode 1.212")).toBeTruthy();
+      expect(await screen.findByText("212. Episode 1.212")).toBeTruthy();
       expect(
         screen
-          .getByRole("tab", { name: /^201–250 / })
+          .getByRole("tab", { name: /^201–250/ })
           .getAttribute("aria-selected"),
       ).toBe("true");
     });
@@ -870,7 +850,7 @@ describe("EpisodesSection", () => {
         const { user } = renderSection([s, season(2)]);
 
         await user.click(box("S01E01"));
-        await user.click(openableRowText("Episode 1.2"));
+        await user.click(openableRowText("2. Episode 1.2"));
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(
           screen.queryByRole("checkbox", {
@@ -996,10 +976,7 @@ function openableRowText(title: string): HTMLElement {
   return screen.getByText(title);
 }
 
-describe("EpisodesSection, V2", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("EpisodesSection", () => {
   it("marks an episode from its tick, and undoes it from there", async () => {
     const { user } = renderSection([season(1, [1])]);
 

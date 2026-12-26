@@ -1,13 +1,12 @@
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { fieldText, focusField } from "#lib/test/field.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import CommentComposer, { type CommentDraft } from "./CommentComposer.svelte";
 
 vi.mock("svelte/transition", () => ({
@@ -18,7 +17,6 @@ vi.mock("svelte/transition", () => ({
 beforeEach(() => {
   layout.compact = false;
 });
-afterEach(() => applyUiVersion(false));
 
 async function setup() {
   const sent: CommentDraft[] = [];
@@ -108,8 +106,7 @@ describe("CommentComposer", () => {
     });
   });
 
-  it("keeps to one line in the V2, counting only near the limit", async () => {
-    applyUiVersion(true);
+  it("keeps to one line, counting only near the limit", async () => {
     const user = userEvent.setup();
     const { sent, field } = await setup();
     const send = () =>

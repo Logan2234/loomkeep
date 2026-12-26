@@ -5,7 +5,7 @@
   import type { Snippet } from "svelte";
   import StageBack from "./StageBack.svelte";
 
-  // The top of a work's page in the V2: its artwork behind everything, the
+  // The top of a work's page: its artwork behind everything, the
   // menu included, its poster in its own light, and what to do next. Scrolled
   // past, the title and the actions come back in a thin bar.
   let {

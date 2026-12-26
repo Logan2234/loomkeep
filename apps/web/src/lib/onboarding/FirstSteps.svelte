@@ -16,7 +16,7 @@
     stepLabel,
   } from "./onboarding-checklist";
 
-  // The V2's one invitation on the home page: the next thing to do, whether
+  // The one invitation on the home page: the next thing to do, whether
   // the starter deck or a step of the checklist, the others behind a button.
   const checklist = useChecklistPanel();
   const starter = useStarterEntry();

@@ -15,7 +15,6 @@
   import NoteEditor from "#lib/library/NoteEditor.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { DEFAULT_QUICK_LINKS } from "#lib/home/quick-links.js";
   import { PHONE_DISPLAY_TYPES } from "#lib/home/phone-layout.js";
@@ -65,7 +64,7 @@
   );
   let ownOnly = $state(stored.ownOnly ?? false);
   let display = $state<HomeWidgetDisplay>(stored.display ?? "posters");
-  const featurable = $derived(isUiV2() && widget.type === "toWatch");
+  const featurable = $derived(widget.type === "toWatch");
   const choosesDisplay = $derived(
     featurable || (phone && PHONE_DISPLAY_TYPES.includes(widget.type)),
   );
@@ -152,8 +151,7 @@
 </script>
 
 {#snippet legend(text: string)}
-  <p
-    class="text-dim v2:text-sm v2:tracking-normal v2:normal-case mb-2 text-xs font-semibold tracking-wide uppercase">
+  <p class="text-dim mb-2 text-sm font-semibold tracking-normal normal-case">
     {text}
   </p>
 {/snippet}
@@ -215,25 +213,12 @@
           {m.home_divider_hint()}
         </span>
       </label>
-    {:else if widget.type === "note" && isUiV2()}
+    {:else if widget.type === "note"}
       <NoteEditor
         bind:value={text}
         label={def.title()}
         placeholder={m.home_note_placeholder()}
         maxLength={HOME_LAYOUT_LIMITS.noteLength} />
-    {:else if widget.type === "note"}
-      <label class="block">
-        <span class="sr-only">{def.title()}</span>
-        <textarea
-          class="input min-h-40 resize-y"
-          name="note"
-          maxlength={HOME_LAYOUT_LIMITS.noteLength}
-          placeholder={m.home_note_placeholder()}
-          bind:value={text}></textarea>
-      </label>
-      <p class="timecode text-micro -mt-3.5 text-right">
-        {text.length} / {HOME_LAYOUT_LIMITS.noteLength}
-      </p>
     {/if}
     {#if sorts.length > 0}
       <div>

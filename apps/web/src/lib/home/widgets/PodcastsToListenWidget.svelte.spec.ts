@@ -50,9 +50,9 @@ it("lists the shows waiting in the server's order, with how many episodes", asyn
   mount([show("Radiolab", 3), show("Daily", 1)]);
 
   expect(
-    await screen.findByText(m.podcast_to_listen_many({ count: 3 })),
+    await screen.findByText(m.home_episodes_many({ count: 3 })),
   ).toBeTruthy();
-  expect(screen.getByText(m.podcast_to_listen_one({ count: 1 }))).toBeTruthy();
+  expect(screen.getByText(m.home_episodes_one({ count: 1 }))).toBeTruthy();
   expect([...new Set(hrefs())]).toEqual([
     "/app/podcasts/guid-Radiolab",
     "/app/podcasts/guid-Daily",
@@ -62,7 +62,7 @@ it("lists the shows waiting in the server's order, with how many episodes", asyn
 it("sorts them by title when asked to", async () => {
   mount([show("Radiolab", 3), show("Daily", 1)], "title");
 
-  await screen.findByText(m.podcast_to_listen_many({ count: 3 }));
+  await screen.findByText(m.home_episodes_many({ count: 3 }));
   expect([...new Set(hrefs())]).toEqual([
     "/app/podcasts/guid-Daily",
     "/app/podcasts/guid-Radiolab",

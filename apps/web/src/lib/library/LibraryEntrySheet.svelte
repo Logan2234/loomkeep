@@ -5,7 +5,6 @@
   import type { LibraryItemView } from "#lib/library/library-view.js";
   import { cardLine } from "#lib/library/card-line.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import type { SelectOption } from "#lib/types/select-option.js";
   import Drawer from "../ui/Drawer.svelte";
   import Icon from "../ui/Icon.svelte";
@@ -31,7 +30,6 @@
     onclose: () => void;
   } = $props();
 
-  const v2 = isUiV2();
   // The status in use is shown even where it can't be picked by hand: a series
   // is "in progress" by what was watched.
   const statuses = $derived(
@@ -54,8 +52,7 @@
 </script>
 
 <Drawer bind:this={drawer} {onclose} labelledby={titleId}>
-  <div
-    class="border-border v2:border-b-0 flex items-center gap-3 border-b px-5 pb-3">
+  <div class="border-border flex items-center gap-3 border-b-0 px-5 pb-3">
     <div class="w-10 shrink-0 overflow-hidden rounded-md">
       <Poster
         src={item.imageUrl}
@@ -65,11 +62,11 @@
         square={item.squareImage} />
     </div>
     <div class="min-w-0">
-      <h2 id={titleId} class="v2:text-lg truncate font-semibold">
+      <h2 id={titleId} class="truncate text-lg font-semibold">
         {item.title}
       </h2>
-      <p class="timecode v2:text-soft v2:text-sm truncate text-xs">
-        {v2 ? cardLine(item).text : (item.progress?.label ?? item.status.label)}
+      <p class="timecode text-soft truncate text-sm">
+        {cardLine(item).text}
       </p>
     </div>
   </div>
@@ -77,7 +74,7 @@
   <div
     data-drawer-scroll
     class="min-h-0 flex-1 touch-pan-y overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-    {#if v2 && statusOptions.length > 0}
+    {#if statusOptions.length > 0}
       <div
         class="flex flex-wrap gap-2 px-5 pt-1 pb-3"
         role="group"
@@ -107,36 +104,9 @@
         name="star"
         class="h-5 w-5 {item.favorite
           ? 'text-accent fill-accent'
-          : 'text-accent v2:text-dim'}" />
+          : ' text-dim'}" />
       {item.favorite ? m.common_favorite_remove() : m.common_favorite_add()}
     </button>
-
-    {#if statusOptions.length > 0 && !v2}
-      <div class="px-5 pt-2 pb-3">
-        <p
-          class="text-dim text-micro mb-2.5 font-mono font-bold tracking-[0.14em] uppercase">
-          {m.common_status()}
-        </p>
-        <div
-          class="flex flex-wrap gap-2"
-          role="group"
-          aria-label={m.common_status()}>
-          {#each statusOptions as option (option.value)}
-            {@const on = option.value === item.status.value}
-            <button
-              type="button"
-              class="chip"
-              class:chip-on={on}
-              aria-pressed={on}
-              onclick={then(() => {
-                if (!on) onStatus(option.value);
-              })}>
-              {option.label}
-            </button>
-          {/each}
-        </div>
-      </div>
-    {/if}
 
     {#if !item.upcoming}
       <button

@@ -1,7 +1,6 @@
 import type { AchievementDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
@@ -28,7 +27,6 @@ const entry = (over: Partial<AchievementDto>): AchievementDto => ({
 const equipped = vi.fn();
 
 beforeEach(() => {
-  applyUiVersion(true);
   appConfig.gamificationEnabled = true;
   equipped.mockReset();
   server.use(
@@ -54,7 +52,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  applyUiVersion(false);
   appConfig.gamificationEnabled = false;
 });
 

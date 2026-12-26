@@ -6,7 +6,7 @@
   import { fade } from "svelte/transition";
   import { episodeSlides, videoThumbnail, type EpisodeSlide } from "./episodes";
 
-  // The top of a V2 episode panel: its photo, melting into the panel, and the
+  // The top of an episode panel: its photo, melting into the panel, and the
   // other photos and videos as small pictures on it.
   let {
     images,

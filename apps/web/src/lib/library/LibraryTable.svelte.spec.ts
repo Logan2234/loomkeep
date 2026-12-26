@@ -241,14 +241,18 @@ describe("LibraryTable", () => {
       label: "Progression",
     };
 
+    const half = {
+      position: { text: "50 / 100", short: "50" },
+    };
+
     it.each([
       ["beside its status", COLUMNS, null],
-      ["beside its progress", [...COLUMNS, progress], half()],
+      ["beside its progress", [...COLUMNS, progress], half],
       ["with no known progress", [...COLUMNS, progress], null],
     ])("says so %s", (_, columns, itemProgress) => {
       renderTable({
         columns,
-        view: { onHold: "paused", progress: itemProgress },
+        view: { onHold: "paused", ...itemProgress },
       });
 
       const rows = screen.getAllByRole("row").slice(1);
@@ -257,9 +261,5 @@ describe("LibraryTable", () => {
           1,
         );
     });
-
-    function half() {
-      return { percent: 50, label: "50 / 100" };
-    }
   });
 });

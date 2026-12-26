@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-  // The V2's compact mode: titles alone, on as many columns as fit, each with
+  // The compact mode: titles alone, on as many columns as fit, each with
   // where it stands at the end of its line.
   import { cardLine } from "#lib/library/card-line.js";
   import type {

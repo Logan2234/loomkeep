@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
-  import Icon from "#lib/ui/Icon.svelte";
   import { currentHomeGate } from "#lib/home/gate.js";
   import {
     DEFAULT_QUICK_LINKS,
@@ -9,7 +8,6 @@
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import LinkIcon from "../LinkIcon.svelte";
   import WidgetShell from "../WidgetShell.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -22,14 +20,9 @@
       currentHomeGate(),
     ),
   );
-  // Headerless, like the old home's sidebar block: the links are their own
-  // label. A wide widget lays them out in columns.
-  const columns = $derived(
-    Math.max(1, Math.min(4, Math.floor((size.width - 16) / 220))),
-  );
 
   const def = HOME_WIDGETS.quickLinks;
-  // The V2 titles the block like the others, unless it is too short for both.
+  // Titled like the others, unless it is too short for both.
   const MIN_TITLED_HEIGHT = 150;
   const titled = $derived(size.height >= MIN_TITLED_HEIGHT);
   // The tiles fill the width: all on one line when they fit, two by two in a
@@ -98,40 +91,10 @@
   {/if}
 {/snippet}
 
-{#if isUiV2()}
-  {#if titled}
-    <WidgetShell icon={def.icon} title={def.title()}>
-      {@render v2Links()}
-    </WidgetShell>
-  {:else}
-    <div class="h-full px-4.25 py-2">{@render v2Links()}</div>
-  {/if}
+{#if titled}
+  <WidgetShell icon={def.icon} title={def.title()}>
+    {@render v2Links()}
+  </WidgetShell>
 {:else}
-  <section class="card flex h-full min-h-full flex-col overflow-hidden p-2">
-    {#if links.length > 0}
-      <ul
-        class="no-scrollbar grid min-h-0 flex-1 content-start gap-x-2 overflow-y-auto"
-        style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}>
-        {#each links as link (link.key)}
-          <li>
-            <a
-              href={link.href}
-              target={link.external ? "_blank" : undefined}
-              rel={link.external ? "noopener noreferrer" : undefined}
-              class="hover:bg-surface-2 group flex h-10 items-center gap-3 rounded-lg px-2.5 transition-colors">
-              <LinkIcon icon={link.icon} emoji={link.emoji} />
-              <span class="min-w-0 flex-1 truncate text-sm font-semibold">
-                {link.label}
-              </span>
-              <Icon
-                name={link.external ? "external" : "chevron-right"}
-                class="text-dim h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
-            </a>
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      {@render empty()}
-    {/if}
-  </section>
+  <div class="h-full px-4.25 py-2">{@render v2Links()}</div>
 {/if}

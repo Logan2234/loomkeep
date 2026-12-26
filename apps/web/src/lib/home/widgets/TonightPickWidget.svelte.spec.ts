@@ -1,7 +1,6 @@
 import type { LibraryEntryDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { fireEvent, screen } from "@testing-library/svelte";
@@ -15,7 +14,6 @@ beforeEach(() => {
 
 afterEach(() => {
   auth.user = null;
-  applyUiVersion(false);
 });
 
 const planned = (id: string, title: string, upcoming?: boolean) =>
@@ -52,8 +50,7 @@ it("never picks a film that isn't out yet", async () => {
   expect(screen.queryAllByText("Avengers: Doomsday")).toHaveLength(0);
 });
 
-it("offers other ideas in the V2, each work once before coming back", async () => {
-  applyUiVersion(true);
+it("offers other ideas, each work once before coming back", async () => {
   const titles = ["Alien", "Brazil", "Casino"];
   server.use(
     http.get(apiUrl("/media"), () =>

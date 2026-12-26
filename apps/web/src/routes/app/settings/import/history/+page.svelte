@@ -15,7 +15,6 @@
   import { DOMAINS } from "#lib/constants/domains.js";
   import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import type { Domain } from "@loomkeep/shared/enums";
 
   const historyQuery = createPagedQuery(() => ({
@@ -40,7 +39,7 @@
   }
 </script>
 
-<div class="v2:max-w-none max-w-3xl">
+<div class="max-w-none">
   <PageHeader
     icon="download"
     title={m.settings_import_history_title()}
@@ -56,17 +55,17 @@
       <p class="text-sm">{m.settings_import_history_empty_body()}</p>
     </EmptyState>
   {:else}
-    <ul class={isUiV2() ? "setting-list" : "flex flex-col gap-2.5"}>
+    <ul class="setting-list">
       {#each runs as run (run.id)}
         {@const succeeded = run.status === "SUCCESS"}
         {@const domain = domainLabel(run.domain)}
         {@const figures = figuresOf(run)}
-        <li class="inset-card v2:gap-4 flex items-start gap-3 p-4">
+        <li class="inset-card flex items-start gap-4 p-4">
           <span class="setting-mark">
             <Icon
               name={run.domain ? DOMAINS[run.domain].icon : "download"}
-              class="v2:mt-0 mt-0.5 h-5 w-5 shrink-0 {succeeded
-                ? 'v2:text-soft text-accent'
+              class="mt-0 h-5 w-5 shrink-0 {succeeded
+                ? 'text-soft '
                 : 'text-danger'}" />
           </span>
           <div class="min-w-0 flex-1">
@@ -98,15 +97,12 @@
               <p class="text-dim mt-1 text-sm">{figures}</p>
             {/if}
           </div>
-          <span
-            class:v2:hidden={succeeded}
-            class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {succeeded
-              ? 'bg-success/10 text-success'
-              : 'bg-danger/10 text-danger'}">
-            {succeeded
-              ? m.settings_import_history_success()
-              : m.common_failure()}
-          </span>
+          {#if !succeeded}
+            <span
+              class="bg-danger/10 text-danger shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold">
+              {m.common_failure()}
+            </span>
+          {/if}
         </li>
       {/each}
     </ul>

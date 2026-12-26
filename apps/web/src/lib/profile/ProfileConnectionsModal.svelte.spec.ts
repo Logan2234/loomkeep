@@ -1,7 +1,6 @@
 import type { ConnectionDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -97,12 +96,11 @@ const row = (name: string) => screen.getByText(name).closest("li")!;
 
 describe("ProfileConnectionsModal on your own profile", () => {
   it("follows back a follower, who then shows as a friend", async () => {
+    const friend = new RegExp(m.profile_connections_friend(), "i");
     const user = renderModal("followers");
     await screen.findByText("Jules Fabre");
 
-    expect(
-      within(row("Camille Roux")).getByText(m.profile_connections_friend()),
-    ).toBeTruthy();
+    expect(within(row("Camille Roux")).getByText(friend)).toBeTruthy();
 
     await user.click(
       within(row("Jules Fabre")).getByRole("button", {
@@ -111,9 +109,7 @@ describe("ProfileConnectionsModal on your own profile", () => {
     );
 
     await waitFor(() =>
-      expect(
-        within(row("Jules Fabre")).getByText(m.profile_connections_friend()),
-      ).toBeTruthy(),
+      expect(within(row("Jules Fabre")).getByText(friend)).toBeTruthy(),
     );
     expect(calls.follow).toHaveBeenCalledWith("jules");
   });
@@ -174,8 +170,7 @@ describe("ProfileConnectionsModal on your own profile", () => {
   });
 });
 
-it("names a friend beside their username in the V2", async () => {
-  applyUiVersion(true);
+it("names a friend beside their username", async () => {
   renderModal("followers");
 
   const friend = await screen.findByText("Camille Roux");
@@ -183,5 +178,4 @@ it("names a friend beside their username in the V2", async () => {
     `@camille, ${m.profile_connections_friend().toLowerCase()}`,
   );
   expect(row("Jules Fabre").textContent).not.toContain("@jules,");
-  applyUiVersion(false);
 });

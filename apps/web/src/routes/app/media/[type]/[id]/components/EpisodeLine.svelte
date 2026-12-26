@@ -20,7 +20,7 @@
   } from "./episode-format";
   import { isAired } from "./episodes";
 
-  // An episode in the V2's list: its picture, what it is, and one big tick.
+  // An episode in the list: its picture, what it is, and one big tick.
   let {
     episode,
     seasonNumber,

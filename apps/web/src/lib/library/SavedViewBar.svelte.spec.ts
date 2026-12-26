@@ -103,7 +103,7 @@ function renderBar(
 
 const chip = (name: string) => screen.findByRole("button", { name });
 // The "Nouveau" badge joins its accessible name for 21 days after release.
-const saveButtonName = new RegExp(`^${m.saved_view_save()}`);
+const saveButtonName = new RegExp(`^${m.saved_view_save_this()}`);
 
 describe("SavedViewBar", () => {
   it("stays out of the way with no view and untouched filters", async () => {

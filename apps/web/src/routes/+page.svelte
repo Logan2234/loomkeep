@@ -7,10 +7,7 @@
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
-  import type { PageProps } from "./$types";
-  import LandingV1 from "./components/LandingV1.svelte";
-
-  let { data }: PageProps = $props();
+  import Landing from "./components/Landing.svelte";
 
   const hosted = isHostedInstance();
 
@@ -85,8 +82,4 @@
   {/if}
 </svelte:head>
 
-{#if data.LandingV2}
-  <data.LandingV2 />
-{:else}
-  <LandingV1 />
-{/if}
+<Landing />

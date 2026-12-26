@@ -16,20 +16,15 @@
   import CreatorWorksGrid from "#lib/creators/CreatorWorksGrid.svelte";
   import PageError from "#lib/ui/PageError.svelte";
   import ClampedText from "#lib/ui/ClampedText.svelte";
-  import DetailsCard from "#lib/work/DetailsCard.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
-  import PageHeader from "#lib/ui/PageHeader.svelte";
   import CreatorNames from "./CreatorNames.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import DetailRow from "#lib/work/stage/DetailRow.svelte";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import WorkStage from "#lib/work/stage/WorkStage.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import TabPanels from "#lib/ui/TabPanels.svelte";
   import Tabs from "#lib/ui/Tabs.svelte";
-  import { creatorPeek } from "#lib/creators/peek/peek.svelte.js";
-  import { studioHref } from "#lib/creators/creator-href.js";
   import { formatRegion, joinMeta } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import type {
@@ -106,9 +101,6 @@
         : m.creator_studio_company(),
   );
   const home = $derived(isGames ? "/app/games" : "/app/media");
-  const parentHref = $derived(
-    studio?.parent ? studioHref("COMPANY", studio.parent) : null,
-  );
 </script>
 
 <svelte:head>
@@ -200,12 +192,8 @@
 {/snippet}
 
 {#if studioQuery.error}
-  <PageError
-    message={studioQuery.error}
-    icon="clapperboard"
-    backHref={home}
-    backLabel={m.common_back()} />
-{:else if studio && isUiV2()}
+  <PageError message={studioQuery.error} icon="clapperboard" backHref={home} />
+{:else if studio}
   <WorkStage
     title={studio.name}
     backdropUrl={null}
@@ -254,120 +242,6 @@
         class="h-3 w-3 shrink-0" />
       {isGames ? m.datasource_igdb_notice() : m.datasource_tmdb_notice()}
     </footer>
-  </div>
-{:else if studio}
-  <div class="mx-auto max-w-5xl px-5 pt-2 pb-10 md:px-8 md:pt-8">
-    <PageHeader title={studio.name} back={home} backInHistory />
-
-    <div
-      class="md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start md:gap-x-10">
-      <div
-        class="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] gap-x-4 md:grid-cols-[8rem_minmax(0,1fr)] md:gap-x-6">
-        <!-- Logos are drawn for a light background, dark themes included. -->
-        <div
-          class="grid aspect-square place-items-center overflow-hidden rounded-xl bg-white p-3">
-          {#if studio.logoUrl}
-            <img
-              src={studio.logoUrl}
-              alt={studio.name}
-              class="max-h-full max-w-full object-contain" />
-          {:else}
-            <span
-              class="font-display text-center text-lg font-extrabold text-black">
-              {studio.name}
-            </span>
-          {/if}
-        </div>
-        <div class="flex min-w-0 flex-col gap-1.5">
-          <p class="text-dim text-sm">{kindLabel}</p>
-          {#if studio.headquarters || studio.country || studio.foundedYear}
-            <p class="timecode text-xs">
-              {joinMeta(
-                studio.headquarters,
-                studio.country ? formatRegion(studio.country) : null,
-                studio.foundedYear
-                  ? m.creator_founded_in({ year: studio.foundedYear })
-                  : null,
-              )}
-            </p>
-          {/if}
-          {#if studio.homepage}
-            <div class="mt-1 flex flex-wrap gap-2">
-              <a
-                href={studio.homepage}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors">
-                {m.media_official_site()}
-              </a>
-            </div>
-          {/if}
-          {#if studio.description}
-            <ClampedText
-              text={studio.description}
-              lines={4}
-              class="text-dim mt-2 text-sm whitespace-pre-line" />
-          {/if}
-        </div>
-      </div>
-
-      {#if studio.headquarters || studio.country || studio.foundedYear || studio.parent}
-        <aside class="mt-6 md:mt-0">
-          <DetailsCard>
-            {#if studio.headquarters}
-              <div>
-                <dt class="timecode text-xs">{m.creator_headquarters()}</dt>
-                <dd class="mt-0.5 text-sm">{studio.headquarters}</dd>
-              </div>
-            {/if}
-            {#if studio.country}
-              <div>
-                <dt class="timecode text-xs">{m.creator_country()}</dt>
-                <dd class="mt-0.5 text-sm">{formatRegion(studio.country)}</dd>
-              </div>
-            {/if}
-            {#if studio.foundedYear}
-              <div>
-                <dt class="timecode text-xs">{m.creator_founded()}</dt>
-                <dd class="mt-0.5 text-sm">{studio.foundedYear}</dd>
-              </div>
-            {/if}
-            {#if studio.parent}
-              <div>
-                <dt class="timecode text-xs">{m.creator_parent()}</dt>
-                <dd class="mt-0.5 text-sm font-semibold">
-                  {#if parentHref}
-                    <a
-                      href={parentHref}
-                      use:creatorPeek={{
-                        ref: studio.parent,
-                        studio: "COMPANY",
-                      }}
-                      class="ink-link decoration-dim/50 hover:text-accent underline underline-offset-4 transition-colors hover:decoration-current">
-                      {studio.parent.name}
-                    </a>
-                  {:else}
-                    {studio.parent.name}
-                  {/if}
-                </dd>
-              </div>
-            {/if}
-          </DetailsCard>
-        </aside>
-      {/if}
-    </div>
-
-    <div class="mt-8">
-      {@render catalogue()}
-    </div>
-
-    <p class="text-dim text-micro mt-8 flex items-center gap-1.5">
-      <ProviderMark
-        brand={isGames ? "igdb" : "tmdb"}
-        decorative
-        class="h-3 w-3 shrink-0 opacity-70" />
-      {isGames ? m.datasource_igdb_notice() : m.datasource_tmdb_notice()}
-    </p>
   </div>
 {:else}
   <CreatorPageSkeleton cover="logo" backHref={home} />

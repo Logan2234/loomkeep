@@ -99,18 +99,15 @@
 <div
   id={anchor}
   use:flashAnchor={{ anchor: anchor ?? "", hash: page.url.hash }}
-  class="setting-row v2:py-3.5 py-4 first:pt-0 last:pb-0">
+  class="setting-row py-3.5">
   <!-- The text keeps a readable width: a control too wide to sit beside it
        (a segmented control, a combobox, on a phone) drops below instead of
        squeezing it to a word per line. -->
-  <div
-    class="v2:items-center flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-    <div class="v2:items-center flex min-w-0 flex-1 basis-56 items-start gap-3">
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <div class="flex min-w-0 flex-1 basis-56 items-center gap-3">
       {#if icon}
         <span class="setting-mark">
-          <Icon
-            name={icon}
-            class="text-dim v2:text-soft v2:mt-0 mt-0.5 h-5 w-5 shrink-0" />
+          <Icon name={icon} class="text-soft mt-0 h-5 w-5 shrink-0" />
         </span>
       {/if}
       <div class="min-w-0">
@@ -125,7 +122,7 @@
         {/if}
         {#if description}
           <p
-            class="text-dim v2:text-soft v2:text-[15px] text-sm"
+            class="text-soft text-sm text-[15px]"
             id={controlId ? `${controlId}-description` : undefined}>
             {description}
           </p>
@@ -134,10 +131,10 @@
     </div>
     {#if control}
       <div
-        class="v2:max-sm:ml-0 v2:max-sm:items-start ml-auto flex shrink-0 flex-col items-end gap-2.5 {saveState ===
+        class="ml-auto flex shrink-0 flex-col items-end max-sm:ml-0 max-sm:items-start {saveState ===
         'idle'
-          ? 'v2:gap-0'
-          : ''}">
+          ? ''
+          : 'gap-2.5'}">
         {@render control()}
         <SavedIndicator state={saveState} />
       </div>
@@ -145,7 +142,7 @@
   </div>
 
   {#if children}
-    <div class="v2:empty:mt-0 mt-3">{@render children()}</div>
+    <div class="mt-3 empty:mt-0">{@render children()}</div>
   {/if}
 
   {#if rowError}

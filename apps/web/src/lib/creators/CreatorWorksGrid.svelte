@@ -4,7 +4,6 @@
   import LoadMoreSentinel from "#lib/ui/LoadMoreSentinel.svelte";
   import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
   import CreatorTiles from "./CreatorTiles.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import CreatorWorkCard from "#lib/creators/CreatorWorkCard.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
@@ -31,11 +30,9 @@
       fetchNextPage: () => void;
     };
     order: StudioWorkOrder;
-    /** The works' own query key, refetched once one is added (V2). */
+    /** The works' own query key, refetched once one is added. */
     shownKey: readonly unknown[];
   } = $props();
-
-  const v2 = isUiV2();
 
   const ORDER_OPTIONS = [
     { label: m.creator_order_known(), value: "known" },
@@ -45,16 +42,15 @@
   const reduced = prefersReducedMotion();
 </script>
 
-<div
-  class="v2:justify-end v2:text-sm v2:text-dim flex flex-wrap items-center gap-2">
+<div class="text-dim flex flex-wrap items-center justify-end gap-2 text-sm">
   <Combobox
-    inline={v2}
+    inline={true}
     label={m.common_sort()}
     options={ORDER_OPTIONS}
     values={[order]}
     onChange={(v) => (order = (v[0] as StudioWorkOrder) ?? order)} />
 </div>
-{#if v2 && !query.error && (query.loading || query.data.length > 0)}
+{#if !query.error && (query.loading || query.data.length > 0)}
   <div class="mt-5">
     <CreatorTiles
       works={query.data}

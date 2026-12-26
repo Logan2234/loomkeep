@@ -1,13 +1,9 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import InsufficientDataNotice from "./InsufficientDataNotice.svelte";
 
-describe("InsufficientDataNotice in the V2", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("InsufficientDataNotice", () => {
   it("leads to every work of the library whose possession isn't filled in", () => {
     render(InsufficientDataNotice, { renseignedRatio: 0.12, domain: "GAMES" });
 

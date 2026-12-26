@@ -10,7 +10,6 @@ import {
 import { pileHeaderLabel } from "#lib/library/pile.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -21,7 +20,7 @@ import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createRawSnippet } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   LibraryLoadParams,
   PileLoadParams,
@@ -146,9 +145,15 @@ async function openPanel(
   user: ReturnType<typeof userEvent.setup> = userEvent.setup(),
 ) {
   await user.click(
-    screen.getByRole("button", { name: new RegExp(m.common_filters()) }),
+    screen.getByRole("button", {
+      name: (name) =>
+        name === m.common_filters() ||
+        name === m.library_filters_active({ count: 1 }),
+    }),
   );
-  return screen.findByRole("dialog", { name: m.library_filters_title() });
+  return screen.findByRole("complementary", {
+    name: m.library_filters_title(),
+  });
 }
 
 beforeEach(() => {
@@ -176,11 +181,9 @@ describe("LibraryBrowser", () => {
   }
 
   async function startSelecting(user: ReturnType<typeof userEvent.setup>) {
-    await openPanel(user);
     await user.click(
       screen.getByRole("button", { name: m.library_select_start() }),
     );
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   }
 
   it("shows a hidden column picked in the panel, remembered for this library", async () => {
@@ -291,7 +294,7 @@ describe("LibraryBrowser", () => {
       undefined,
       bulk,
     );
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
     await startSelecting(user);
     await user.click(screen.getByRole("button", { name: "Hyperion" }));
@@ -318,7 +321,7 @@ describe("LibraryBrowser", () => {
       undefined,
       bulk,
     );
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
     await startSelecting(user);
     await user.click(
@@ -326,7 +329,7 @@ describe("LibraryBrowser", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: m.library_select_matching({ count: 42 }),
+        name: m.library_select_all_matching({ count: 42 }),
       }),
     );
     expect(
@@ -353,7 +356,7 @@ describe("LibraryBrowser", () => {
       undefined,
       bulk,
     );
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
     await startSelecting(user);
     await user.click(
@@ -361,7 +364,7 @@ describe("LibraryBrowser", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: m.library_select_matching({ count: 3 }),
+        name: m.library_select_all_matching({ count: 3 }),
       }),
     );
     await user.click(screen.getByRole("button", { name: m.common_status() }));
@@ -396,7 +399,7 @@ describe("LibraryBrowser", () => {
       undefined,
       bulk,
     );
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
     await startSelecting(user);
     await user.click(
@@ -404,7 +407,7 @@ describe("LibraryBrowser", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: m.library_select_matching({ count: 242 }),
+        name: m.library_select_all_matching({ count: 242 }),
       }),
     );
     await user.click(screen.getByRole("button", { name: m.common_status() }));
@@ -442,7 +445,7 @@ describe("LibraryBrowser", () => {
       undefined,
       bulk,
     );
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
     await startSelecting(user);
     await user.click(
@@ -450,7 +453,7 @@ describe("LibraryBrowser", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: m.library_select_matching({ count: 102 }),
+        name: m.library_select_all_matching({ count: 102 }),
       }),
     );
     await user.click(screen.getByRole("button", { name: m.common_status() }));
@@ -469,7 +472,7 @@ describe("LibraryBrowser", () => {
       undefined,
       bulkActions(),
     );
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
     await startSelecting(user);
     const focusedTitle = () =>
       document.activeElement?.getAttribute("aria-label");
@@ -498,18 +501,20 @@ describe("LibraryBrowser", () => {
       undefined,
       bulk,
     );
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
     await startSelecting(user);
     await user.click(screen.getByRole("button", { name: "Dune" }));
     await user.click(screen.getByRole("button", { name: m.common_remove() }));
 
-    await waitFor(() => expect(screen.queryByText("Dune")).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole("link", { name: "Dune" })).toBeNull(),
+    );
     expect(bulk.remove).not.toHaveBeenCalled();
 
     toast.items.at(-1)!.actions[0].onSelect();
 
-    expect(await screen.findByText("Dune")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Dune" })).toBeTruthy();
     expect(bulk.remove).not.toHaveBeenCalled();
   });
 
@@ -521,7 +526,7 @@ describe("LibraryBrowser", () => {
       undefined,
       bulk,
     );
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
     await startSelecting(user);
     await user.click(screen.getByRole("button", { name: "Dune" }));
@@ -534,20 +539,14 @@ describe("LibraryBrowser", () => {
     await waitFor(() => expect(bulk.remove).toHaveBeenCalledOnce());
   });
 
-  it("renders the mode picked in the panel, remembered for this library", async () => {
+  it("renders the mode picked, remembered for this library", async () => {
     const user = userEvent.setup();
     const load = vi.fn(async () => pageOf([DUNE, HYPERION]));
     renderBrowser(load);
-    expect(await screen.findByText("Dune")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Dune" })).toBeTruthy();
 
-    const panel = await openPanel(user);
     await user.click(
-      within(panel).getByRole("button", { name: m.library_view_table() }),
-    );
-    await user.click(
-      within(panel).getByRole("button", {
-        name: m.library_show_results_many({ count: 2 }),
-      }),
+      screen.getByRole("button", { name: viewModeLabel("table", true) }),
     );
 
     expect(await screen.findByRole("table")).toBeTruthy();
@@ -565,8 +564,8 @@ describe("LibraryBrowser", () => {
     );
     renderBrowser(load);
 
-    expect(await screen.findByText("Dune")).toBeTruthy();
-    expect(screen.getByText("Hyperion")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Dune" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Hyperion" })).toBeTruthy();
     expect(screen.getByText("42 books")).toBeTruthy();
     expect(lastLoad(load)).toMatchObject({
       query: "",
@@ -616,9 +615,8 @@ describe("LibraryBrowser", () => {
       ),
     );
     renderBrowser(load);
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
-    await openPanel(user);
     await user.click(await screen.findByRole("button", { name: "Lent out" }));
 
     await waitFor(() =>
@@ -681,12 +679,12 @@ describe("LibraryBrowser", () => {
         : pageOf([HYPERION], { total: 2 }),
     );
     renderBrowser(load);
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
     intersect?.();
 
-    expect(await screen.findByText("Hyperion")).toBeTruthy();
-    expect(screen.getByText("Dune")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Hyperion" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Dune" })).toBeTruthy();
     expect(lastLoad(load).page).toBe(2);
   });
 
@@ -695,7 +693,7 @@ describe("LibraryBrowser", () => {
     const load = vi.fn(async () => pageOf([DUNE]));
     renderBrowser(load);
 
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
     expect(lastLoad(load)).toMatchObject({
       query: "dune",
       statuses: ["READ"],
@@ -716,7 +714,7 @@ describe("LibraryBrowser", () => {
       ],
     });
 
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
     expect(lastLoad(load).extra).toEqual(["Nintendo Switch"]);
 
     const panel = await openPanel();
@@ -737,7 +735,7 @@ describe("LibraryBrowser", () => {
     const load = vi.fn(async () => pageOf([DUNE]));
     renderBrowser(load, undefined, undefined, undefined, { domain: "MUSIC" });
 
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
     expect(lastLoad(load).extra).toEqual(["EP"]);
 
     const panel = await openPanel();
@@ -751,11 +749,11 @@ describe("LibraryBrowser", () => {
   it("refetches and keeps the address in sync when a filter changes", async () => {
     const load = vi.fn(async () => pageOf([DUNE]));
     renderBrowser(load);
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
     const panel = await openPanel();
     await userEvent.click(
-      within(panel).getByRole("switch", { name: m.library_favorites_only() }),
+      within(panel).getByRole("button", { name: m.common_favorites() }),
     );
     await userEvent.click(
       within(panel).getByRole("button", {
@@ -781,11 +779,11 @@ describe("LibraryBrowser", () => {
   it("syncs the address once per change, not in a loop", async () => {
     const load = vi.fn(async () => pageOf([DUNE]));
     renderBrowser(load);
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
     const panel = await openPanel();
     await userEvent.click(
-      within(panel).getByRole("switch", { name: m.library_favorites_only() }),
+      within(panel).getByRole("button", { name: m.common_favorites() }),
     );
     await new Promise((resolve) => setTimeout(resolve, 100));
 
@@ -795,7 +793,7 @@ describe("LibraryBrowser", () => {
   it("filters by the status pills on the toolbar", async () => {
     const load = vi.fn(async () => pageOf([DUNE]));
     renderBrowser(load);
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
     const statuses = screen.getByRole("group", { name: m.common_status() });
 
     await userEvent.click(
@@ -819,7 +817,7 @@ describe("LibraryBrowser", () => {
     visit("/app/books?fav=1");
     const load = vi.fn(async () => pageOf([DUNE]));
     renderBrowser(load);
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
     expect(
       screen.getByRole("button", {
         name: m.library_filters_active({ count: 1 }),
@@ -842,11 +840,11 @@ describe("LibraryBrowser", () => {
 
   it("remembers the poster size picked in the panel, for this library", async () => {
     renderBrowser(vi.fn(async () => pageOf([DUNE])));
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
 
     const panel = await openPanel();
     await userEvent.click(
-      within(panel).getByRole("button", { name: m.library_posters_small() }),
+      within(panel).getByRole("button", { name: m.library_size_small() }),
     );
 
     expect(localStorage.getItem("lk-library-poster-size-books")).toBe("small");
@@ -857,7 +855,7 @@ describe("LibraryBrowser", () => {
     const user = userEvent.setup();
     const load = vi.fn(async () => pageOf([DUNE]));
     renderBrowser(load);
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
     const magnifier = screen.getByRole("button", {
       name: m.library_filter_placeholder(),
     });
@@ -884,7 +882,7 @@ describe("LibraryBrowser", () => {
   it("searches only once typing settles", async () => {
     const load = vi.fn(async () => pageOf([DUNE]));
     renderBrowser(load);
-    await screen.findByText("Dune");
+    await screen.findByRole("link", { name: "Dune" });
     const callsBeforeTyping = load.mock.calls.length;
 
     await userEvent.type(
@@ -929,7 +927,7 @@ describe("LibraryBrowser", () => {
       screen.getByRole("button", { name: m.common_clear_filters() }),
     );
 
-    expect(await screen.findByText("Dune")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Dune" })).toBeTruthy();
     expect(lastLoad(load).favoritesOnly).toBe(false);
   });
 
@@ -940,7 +938,7 @@ describe("LibraryBrowser", () => {
       const load = vi.fn(async () => pageOf([DUNE]));
       renderBrowser(load, undefined, undefined, undefined, aheadOnly);
 
-      await screen.findByText("Dune");
+      await screen.findByRole("link", { name: "Dune" });
       expect(lastLoad(load).statuses).toEqual(["READING"]);
       const statuses = screen.getByRole("group", { name: m.common_status() });
       for (const pill of within(statuses).getAllByRole("button"))
@@ -965,7 +963,7 @@ describe("LibraryBrowser", () => {
           ],
         },
       );
-      await screen.findByText("Dune");
+      await screen.findByRole("link", { name: "Dune" });
 
       const statuses = screen.getByRole("group", { name: m.common_status() });
       expect(
@@ -978,7 +976,7 @@ describe("LibraryBrowser", () => {
     it("shows a left-out status once its pill is picked", async () => {
       const load = vi.fn(async () => pageOf([DUNE]));
       renderBrowser(load, undefined, undefined, undefined, aheadOnly);
-      await screen.findByText("Dune");
+      await screen.findByRole("link", { name: "Dune" });
 
       const statuses = screen.getByRole("group", { name: m.common_status() });
       await userEvent.click(
@@ -1035,10 +1033,7 @@ describe("LibraryBrowser", () => {
     expect(await screen.findByText(resolveApiError(failure))).toBeTruthy();
   });
 
-  describe("in the V2", () => {
-    beforeEach(() => applyUiVersion(true));
-    afterEach(() => applyUiVersion(false));
-
+  describe("on the page itself", () => {
     it("counts each status under the other filters, whatever pill is picked", async () => {
       const user = userEvent.setup();
       visit("/app/books?fav=1");
@@ -1263,16 +1258,6 @@ describe("LibraryBrowser", () => {
       expect(
         within(bar).getByRole("button", { name: m.library_clear_selection() }),
       ).toBeTruthy();
-    });
-
-    it("keeps the year out of the current interface", async () => {
-      applyUiVersion(false);
-      const user = userEvent.setup();
-      renderBrowser(vi.fn(async () => pageOf([DUNE])));
-      const panel = await openPanel(user);
-      expect(
-        within(panel).queryByRole("radio", { name: m.common_year() }),
-      ).toBeNull();
     });
   });
 });

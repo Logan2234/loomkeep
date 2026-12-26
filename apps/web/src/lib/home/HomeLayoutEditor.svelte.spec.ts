@@ -78,13 +78,3 @@ it("waits for a widget before saving a page left empty", async () => {
   expect(await screen.findByText(m.home_editor_needs_widget())).toBeTruthy();
   expect(saved).toEqual([]);
 });
-
-it("still saves nothing by itself from the settings", async () => {
-  renderWithQuery(HomeLayoutEditor, {});
-
-  await fireEvent.click(await removeNote());
-
-  expect(await screen.findByText(m.home_editor_unsaved())).toBeTruthy();
-  expect(screen.queryByRole("button", { name: m.common_undo() })).toBeNull();
-  expect(saved).toEqual([]);
-});

@@ -34,7 +34,6 @@ import {
 } from "@simplewebauthn/browser";
 import { auth } from "../auth/auth.svelte";
 import { getLocale, isLocale, setLocale } from "../paraglide/runtime.js";
-import { applyUiVersion } from "../shell/ui-version";
 import { removeStorage } from "../ui/local-storage";
 import { ApiError, LONG_REQUEST_TIMEOUT_MS } from "./core";
 import { openJson, typedRequest } from "./generated/typed-request";
@@ -79,7 +78,6 @@ export async function initAuth(): Promise<boolean> {
 
 /** What this account can see, awaited before a screen renders. */
 async function loadAccess(): Promise<void> {
-  applyUiVersion(auth.user?.uiV2 ?? false);
   await loadEntitlement();
 }
 

@@ -7,7 +7,7 @@
   import { scale } from "svelte/transition";
   import type { EpisodeTab } from "./episodes";
 
-  // The V2's seasons: a name, how far along, a thin bar. Names shorten to
+  // The seasons: a name, how far along, a thin bar. Names shorten to
   // "S3" once the row would no longer hold them in full.
   let {
     tabs,

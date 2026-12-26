@@ -22,7 +22,6 @@ beforeAll(async () => {
   });
   css = compiler.build([
     "hover:text-fg",
-    "v2:hover:bg-surface-2",
     "active:scale-95",
     "group",
     "group-hover:opacity-100",
@@ -39,7 +38,6 @@ const selectorOf = (utility: string) => {
 describe("disabled controls", () => {
   it.each([
     "hover:text-fg",
-    "v2:hover:bg-surface-2",
     "active:scale-95",
     "group-hover:opacity-100",
     "group-hover/row:translate-x-1",
@@ -51,7 +49,7 @@ describe("disabled controls", () => {
   it.each([".chip", ".stage-icon", ".stage-button", ".fold-row", ".ink-link"])(
     "don't answer to the hover of %s",
     (selector) => {
-      const written = readFileSync("src/ui-v2.css", "utf8").replace(/\s+/g, "");
+      const written = readFileSync("src/app.css", "utf8").replace(/\s+/g, "");
       const hovers = written
         .split(/[{}]/)
         .filter((part) => part.includes(selector) && part.includes(":hover"));

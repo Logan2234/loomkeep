@@ -104,8 +104,7 @@
 
 <div class="back flex h-full flex-col gap-2.5 p-4 text-left sm:p-5">
   <div>
-    <span
-      class="text-dim v2:text-sm v2:font-normal v2:tracking-normal v2:normal-case text-[0.65rem] font-bold tracking-wider uppercase">
+    <span class="text-dim text-sm font-normal tracking-normal normal-case">
       {kindLabel(work.kind)}
       {#if work.year}· {work.year}{/if}
       {#if back?.extra}· {back.extra}{/if}
@@ -123,7 +122,7 @@
       <div class="flex flex-wrap gap-1.5">
         {#each back.genres.slice(0, 3) as genre (genre)}
           <span
-            class="bg-surface-2 v2:rounded-[7px] v2:text-[0.8125rem] rounded-full px-2 py-0.5 text-[0.7rem] whitespace-nowrap">
+            class="bg-surface-2 rounded-[7px] px-2 py-0.5 text-[0.8125rem] whitespace-nowrap">
             {genre}
           </span>
         {/each}

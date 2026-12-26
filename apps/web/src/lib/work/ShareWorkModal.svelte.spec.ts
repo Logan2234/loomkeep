@@ -1,7 +1,6 @@
 import type { RecommendWorkBody } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
@@ -79,12 +78,12 @@ describe("ShareWorkModal", () => {
     await user.click(screen.getByRole("button", { name: /Léa/ }));
     await user.click(screen.getByRole("button", { name: /Malo/ }));
     await user.type(
-      screen.getByPlaceholderText(m.chat_recommend_note()),
+      screen.getByRole("textbox", { name: m.chat_recommend_note() }),
       "La fin !",
     );
     await user.click(
       screen.getByRole("button", {
-        name: m.chat_recommend_send_many({ count: 2 }),
+        name: m.share_work_send_many({ count: 2 }),
       }),
     );
 
@@ -111,15 +110,14 @@ describe("ShareWorkModal", () => {
       null,
     );
     expect(
-      screen.getByRole("button", { name: new RegExp(m.common_copy_link()) }),
+      screen.getByRole("button", {
+        name: new RegExp(m.share_work_copy_what()),
+      }),
     ).toBeTruthy();
   });
 });
 
-describe("ShareWorkModal, V2", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("ShareWorkModal", () => {
   it("asks for a word only once a friend is picked, then sends", async () => {
     const user = userEvent.setup();
     const onclose = vi.fn();
@@ -144,9 +142,7 @@ describe("ShareWorkModal, V2", () => {
 });
 
 it("starts on its title for a work without a picture", () => {
-  applyUiVersion(true);
   renderWithQuery(ShareWorkModal, { work: SEVERANCE, onclose: vi.fn() });
 
   expect(document.querySelector("[class*=mask-b]")).toBeNull();
-  applyUiVersion(false);
 });

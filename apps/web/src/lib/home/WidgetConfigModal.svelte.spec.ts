@@ -1,9 +1,8 @@
 import type { HomeWidgetConfigBody } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import WidgetConfigModal from "./WidgetConfigModal.svelte";
 
 const site = {
@@ -34,9 +33,6 @@ function configure() {
 
   return { onapply, onclose, trigger };
 }
-
-beforeEach(() => applyUiVersion(true));
-afterEach(() => applyUiVersion(false));
 
 it.each([
   ["an icon of the set", "tv", "tv"],

@@ -1,4 +1,3 @@
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +10,6 @@ let show: () => void = () => {};
 let pending: FrameRequestCallback[] = [];
 
 beforeEach(() => {
-  applyUiVersion(true);
   pending = [];
   vi.stubGlobal(
     "IntersectionObserver",
@@ -31,7 +29,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  applyUiVersion(false);
 });
 
 /** What is seen partway, the value itself being there for screen readers. */

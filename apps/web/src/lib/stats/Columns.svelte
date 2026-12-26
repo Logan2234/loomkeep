@@ -49,7 +49,7 @@
     class="text-fg block h-5 text-sm font-semibold whitespace-nowrap tabular-nums transition-[opacity,translate] duration-150 {shown ===
     i
       ? ''
-      : 'v2:translate-y-1 opacity-0'}">
+      : 'translate-y-1 opacity-0'}">
     {format(point.value)}
   </span>
   <span
@@ -59,8 +59,8 @@
       : 'bg-accent'} {shown === null
       ? ''
       : shown === i
-        ? 'v2:scale-x-108'
-        : 'v2:brightness-100 v2:opacity-40 brightness-75'}"
+        ? 'scale-x-108'
+        : 'opacity-40 brightness-100 '}"
     style:height={`${barHeight(point.value)}px`}></span>
   <span class="text-dim mt-1.5 block h-4 text-xs whitespace-nowrap">
     {i % labelEvery === 0 ? point.label : ""}

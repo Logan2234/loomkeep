@@ -96,8 +96,7 @@
     class="font-display flex items-center gap-2.5 font-extrabold tracking-tight {cls}">
     <span class="relative shrink-0">
       <BrandMark class="h-[1.3em] w-[1.3em]" />
-      <span
-        class="v2:left-1/4 v2:h-5/4 v2:w-5/4 absolute top-0 left-0 h-full w-full">
+      <span class="absolute top-0 left-1/4 h-5/4 w-5/4">
         <SeasonDecor slot="logo" />
       </span>
     </span>
@@ -123,10 +122,10 @@
               loading="lazy"
               decoding="async"
               draggable="false"
-              class="bg-surface-2 v2:lg:h-60 v2:lg:w-40 v2:rounded-lg h-42 w-28 shrink-0 rounded-xl object-cover" />
+              class="bg-surface-2 h-42 w-28 shrink-0 rounded-lg object-cover lg:h-60 lg:w-40" />
           {:else}
             <span
-              class="v2:lg:h-60 v2:lg:w-40 v2:rounded-lg h-42 w-28 shrink-0 rounded-xl"
+              class="h-42 w-28 shrink-0 rounded-lg lg:h-60 lg:w-40"
               style:background={cover.bg}></span>
           {/if}
         {/each}
@@ -153,7 +152,7 @@
        the form. -->
   <aside
     {@attach projector}
-    class="auth-screen bg-surface border-border v2:border-r-0 v2:bg-bg relative hidden min-w-0 flex-1 flex-col justify-between overflow-hidden border-r p-14 lg:flex">
+    class="auth-screen border-border bg-bg relative hidden min-w-0 flex-1 flex-col justify-between overflow-hidden border-r-0 p-14 lg:flex">
     {@render wordmark("relative z-10 text-2xl")}
     {@render wall()}
     <div class="auth-scrim" aria-hidden="true"></div>
@@ -162,7 +161,7 @@
   </aside>
 
   <div
-    class="v2:lg:bg-surface v2:lg:pb-28 relative isolate flex min-h-svh w-full flex-col px-5 pt-12 pb-2 lg:w-[32.5rem] lg:shrink-0 lg:justify-center lg:px-16 lg:py-20">
+    class="lg:bg-surface relative isolate flex min-h-svh w-full flex-col px-5 pt-12 pb-2 lg:w-[32.5rem] lg:shrink-0 lg:justify-center lg:px-16 lg:py-20 lg:pb-28">
     {#if phoneWall}
       <div
         class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 overflow-hidden [mask-image:linear-gradient(#000_25%,transparent)] lg:hidden">
@@ -182,7 +181,7 @@
     {/if}
     <!-- Thumb-sized fields on a phone, as the rest of the app's forms. -->
     <div
-      class="v2:lg:[&_.input]:bg-bg grid flex-1 lg:flex-none [&_.input]:h-13 [&_.input]:text-base lg:[&_.input]:h-12 lg:[&_.input]:text-sm">
+      class="lg:[&_.input]:bg-bg grid flex-1 lg:flex-none [&_.input]:h-13 [&_.input]:text-base lg:[&_.input]:h-12 lg:[&_.input]:text-sm">
       <!-- No exit: the page leaving would hold its height for a moment and
            shift everything around the one arriving. -->
       {#key page}
@@ -219,11 +218,12 @@
     gap: 0.875rem;
     width: max-content;
     animation: auth-drift 120s linear infinite;
+    animation-duration: 170s;
   }
 
   .auth-row-back {
     animation-direction: reverse;
-    animation-duration: 150s;
+    animation-duration: 210s;
   }
 
   @keyframes auth-drift {
@@ -252,26 +252,6 @@
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(to top, var(--surface) 12%, transparent 55%),
-      linear-gradient(to bottom, var(--surface), transparent 22%);
-  }
-
-  /* V2: lit where the projector points. Its larger covers would drift faster
-     at the same duration. */
-  :global(html[data-ui="v2"]) .auth-row {
-    animation-duration: 170s;
-  }
-
-  :global(html[data-ui="v2"]) .auth-row-back {
-    animation-duration: 210s;
-  }
-
-  :global(html[data-ui="v2"]) .auth-screen .auth-wall {
-    opacity: 1;
-  }
-
-  :global(html[data-ui="v2"]) .auth-scrim {
-    background:
       linear-gradient(
         0deg,
         var(--bg) 12%,
@@ -288,5 +268,12 @@
         transparent 30%,
         color-mix(in srgb, var(--bg) 88%, transparent)
       );
+  }
+
+  /* Lit where the projector points. Its larger covers would drift faster
+     at the same duration. */
+
+  .auth-screen .auth-wall {
+    opacity: 1;
   }
 </style>

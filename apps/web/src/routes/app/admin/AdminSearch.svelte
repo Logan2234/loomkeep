@@ -1,6 +1,5 @@
 <script lang="ts">
   import { afterNavigate } from "$app/navigation";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { tick, type Snippet } from "svelte";
   import AdminSearchField from "./AdminSearchField.svelte";
   import AdminSearchResults from "./AdminSearchResults.svelte";
@@ -10,12 +9,12 @@
     $props();
 
   let input = $state<HTMLInputElement>();
-  // The V2 only keeps a field on its overview, which draws it itself: called
-  // from another page, it opens above that page until it is left.
-  const v2 = isUiV2();
-  const onOverview = $derived(v2 && pathname === "/app/admin");
+  // The overview draws a field of its own: called from another page, this one
+  // opens above that page until it is left.
+
+  const onOverview = $derived(pathname === "/app/admin");
   let called = $state(false);
-  const fieldShown = $derived(!v2 || (!onOverview && called));
+  const fieldShown = $derived(!onOverview && called);
   const searching = $derived(!!adminSearch.query.trim());
 
   afterNavigate(() => {

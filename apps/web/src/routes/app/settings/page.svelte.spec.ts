@@ -1,7 +1,6 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -9,7 +8,6 @@ import { screen } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Page from "./+page.svelte";
-import { settingsShortcutLabel } from "./keyboard-navigation";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
@@ -44,15 +42,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  applyUiVersion(false);
   auth.user = null;
 });
 
 const section = (name: string) =>
   screen.findByRole("link", { name: (link) => link.startsWith(name) });
 
-it("says the account's state under each section in the V2", async () => {
-  applyUiVersion(true);
+it("says the account's state under each section", async () => {
   auth.user = user(true);
   renderWithQuery(Page, {});
 
@@ -68,25 +64,11 @@ it("says the account's state under each section in the V2", async () => {
   expect(screen.queryByText(m.settings_email_verified())).toBe(null);
 });
 
-it("warns of an unverified address where it is fixed in the V2", async () => {
-  applyUiVersion(true);
+it("warns of an unverified address where it is fixed", async () => {
   auth.user = user(false);
   renderWithQuery(Page, {});
 
   expect((await section(m.settings_nav_identifiers())).textContent).toContain(
     m.settings_email_not_verified(),
   );
-});
-
-it("prints the menu's shortcuts in the V1 only", async () => {
-  auth.user = user(true);
-  const { unmount } = renderWithQuery(Page, {});
-  await section(m.settings_nav_identifiers());
-  expect(screen.getByText(settingsShortcutLabel(1)!)).toBeTruthy();
-  unmount();
-
-  applyUiVersion(true);
-  renderWithQuery(Page, {});
-  await section(m.settings_nav_identifiers());
-  expect(screen.queryByText(settingsShortcutLabel(1)!)).toBe(null);
 });

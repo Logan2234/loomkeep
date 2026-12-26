@@ -1,12 +1,11 @@
 import type { WorkThreadDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import ChatWorkList from "./ChatWorkList.svelte";
 
 const thread = (
@@ -32,10 +31,7 @@ const thread = (
   ...over,
 });
 
-afterEach(() => applyUiVersion(false));
-
-it("finds a work's discussion by its title in the V2", async () => {
-  applyUiVersion(true);
+it("finds a work's discussion by its title", async () => {
   server.use(
     http.get(apiUrl("/chat/works"), () =>
       HttpResponse.json([

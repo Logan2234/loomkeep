@@ -7,14 +7,12 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import { sagaChoices, type SagaChoice } from "#lib/chat/commands.js";
   import Poster from "#lib/work/Poster.svelte";
-  import { DOMAINS } from "#lib/constants/domains.js";
   import {
     isDomainEnabled,
     orderedDomains,
   } from "#lib/work/domain-availability.js";
   import { m } from "#lib/paraglide/messages.js";
   import { SAGA_DOMAINS, type SagaDomain } from "@loomkeep/shared/contracts";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import ChatPicker from "./ChatPicker.svelte";
 
   let {
@@ -90,41 +88,31 @@
   {onpick}
   {oncancel}>
   {#snippet row(saga)}
-    <span
-      class="v2:w-10 v2:rounded-[7px] w-[26px] shrink-0 overflow-hidden rounded">
+    <span class="w-10 shrink-0 overflow-hidden rounded-[7px]">
       <Poster src={saga.imageUrl} title={saga.title} alt="" caption={false} />
     </span>
     <span class="min-w-0 flex-1">
-      <span class="v2:text-base block truncate text-sm font-semibold">
+      <span class="block truncate text-base font-semibold">
         {saga.title}
       </span>
-      <span class="text-dim v2:text-soft v2:text-sm block truncate text-xs">
-        {#if isUiV2()}
-          {(saga.seen > 1 ? m.chat_saga_seen_many : m.chat_saga_seen_one)({
-            seen: saga.seen,
-            total: saga.released,
-          })}
-        {:else}
-          {DOMAINS[saga.domain].label}
-        {/if}
+      <span class="text-soft block truncate text-sm">
+        {(saga.seen > 1 ? m.chat_saga_seen_many : m.chat_saga_seen_one)({
+          seen: saga.seen,
+          total: saga.released,
+        })}
       </span>
     </span>
-    {#if isUiV2()}
-      <span class="flex w-28 shrink-0 gap-1" aria-hidden="true">
-        {#each { length: Math.min(saga.released, SEGMENTS) } as _, i (i)}
-          <i
-            class="h-1.5 flex-1 rounded-full {i <
-            Math.round(
-              (saga.seen / saga.released) * Math.min(saga.released, SEGMENTS),
-            )
-              ? 'bg-btn'
-              : 'in-aria-selected:bg-surface-2 bg-(--surface-2-hover)'}"></i>
-        {/each}
-      </span>
-    {:else}
-      <span class="text-accent shrink-0 font-mono text-sm font-bold">
-        {saga.seen}/{saga.released}
-      </span>
-    {/if}
+
+    <span class="flex w-28 shrink-0 gap-1" aria-hidden="true">
+      {#each { length: Math.min(saga.released, SEGMENTS) } as _, i (i)}
+        <i
+          class="h-1.5 flex-1 rounded-full {i <
+          Math.round(
+            (saga.seen / saga.released) * Math.min(saga.released, SEGMENTS),
+          )
+            ? 'bg-btn'
+            : 'in-aria-selected:bg-surface-2 bg-(--surface-2-hover)'}"></i>
+      {/each}
+    </span>
   {/snippet}
 </ChatPicker>

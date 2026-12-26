@@ -4,7 +4,6 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
@@ -47,7 +46,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  applyUiVersion(false);
   auth.user = null;
 });
 
@@ -81,7 +79,6 @@ describe("in the new interface", () => {
   } as WorkSearchHitDto;
 
   beforeEach(() => {
-    applyUiVersion(true);
     auth.user = { id: "u1", enabledDomains: ["MEDIA", "MUSIC"] } as UserDto;
     server.use(
       http.get(apiUrl("/search/works/recent"), () =>

@@ -1,7 +1,6 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -9,11 +8,9 @@ import WidgetCatalogModal from "./WidgetCatalogModal.svelte";
 import { HOME_WIDGETS } from "./widgets.js";
 
 beforeEach(() => {
-  applyUiVersion(true);
   auth.user = { enabledDomains: ["MEDIA", "GAMES"] } as unknown as UserDto;
 });
 afterEach(() => {
-  applyUiVersion(false);
   auth.user = null;
 });
 

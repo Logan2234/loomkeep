@@ -7,7 +7,6 @@
   import XpGain from "#lib/gamification/XpGain.svelte";
   import { useXpGain } from "#lib/gamification/xp-gain.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { profileHref } from "#lib/shell/navigation.js";
   import { m } from "#lib/paraglide/messages.js";
 
@@ -51,11 +50,7 @@
           style:width={`${level.share * 100}%`}></span>
       </span>
       <span class="text-dim text-micro tabular-nums" aria-hidden="true">
-        {#if isUiV2()}
-          {m.gamification_level_xp_left({ xp: progress.xpToNext })}
-        {:else}
-          {progress.xpInLevel}/{level.span}
-        {/if}
+        {m.gamification_level_xp_left({ xp: progress.xpToNext })}
       </span>
       <XpGain {gain} />
     </a>

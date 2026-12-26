@@ -1,13 +1,12 @@
 import type { ModerationTransparencyDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import TransparencyPage from "./+page.svelte";
 
 function transparency(
@@ -60,8 +59,6 @@ const EMPTY_YEAR: Partial<ModerationTransparencyDto> = {
 };
 
 describe("/legal/transparency", () => {
-  afterEach(() => applyUiVersion(false));
-
   it("shows the current year's figures, then another year on demand", async () => {
     server.use(
       http.get(apiUrl("/transparency"), ({ request }) => {
@@ -74,9 +71,7 @@ describe("/legal/transparency", () => {
     renderWithQuery(TransparencyPage, {});
 
     expect(
-      await screen.findByText(
-        `${m.transparency_reports_total_many({ count: 3, year: 2027 })} ${m.transparency_median({ duration: m.transparency_duration_hours({ count: 19 }) })}`,
-      ),
+      await screen.findByText(m.transparency_reports_figure()),
     ).toBeTruthy();
     expect(screen.getByText(m.transparency_measure_account())).toBeTruthy();
     expect(
@@ -119,8 +114,7 @@ describe("/legal/transparency", () => {
     expect(await screen.findByText(m.transparency_unavailable())).toBeTruthy();
   });
 
-  it("sets the two key figures apart and greys what is at zero, in the new interface", async () => {
-    applyUiVersion(true);
+  it("sets the two key figures apart and greys what is at zero", async () => {
     server.use(
       http.get(apiUrl("/transparency"), () =>
         HttpResponse.json(transparency(2026)),

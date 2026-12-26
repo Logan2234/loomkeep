@@ -13,7 +13,6 @@
   import { workDomain } from "#lib/chat/work-library.js";
   import { DOMAINS, hasSquareCovers } from "#lib/constants/domains.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     isDomainEnabled,
     orderedDomains,
@@ -44,9 +43,8 @@
 
   onMount(() => field?.focus());
 
-  const v2 = isUiV2();
   const RECENT_SHOWN = 6;
-  /** The one domain searched, V2 only. */
+  /** The one domain searched. */
   let only = $state<Domain | null>(null);
 
   const search = createWorkSearch(() => query);
@@ -64,7 +62,7 @@
   const recentQuery = createApiQuery(() => ({
     key: keys.search.recentWorks(),
     fetch: getRecentWorks,
-    enabled: v2,
+    enabled: true,
     staleTime: 0,
   }));
   const recent = $derived(
@@ -133,37 +131,34 @@
     role="option"
     aria-selected={highlighted === index}
     aria-disabled={already}
-    class="v2:gap-3.5 v2:rounded-xl v2:px-2.5 flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors duration-150
+    class="flex w-full items-center gap-3.5 rounded-xl px-2.5 py-1.5 text-left transition-colors duration-150
               {highlighted === index ? 'bg-surface-2' : ''}"
     onmousedown={(e) => e.preventDefault()}
     onmouseenter={() => (highlighted = index)}
     onclick={() => pick(hit)}>
-    <span
-      class="v2:w-9.5 v2:rounded-[7px] w-[26px] shrink-0 overflow-hidden rounded">
+    <span class="w-9.5 shrink-0 overflow-hidden rounded-[7px]">
       <Poster
         src={hit.imageUrl}
         title={hit.title}
         alt=""
-        square={v2 && hasSquareCovers(workDomain(hit.kind))}
+        square={hasSquareCovers(workDomain(hit.kind))}
         caption={false} />
     </span>
     <span class="min-w-0 flex-1">
-      <span class="v2:text-base block truncate text-sm font-semibold">
+      <span class="block truncate text-base font-semibold">
         {hit.title}
       </span>
-      <span class="timecode text-micro v2:text-soft v2:text-sm block">
-        {workKindLabel(hit.kind)}{hit.year
-          ? `${v2 ? ", " : " · "}${hit.year}`
-          : ""}
+      <span class="timecode text-soft block text-sm">
+        {workKindLabel(hit.kind)}{hit.year ? `, ${hit.year}` : ""}
       </span>
     </span>
     {#if already}
       <span
-        class="text-accent v2:gap-1.5 v2:text-sm flex shrink-0 items-center gap-1 text-xs font-semibold">
+        class="text-accent flex shrink-0 items-center gap-1.5 text-sm font-semibold">
         <Icon name="check" class="h-3.5 w-3.5" />
         {m.list_add_work_in_list()}
       </span>
-    {:else if v2}
+    {:else}
       <span
         class="grid h-8.5 w-8.5 shrink-0 place-items-center rounded-[10px] transition-colors duration-150 {highlighted ===
         index
@@ -171,8 +166,6 @@
           : 'bg-surface-2 text-soft'}">
         <Icon name="plus" class="h-4.5 w-4.5" />
       </span>
-    {:else}
-      <Icon name="plus" class="text-dim h-4 w-4 shrink-0" />
     {/if}
   </button>
 {/snippet}
@@ -193,12 +186,12 @@
 
 <div class="flex min-h-0 flex-1 flex-col">
   <label
-    class="border-border focus-within:border-accent v2:mx-0 v2:mt-0 v2:h-11.5 v2:gap-3 v2:border-transparent v2:bg-bg v2:px-3.5 mx-1 mt-1 mb-2 flex items-center gap-2 rounded-xl border px-3 py-2 transition-colors">
+    class="bg-bg mx-0 mt-0 mb-2 flex h-11.5 items-center gap-3 rounded-xl border border-transparent px-3.5 py-2 transition-colors">
     <Icon name="search" class="text-dim h-4 w-4 shrink-0" />
     <input
       bind:this={field}
       type="search"
-      class="field v2:text-base v2:[&::-webkit-search-cancel-button]:hidden min-w-0 flex-1 bg-transparent text-sm"
+      class="field min-w-0 flex-1 bg-transparent text-base [&::-webkit-search-cancel-button]:hidden"
       enterkeyhint="search"
       placeholder={m.search_placeholder_all()}
       aria-label={m.search_placeholder_all()}
@@ -206,7 +199,7 @@
       autocomplete="off"
       bind:value={query}
       {onkeydown} />
-    {#if v2 && query}
+    {#if query}
       <button
         type="button"
         class="btn-icon text-dim -mr-2"
@@ -220,7 +213,7 @@
     {/if}
   </label>
 
-  {#if v2 && order.length > 1}
+  {#if order.length > 1}
     <div
       role="group"
       aria-label={m.common_domains()}
@@ -255,35 +248,26 @@
     {/if}
 
     {#each list as shelf (shelf.domain)}
-      {#if v2}
-        {#if shelf.state !== "unavailable"}
-          <p class="flex items-center gap-2 px-2.5 pt-3 pb-1.5 font-semibold">
-            <span class="flex" style:color={DOMAINS[shelf.domain].accent}>
-              <Icon name={DOMAINS[shelf.domain].icon} class="h-4.5 w-4.5" />
-            </span>
-            {DOMAINS[shelf.domain].label}
-          </p>
-        {/if}
-      {:else}
-        <p class="timecode text-micro px-2 pt-2 pb-1 tracking-widest uppercase">
+      {#if shelf.state !== "unavailable"}
+        <p class="flex items-center gap-2 px-2.5 pt-3 pb-1.5 font-semibold">
+          <span class="flex" style:color={DOMAINS[shelf.domain].accent}>
+            <Icon name={DOMAINS[shelf.domain].icon} class="h-4.5 w-4.5" />
+          </span>
           {DOMAINS[shelf.domain].label}
         </p>
       {/if}
+
       {#if shelf.state === "results"}
         {#each shelf.hits as hit (hit.href)}
           {@render option(hit)}
         {/each}
       {:else if shelf.state === "loading"}
         <div class="skeleton mx-2 my-1 h-9 rounded-lg" aria-busy="true"></div>
-      {:else if !v2}
-        <p class="text-dim px-2 py-1 text-xs">
-          {m.search_catalog_unavailable()}
-        </p>
       {/if}
     {/each}
   </div>
 
-  {#if v2 && silent.length > 0}
+  {#if silent.length > 0}
     <div
       class="text-soft border-border mt-1 flex items-center gap-2.5 border-t px-2.5 pt-3 pb-1 text-sm">
       <Icon name="info" class="h-4 w-4 shrink-0" />

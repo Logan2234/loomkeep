@@ -1,7 +1,6 @@
 import type { NotificationDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { page, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -195,8 +194,7 @@ it("says the history didn't load rather than that there's nothing left", async (
   expect(screen.queryByText(m.notif_empty_title())).toBeNull();
 });
 
-it("answers a follow request by name in the V2", async () => {
-  applyUiVersion(true);
+it("answers a follow request by name", async () => {
   serve([fresh]);
   const accepted: string[] = [];
   server.use(
@@ -221,5 +219,4 @@ it("answers a follow request by name in the V2", async () => {
     .setup()
     .click(screen.getByText(m.common_accept(), { selector: "button" }));
   await waitFor(() => expect(accepted).toEqual(["r1"]));
-  applyUiVersion(false);
 });

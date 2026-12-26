@@ -74,7 +74,6 @@
     detail,
     entry,
     saving,
-    reviewMeta,
     listenLinks,
     wikipedia,
     extraCoverImages,
@@ -97,7 +96,6 @@
     /** Its listens as they will be once the removals pending are done. */
     entry: MusicEntryDto | null;
     saving: boolean;
-    reviewMeta: string;
     listenLinks: ComponentProps<typeof ServiceBlock>["links"];
     wikipedia: WikipediaSummaryDto | null;
     extraCoverImages: { url: string; type: string }[];
@@ -278,7 +276,6 @@
         targetType="MUSIC"
         targetId={entry.album.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
     {#if appConfig.socialEnabled && detail.commentTargetId}
@@ -384,7 +381,6 @@
         targetType="MUSIC"
         targetId={entry.album.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl}
         compact />
     </SideBlock>
@@ -507,7 +503,6 @@
         targetType="MUSIC"
         targetId={entry.album.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
   </div>

@@ -15,7 +15,6 @@
   import Switch from "#lib/ui/Switch.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import { page } from "$app/state";
   import {
@@ -228,8 +227,6 @@
     },
   ];
 
-  const v2 = isUiV2();
-
   const adminGroups: AlertGroupRows[] = [
     {
       alerts: [
@@ -246,43 +243,26 @@
 </script>
 
 {#snippet releaseAlerts()}
-  {#if v2}
-    <div
-      id="paused-reminder"
-      use:flashAnchor={{ anchor: "paused-reminder", hash: page.url.hash }}
-      class="rounded-[18px]">
-      <AlertGrid
-        anchor="saga-alerts"
-        title=""
-        description=""
-        groups={[
-          { alerts: [...sagaGroups, ...pausedGroups].flatMap((g) => g.alerts) },
-        ]}
-        columns={["bell", "push", "email"]}
-        {pushBlocked} />
-    </div>
-  {:else}
+  <div
+    id="paused-reminder"
+    use:flashAnchor={{ anchor: "paused-reminder", hash: page.url.hash }}
+    class="rounded-[18px]">
     <AlertGrid
       anchor="saga-alerts"
       title=""
       description=""
-      groups={sagaGroups}
+      groups={[
+        { alerts: [...sagaGroups, ...pausedGroups].flatMap((g) => g.alerts) },
+      ]}
       columns={["bell", "push", "email"]}
       {pushBlocked} />
-    <AlertGrid
-      anchor="paused-reminder"
-      title=""
-      description=""
-      groups={pausedGroups}
-      columns={["push", "email"]}
-      {pushBlocked} />
-  {/if}
+  </div>
 {/snippet}
 
 <SettingsSection slug="communications">
   {#if auth.user}
     {@const user = auth.user}
-    <div class="v2:space-y-10 space-y-3">
+    <div class="space-y-10">
       <section class="setting-block">
         <div class="setting-rows">
           <SettingRow
@@ -323,7 +303,7 @@
         <h2 class="setting-title">
           {m.settings_communications_releases_title()}
         </h2>
-        <p class="text-dim v2:text-soft v2:text-[15px] mt-1 text-sm">
+        <p class="text-soft mt-1 text-sm text-[15px]">
           {m.settings_communications_releases_desc()}
         </p>
         <div class="setting-rows mt-2">
@@ -351,9 +331,8 @@
                 onChange={(v) => setCadence("notifyPush", v)} />
             {/snippet}
           </SettingRow>
-          {#if !v2}{@render releaseAlerts()}{/if}
         </div>
-        {#if v2}{@render releaseAlerts()}{/if}
+        {@render releaseAlerts()}
       </section>
 
       <section class="setting-block">
@@ -367,10 +346,8 @@
           {#snippet notice()}
             {#if pushSupported && !pushHere && deviceCountQuery.data}
               <div
-                class="v2:rounded-xl v2:border-transparent v2:text-sm mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2.5 text-xs
-                  {pushBlocked
-                  ? 'border-accent/40 bg-accent/10'
-                  : 'border-border bg-surface-2'}">
+                class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-transparent px-3 py-2.5 text-sm
+                  {pushBlocked ? ' bg-accent/10' : ' bg-surface-2'}">
                 <Icon
                   name={pushBlocked ? "bell-off" : "smartphone"}
                   class="h-4 w-4 shrink-0 {pushBlocked
@@ -428,7 +405,7 @@
               {/snippet}
             </SettingRow>
           </div>
-          <p class="text-dim v2:text-sm mt-3 flex items-start gap-2 text-xs">
+          <p class="text-dim mt-3 flex items-start gap-2 text-sm">
             <Icon name="shield" class="mt-px h-4 w-4 shrink-0" />
             {m.settings_communications_security_note()}
           </p>

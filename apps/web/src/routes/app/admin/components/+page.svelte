@@ -1031,8 +1031,7 @@
   <PageError
     message={m.admin_components_banner_error()}
     icon="warning"
-    backHref="/app/admin"
-    backLabel={m.common_back()} />
+    backHref="/app/admin" />
 {/snippet}
 
 {#snippet workTiles()}

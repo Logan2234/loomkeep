@@ -2,7 +2,6 @@ import type { MyReviewDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { formatNumber } from "#lib/ui/format.js";
@@ -69,7 +68,6 @@ afterEach(() => {
   for (const item of toast.items) toast.dismiss(item.id);
   appConfig.socialEnabled = false;
   auth.user = null;
-  applyUiVersion(false);
 });
 
 const titles = () =>
@@ -78,34 +76,18 @@ const titles = () =>
     .map((item) => item.querySelector(".font-display")?.textContent?.trim());
 
 describe("Reviews page", () => {
-  it("keeps domain filters visible before the first review", async () => {
-    auth.user = {
-      enabledDomains: ["MEDIA", "BOARDGAMES"],
-      domainOrder: ["BOARDGAMES", "MEDIA"],
-    } as UserDto;
-    server.use(http.get(apiUrl("/reviews/me"), () => HttpResponse.json([])));
-    renderWithQuery(ReviewsPage, {});
-    await screen.findByText(m.reviews_empty());
-    const group = screen.getByRole("tablist", {
-      name: m.reviews_filter_domain(),
-    });
-    expect(
-      within(group).getByRole("tab", { name: m.common_Boardgames() }),
-    ).toBeTruthy();
-  });
-
   it("orders domain filters and includes enabled planned domains", async () => {
     auth.user = {
       enabledDomains: ["MEDIA", "GAMES", "BOARDGAMES"],
       domainOrder: ["BOARDGAMES", "GAMES", "MEDIA"],
     } as UserDto;
     renderWithQuery(ReviewsPage, {});
-    const group = await screen.findByRole("tablist", {
+    const group = await screen.findByRole("group", {
       name: m.reviews_filter_domain(),
     });
     expect(
       within(group)
-        .getAllByRole("tab")
+        .getAllByRole("button")
         .map((tab) => tab.textContent?.trim()),
     ).toEqual([
       m.common_all(),
@@ -115,32 +97,27 @@ describe("Reviews page", () => {
     ]);
     expect(
       (
-        within(group).getByRole("tab", {
+        within(group).getByRole("button", {
           name: m.common_Boardgames(),
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
     expect(
-      within(group).queryByRole("tab", { name: m.common_Podcasts() }),
+      within(group).queryByRole("button", { name: m.common_Podcasts() }),
     ).toBeNull();
   });
 
-  it("sums up the reviews in the subtitle", async () => {
+  it("sums up the reviews in figures", async () => {
     renderWithQuery(ReviewsPage, {});
 
-    expect(
-      await screen.findByText(
-        [
-          m.reviews_count_other({ count: 3 }),
-          m.reviews_page_average({
-            average: formatNumber(25 / 3, {
-              maximumFractionDigits: 1,
-            }),
-          }),
-          m.reviews_page_public({ count: 1 }),
-        ].join(" · "),
-      ),
-    ).toBeTruthy();
+    await screen.findByText(m.reviews_stat_count());
+    const figure = (label: string) =>
+      screen.getByText(label).closest("div")!.textContent;
+    expect(figure(m.reviews_stat_count())).toContain("3");
+    expect(figure(m.reviews_stat_average())).toContain(
+      formatNumber(25 / 3, { maximumFractionDigits: 1 }),
+    );
+    expect(figure(m.reviews_stat_public())).toContain("1");
   });
 
   it("searches, filters by domain and sorts by rating", async () => {
@@ -155,7 +132,12 @@ describe("Reviews page", () => {
     ]);
 
     await user.click(
-      screen.getByRole("button", { name: m.reviews_sort_best() }),
+      screen.getByRole("combobox", {
+        name: new RegExp(m.reviews_sort_label()),
+      }),
+    );
+    await user.click(
+      screen.getByRole("option", { name: m.reviews_sort_best() }),
     );
     expect(titles()).toEqual([
       "Baldur's Gate 3",
@@ -163,7 +145,7 @@ describe("Reviews page", () => {
       "Oppenheimer",
     ]);
 
-    await user.click(screen.getByRole("tab", { name: m.common_Media() }));
+    await user.click(screen.getByRole("button", { name: m.common_Media() }));
     expect(titles()).toEqual(["Dune : Deuxième partie", "Oppenheimer"]);
 
     await user.type(
@@ -178,9 +160,12 @@ describe("Reviews page", () => {
     const user = userEvent.setup();
     await screen.findByText("Oppenheimer");
 
-    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-    await user.click(screen.getByRole("button", { name: m.common_select() }));
-    await user.click(screen.getAllByRole("checkbox")[0]);
+    await user.click(
+      screen.getByRole("button", { name: m.library_select_start() }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Dune : Deuxième partie" }),
+    );
 
     const bar = await screen.findByRole("region", {
       name: m.reviews_selection_count({ count: 1 }),
@@ -203,8 +188,12 @@ describe("Reviews page", () => {
     renderWithQuery(ReviewsPage, {});
     const user = userEvent.setup();
     await screen.findByText("Oppenheimer");
-    await user.click(screen.getByRole("button", { name: m.common_select() }));
-    await user.click(screen.getAllByRole("checkbox")[0]);
+    await user.click(
+      screen.getByRole("button", { name: m.library_select_start() }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Dune : Deuxième partie" }),
+    );
     const bar = await screen.findByRole("region", {
       name: m.reviews_selection_count({ count: 1 }),
     });
@@ -235,8 +224,12 @@ describe("Reviews page", () => {
     renderWithQuery(ReviewsPage, {});
     const user = userEvent.setup();
     await screen.findByText("Oppenheimer");
-    await user.click(screen.getByRole("button", { name: m.common_select() }));
-    await user.click(screen.getAllByRole("checkbox")[0]);
+    await user.click(
+      screen.getByRole("button", { name: m.library_select_start() }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Dune : Deuxième partie" }),
+    );
     const bar = await screen.findByRole("region", {
       name: m.reviews_selection_count({ count: 1 }),
     });
@@ -292,9 +285,7 @@ describe("Reviews page", () => {
   });
 });
 
-describe("Reviews page in the V2", () => {
-  beforeEach(() => applyUiVersion(true));
-
+describe("Reviews page", () => {
   it("keeps the reviews of a rating's bar, then all of them again", async () => {
     renderWithQuery(ReviewsPage, {});
     const nine = await screen.findByRole("button", {

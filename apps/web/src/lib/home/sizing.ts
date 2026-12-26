@@ -15,7 +15,7 @@ const SHELL_X = 16 * 2 + 2;
 const SHELL_Y = 16 * 2 + 24 + 12 + 2;
 
 /**
- * How « Que regarder ce soir ? » shows its idea in the V2: over the whole block,
+ * How « Que regarder ce soir ? » shows its idea: over the whole block,
  * straight on the page with its facts beside it, or in its own colours.
  */
 export const tonightLook = ({

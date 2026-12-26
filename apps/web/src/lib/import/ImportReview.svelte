@@ -13,7 +13,7 @@
   import { importGroupLabel, importListSubtitle } from "./import-presentation";
   import type { useMatchSearch } from "./match-search.svelte";
 
-  // The V2's review: one tab per group of the export, and one for what found
+  // The review: one tab per group of the export, and one for what found
   // no match, wherever it comes from.
   let {
     plan,

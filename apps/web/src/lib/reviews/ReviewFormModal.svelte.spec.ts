@@ -58,7 +58,7 @@ function renderModal(review: Review | null = null) {
 }
 
 const slider = () =>
-  screen.getByRole<HTMLInputElement>("slider", {
+  screen.getByRole("slider", {
     name: m.reviews_rating_out_of_ten(),
   });
 const textArea = () =>
@@ -66,11 +66,13 @@ const textArea = () =>
     name: m.reviews_optional_text(),
   });
 const saveButton = () =>
-  screen.getByRole<HTMLButtonElement>("button", { name: m.common_save() });
+  screen.getByRole<HTMLButtonElement>("button", { name: m.common_publish() });
 
+/** From the top, half a point a press. */
 async function rate(value: number) {
-  slider().value = String(value);
-  await fireEvent.input(slider());
+  await fireEvent.keyDown(slider(), { key: "End" });
+  for (let at = 10; at > value; at -= 0.5)
+    await fireEvent.keyDown(slider(), { key: "ArrowLeft" });
 }
 
 describe("ReviewFormModal", () => {
@@ -119,7 +121,7 @@ describe("ReviewFormModal", () => {
       visibility: "FRIENDS",
     });
     expect(textArea().value).toBe("First take");
-    expect(slider().value).toBe("5");
+    expect(slider().getAttribute("aria-valuenow")).toBe("5");
 
     await user.clear(textArea());
     await user.type(textArea(), "Second thoughts");
@@ -129,7 +131,9 @@ describe("ReviewFormModal", () => {
       visibility: "FRIENDS",
     };
 
-    await waitFor(() => expect(slider().value).toBe("5"));
+    await waitFor(() =>
+      expect(slider().getAttribute("aria-valuenow")).toBe("5"),
+    );
     expect(textArea().value).toBe("Second thoughts");
   });
 
@@ -199,7 +203,7 @@ describe("ReviewFormModal", () => {
 
     renderModal();
 
-    expect(slider().value).toBe("9");
+    expect(slider().getAttribute("aria-valuenow")).toBe("9");
     expect(textArea().value).toBe("Unfinished thought");
     expect(screen.getByText(m.reviews_draft_restored())).toBeTruthy();
   });

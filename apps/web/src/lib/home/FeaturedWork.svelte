@@ -20,7 +20,7 @@
   } from "./widgets/media";
 
   // One work in large with its next step, the others as thumbnails that take
-  // its place. The V2's display of "À voir" for a home never customised.
+  // its place. The display of "À voir" for a home never customised.
   let {
     items,
     size,

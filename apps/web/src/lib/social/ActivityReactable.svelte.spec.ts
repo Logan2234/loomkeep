@@ -15,7 +15,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
-import ActivityItem from "./ActivityItem.svelte";
+import FeedRow from "./FeedRow.svelte";
 
 function activity(
   reactions: Partial<ActivityEventDto["reactions"]> = {},
@@ -48,7 +48,7 @@ function show(event: ActivityEventDto) {
   return render(QueryHarness, {
     props: {
       client: new QueryClient(),
-      component: ActivityItem,
+      component: FeedRow,
       props: { event },
     },
     target: document.body.appendChild(document.createElement("ul")),

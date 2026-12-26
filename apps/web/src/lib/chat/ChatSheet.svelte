@@ -33,7 +33,7 @@
   // Over the list, which stays put beneath: a conversation slides in from the
   // right and back out the same way. The veil's padding isn't inherited here.
   const PANE =
-    "bg-surface v2:bg-bg absolute inset-0 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]";
+    " bg-bg absolute inset-0 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]";
 
   const showsWork = $derived(chat.tab === "works" && !!chat.activeWork);
   const showsConversation = $derived(
@@ -53,7 +53,7 @@
   aria-modal="true"
   aria-label={m.chat_title()}
   transition:fly={{ y: 24, duration: reduced ? 0 : 240 }}
-  class="bg-surface v2:bg-bg fixed inset-0 z-50 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+  class="bg-bg fixed inset-0 z-50 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
   <div class="flex min-h-0 flex-1 flex-col" inert={paneOpen}>
     <header class="flex items-center gap-1 px-2 pt-3 pb-1">
       <button
@@ -63,8 +63,7 @@
         onclick={() => chat.close()}>
         <Icon name="x" class="h-5 w-5" />
       </button>
-      <h2
-        class="font-display v2:text-3xl min-w-0 flex-1 text-2xl font-extrabold">
+      <h2 class="font-display min-w-0 flex-1 text-3xl font-extrabold">
         {m.chat_title()}
       </h2>
       {#if chat.tab === "friends" && canInvite}
@@ -91,7 +90,6 @@
       <ChatTabs
         unread={inbox.unread}
         worksUnread={inbox.worksUnread}
-        size="h-10"
         onfriends={() => {
           // The tabs show from the list: a conversation still selected from before
           // (a work opened over it) mustn't open instead.
@@ -101,9 +99,7 @@
 
     {#if chat.tab === "friends"}
       <div class="px-4 pb-1.5">
-        <ChatSearchField
-          bind:value={inbox.search}
-          height="v2:h-11.5 h-11 text-base" />
+        <ChatSearchField bind:value={inbox.search} height="h-11.5 text-base" />
       </div>
       <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-2">
         {#each inbox.shown as conversation (conversation.id)}

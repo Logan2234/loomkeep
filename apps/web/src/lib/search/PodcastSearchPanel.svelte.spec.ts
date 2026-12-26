@@ -41,7 +41,9 @@ describe("PodcastSearchPanel", () => {
     expect(screen.getByText("WNYC Studios")).toBeTruthy();
 
     await userEvent.click(
-      screen.getByRole("button", { name: m.search_result_add() }),
+      screen.getByRole("button", {
+        name: m.chat_work_add({ title: "Radiolab" }),
+      }),
     );
     expect(added).toEqual({
       source: "PODCAST_INDEX",

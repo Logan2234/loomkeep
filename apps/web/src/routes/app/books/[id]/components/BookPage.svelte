@@ -78,7 +78,6 @@
     sagaKey,
     editions,
     saving,
-    reviewMeta,
     onAdd,
     onPatch,
     onRemove,
@@ -98,7 +97,6 @@
       onChange: (value: string) => void;
     };
     saving: boolean;
-    reviewMeta: string;
     onAdd: () => void;
     onPatch: (changes: Patch) => void;
     onRemove: () => void;
@@ -291,7 +289,6 @@
         targetType="BOOK"
         targetId={entry.book.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
     <ExternalRatingChips ratings={detail.ratings} />
@@ -380,7 +377,6 @@
         targetType="BOOK"
         targetId={entry.book.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl}
         compact />
     </SideBlock>
@@ -530,7 +526,6 @@
         targetType="BOOK"
         targetId={entry.book.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
   </div>

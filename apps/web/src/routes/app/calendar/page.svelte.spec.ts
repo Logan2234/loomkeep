@@ -4,7 +4,6 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -84,7 +83,7 @@ afterEach(() => {
 
 describe("calendar page", () => {
   it.each([true, false])(
-    "keeps video tabs together when games first is %s",
+    "puts the games where the viewer does, when games first is %s",
     async (gamesFirst) => {
       auth.user = {
         domainOrder: gamesFirst ? ["GAMES", "MEDIA"] : ["MEDIA", "GAMES"],
@@ -105,12 +104,9 @@ describe("calendar page", () => {
       ]);
       renderWithQuery(CalendarPage, {});
       await screen.findByRole("link", { name: /Future game/ });
-      const video = [
-        `${m.calendar_filter_series()} (1)`,
-        `${m.calendar_filter_anime()} (0)`,
-        `${m.media_movie()} (0)`,
-      ];
-      const game = `${m.common_Games()} (1)`;
+      // Only what the calendar can fill, after "All".
+      const series = m.calendar_filter_series();
+      const game = m.common_Games();
       const chips = screen.getByRole("group", {
         name: m.calendar_filter_label(),
       });
@@ -119,8 +115,8 @@ describe("calendar page", () => {
           .getAllByRole("button")
           .map((chip) => chip.textContent?.trim()),
       ).toEqual([
-        ...(gamesFirst ? [game, ...video] : [...video, game]),
-        `${m.calendar_alerts_muted()} (0)`,
+        m.search_tab_all(),
+        ...(gamesFirst ? [game, series] : [series, game]),
       ]);
     },
   );
@@ -149,8 +145,10 @@ describe("calendar page", () => {
     const button = await screen.findByRole("button", {
       name: m.media_movie_reminder_enable(),
     });
-    expect(screen.getByText(`${m.media_release_cinema()} · FR`)).toBeTruthy();
-    expect(screen.queryByText("SnullEnull")).toBeNull();
+    expect(
+      screen.getByText(new RegExp(`^${m.media_release_cinema()}`)),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toContain("null");
     await userEvent.setup().click(button);
     await waitFor(() =>
       expect(patched).toEqual([
@@ -240,8 +238,7 @@ describe("calendar page", () => {
     const button = await screen.findByRole("button", {
       name: m.media_movie_reminder_enable(),
     });
-    expect(screen.getByText("Daft Punk")).toBeTruthy();
-    expect(screen.getByText(m.music_album())).toBeTruthy();
+    expect(screen.getByText(/Daft Punk/)).toBeTruthy();
     expect(
       screen.getByRole("link", { name: /Discovery/ }).getAttribute("href"),
     ).toBe("/app/music/mbid-1");
@@ -315,22 +312,7 @@ describe("calendar page", () => {
     renderWithQuery(CalendarPage, {});
 
     await screen.findByRole("link", { name: /Andor/ });
-    expect(screen.getByText(m.calendar_alerts_muted())).toBeTruthy();
-  });
-
-  it("offers the calendar subscription from the header's menu", async () => {
-    renderWithQuery(CalendarPage, {});
-    const user = userEvent.setup();
-
-    await user.click(
-      await screen.findByRole("button", { name: m.common_more_actions() }),
-    );
-
-    expect(
-      screen.getByRole("menuitem", {
-        name: new RegExp(m.calendar_subscribe_button()),
-      }),
-    ).toBeTruthy();
+    expect(screen.getAllByText(m.calendar_alerts_muted())).not.toHaveLength(0);
   });
 
   it("switches to the premieres on the same page, linkable", async () => {
@@ -356,41 +338,6 @@ describe("calendar page", () => {
     ).toBe("true");
   });
 
-  it("narrows the list with a filter chip and shows everything again once it is off", async () => {
-    serveCalendar([
-      upcoming("e1", "Lanterns", 7, 1, { episodeAlertsMuted: true }),
-      upcoming("e2", "Futurama", 10, 1),
-    ]);
-    renderWithQuery(CalendarPage, {});
-    const user = userEvent.setup();
-
-    await screen.findByRole("button", {
-      name: m.calendar_mute_series({ title: "Futurama" }),
-    });
-    const mutedChip = screen.getByRole("button", {
-      name: `${m.calendar_alerts_muted()} (1)`,
-    });
-    await user.click(mutedChip);
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", {
-          name: m.calendar_mute_series({ title: "Futurama" }),
-        }),
-      ).toBeNull(),
-    );
-    expect(
-      screen.getByRole("button", {
-        name: m.calendar_unmute_series({ title: "Lanterns" }),
-      }),
-    ).toBeTruthy();
-
-    await user.click(mutedChip);
-    await screen.findByRole("button", {
-      name: m.calendar_mute_series({ title: "Futurama" }),
-    });
-  });
-
   it("lists only the days something airs, the strip keeping the week", async () => {
     renderWithQuery(CalendarPage, {});
 
@@ -400,14 +347,11 @@ describe("calendar page", () => {
     expect(strip.children).toHaveLength(7);
     // e1 and e2 air tomorrow: the only link in the strip.
     expect(strip.querySelectorAll("a")).toHaveLength(1);
-    expect(document.querySelectorAll("section[id]")).toHaveLength(2);
+    expect(document.querySelectorAll("section[id]")).toHaveLength(1);
   });
 });
 
-describe("calendar page in the V2", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("calendar page", () => {
   it("counts the week, and leads each day of it to its section", async () => {
     renderWithQuery(CalendarPage, {});
 

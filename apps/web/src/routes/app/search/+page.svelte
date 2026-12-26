@@ -10,17 +10,14 @@
     type RecentSearch,
   } from "#lib/search/recent-searches.js";
   import CreatorResults from "#lib/search/CreatorResults.svelte";
-  import CreatorRow from "#lib/search/CreatorRow.svelte";
   import { createBarcodeScan } from "#lib/search/barcode-scan.svelte.js";
   import RecentSearches from "#lib/search/RecentSearches.svelte";
-  import SearchBar from "#lib/search/SearchBar.svelte";
   import SearchHeader, {
     type SearchTab,
   } from "#lib/search/SearchHeader.svelte";
   import { searchExamples } from "#lib/search/search-examples.js";
   import SearchTools from "#lib/search/SearchTools.svelte";
   import UnifiedResults from "#lib/search/UnifiedResults.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     creatorHitHref,
     parseCreatorQuery,
@@ -35,13 +32,11 @@
   import { resolveLink } from "#lib/api/links.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
-  import PageHeader from "#lib/ui/PageHeader.svelte";
   import BookSearchPanel from "#lib/search/BookSearchPanel.svelte";
   import GameSearchPanel from "#lib/search/GameSearchPanel.svelte";
   import MediaSearchPanel from "#lib/search/MediaSearchPanel.svelte";
   import MusicSearchPanel from "#lib/search/MusicSearchPanel.svelte";
   import PodcastSearchPanel from "#lib/search/PodcastSearchPanel.svelte";
-  import UnifiedSearchPanel from "#lib/search/UnifiedSearchPanel.svelte";
   import DiscoverShelves from "#lib/search/discover/DiscoverShelves.svelte";
   import QuickAddPanel from "#lib/library/QuickAddPanel.svelte";
   import SearchSelectionBar from "#lib/search/SearchSelectionBar.svelte";
@@ -191,7 +186,11 @@
   // at each letter: Enter, or opening one of its results.
   function rememberOnOpen(event: MouseEvent) {
     if (selection.active) return;
-    if ((event.target as Element).closest("a")) rememberSearch(query);
+    const link = (event.target as Element).closest("a");
+    // A person, a studio or a franchise is remembered itself (openCreator), not
+    // the letters that found it.
+    if (link && !/^\/app\/(people|studios|franchises)\//.test(link.pathname))
+      rememberSearch(query);
   }
 
   // Tab cycles the domain instead of leaving the field — the tabs above the
@@ -261,7 +260,6 @@
       : undefined,
   );
 
-  const v2 = isUiV2();
   const headerTabs = $derived<(SearchTab & { isNew?: boolean })[]>([
     ...(hasAllTab
       ? [
@@ -363,41 +361,17 @@
   <title>{m.common_search()} · {m.common_loomkeep()}</title>
 </svelte:head>
 
-<div class="mx-auto max-w-6xl px-5 py-6 md:px-8 {v2 ? 'md:py-8' : 'md:py-10'}">
-  {#if v2}
-    <SearchHeader
-      bind:query
-      {placeholder}
-      tabs={headerTabs}
-      current={domain}
-      busy={searching}
-      lightUrl={typed && domain === ALL && !searching ? bestCover : null}
-      onSelect={(tab) => (domain = tab as Tab)}
-      onkeydown={handleSearchKeydown}
-      scan={scan.button} />
-  {:else}
-    <PageHeader
-      back="/app"
-      backInHistory
-      backOnPhoneOnly
-      icon="search"
-      title={m.common_search()}
-      class="mb-6" />
-
-    <SearchBar
-      bind:query
-      {placeholder}
-      tabs={showTabs ? headerTabs : []}
-      current={domain}
-      accent={domain === ALL || domain === MEMBERS
-        ? "var(--accent)"
-        : DOMAINS[domain].accent}
-      bind:mediaType
-      bind:bookMode
-      onSelect={(tab) => (domain = tab as Tab)}
-      onkeydown={handleSearchKeydown}
-      scan={scan.button} />
-  {/if}
+<div class="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-8">
+  <SearchHeader
+    bind:query
+    {placeholder}
+    tabs={headerTabs}
+    current={domain}
+    busy={searching}
+    lightUrl={typed && domain === ALL && !searching ? bestCover : null}
+    onSelect={(tab) => (domain = tab as Tab)}
+    onkeydown={handleSearchKeydown}
+    scan={scan.button} />
 
   {#if domain === MEMBERS}
     <MemberSearchPanel {query} />
@@ -438,13 +412,8 @@
       </p>
     </EmptyState>
   {:else if peopleMode}
-    {#if people && people.length > 0 && v2}
+    {#if people && people.length > 0}
       <CreatorResults
-        hits={people}
-        title={m.search_creators_people()}
-        onopen={openCreator} />
-    {:else if people && people.length > 0}
-      <CreatorRow
         hits={people}
         title={m.search_creators_people()}
         onopen={openCreator} />
@@ -461,12 +430,7 @@
       <MembersShelf {query} onshowall={() => (domain = MEMBERS)} />
     {/if}
   {:else}
-    {#if creatorRow && !v2}
-      <CreatorRow
-        hits={creatorRow.hits}
-        title={creatorRow.title}
-        onopen={openCreator} />
-    {:else if creatorRow && domain !== ALL}
+    {#if creatorRow && domain !== ALL}
       <div class="mb-9" in:fade={{ duration: reducedMotion ? 0 : 180 }}>
         <CreatorResults
           hits={creatorRow.hits}
@@ -474,7 +438,7 @@
           onopen={openCreator} />
       </div>
     {/if}
-    {#if v2 && domain !== ALL}
+    {#if domain !== ALL}
       <SearchTools
         {domain}
         bind:mediaType
@@ -484,7 +448,7 @@
     {/if}
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
     <div onclick={rememberOnOpen}>
-      {#if domain === ALL && v2}
+      {#if domain === ALL}
         <UnifiedResults
           {query}
           order={enabledTabs.map(([d]) => d)}
@@ -494,12 +458,6 @@
           onSettled={(count) => (worksSettled = count)}
           onBest={(cover) => (bestCover = cover)}
           onopencreator={openCreator} />
-      {:else if domain === ALL}
-        <UnifiedSearchPanel
-          {query}
-          order={enabledTabs.map(([d]) => d)}
-          onseeall={(d) => (domain = d)}
-          onSettled={(count) => (worksSettled = count)} />
       {:else if domain === Domain.MEDIA}
         <MediaSearchPanel
           {query}

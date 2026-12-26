@@ -13,7 +13,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Banner from "#lib/ui/Banner.svelte";
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import { formatNumber } from "#lib/ui/format.js";
@@ -31,7 +30,6 @@
 
   const shownDomains = $derived<Domain[]>(auth.user?.enabledDomains ?? []);
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
 
   function domainNames(group: ReachGroup): string {
     return group.domains.map((domain) => DOMAINS[domain].label).join(", ");
@@ -54,7 +52,7 @@
     </span>
   {:else}
     <span class="text-dim">
-      {v2 ? m.common_no().toLowerCase() : "—"}<span class="sr-only">
+      {m.common_no().toLowerCase()}<span class="sr-only">
         {m.settings_data_overview_not_seen()}
       </span>
     </span>
@@ -99,18 +97,13 @@
   </tr>
 {/snippet}
 
-{#snippet question(n: number, title: string, answer: string)}
+{#snippet question(title: string, answer: string)}
   <header class="flex items-baseline gap-3">
-    <span
-      class="bg-accent text-accent-fg v2:hidden inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-sm font-bold"
-      aria-hidden="true">
-      {n}
-    </span>
-    <h2 class="font-display v2:text-xl text-lg font-bold text-balance">
+    <h2 class="font-display text-xl font-bold text-balance">
       {title}
     </h2>
   </header>
-  <p class="text-dim v2:mt-1 v2:text-soft mt-2 max-w-2xl">{answer}</p>
+  <p class="text-soft mt-1 max-w-2xl">{answer}</p>
 {/snippet}
 
 {#snippet countRow(label: string, count: number)}
@@ -122,8 +115,7 @@
 
 {#snippet keepRow(when: string, what: string, hint?: string)}
   <li class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3 px-4 py-3">
-    <span
-      class="timecode text-accent v2:text-fg v2:text-base text-sm font-bold">
+    <span class="timecode text-fg text-base font-bold">
       {when}
     </span>
     <span>
@@ -148,7 +140,6 @@
       <section aria-labelledby="q1">
         <div id="q1">
           {@render question(
-            1,
             m.settings_data_overview_q1_title(),
             shareAnswer(overview),
           )}
@@ -156,12 +147,12 @@
 
         {#if appConfig.socialEnabled}
           <div
-            class="inset-card v2:rounded-[18px] v2:px-4.5 v2:py-1.5 mt-4 overflow-x-auto px-4">
+            class="inset-card mt-4 overflow-x-auto rounded-[18px] px-4.5 py-1.5">
             <table class="w-full text-sm md:text-base">
               <thead>
-                <tr class="border-border v2:border-b-0 v2:text-dim border-b">
+                <tr class="border-border text-dim border-b-0">
                   <th scope="col" class="text-dim py-2 pr-3 text-left text-sm">
-                    <span class="v2:sr-only">
+                    <span class="sr-only">
                       {m.settings_data_overview_col_data()}
                     </span>
                   </th>
@@ -206,7 +197,7 @@
                   {#snippet members()}{@render seen(group.members)}{/snippet}
                   {#snippet friends()}{@render seen(group.friends)}{/snippet}
                   {@render row(
-                    v2 && library.length === 1
+                    library.length === 1
                       ? m.common_library()
                       : m.settings_data_overview_row_library({
                           domains: domainNames(group),
@@ -222,7 +213,7 @@
                   {#snippet members()}{@render seen(group.members)}{/snippet}
                   {#snippet friends()}{@render seen(group.friends)}{/snippet}
                   {@render row(
-                    v2 && activity.length === 1
+                    activity.length === 1
                       ? m.common_activity()
                       : m.settings_data_overview_row_activity({
                           domains: domainNames(group),
@@ -299,7 +290,7 @@
                 )}
 
                 {#snippet never()}{@render seen(false)}{/snippet}
-                {#if appConfig.chatEnabled && v2}
+                {#if appConfig.chatEnabled}
                   {@render row(
                     m.settings_data_overview_row_messages(),
                     m.settings_data_overview_messages_hint(),
@@ -307,24 +298,6 @@
                     never,
                     never,
                   )}
-                {:else if appConfig.chatEnabled}
-                  <tr>
-                    <th scope="row" class="py-3 pr-3 text-left font-normal">
-                      <span class="block font-semibold">
-                        {m.settings_data_overview_row_messages()}
-                      </span>
-                      <span class="timecode text-micro block md:hidden">
-                        {formatNumber(shared.messages)}
-                      </span>
-                    </th>
-                    <td colspan="2" class="px-2 py-3 text-center text-sm">
-                      {m.settings_data_overview_row_messages_reach()}
-                    </td>
-                    <td
-                      class="timecode hidden py-3 pl-3 text-right text-sm md:table-cell">
-                      {formatNumber(shared.messages)}
-                    </td>
-                  </tr>
                 {/if}
               </tbody>
             </table>
@@ -338,7 +311,6 @@
       <section aria-labelledby="q2">
         <div id="q2">
           {@render question(
-            2,
             m.settings_data_overview_q2_title(),
             m.settings_data_overview_q2_answer(),
           )}
@@ -374,13 +346,12 @@
       <section aria-labelledby="q3">
         <div id="q3">
           {@render question(
-            3,
             m.settings_data_overview_q3_title(),
             m.settings_data_overview_q3_answer(),
           )}
         </div>
         <div class="mt-4 grid gap-3 md:grid-cols-2">
-          <div class="inset-card v2:rounded-[18px] v2:p-4.5 p-4">
+          <div class="inset-card rounded-[18px] p-4.5">
             <h3 class="font-semibold">
               {m.settings_data_overview_admin_sees()}
             </h3>
@@ -392,7 +363,7 @@
               <li>{m.settings_data_overview_admin_export()}</li>
             </ul>
           </div>
-          <div class="inset-card v2:rounded-[18px] v2:p-4.5 p-4">
+          <div class="inset-card rounded-[18px] p-4.5">
             <h3 class="font-semibold">
               {m.settings_data_overview_admin_not_sees()}
             </h3>
@@ -414,7 +385,6 @@
       <section aria-labelledby="q4">
         <div id="q4">
           {@render question(
-            4,
             m.settings_data_overview_q4_title(),
             m.settings_data_overview_q4_answer(),
           )}
@@ -458,17 +428,15 @@
       <section aria-labelledby="q5">
         <div id="q5">
           {@render question(
-            5,
             m.settings_data_overview_q5_title(),
             m.settings_data_overview_q5_answer({
               days: ACCOUNT_DELETION_GRACE_DAYS,
             }),
           )}
         </div>
-        <div
-          class="v2:gap-x-7 v2:gap-y-8 mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div class="mt-4 grid grid-cols-2 gap-3 gap-x-7 gap-y-8 md:grid-cols-4">
           <div
-            class="inset-card border-danger v2:rounded-none v2:border-x-0 v2:border-t-2 v2:border-b-0 v2:bg-transparent v2:p-0 v2:pt-3 border-t-4 p-4">
+            class="inset-card border-danger rounded-none border-x-0 border-t-2 border-b-0 bg-transparent p-0 pt-3">
             <h3 class="font-semibold">
               {m.settings_data_overview_fate_deleted()}
             </h3>
@@ -486,7 +454,7 @@
             </ul>
           </div>
           <div
-            class="inset-card border-warning v2:rounded-none v2:border-x-0 v2:border-t-2 v2:border-b-0 v2:bg-transparent v2:p-0 v2:pt-3 border-t-4 p-4">
+            class="inset-card border-warning rounded-none border-x-0 border-t-2 border-b-0 bg-transparent p-0 pt-3">
             <h3 class="font-semibold">
               {m.settings_data_overview_fate_anonymized()}
             </h3>
@@ -515,7 +483,7 @@
             </ul>
           </div>
           <div
-            class="inset-card border-success v2:rounded-none v2:border-x-0 v2:border-t-2 v2:border-b-0 v2:bg-transparent v2:p-0 v2:pt-3 border-t-4 p-4">
+            class="inset-card border-success rounded-none border-x-0 border-t-2 border-b-0 bg-transparent p-0 pt-3">
             <h3 class="font-semibold">
               {m.settings_data_overview_fate_transferred()}
             </h3>
@@ -532,7 +500,7 @@
             </ul>
           </div>
           <div
-            class="inset-card border-accent v2:rounded-none v2:border-x-0 v2:border-t-2 v2:border-b-0 v2:bg-transparent v2:p-0 v2:pt-3 border-t-4 p-4">
+            class="inset-card border-accent rounded-none border-x-0 border-t-2 border-b-0 bg-transparent p-0 pt-3">
             <h3 class="font-semibold">
               {m.settings_data_overview_fate_kept()}
             </h3>

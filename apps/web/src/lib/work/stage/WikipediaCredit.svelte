@@ -2,8 +2,7 @@
   import { CC_BY_SA } from "#lib/constants/external-links.js";
   import { m } from "#lib/paraglide/messages.js";
 
-  // The V2 pages' credit under a Wikipedia extract; the V1's is
-  // `work/WikipediaCredit.svelte`.
+  // The credit under a Wikipedia extract.
   let {
     url,
     lang,

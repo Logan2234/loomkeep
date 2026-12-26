@@ -56,15 +56,9 @@ it("orders import groups and excludes disabled domains", async () => {
   );
   const { container, client } = renderWithQuery(ImportPage, {});
   expect(
-    Array.from(container.querySelectorAll("section > p.timecode")).map((p) =>
+    Array.from(container.querySelectorAll("section > h2")).map((p) =>
       p.textContent?.trim(),
     ),
-  ).toEqual([
-    // The CSV spans every domain: it stays first, whatever the order.
-    m.settings_import_any_domain(),
-    m.common_Games(),
-    m.common_Books(),
-    m.common_Media(),
-  ]);
+  ).toEqual([m.common_Games(), m.common_Books(), m.common_Media()]);
   await waitFor(() => expect(client.isFetching()).toBe(0));
 });

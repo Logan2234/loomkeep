@@ -20,7 +20,7 @@ const STAGES: Record<string, LibraryStage> = {
 const stageOf = (item: LibraryItemView): LibraryStage =>
   STAGES[item.status.value] ?? "active";
 
-/** What a V2 card, row or list says about a work beside its title. */
+/** What a card, row or list says about a work beside its title. */
 export interface CardLine {
   icon?: IconName;
   text: string;

@@ -15,7 +15,7 @@
   import { releaseKind } from "../calendar-days";
   import AlertBellButton from "./AlertBellButton.svelte";
 
-  // One release of the V2 calendar. `large` is for what comes out today: its
+  // One release of the calendar. `large` is for what comes out today: its
   // cover in its own light.
   let {
     entry,

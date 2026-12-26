@@ -245,7 +245,7 @@
       </span>
       {#if row.type === "textarea"}
         <textarea
-          class="input v2:max-w-xl min-h-20"
+          class="input min-h-20 max-w-xl"
           maxlength={INSTANCE_TEXT_MAX_LENGTH[row.key]}
           value={settings?.values[row.key] ?? ""}
           disabled={!!settings?.lockedBy[row.key] || saveMut.loading}
@@ -253,7 +253,7 @@
       {:else}
         <input
           type={row.type}
-          class="input v2:max-w-xl"
+          class="input max-w-xl"
           maxlength={INSTANCE_TEXT_MAX_LENGTH[row.key]}
           value={settings?.values[row.key] ?? ""}
           disabled={!!settings?.lockedBy[row.key] || saveMut.loading}
@@ -264,7 +264,7 @@
 {/snippet}
 
 {#snippet toggleRow(key: ToggleKey, label: string, hint: string)}
-  <div class="setting-row v2:items-center flex items-start gap-4 p-4">
+  <div class="setting-row flex items-center gap-4 p-4">
     <div class="min-w-0 flex-1">
       <p class="font-semibold">
         {label}
@@ -311,7 +311,7 @@
   {:else if settings}
     <section class="mt-6 flex flex-col gap-3">
       <div>
-        <h2 class="font-display v2:text-xl text-lg font-bold">
+        <h2 class="font-display text-xl font-bold">
           {m.admin_settings_features()}
         </h2>
         <p class="text-dim text-sm">{m.admin_settings_features_hint()}</p>
@@ -324,9 +324,9 @@
     </section>
 
     {#if !hosted}
-      <section class="v2:mt-12 mt-8 flex flex-col gap-3">
+      <section class="mt-12 flex flex-col gap-3">
         <div>
-          <h2 class="font-display v2:text-xl text-lg font-bold">
+          <h2 class="font-display text-xl font-bold">
             {m.admin_settings_identity()}
             {#if isFeatureNew("instance-identity")}<NewBadge />{/if}
           </h2>
@@ -342,9 +342,9 @@
         </div>
       </section>
 
-      <section class="v2:mt-12 mt-8 flex flex-col gap-3">
+      <section class="mt-12 flex flex-col gap-3">
         <div>
-          <h2 class="font-display v2:text-xl text-lg font-bold">
+          <h2 class="font-display text-xl font-bold">
             {m.admin_settings_legal()}
           </h2>
           <p class="text-dim text-sm">{m.admin_settings_legal_hint()}</p>
@@ -355,9 +355,9 @@
       </section>
     {/if}
 
-    <section class="v2:mt-12 mt-8 flex flex-col gap-3">
+    <section class="mt-12 flex flex-col gap-3">
       <div>
-        <h2 class="font-display v2:text-xl text-lg font-bold">
+        <h2 class="font-display text-xl font-bold">
           {m.common_domains()}
           {#if isFeatureNew("instance-domains")}<NewBadge />{/if}
         </h2>
@@ -368,7 +368,7 @@
           {@const key = DOMAIN_SETTING[domain]}
           {@const missing = settings.missingEnv[key]}
           {@const isLast = offered.length === 1 && offered[0] === domain}
-          <div class="setting-row v2:items-center flex items-start gap-4 p-4">
+          <div class="setting-row flex items-center gap-4 p-4">
             <div class="min-w-0 flex-1">
               <p class="font-semibold">{DOMAINS[domain].label}</p>
               <p class="text-dim text-sm">{hint}</p>
@@ -407,8 +407,8 @@
       </div>
     </section>
 
-    <section class="v2:mt-12 mt-8 flex flex-col gap-3">
-      <h2 class="font-display v2:text-xl text-lg font-bold">
+    <section class="mt-12 flex flex-col gap-3">
+      <h2 class="font-display text-xl font-bold">
         {m.admin_settings_public_api()}
       </h2>
       <div class="card setting-rows overflow-hidden">
@@ -418,7 +418,7 @@
           m.admin_settings_public_api_enabled_hint(),
         )}
         {#each LIMITS as limit (limit.key)}
-          <label class="v2:items-center flex items-start gap-4 p-4">
+          <label class="flex items-center gap-4 p-4">
             <span class="min-w-0 flex-1">
               <span class="block font-semibold">{limit.label}</span>
               <span class="text-dim block text-sm">

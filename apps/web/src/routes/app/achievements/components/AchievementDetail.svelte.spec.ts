@@ -3,8 +3,8 @@ import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import type { AchievementGroup } from "../achievements";
-import { rarityLabel, rarityPercent } from "../labels";
-import AchievementLadder from "./AchievementLadder.svelte";
+import { rarityLabel } from "../labels";
+import AchievementDetail from "./AchievementDetail.svelte";
 
 function tier(
   tierName: "bronze" | "silver" | "gold",
@@ -25,7 +25,7 @@ function tier(
   };
 }
 
-describe("AchievementLadder", () => {
+describe("AchievementDetail", () => {
   it("gives each tier its own share of members, and none where the instance can't say", () => {
     const bronze = { percent: 45, upperBound: false };
     const gold = { percent: 3, upperBound: true };
@@ -35,21 +35,19 @@ describe("AchievementLadder", () => {
       tier("gold", gold),
     ];
 
-    const { container } = renderWithQuery(AchievementLadder, {
+    renderWithQuery(AchievementDetail, {
       group: {
         entries,
         next: entries[0],
         reachedTier: null,
       } as unknown as AchievementGroup,
       equippedCount: 0,
+      onclose: () => {},
     });
 
-    expect(screen.getByText(rarityPercent(bronze))).toBeTruthy();
-    expect(screen.getByText(rarityPercent(gold))).toBeTruthy();
-    // The compact figure is hidden from screen readers; the sentence isn't.
-    expect(screen.getByText(rarityLabel(bronze)!)).toBeTruthy();
-    expect(screen.getByText(rarityLabel(gold)!)).toBeTruthy();
-    // Silver has no share: its cell stays empty, keeping the columns aligned.
-    expect(container.querySelectorAll("span[title]")).toHaveLength(2);
+    expect(
+      screen.getByText(rarityLabel(bronze)!, { exact: false }),
+    ).toBeTruthy();
+    expect(screen.getByText(rarityLabel(gold)!, { exact: false })).toBeTruthy();
   });
 });

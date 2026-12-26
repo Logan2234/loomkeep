@@ -3,13 +3,12 @@ import type {
   PodcastEntryDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Page from "./+page.svelte";
 
 vi.mock("$app/state", () => ({
@@ -80,14 +79,8 @@ function renderPage(detail: PodcastDetailDto) {
   return patches;
 }
 
-afterEach(() => applyUiVersion(false));
-
-describe.each([
-  ["current interface", false],
-  ["V2", true],
-])("podcast page, %s", (_name, v2) => {
+describe("podcast page", () => {
   it("shows the podcast and starts following it", async () => {
-    applyUiVersion(v2);
     const patches = renderPage(DETAIL);
 
     expect(
@@ -104,7 +97,6 @@ describe.each([
   });
 
   it("offers to add a podcast not in the library", async () => {
-    applyUiVersion(v2);
     renderPage({ ...DETAIL, commentTargetId: null, entry: null });
 
     await screen.findAllByText("Curiosity on bended knee.");
@@ -117,8 +109,7 @@ describe.each([
   });
 });
 
-it("offers a note on the V2 page, not an ownership no podcast has", async () => {
-  applyUiVersion(true);
+it("offers a note, not an ownership no podcast has", async () => {
   renderPage(DETAIL);
 
   expect(

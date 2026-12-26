@@ -9,9 +9,9 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { delay, http, HttpResponse } from "msw";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { SALLES_V2 } from "./landing-content";
+import { SALLES } from "./landing-content";
 import { LANDING_LIBRARY } from "./landing-mock-data";
-import LandingV2 from "./LandingV2.svelte";
+import Landing from "./Landing.svelte";
 
 const instance = vi.hoisted(() => ({ hosted: true }));
 vi.mock("#lib/shell/hosted.js", () => ({
@@ -31,7 +31,7 @@ afterEach(() => {
   appConfig.welcomeMessage = "";
 });
 
-describe("landing V2 wall", () => {
+describe("landing wall", () => {
   const trending =
     "https://images.igdb.com/igdb/image/upload/t_cover_big/x.jpg";
   beforeEach(() => {
@@ -50,7 +50,7 @@ describe("landing V2 wall", () => {
         HttpResponse.json({ posters: [trending] }),
       ),
     );
-    const { container } = renderWithQuery(LandingV2, {});
+    const { container } = renderWithQuery(Landing, {});
 
     await waitFor(() => expect(sources(container)).toContain(trending));
   });
@@ -63,7 +63,7 @@ describe("landing V2 wall", () => {
         return HttpResponse.json({ posters: [trending] });
       }),
     );
-    const { client, container } = renderWithQuery(LandingV2, {});
+    const { client, container } = renderWithQuery(Landing, {});
     await tick();
     client.clear();
     bootstrap.ready = true;
@@ -78,7 +78,7 @@ describe("landing V2 wall", () => {
         () => new HttpResponse(null, { status: 503 }),
       ),
     );
-    const { container } = renderWithQuery(LandingV2, {});
+    const { container } = renderWithQuery(Landing, {});
 
     await waitFor(() =>
       expect(sources(container).length).toBeGreaterThan(LANDING_LIBRARY.length),
@@ -86,9 +86,9 @@ describe("landing V2 wall", () => {
   });
 });
 
-describe("landing V2 demo", () => {
+describe("landing demo", () => {
   it("moves the work, the level and the streak on at each press", async () => {
-    renderWithQuery(LandingV2, {});
+    renderWithQuery(Landing, {});
     const demo = section(m.landing_demo_title());
     expect(demo.getByText(m.landing_demo_streak({ days: 12 }))).toBeTruthy();
 
@@ -107,7 +107,7 @@ describe("landing V2 demo", () => {
   });
 
   it("goes on to the next work once one is finished", async () => {
-    renderWithQuery(LandingV2, {});
+    renderWithQuery(Landing, {});
 
     await fireEvent.click(button("BRAT"));
     await fireEvent.click(button(m.landing_demo_album_action()));
@@ -118,43 +118,41 @@ describe("landing V2 demo", () => {
   });
 });
 
-describe("landing V2 domains", () => {
+describe("landing domains", () => {
   it("counts the apps needed for what is picked", async () => {
-    renderWithQuery(LandingV2, {});
-    expect(
-      screen.getByText(m.landing_v2_verdict_many({ count: 4 })),
-    ).toBeTruthy();
+    renderWithQuery(Landing, {});
+    expect(screen.getByText(m.landing_verdict_many({ count: 4 }))).toBeTruthy();
 
-    for (const { label } of SALLES_V2.filter(
+    for (const { label } of SALLES.filter(
       (s) => s.shipped && !s.earlyAccess,
     ).slice(1)) {
       await fireEvent.click(button(label()));
     }
 
-    expect(screen.getByText(m.landing_v2_verdict_one())).toBeTruthy();
+    expect(screen.getByText(m.landing_verdict_one())).toBeTruthy();
   });
 
   it("never claims a planned domain is there", async () => {
-    renderWithQuery(LandingV2, {});
+    renderWithQuery(Landing, {});
 
     const row = screen
       .getByRole("rowheader", { name: m.common_loomkeep() })
       .closest("tr")!;
-    const planned = SALLES_V2.filter((salle) => !salle.shipped);
+    const planned = SALLES.filter((salle) => !salle.shipped);
     expect(
-      within(row).getAllByRole("img", { name: m.landing_v2_table_planned() }),
+      within(row).getAllByRole("img", { name: m.landing_table_planned() }),
     ).toHaveLength(planned.length);
 
     await fireEvent.click(button(m.landing_salle_manga_label()));
     expect(
-      screen.getByText(m.landing_v2_verdict_planned({ count: 5 })),
+      screen.getByText(m.landing_verdict_planned({ count: 5 })),
     ).toBeTruthy();
   });
 });
 
-describe("landing V2 early access", () => {
+describe("landing early access", () => {
   it("says podcasts are there, but never counts them as covered", async () => {
-    renderWithQuery(LandingV2, {});
+    renderWithQuery(Landing, {});
 
     const row = screen
       .getByRole("rowheader", { name: m.common_loomkeep() })
@@ -167,22 +165,20 @@ describe("landing V2 early access", () => {
     expect(podcasts.getAttribute("aria-pressed")).toBe("false");
     await fireEvent.click(podcasts);
     expect(
-      screen.getByText(m.landing_v2_verdict_planned({ count: 5 })),
+      screen.getByText(m.landing_verdict_planned({ count: 5 })),
     ).toBeTruthy();
 
-    for (const { label } of SALLES_V2.filter(
-      (s) => s.shipped && !s.earlyAccess,
-    )) {
+    for (const { label } of SALLES.filter((s) => s.shipped && !s.earlyAccess)) {
       await fireEvent.click(button(label()));
     }
 
-    expect(screen.getByText(m.landing_v2_verdict_early_one())).toBeTruthy();
+    expect(screen.getByText(m.landing_verdict_early_one())).toBeTruthy();
   });
 });
 
-describe("landing V2 questions", () => {
+describe("landing questions", () => {
   it("opens one answer at a time", async () => {
-    renderWithQuery(LandingV2, {});
+    renderWithQuery(Landing, {});
 
     await fireEvent.click(button(m.landing_faq_q_free()));
     expect(screen.getByText(m.landing_faq_a_free())).toBeTruthy();
@@ -195,10 +191,10 @@ describe("landing V2 questions", () => {
   });
 });
 
-describe("landing V2 for a member", () => {
+describe("landing for a member", () => {
   it("opens the app instead of offering an account", () => {
     auth.user = { id: "u1" } as UserDto;
-    renderWithQuery(LandingV2, {});
+    renderWithQuery(Landing, {});
 
     expect(
       screen.getAllByRole("link", { name: m.landing_open_app() }).length,
@@ -206,25 +202,25 @@ describe("landing V2 for a member", () => {
     expect(
       screen.queryByRole("link", { name: m.landing_comparator_cta() }),
     ).toBeNull();
-    expect(screen.queryByText(m.landing_v2_hero_reassurance())).toBeNull();
+    expect(screen.queryByText(m.landing_hero_reassurance())).toBeNull();
   });
 });
 
-describe("landing V2 of a self-hosted instance", () => {
+describe("landing of a self-hosted instance", () => {
   it("presents the app under its own name, without the site's sections", () => {
     instance.hosted = false;
     appConfig.instanceName = "Chez Camille";
     appConfig.welcomeMessage = "Réservé à la famille.";
-    renderWithQuery(LandingV2, {});
+    renderWithQuery(Landing, {});
 
     expect(
       within(screen.getByRole("banner")).getByText("Chez Camille"),
     ).toBeTruthy();
     expect(screen.getByText("Réservé à la famille.")).toBeTruthy();
-    expect(screen.getByText(m.landing_v2_domains_title())).toBeTruthy();
+    expect(screen.getByText(m.landing_domains_title())).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.queryByText(m.landing_v2_open_title())).toBeNull();
-    expect(screen.queryByText(m.landing_v2_faq_title())).toBeNull();
-    expect(screen.queryByText(m.landing_v2_final_title())).toBeNull();
+    expect(screen.queryByText(m.landing_open_title())).toBeNull();
+    expect(screen.queryByText(m.landing_faq_title())).toBeNull();
+    expect(screen.queryByText(m.landing_final_title())).toBeNull();
   });
 });

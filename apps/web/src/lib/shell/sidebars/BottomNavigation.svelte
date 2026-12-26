@@ -29,15 +29,13 @@
   data-mobile-navigation
   use:pullMenu
   style="view-transition-name: mobile-nav"
-  class="
-    border-border bg-surface v2:border-transparent fixed inset-x-0
-    bottom-0
-    z-30 flex
-    touch-none border-t
+  class="bg-surface fixed inset-x-0 bottom-0
+    z-30
+    flex touch-none
+    border-t border-transparent
     pt-2.5
     pb-[calc(0.4rem+env(safe-area-inset-bottom))]
-    text-center
-  ">
+    text-center">
   <MenuGrabber />
   {#each items as item (item.id)}
     {#if item.id === "library"}

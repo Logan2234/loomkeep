@@ -56,19 +56,19 @@
 
   const PROMISES = [
     {
-      name: m.landing_v2_open_export_name,
-      what: m.landing_v2_open_export_what,
+      name: m.landing_open_export_name,
+      what: m.landing_open_export_what,
     },
     {
-      name: m.landing_v2_open_code_name,
-      what: m.landing_v2_open_code_what,
+      name: m.landing_open_code_name,
+      what: m.landing_open_code_what,
       link: m.landing_source_cta,
       href: GITHUB_REPO_URL,
       event: "cta-final-selfhost",
     },
     {
-      name: m.landing_v2_open_host_name,
-      what: m.landing_v2_open_host_what,
+      name: m.landing_open_host_name,
+      what: m.landing_open_host_what,
       link: m.landing_selfhost_guide_cta,
       href: `${DOCS_URL}/self-hosting/installation/`,
       event: "cta-final-selfhost-guide",
@@ -136,7 +136,7 @@
       </a>
 
       <div class="md:bg-bg/85 flex shrink-0 items-center gap-1 rounded-xl p-1">
-        <nav aria-label={m.landing_v2_nav_label()} class="mr-1 hidden md:flex">
+        <nav aria-label={m.landing_nav_label()} class="mr-1 hidden md:flex">
           <a href="#import" class="nav-link">{m.common_import_action()}</a>
           {#if hosted}
             <a href="#open" class="nav-link">
@@ -213,10 +213,10 @@
             class="font-display text-[clamp(2.5rem,5vw,4rem)] leading-[1.02] font-extrabold tracking-[-0.03em] text-balance">
             <!-- What search engines read first: what the product is. -->
             <span class="sr-only">{m.landing_hero_title_prefix()}</span>
-            {m.landing_v2_hero_title()}
+            {m.landing_hero_title()}
           </h1>
           <p class="text-soft mt-6 max-w-lg text-base md:text-xl">
-            {m.landing_v2_hero_body()}
+            {m.landing_hero_body()}
           </p>
           <div class="mt-8 flex flex-wrap gap-3">
             {@render primaryCta(
@@ -224,12 +224,12 @@
               "cta-hero-register",
             )}
             <a href="#import" class="btn btn-ghost btn-lg">
-              {m.landing_v2_hero_import()}
+              {m.landing_hero_import()}
             </a>
           </div>
           {#if !auth.isLoggedIn}
             <p class="text-dim mt-4 text-sm">
-              {m.landing_v2_hero_reassurance()}
+              {m.landing_hero_reassurance()}
             </p>
           {/if}
         </div>
@@ -251,9 +251,9 @@
             <h2
               id="open-title"
               class="font-display text-3xl leading-[1.08] font-extrabold tracking-tight text-balance md:text-5xl">
-              {m.landing_v2_open_title()}
+              {m.landing_open_title()}
             </h2>
-            <p class="text-soft mt-4 max-w-md">{m.landing_v2_open_body()}</p>
+            <p class="text-soft mt-4 max-w-md">{m.landing_open_body()}</p>
           </div>
           <dl class="grid gap-5">
             {#each PROMISES as promise (promise.name)}
@@ -286,7 +286,7 @@
           <h2
             id="mobile-title"
             class="font-display text-3xl leading-[1.08] font-extrabold tracking-tight text-balance md:text-5xl">
-            {m.landing_v2_mobile_title()}
+            {m.landing_mobile_title()}
           </h2>
           <p class="text-soft mt-4 max-w-md">{m.landing_mobile_body()}</p>
           <div class="mt-6 flex flex-wrap gap-3">
@@ -339,7 +339,7 @@
           <h2
             id="faq-title"
             class="font-display text-3xl leading-[1.08] font-extrabold tracking-tight text-balance md:text-5xl">
-            {m.landing_v2_faq_title()}
+            {m.landing_faq_title()}
           </h2>
           <div class="-mx-3 grid gap-1">
             {#each QUESTIONS as item (item.id)}
@@ -388,9 +388,9 @@
         <h2
           id="final-title"
           class="font-display text-3xl leading-[1.08] font-extrabold tracking-tight text-balance md:text-5xl">
-          {m.landing_v2_final_title()}
+          {m.landing_final_title()}
         </h2>
-        <p class="text-soft mt-4">{m.landing_v2_final_body()}</p>
+        <p class="text-soft mt-4">{m.landing_final_body()}</p>
         <div class="mt-8 flex justify-center">
           {@render primaryCta(m.landing_comparator_cta(), "cta-final-register")}
         </div>

@@ -21,16 +21,12 @@
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
-  import { levelForXp } from "@loomkeep/shared/rules";
   import Switch from "#lib/ui/Switch.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
-  import UserAlerts from "./UserAlerts.svelte";
   import { PANEL, PANELS, panelTitle, row } from "./account-snippets.svelte";
 
   let { detail }: { detail: AdminUserDetailDto } = $props();
   const user = $derived(detail.user);
   const journey = $derived(detail.journey);
-  const v2 = isUiV2();
 
   const longDate = (iso: string) => formatDate(iso, DATE_LONG_OPTIONS);
   // The terms are versioned by their date.
@@ -79,54 +75,31 @@
   }
 </script>
 
-{#if !v2}<UserAlerts {detail} />{/if}
-
 <div class={PANELS}>
   <div class={PANEL}>
-    {@render panelTitle(
-      v2 ? m.admin_user_settings() : m.admin_users_identity(),
-    )}
+    {@render panelTitle(m.admin_user_settings())}
     <div class="divide-border divide-y">
-      {#if v2}
-        <div class="flex min-h-13 items-center justify-between gap-2">
-          <span class="font-semibold">{m.admin_users_administrator()}</span>
-          <Switch
-            label={m.admin_users_administrator()}
-            checked={user.role === "ADMIN"}
-            disabled={roleMut.loading || ownRole}
-            onChange={(on) => roleMut.mutate(on ? "ADMIN" : "USER")} />
-        </div>
-      {:else}
-        <label
-          class="flex items-center justify-between gap-2 px-4 py-3 text-sm"
-          for="role-admin">
-          <span class="text-fg font-semibold">
-            {m.admin_users_administrator()}
-          </span>
-          <input
-            id="role-admin"
-            type="checkbox"
-            name="role"
-            value="ADMIN"
-            class="accent-accent h-4 w-4 shrink-0"
-            checked={user.role === "ADMIN"}
-            disabled={roleMut.loading || ownRole}
-            onchange={(e) =>
-              roleMut.mutate(e.currentTarget.checked ? "ADMIN" : "USER")} />
-        </label>
-      {/if}
+      <div class="flex min-h-13 items-center justify-between gap-2">
+        <span class="font-semibold">{m.admin_users_administrator()}</span>
+        <Switch
+          label={m.admin_users_administrator()}
+          checked={user.role === "ADMIN"}
+          disabled={roleMut.loading || ownRole}
+          onChange={(on) => roleMut.mutate(on ? "ADMIN" : "USER")} />
+      </div>
+
       {#if ownRole}
-        <p class="text-dim v2:px-0 v2:text-sm px-4 py-2 text-xs">
+        <p class="text-dim px-0 py-2 text-sm">
           {m.admin_users_self_demote_hint()}
         </p>
       {/if}
       {#if roleMut.error}
-        <p class="text-danger v2:px-0 v2:text-sm px-4 py-2 text-xs">
+        <p class="text-danger px-0 py-2 text-sm">
           {roleMut.error}
         </p>
       {/if}
       {#if isHostedInstance()}
-        <div class="v2:px-0 v2:text-base px-4 py-3 text-sm">
+        <div class="px-0 py-3 text-base">
           <div class="flex items-center justify-between gap-2">
             <span class="text-fg font-semibold">
               {m.admin_users_plan()}
@@ -149,33 +122,28 @@
               </label>
               <DateField
                 id="user-plan-until"
-                class="v2:w-44"
+                class="w-44"
                 label={m.admin_users_plan_until()}
                 value={user.planExpiresAt?.slice(0, 10) ?? ""}
                 disabled={planMut.loading}
                 onchange={setPlanEnd} />
             </div>
-            <p class="text-dim v2:text-soft v2:text-sm mt-1 text-xs">
+            <p class="text-soft mt-1 text-sm">
               {m.admin_users_plan_until_hint()}
             </p>
           {/if}
-          <p class="text-dim v2:text-soft v2:text-sm mt-1.5 text-xs">
+          <p class="text-soft mt-1.5 text-sm">
             {m.admin_users_manual_plan()}
           </p>
           {#if planMut.error}
-            <p class="text-danger v2:text-sm mt-1.5 text-xs">{planMut.error}</p>
+            <p class="text-danger mt-1.5 text-sm">{planMut.error}</p>
           {/if}
         </div>
       {/if}
       {#if appConfig.gamificationEnabled}
-        <div class="v2:px-0 v2:text-base px-4 py-3 text-sm">
+        <div class="px-0 py-3 text-base">
           <p class="text-fg timecode font-semibold">
-            {v2
-              ? m.admin_users_xp()
-              : m.admin_users_xp_total({
-                  xp: formatNumber(user.xp),
-                  level: formatNumber(levelForXp(user.xp)),
-                })}
+            {m.admin_users_xp()}
           </p>
           <form
             class="mt-2 flex gap-2"
@@ -200,11 +168,11 @@
               {m.admin_users_xp_apply()}
             </button>
           </form>
-          <p class="text-dim v2:text-soft v2:text-sm mt-1.5 text-xs">
+          <p class="text-soft mt-1.5 text-sm">
             {m.admin_users_xp_hint()}
           </p>
           {#if xpMut.error}
-            <p class="text-danger v2:text-sm mt-1.5 text-xs">{xpMut.error}</p>
+            <p class="text-danger mt-1.5 text-sm">{xpMut.error}</p>
           {/if}
         </div>
       {/if}

@@ -17,16 +17,13 @@
   import Modal from "#lib/ui/Modal.svelte";
   import RelativeTime from "#lib/ui/RelativeTime.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import { deviceLabel } from "@loomkeep/shared/rules";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import SettingsSection from "../../components/SettingsSection.svelte";
 
-  const v2 = isUiV2();
-
   function deviceIcon(userAgent: SessionDto["userAgent"]): IconName {
-    return v2 && /iPhone|iPad|Android/.test(userAgent ?? "")
+    return /iPhone|iPad|Android/.test(userAgent ?? "")
       ? "smartphone"
       : "monitor";
   }
@@ -83,19 +80,18 @@
     <p class="text-danger text-sm">{error}</p>
   {:else}
     {#if currentSession}
-      {#if v2}
-        <h2 class="setting-title mb-3">
-          {m.settings_sessions_current_device()}
-        </h2>
-      {/if}
+      <h2 class="setting-title mb-3">
+        {m.settings_sessions_current_device()}
+      </h2>
+
       <section
-        class="border-accent/50 bg-accent/5 v2:rounded-[18px] v2:border-transparent v2:bg-btn/13 v2:mb-10 mb-3 overflow-hidden rounded-xl border">
+        class="bg-btn/13 mb-10 overflow-hidden rounded-[18px] border border-transparent">
         <div
-          class="border-l-accent v2:border-l-0 v2:px-4.5 flex items-center gap-4 border-l-2 p-4">
+          class="border-l-accent flex items-center gap-4 border-l-0 p-4 px-4.5">
           <span class="setting-mark">
             <Icon
               name={deviceIcon(currentSession.userAgent)}
-              class="text-accent v2:h-5 v2:w-5 h-6 w-6 shrink-0" />
+              class="text-accent h-5 w-5 shrink-0" />
           </span>
           <div class="min-w-0 flex-1">
             <p class="flex items-center gap-2 font-semibold">
@@ -104,10 +100,6 @@
                   currentSession.userAgent,
                   m.settings_sessions_device,
                 ) ?? m.settings_sessions_unknown_device()}
-              </span>
-              <span
-                class="bg-accent/15 text-accent v2:hidden rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                {m.settings_sessions_current_device()}
               </span>
             </p>
             <p class="text-dim flex items-center gap-2 text-sm">
@@ -122,19 +114,18 @@
     {/if}
 
     {#if otherSessions.length > 0}
-      {#if v2}
-        <h2 class="setting-title">{m.settings_sessions_others()}</h2>
-        <p class="text-soft mt-0.5 mb-3 text-[15px]">
-          {m.settings_sessions_others_hint()}
-        </p>
-      {/if}
+      <h2 class="setting-title">{m.settings_sessions_others()}</h2>
+      <p class="text-soft mt-0.5 mb-3 text-[15px]">
+        {m.settings_sessions_others_hint()}
+      </p>
+
       <section class="setting-list">
         {#each otherSessions as session (session.id)}
           <div class="flex items-center gap-4 p-4">
             <span class="setting-mark">
               <Icon
                 name={deviceIcon(session.userAgent)}
-                class="text-dim v2:h-5 v2:w-5 v2:text-soft h-6 w-6 shrink-0" />
+                class="text-soft h-5 w-5 shrink-0" />
             </span>
             <div class="min-w-0 flex-1">
               <p class="truncate font-semibold">
@@ -142,19 +133,17 @@
                   m.settings_sessions_unknown_device()}
               </p>
               <p class="text-dim flex flex-wrap items-center gap-x-2 text-sm">
-                <span class="v2:max-sm:hidden">{m.common_active()}</span>
+                <span class="max-sm:hidden">{m.common_active()}</span>
                 <span
                   aria-hidden="true"
-                  class="bg-dim v2:max-sm:hidden h-1 w-1 rounded-full"></span>
+                  class="bg-dim h-1 w-1 rounded-full max-sm:hidden"></span>
                 <RelativeTime
                   iso={session.lastUsedAt}
                   class="timecode whitespace-nowrap" />
               </p>
             </div>
             <button
-              class={v2
-                ? "btn btn-ghost btn-sm text-danger shrink-0"
-                : "btn-text text-danger hover:text-danger shrink-0 text-sm"}
+              class="btn btn-ghost btn-sm text-danger shrink-0"
               onclick={() => (confirmTarget = { kind: "one", session })}>
               {m.settings_sessions_disconnect()}
             </button>

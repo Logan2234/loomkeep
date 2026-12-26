@@ -49,7 +49,7 @@
   import SocialSummary from "./SocialSummary.svelte";
   import VideoDetail from "./VideoDetail.svelte";
 
-  // /app/stats in the V2: "All" sums up, each domain keeps its detail in its
+  // /app/stats: "All" sums up, each domain keeps its detail in its
   // own tab.
   const enabled = $derived<StatsDomain[]>(
     STATS_DOMAINS.filter(isDomainEnabled),

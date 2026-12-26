@@ -1,11 +1,10 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import CalendarSubscribeModal from "./CalendarSubscribeModal.svelte";
 
 describe("CalendarSubscribeModal", () => {
@@ -22,11 +21,17 @@ describe("CalendarSubscribeModal", () => {
       .mockResolvedValue(undefined);
     renderWithQuery(CalendarSubscribeModal, { onclose: () => {} });
 
-    await screen.findByText(m.calendar_premieres_feed_title());
-    const [, premieresButton] = screen.getAllByRole("button", {
-      name: m.common_copy_link(),
-    });
-    await user.click(premieresButton);
+    await user.click(
+      await screen.findByRole("button", { name: m.calendar_app_other() }),
+    );
+    await user.click(
+      screen.getByRole("radio", {
+        name: new RegExp(m.calendar_premieres_feed_title()),
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: m.common_copy_link() }),
+    );
 
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith(
@@ -36,16 +41,14 @@ describe("CalendarSubscribeModal", () => {
   });
 });
 
-describe("CalendarSubscribeModal, V2", () => {
+describe("CalendarSubscribeModal", () => {
   beforeEach(() => {
-    applyUiVersion(true);
     server.use(
       http.get(apiUrl("/users/me/calendar-token"), () =>
         HttpResponse.json({ token: "tok" }),
       ),
     );
   });
-  afterEach(() => applyUiVersion(false));
 
   const webcal = (path: string) =>
     apiUrl(`/library/${path}?token=tok`).replace(/^https?:/, "webcal:");

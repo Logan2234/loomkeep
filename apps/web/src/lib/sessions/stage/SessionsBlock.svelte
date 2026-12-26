@@ -35,7 +35,7 @@
   import { sessionWeek } from "./week";
   import WeekBars from "./WeekBars.svelte";
 
-  // "Your sessions" on a V2 book or game: the week, the last two, and the
+  // "Your sessions" on a book or game: the week, the last two, and the
   // windows to add, correct and browse them. The page's own button and timer
   // open them through `add` and `finish`.
   let {

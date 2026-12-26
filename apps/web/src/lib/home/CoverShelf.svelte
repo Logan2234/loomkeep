@@ -28,7 +28,7 @@
 </script>
 
 <script lang="ts" generics="T">
-  // The V2's body of the widgets that show works: covers side by side when
+  // The body of the widgets that show works: covers side by side when
   // there is room, rows when the widget is narrow or short. Both say the same
   // things; a widget only maps its works to ShelfItem.
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";

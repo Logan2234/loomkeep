@@ -1,17 +1,13 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { QueryClient, QueryObserver } from "@tanstack/svelte-query";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import PageError from "./PageError.svelte";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
-
-beforeEach(() => applyUiVersion(true));
-afterEach(() => applyUiVersion(false));
 
 const props = {
   message: "The catalog is down",

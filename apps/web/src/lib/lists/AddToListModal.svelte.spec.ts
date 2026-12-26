@@ -1,12 +1,11 @@
 import type { MyListDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import AddToListModal from "./AddToListModal.svelte";
 
 const author = (displayName: string) => ({
@@ -80,9 +79,9 @@ function renderModal() {
   return userEvent.setup();
 }
 
-const switchNames = (section: HTMLElement) =>
+const names = (section: HTMLElement) =>
   within(section)
-    .getAllByRole("switch")
+    .getAllByRole("checkbox")
     .map((s) => s.getAttribute("aria-label"));
 
 describe("AddToListModal", () => {
@@ -96,20 +95,20 @@ describe("AddToListModal", () => {
       .getByRole("heading", { name: m.add_to_list_shared() })
       .closest("section")!;
 
-    expect(switchNames(mine)).toEqual(["Top SF", "Films de Noël"]);
-    expect(switchNames(shared)).toEqual(["À voir avec Camille"]);
+    expect(names(mine)).toEqual(["Top SF", "Films de Noël"]);
+    expect(names(shared)).toEqual(["À voir avec Camille"]);
     expect(
       within(mine)
-        .getByRole("switch", { name: "Top SF" })
+        .getByRole("checkbox", { name: "Top SF" })
         .getAttribute("aria-checked"),
     ).toBe("true");
   });
 
-  it("adds the work when a list is switched on", async () => {
+  it("adds the work when a list is ticked", async () => {
     const user = renderModal();
 
     await user.click(
-      await screen.findByRole("switch", { name: "Films de Noël" }),
+      await screen.findByRole("checkbox", { name: "Films de Noël" }),
     );
 
     await waitFor(() => expect(added).toHaveBeenCalledWith("noel"));
@@ -117,7 +116,7 @@ describe("AddToListModal", () => {
 
   it("offers to create a list the search doesn't find, with the work in it", async () => {
     const user = renderModal();
-    await screen.findByRole("switch", { name: "Top SF" });
+    await screen.findByRole("checkbox", { name: "Top SF" });
 
     await user.type(
       screen.getByRole("searchbox", { name: m.add_to_list_search() }),
@@ -139,7 +138,7 @@ describe("AddToListModal", () => {
 
   it("doesn't offer to create a list that already exists", async () => {
     const user = renderModal();
-    await screen.findByRole("switch", { name: "Top SF" });
+    await screen.findByRole("checkbox", { name: "Top SF" });
 
     await user.type(
       screen.getByRole("searchbox", { name: m.add_to_list_search() }),
@@ -154,10 +153,7 @@ describe("AddToListModal", () => {
   });
 });
 
-describe("AddToListModal, V2", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("AddToListModal", () => {
   it("ticks a list from anywhere on its row", async () => {
     const user = renderModal();
 
@@ -198,7 +194,7 @@ describe("AddToListModal, a work the instance doesn't hold yet", () => {
     });
 
     await userEvent.click(
-      await screen.findByRole("switch", { name: "Films de Noël" }),
+      await screen.findByRole("checkbox", { name: "Films de Noël" }),
     );
     await waitFor(() => expect(listed).toHaveBeenCalledWith("movie-1"));
     expect(works).toHaveBeenCalledWith("noel", {

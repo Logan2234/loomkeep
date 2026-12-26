@@ -1,9 +1,8 @@
 import type { LibraryItemView } from "#lib/library/library-view.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import LibraryEntrySheet from "./LibraryEntrySheet.svelte";
 
 const item: LibraryItemView = {
@@ -86,10 +85,7 @@ describe("LibraryEntrySheet", () => {
   });
 });
 
-describe("LibraryEntrySheet, V2", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("LibraryEntrySheet", () => {
   // A series is "in progress" by what was watched: not a choice, still shown.
   it("shows the status in use beside the ones to pick", async () => {
     const props = renderSheet({

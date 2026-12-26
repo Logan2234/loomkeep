@@ -76,12 +76,12 @@
         <h2
           id="import-title"
           class="font-display text-3xl leading-[1.08] font-extrabold tracking-tight text-balance md:text-5xl">
-          {m.landing_v2_import_title()}
+          {m.landing_import_title()}
         </h2>
-        <p class="text-soft mt-4 max-w-lg">{m.landing_v2_import_body()}</p>
+        <p class="text-soft mt-4 max-w-lg">{m.landing_import_body()}</p>
       </div>
       <SegmentedControl
-        label={m.landing_v2_import_from()}
+        label={m.landing_import_from()}
         options={SOURCES}
         value={picked}
         onChange={(value) => {
@@ -102,7 +102,7 @@
           class:arrive={shown && changed}>
           <div>
             <h3 class="mb-3 font-bold">
-              {m.landing_v2_import_yes({ file: file() })}
+              {m.landing_import_yes({ file: file() })}
             </h3>
             <ul>
               {#each yes as line, index (line)}
@@ -119,7 +119,7 @@
             </ul>
           </div>
           <div>
-            <h3 class="mb-3 font-bold">{m.landing_v2_import_no()}</h3>
+            <h3 class="mb-3 font-bold">{m.landing_import_no()}</h3>
             <ul>
               {#each no as line, index (line)}
                 <li
@@ -136,13 +136,13 @@
 
     <dl class="mt-10 grid gap-5">
       <div>
-        <dt class="mb-1 font-bold">{m.landing_v2_import_others()}</dt>
+        <dt class="mb-1 font-bold">{m.landing_import_others()}</dt>
         <dd class="text-soft">
           {others.map(({ name }) => name).join(", ")}.
         </dd>
       </div>
       <div>
-        <dt class="mb-1 font-bold">{m.landing_v2_import_todo()}</dt>
+        <dt class="mb-1 font-bold">{m.landing_import_todo()}</dt>
         <dd class="text-dim">
           {IMPORTS_TODO.map(({ name }) => name).join(", ")}.
           {#if hosted}

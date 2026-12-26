@@ -62,7 +62,6 @@
   } = $props();
 
   const listened = $derived(entry?.status === "LISTENED");
-  const meta = $derived(detail.author ?? "");
 
   const friendsQuery = createWorkFriends(() =>
     appConfig.socialEnabled && detail.commentTargetId
@@ -153,7 +152,6 @@
         targetType="PODCAST"
         targetId={entry.podcast.id}
         workTitle={detail.title}
-        workMeta={meta}
         workImageUrl={detail.coverUrl} />
     {/if}
     {#if appConfig.socialEnabled && detail.commentTargetId}
@@ -212,7 +210,6 @@
         targetType="PODCAST"
         targetId={entry.podcast.id}
         workTitle={detail.title}
-        workMeta={meta}
         workImageUrl={detail.coverUrl}
         compact />
     </SideBlock>
@@ -270,7 +267,6 @@
         targetType="PODCAST"
         targetId={entry.podcast.id}
         workTitle={detail.title}
-        workMeta={meta}
         workImageUrl={detail.coverUrl} />
     {/if}
   </div>

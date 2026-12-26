@@ -21,7 +21,7 @@
   } = $props();
 
   const LABEL =
-    "timecode text-micro v2:text-fg v2:mb-0.5 v2:font-sans v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case tracking-[0.18em] uppercase";
+    "timecode text-micro text-fg mb-0.5 font-sans text-sm font-semibold tracking-normal normal-case ";
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -103,6 +103,6 @@
     value={loan.loanSince ?? ""}
     onchange={saveSince} />
 </div>
-<p class="text-dim v2:text-soft v2:text-sm text-xs sm:col-span-2">
+<p class="text-soft text-sm sm:col-span-2">
   {m.ownership_loan_private()}
 </p>

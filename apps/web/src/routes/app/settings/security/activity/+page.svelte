@@ -99,9 +99,9 @@
           <span class="setting-mark">
             <Icon
               name={iconFor(event.type)}
-              class="v2:mt-0 mt-0.5 h-5 w-5 shrink-0 {alert
+              class="mt-0 h-5 w-5 shrink-0 {alert
                 ? 'text-danger'
-                : 'text-dim v2:text-soft'}" />
+                : ' text-soft'}" />
           </span>
           <div class="min-w-0 flex-1">
             <p class="font-semibold {alert ? 'text-danger' : ''}">

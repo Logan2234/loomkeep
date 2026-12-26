@@ -105,7 +105,9 @@ describe("FranchisePage", () => {
         await screen.findByRole("link", { name: "Breath of the Wild" })
       ).getAttribute("href"),
     ).toBe("/app/games/7346");
-    expect(screen.getByText(m.game_version_kind_remake())).toBeTruthy();
+    expect(
+      screen.getByText(m.game_version_kind_remake(), { exact: false }),
+    ).toBeTruthy();
     expect(requests[0].get("order")).toBe("known");
 
     intersect?.();

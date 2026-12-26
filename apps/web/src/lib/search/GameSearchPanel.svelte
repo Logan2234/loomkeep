@@ -23,7 +23,6 @@
     type SearchPanelProps,
   } from "./panel-search.svelte.js";
   import type { ResultTile } from "./ResultTiles.svelte";
-  import { cardLine } from "./search-card-line.js";
   import SearchResults from "./SearchResults.svelte";
 
   let props: SearchPanelProps = $props();
@@ -78,10 +77,6 @@
   query={searchQuery}
   found={results.length > 0}
   {works}
-  cardOf={(i) => ({
-    line: cardLine(m.game_type(), shown[i].year, kindOf(shown[i])),
-    notes: shown[i].via.map(searchViaLabel),
-  })}
   onadd={(i) => addMut.mutate(shown[i])}
   empty={props.limit ? undefined : m.search_games_empty()}
   hint={props.limit ? undefined : m.search_games_hint()}

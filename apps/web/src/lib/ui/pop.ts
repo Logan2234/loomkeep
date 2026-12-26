@@ -1,4 +1,3 @@
-import { isUiV2 } from "#lib/shell/ui-version.js";
 import { prefersReducedMotion } from "./motion.js";
 
 // What moves by itself when its value changes, never when it first shows.
@@ -17,7 +16,7 @@ const RING: Keyframe[] = [
 ];
 
 function play(node: HTMLElement, frames: Keyframe[], duration: number) {
-  if (!isUiV2() || prefersReducedMotion()) return;
+  if (prefersReducedMotion()) return;
   node.animate?.(frames, { duration, easing: "ease-out" });
 }
 

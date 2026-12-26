@@ -14,7 +14,7 @@
   import { formatDate } from "#lib/ui/format.js";
   import Poster from "#lib/work/Poster.svelte";
 
-  // The V2's « Cette semaine »: the days first. Seven columns when it is wide,
+  // The « Cette semaine »: the days first. Seven columns when it is wide,
   // a date tile per day otherwise, one line per release when it is low.
   let { entries, body }: { entries: CalendarEntryDto[]; body: BoxSize } =
     $props();

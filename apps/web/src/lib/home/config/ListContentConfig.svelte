@@ -21,7 +21,7 @@
 
 <fieldset>
   <legend
-    class="text-dim v2:text-sm v2:tracking-normal v2:normal-case mb-2 text-xs font-semibold tracking-wide uppercase">
+    class="text-dim mb-2 text-sm font-semibold tracking-normal normal-case">
     {m.home_list_content_config_pick()}
   </legend>
   {#if listsQuery.loading}

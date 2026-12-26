@@ -124,7 +124,7 @@
     </AuthTitle>
     {#if invite}
       <div
-        class="border-accent/40 bg-accent/10 v2:border-transparent v2:bg-hover flex items-start gap-3 rounded-lg border px-3.5 py-3"
+        class="bg-hover flex items-start gap-3 rounded-lg border border-transparent px-3.5 py-3"
         in:slide={{ duration: reduced ? 0 : 200 }}>
         <span
           class="bg-accent text-accent-fg grid h-8 w-8 shrink-0 place-items-center rounded-full">

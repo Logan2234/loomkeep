@@ -13,8 +13,6 @@
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { formatRegion } from "#lib/ui/format.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
-  import PosterGrid from "#lib/work/PosterGrid.svelte";
   import TileGrid from "#lib/work/TileGrid.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { Domain } from "@loomkeep/shared/enums";
@@ -49,7 +47,7 @@
   });
   const copy = $derived(shelfCopy(data.shelf, region ?? "US"));
   const quickAdd = createMediaQuickAdd();
-  const Grid = isUiV2() ? TileGrid : PosterGrid;
+  const Grid = TileGrid;
 </script>
 
 <div class="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-10">

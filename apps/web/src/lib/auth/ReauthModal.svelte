@@ -14,7 +14,6 @@
   import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
   import { readStorage, writeStorage } from "#lib/ui/local-storage.js";
   import type { IconName } from "#lib/types/icon-name.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { normalizeCodeInput } from "#lib/auth/one-time-code.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -158,7 +157,7 @@
         in:fly={{ x: 10, duration: reduced ? 0 : 200 }}>
         {#if method === "webauthn"}
           <div
-            class="border-border v2:border-transparent v2:bg-surface-2 flex items-center gap-3 rounded-xl border p-3.5">
+            class="bg-surface-2 flex items-center gap-3 rounded-xl border border-transparent p-3.5">
             <span
               class="bg-accent/15 text-accent relative grid h-11 w-11 shrink-0 place-items-center rounded-full {confirmMut.loading
                 ? 'animate-pulse'
@@ -246,8 +245,7 @@
     {/if}
 
     <p
-      class="bg-surface-2 text-dim v2:text-soft v2:bg-transparent v2:p-0 v2:text-sm mt-3 flex items-start gap-2 rounded-lg px-3 py-2 text-xs">
-      <Icon name="timer" class="text-accent v2:hidden mt-px h-4 w-4 shrink-0" />
+      class="text-soft mt-3 flex items-start gap-2 rounded-lg bg-transparent p-0 text-sm">
       {m.reauth_window_note()}
     </p>
 
@@ -256,18 +254,15 @@
         <div
           class="mt-3 flex flex-col gap-2"
           in:fly={{ y: -6, duration: reduced ? 0 : 180 }}>
-          <p
-            class="text-dim v2:text-fg v2:mt-2 v2:text-sm text-xs font-semibold">
+          <p class="text-fg mt-2 text-sm font-semibold">
             {m.reauth_other_methods()}
           </p>
           {#each others as other (other)}
             <button
               type="button"
-              class="border-border hover:border-accent hover:bg-accent/5 v2:rounded-[14px] v2:border-transparent v2:bg-surface-2 v2:hover:bg-surface-2-hover flex items-center gap-3 rounded-xl border p-3 text-left transition-colors"
+              class="bg-surface-2 hover:bg-surface-2-hover flex items-center gap-3 rounded-[14px] border border-transparent p-3 text-left transition-colors"
               onclick={() => pick(other)}>
-              <Icon
-                name={ICONS[other]}
-                class="text-accent v2:text-soft h-5 w-5 shrink-0" />
+              <Icon name={ICONS[other]} class="text-soft h-5 w-5 shrink-0" />
               <span class="min-w-0 flex-1">
                 <span class="block text-sm font-semibold">
                   {NAMES[other]()}
@@ -276,9 +271,7 @@
                   {DESCRIPTIONS[other]()}
                 </span>
               </span>
-              <Icon
-                name="chevron-right"
-                class="text-dim h-4 w-4 shrink-0 {isUiV2() ? '' : 'hidden'}" />
+              <Icon name="chevron-right" class="text-dim h-4 w-4 shrink-0" />
             </button>
           {/each}
         </div>

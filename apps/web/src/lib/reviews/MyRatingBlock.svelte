@@ -6,13 +6,12 @@
   import RatingWave from "./RatingWave.svelte";
   import ReviewFormModal from "./ReviewFormModal.svelte";
 
-  // The viewer's rating on a V2 page or panel: a wave that saves as it is
+  // The viewer's rating on a page or panel: a wave that saves as it is
   // touched, then the way to the review window for the words.
   let {
     targetType,
     targetId,
     workTitle,
-    workMeta,
     workImageUrl,
     compact = false,
     showText = false,
@@ -21,7 +20,6 @@
     targetType: WorkTargetType;
     targetId: string;
     workTitle: string;
-    workMeta?: string;
     workImageUrl?: string | null;
     compact?: boolean;
     /** Repeats the review's text under the wave. */
@@ -64,7 +62,6 @@
 {#if editing}
   <ReviewFormModal
     title={workTitle}
-    meta={workMeta}
     imageUrl={workImageUrl}
     {targetType}
     {targetId}

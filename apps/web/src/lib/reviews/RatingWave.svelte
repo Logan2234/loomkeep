@@ -12,7 +12,7 @@
   import { fly } from "svelte/transition";
   import { barHeight, barHeat, ratingAt } from "./rating-wave";
 
-  // The V2's rating control: one bar per half point, rising under the pointer
+  // The rating control: one bar per half point, rising under the pointer
   // like a wave. What the pointer is over shows without being saved; letting
   // go, or a key, commits it.
   let {

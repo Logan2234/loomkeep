@@ -7,7 +7,7 @@
   import CreatorAvatar from "./CreatorAvatar.svelte";
   import { creatorHitHref, creatorHitLine } from "./creator-search";
 
-  // The V2 search's people, studios and franchises: beside the best match, or
+  // The search's people, studios and franchises: beside the best match, or
   // on a row of their own that scrolls sideways on a phone.
   let {
     hits,

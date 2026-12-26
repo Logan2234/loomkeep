@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { HomeQuickLinkBody } from "#lib/api/generated/contracts.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "#lib/ui/Icon.svelte";
   import LinkIcon from "../LinkIcon.svelte";
   import LinkIconPicker from "./LinkIconPicker.svelte";
@@ -75,8 +74,7 @@
 
 <div class="space-y-5">
   <div>
-    <p
-      class="text-dim v2:text-sm v2:tracking-normal v2:normal-case mb-2 text-xs font-semibold tracking-wide uppercase">
+    <p class="text-dim mb-2 text-sm font-semibold tracking-normal normal-case">
       {m.home_quick_links_config_yours()}
     </p>
     {#if rows.length === 0}
@@ -91,14 +89,14 @@
           {@const described = describeQuickLink(row.link, index)}
           <li class="flex items-center gap-3 py-2">
             <Icon name="grip" class="text-dim h-4 w-4 shrink-0 cursor-grab" />
-            {#if row.link.kind === "url" && isUiV2()}
+            {#if row.link.kind === "url"}
               <LinkIconPicker
                 value={row.link.icon}
                 name={row.link.label ?? ""}
                 onpick={(icon) => setIcon(row, icon)} />
             {:else}
               <!-- As wide as the button of a link to a site. -->
-              <span class="v2:w-9 flex shrink-0 justify-center">
+              <span class="flex w-9 shrink-0 justify-center">
                 <LinkIcon
                   icon={described?.icon ?? "link"}
                   emoji={described?.emoji} />
@@ -142,7 +140,7 @@
   {#if choices.length > 0}
     <div class="border-border border-t pt-4">
       <p
-        class="text-dim v2:text-sm v2:tracking-normal v2:normal-case mb-2 text-xs font-semibold tracking-wide uppercase">
+        class="text-dim mb-2 text-sm font-semibold tracking-normal normal-case">
         {m.home_quick_links_config_app()}
       </p>
       <div class="flex flex-wrap gap-2">
@@ -162,8 +160,7 @@
   {/if}
 
   <form class="border-border border-t pt-4" onsubmit={addCustom}>
-    <p
-      class="text-dim v2:text-sm v2:tracking-normal v2:normal-case mb-2 text-xs font-semibold tracking-wide uppercase">
+    <p class="text-dim mb-2 text-sm font-semibold tracking-normal normal-case">
       {m.home_quick_links_config_custom()}
     </p>
     <div class="grid gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

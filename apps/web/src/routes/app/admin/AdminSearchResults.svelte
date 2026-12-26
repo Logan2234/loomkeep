@@ -19,13 +19,12 @@
   {#each groups as group (group.label)}
     <section>
       <h2 class="text-dim mb-2 text-sm font-semibold">{group.label}</h2>
-      <div
-        class="card divide-border v2:border-0 v2:bg-transparent v2:divide-y-0 divide-y">
+      <div class="card divide-border divide-y-0 border-0 bg-transparent">
         {#each group.items as item (item.href)}
           <a
             href={item.href}
             onclick={() => (adminSearch.query = "")}
-            class="hover:bg-surface-2 v2:-mx-3 v2:rounded-xl v2:px-3 v2:py-2.5 flex items-center gap-3 p-4">
+            class="hover:bg-surface-2 -mx-3 flex items-center gap-3 rounded-xl p-4 px-3 py-2.5">
             <Icon name={item.icon} class="text-accent h-5 w-5 shrink-0" /><span>
               <span class="block font-semibold">{item.label}</span><span
                 class="text-dim text-sm">

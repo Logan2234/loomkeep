@@ -16,7 +16,7 @@
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { levelProgress } from "@loomkeep/shared/rules";
 
-  // The V2's level: how far the next one is, the streak, the medals put
+  // The level: how far the next one is, the streak, the medals put
   // forward, and on one's own profile the way to the pages behind them.
   let {
     profile,

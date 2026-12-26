@@ -3,7 +3,6 @@
     PagedResponseReviewDto,
     ReviewDto,
   } from "#lib/api/generated/contracts.js";
-  import EmptyState from "#lib/ui/EmptyState.svelte";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
   import {
     getReviewSummary,
@@ -18,7 +17,6 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { formatNumber } from "#lib/ui/format.js";
   import { createMyReview } from "#lib/reviews/my-review.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -33,7 +31,6 @@
   import ReviewCard from "./ReviewCard.svelte";
   import ReviewFormModal from "./ReviewFormModal.svelte";
   import Combobox from "../ui/Combobox.svelte";
-  import SegmentedControl from "../ui/SegmentedControl.svelte";
   import { useQueryClient, type InfiniteData } from "@tanstack/svelte-query";
 
   // Always-visible review section for a work's detail page: a community
@@ -46,15 +43,12 @@
     targetType,
     targetId,
     workTitle,
-    workMeta,
     workImageUrl,
     compact = false,
   }: {
     targetType: WorkTargetType;
     targetId: string;
     workTitle: string;
-    /** Forwarded to the review modal's timecode line. */
-    workMeta?: string;
     /** Forwarded to the review modal's thumbnail. */
     workImageUrl?: string | null;
     compact?: boolean;
@@ -93,9 +87,8 @@
   const othersCount = $derived(summary?.othersCount ?? 0);
   const communityLoaded = $derived(!summaryQuery.loading);
 
-  const v2 = isUiV2();
   const firstToWrite = $derived(
-    v2 && mine.loaded && !myReview && communityLoaded && othersCount === 0,
+    mine.loaded && !myReview && communityLoaded && othersCount === 0,
   );
 
   let editing = $state(false);
@@ -185,20 +178,16 @@
   }
 </script>
 
-<section class={compact ? "" : "v2:mt-0 mt-6"}>
+<section class={compact ? "" : "mt-0 "}>
   <div class="mb-3 flex items-center gap-2">
     <h2
       class="font-display flex min-w-0 flex-1 items-center gap-2 text-xl font-bold">
       {#if appConfig.socialEnabled}
-        {#if v2}
-          {m.reviews_title()}
-          {#if othersCount > 0}
-            <span class="text-dim font-sans text-sm font-normal">
-              {formatNumber(othersCount + (myReview ? 1 : 0))}
-            </span>
-          {/if}
-        {:else}
-          {m.reviews_section_community_title({ count: othersCount })}
+        {m.reviews_title()}
+        {#if othersCount > 0}
+          <span class="text-dim font-sans text-sm font-normal">
+            {formatNumber(othersCount + (myReview ? 1 : 0))}
+          </span>
         {/if}
       {:else}
         {m.reviews_section_my_review_title()}
@@ -206,7 +195,7 @@
     </h2>
     <div class="flex shrink-0 items-center gap-1">
       <!-- My review's own card carries "Edit"; this one is for when it's absent. -->
-      {#if v2 && appConfig.socialEnabled && othersCount > 0}
+      {#if appConfig.socialEnabled && othersCount > 0}
         <span class="text-soft font-sans text-sm">
           <Combobox
             inline
@@ -228,10 +217,10 @@
     </div>
   </div>
 
-  <div class="v2:gap-1 flex flex-col gap-2.5">
+  <div class="flex flex-col gap-1">
     {#if appConfig.socialEnabled && showSummary && summary}
       <div
-        class="card v2:mb-3 v2:border-0 v2:bg-transparent v2:p-0 grid grid-cols-[auto_1fr] items-center gap-4.5 p-4">
+        class="card mb-3 grid grid-cols-[auto_1fr] items-center gap-4.5 border-0 bg-transparent p-0">
         <div class="flex flex-col items-start">
           <span
             class="font-display text-[2.6rem] leading-none font-extrabold tabular-nums">
@@ -285,25 +274,12 @@
       </div>
     {/if}
 
-    {#if appConfig.socialEnabled && othersCount > 0 && !v2}
-      <div class="max-w-full overflow-x-auto">
-        <SegmentedControl
-          label={m.reviews_sort_label()}
-          options={ARRANGEMENTS.map((option) => ({
-            value: option.value,
-            label: option.label(),
-          }))}
-          value={arrangement}
-          onChange={(value) => (arrangement = value)} />
-      </div>
-    {/if}
-
     {#if myReview && mineCardShown}
       <ReviewCard review={myReview} mine onEdit={() => (editing = true)} />
     {/if}
 
     {#if appConfig.socialEnabled}
-      {#if v2 && communityLoaded && othersCount === 0}
+      {#if communityLoaded && othersCount === 0}
         <div>
           <p class="text-soft">{m.reviews_none_yet()}</p>
           {#if firstToWrite}
@@ -315,10 +291,6 @@
             </button>
           {/if}
         </div>
-      {:else if communityLoaded && othersCount === 0}
-        <EmptyState compact art="star">
-          {m.reviews_section_empty_community()}
-        </EmptyState>
       {:else if arrangement === "friends" && !communityQuery.loading && shownOthers.length === 0}
         <p class="text-dim text-sm">{m.reviews_filter_friends_empty()}</p>
       {:else}
@@ -343,7 +315,6 @@
 {#if editing}
   <ReviewFormModal
     title={workTitle}
-    meta={workMeta}
     imageUrl={workImageUrl}
     {targetType}
     {targetId}

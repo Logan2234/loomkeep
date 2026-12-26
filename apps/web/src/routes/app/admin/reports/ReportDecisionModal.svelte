@@ -263,7 +263,7 @@
     <div class="pt-2" transition:slide={{ duration: reduced ? 0 : 180 }}>
       <DateField
         id="measure-suspend-date"
-        class="v2:w-44 w-auto text-sm"
+        class="w-44 text-sm"
         label={m.admin_reports_suspend_end()}
         bind:value={draft.suspendDate} />
     </div>

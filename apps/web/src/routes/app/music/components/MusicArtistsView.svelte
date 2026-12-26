@@ -8,8 +8,6 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { creatorHref } from "#lib/creators/creator-href.js";
-  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import LibrarySearchField from "#lib/library/LibrarySearchField.svelte";
   import Banner from "#lib/ui/Banner.svelte";
@@ -17,9 +15,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import Poster from "#lib/work/Poster.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import ArtistTile from "./ArtistTile.svelte";
   import type { Snippet } from "svelte";
   import { cubicOut } from "svelte/easing";
@@ -29,11 +25,9 @@
   // the listener is through each artist's studio albums.
   let { modeSwitch }: { modeSwitch: Snippet } = $props();
 
-  // A long discography draws one bar rather than a segment per album.
-  const MAX_SEGMENTS = 24;
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
-  // On a phone the V2's search hides behind a magnifier, as in the other views.
+
+  // On a phone the search hides behind a magnifier, as in the other views.
   let searchOpen = $state(false);
   const ms = (duration: number) => (reduced ? 0 : duration);
 
@@ -111,109 +105,6 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-{#snippet bar(artist: LibraryArtistDto)}
-  {@const studio = artist.studio!}
-  {#if studio.total <= MAX_SEGMENTS}
-    <div class="flex max-w-xl gap-0.5" aria-hidden="true">
-      {#each { length: studio.total } as _, i (i)}
-        <span
-          class="h-2 flex-1 rounded-sm {i < studio.listened
-            ? 'bg-success'
-            : i === studio.listened && studio.listening
-              ? 'bg-accent'
-              : 'bg-surface-2'}"></span>
-      {/each}
-    </div>
-  {:else}
-    <div class="bg-surface-2 h-2 max-w-xl rounded-sm" aria-hidden="true">
-      <div
-        class="bg-success h-2 rounded-sm"
-        style:width={`${(studio.listened / studio.total) * 100}%`}>
-      </div>
-    </div>
-  {/if}
-{/snippet}
-
-{#snippet row(artist: LibraryArtistDto)}
-  {@const studio = artist.studio!}
-  {@const href = creatorHref({ source: "musicbrainz", id: artist.id })}
-  <div
-    role="listitem"
-    class="group hover:bg-surface-2/60 relative grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 px-4 py-4 transition-colors sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:gap-5 sm:px-5">
-    <div class="relative h-14" aria-hidden="true">
-      {#each artist.coverUrls as cover, i (i)}
-        <div
-          class="absolute top-0 w-12 shadow-lg"
-          style:left={`${i * 0.9}rem`}
-          style:z-index={10 - i}>
-          <Poster
-            src={cover}
-            title={artist.name}
-            alt=""
-            caption={false}
-            square />
-        </div>
-      {/each}
-    </div>
-    <div class="flex min-w-0 flex-col gap-2">
-      <p class="flex flex-wrap items-baseline gap-x-2">
-        <!-- Stretched over the row: the row leads to the artist's page. -->
-        <a
-          {href}
-          class="font-display focus-visible:after:outline-accent truncate text-lg font-bold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2">
-          {artist.name}
-        </a>
-        <span class="timecode text-dim text-xs">
-          {m.music_artists_in_library({ count: artist.inLibrary })}
-        </span>
-      </p>
-      {@render bar(artist)}
-      {#if studio.listening}
-        <p class="text-dim truncate text-sm">
-          {m.music_artists_listening({ title: studio.listening.title })}
-          {#if studio.listening.year}
-            <span class="timecode text-xs">· {studio.listening.year}</span>
-          {/if}
-        </p>
-      {:else if studio.next}
-        <p class="text-dim truncate text-sm">
-          {m.media_sagas_next({ title: studio.next.title })}
-          {#if studio.next.year}
-            <span class="timecode text-xs">· {studio.next.year}</span>
-          {/if}
-        </p>
-      {/if}
-    </div>
-    <div
-      class="relative z-10 col-span-2 flex items-center justify-between gap-3 sm:col-span-1 sm:flex-col sm:items-end">
-      <span
-        class="font-mono text-xl font-bold tabular-nums {studio.listened ===
-        studio.total
-          ? 'text-success'
-          : ''}">
-        {studio.listened}<span class="text-dim">/{studio.total}</span>
-      </span>
-      {#if studio.listening}
-        <TrackingStatusBadge domain="MUSIC" status="LISTENING" />
-      {:else if studio.next?.status}
-        <TrackingStatusBadge domain="MUSIC" status={studio.next.status} />
-      {:else if studio.next}
-        {@const next = studio.next}
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm"
-          aria-label={m.music_discography_add_label({ title: next.title })}
-          disabled={addMut.loading &&
-            addMut.variables?.sourceId === next.sourceId}
-          onclick={() => addMut.mutate(next)}>
-          <Icon name="plus" class="h-3.5 w-3.5" />
-          {m.music_status_to_listen()}
-        </button>
-      {/if}
-    </div>
-  </div>
-{/snippet}
-
 {#snippet tiles(label: string, list: LibraryArtistDto[])}
   <ul
     aria-label={label}
@@ -235,7 +126,7 @@
     oninput={(value) => (query = value)} />
 {/snippet}
 
-{#snippet pageActionsV2()}
+{#snippet pageActions()}
   {#if layout.compact}
     <button
       type="button"
@@ -267,18 +158,8 @@
         </h2>
         <span class="timecode hidden text-xs sm:inline">{hint}</span>
       </div>
-      {#if v2}
-        {@render tiles(heading, list)}
-      {:else}
-        <div
-          role="list"
-          aria-label={heading}
-          class="card divide-border divide-y">
-          {#each list as artist (artist.id)}
-            {@render row(artist)}
-          {/each}
-        </div>
-      {/if}
+
+      {@render tiles(heading, list)}
     </section>
   {/if}
 {/snippet}
@@ -295,8 +176,8 @@
         ? m.music_artists_count_one({ count: total })
         : m.music_artists_count_many({ count: total })
       : undefined}
-    beside={v2 ? modeSwitch : undefined}
-    actions={v2 ? pageActionsV2 : modeSwitch}
+    beside={modeSwitch}
+    actions={pageActions}
     class="mb-4 md:mb-6" />
 
   {#if artistsQuery.error}
@@ -308,7 +189,7 @@
       <p>{m.music_artists_empty()}</p>
     </EmptyState>
   {:else}
-    {#if !v2 || (layout.compact && searchOpen)}
+    {#if layout.compact && searchOpen}
       <div class="mb-5 flex max-w-sm">{@render searchField()}</div>
     {/if}
     {#if !artistsQuery.data.catalog}
@@ -337,22 +218,8 @@
               </span>
             {/if}
           </div>
-          {#if v2}
-            {@render tiles(m.music_artists_others(), others)}
-          {:else}
-            <ul class="flex flex-wrap gap-2">
-              {#each others as artist (artist.id)}
-                <li>
-                  <a
-                    href={creatorHref({ source: "musicbrainz", id: artist.id })}
-                    class="chip">
-                    {artist.name}
-                    <span class="text-dim">· {artist.inLibrary}</span>
-                  </a>
-                </li>
-              {/each}
-            </ul>
-          {/if}
+
+          {@render tiles(m.music_artists_others(), others)}
         </section>
       {/if}
       {#if inProgress.length + upToDate.length + others.length === 0}

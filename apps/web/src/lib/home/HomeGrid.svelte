@@ -58,7 +58,7 @@
 
 <!-- 17px: a block's border and padding, so that without its frame the content
      lines up with the page title. -->
-<div bind:clientWidth={width} class="v2:-mx-[17px]">
+<div bind:clientWidth={width} class="-mx-[17px]">
   {#if width > 0 && placed}
     <div
       class="grid"
@@ -70,7 +70,7 @@
         {@const inset = insets(widget)}
         {@const { width: cell, height } = sizeOf(widget)}
         <div
-          class="min-w-0 {isUntitled(widget.type) ? 'v2:px-[17px]' : ''} {joint
+          class="min-w-0 {isUntitled(widget.type) ? 'px-[17px]' : ''} {joint
             ? 'home-ground'
             : ''}"
           class:joined-above={joint?.above}
@@ -96,7 +96,7 @@
           class="{grounded ? 'mx-[17px]' : ''} {isFilled(widget.type)
             ? 'home-ground'
             : isUntitled(widget.type)
-              ? 'v2:px-[17px]'
+              ? 'px-[17px]'
               : ''}"
           style:height={widget.type === "quickLinks"
             ? undefined

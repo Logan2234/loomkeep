@@ -3,7 +3,6 @@
   // `ruled` draws a hairline on each side, for one closing a block of its own.
   import Icon from "#lib/ui/Icon.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { fade, slide } from "svelte/transition";
 
@@ -23,7 +22,6 @@
     class?: string;
   } = $props();
 
-  const v2 = isUiV2();
   const reduced = prefersReducedMotion();
 
   // On a line of its own, it closes the room it took.
@@ -31,8 +29,8 @@
     (ruled ? slide : fade)(node, { duration: reduced ? 0 : 200 });
 </script>
 
-<!-- Unfolded for good in the V2: nobody clicks a second time to fold back. -->
-{#if !(v2 && expanded)}
+<!-- Unfolded for good: nobody clicks a second time to fold back. -->
+{#if !expanded}
   <button
     type="button"
     class="see-more {ruled ? 'see-more-ruled' : ''} {cls}"

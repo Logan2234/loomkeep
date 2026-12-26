@@ -2,7 +2,6 @@ import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -40,7 +39,6 @@ const BREAKDOWNS = [
 const month = (at: string, count: number) => ({ month: at, count });
 
 beforeEach(() => {
-  applyUiVersion(true);
   auth.user = { enabledDomains: ["GAMES", "BOOKS"] } as UserDto;
   server.use(
     http.get(apiUrl("/stats/overview"), ({ request }) => {
@@ -100,7 +98,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  applyUiVersion(false);
   auth.user = null;
   license.locked = true;
   appConfig.socialEnabled = false;

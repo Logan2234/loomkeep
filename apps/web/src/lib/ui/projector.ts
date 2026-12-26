@@ -1,7 +1,7 @@
 import { prefersReducedMotion } from "./motion.js";
 
 /**
- * Attachment: carries the V2's projector over a poster wall, as `--beam-x` and
+ * Attachment: carries the projector over a poster wall, as `--beam-x` and
  * `--beam-y` on the element for its scrim to read. Left unset, the scrim's own
  * defaults keep the beam still: only a mouse carries it, since a finger
  * scrolls the page, and never under reduced motion.

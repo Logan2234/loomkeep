@@ -1,5 +1,5 @@
 <script lang="ts">
-  // An artist in the V2's grid: a round picture, since it stands for a person
+  // An artist in the grid: a round picture, since it stands for a person
   // and not a record, ringed by how much of the discography was heard.
   import type {
     LibraryArtistDto,

@@ -83,9 +83,8 @@
 
 {#snippet tabHeader(title: string, invite = false)}
   <header
-    class="border-border v2:border-b-0 v2:py-3.5 flex shrink-0 items-center gap-2 border-b py-2.5 pr-2.5 pl-4">
-    <h2
-      class="v2:font-display v2:text-xl v2:font-bold min-w-0 flex-1 font-semibold">
+    class="border-border flex shrink-0 items-center gap-2 border-b-0 py-3.5 pr-2.5 pl-4">
+    <h2 class="font-display min-w-0 flex-1 text-xl font-bold">
       {title}
     </h2>
     {#if invite}
@@ -112,13 +111,12 @@
   bind:this={panel}
   aria-label={m.chat_title()}
   transition:fly={{ y: 10, duration: reduced ? 0 : 200, opacity: 0 }}
-  class="border-border bg-surface v2:rounded-[20px] v2:h-[min(700px,calc(100dvh-120px))] fixed right-6 bottom-[90px] z-40 flex h-[min(640px,calc(100dvh-120px))] max-w-[calc(100vw-3rem)] rounded-2xl border shadow-2xl transition-[width] duration-200 ease-out motion-reduce:transition-none
-    {chat.drawer ? 'v2:w-[848px] w-[808px]' : 'v2:w-[640px] w-[600px]'}"
+  class="border-border bg-surface fixed right-6 bottom-[90px] z-40 flex h-[min(700px,calc(100dvh-120px))] max-w-[calc(100vw-3rem)] rounded-[20px] border shadow-2xl transition-[width] duration-200 ease-out motion-reduce:transition-none
+    {chat.drawer ? 'w-[848px] ' : 'w-[640px] '}"
   style="transform-origin: bottom right;">
   <ChatRail {conversations} {threads} />
 
-  <div
-    class="v2:rounded-r-[20px] flex min-w-0 flex-1 flex-col overflow-hidden rounded-r-2xl">
+  <div class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-r-[20px]">
     {#if chat.tab === "works" && chat.activeWork}
       {#key `${chat.activeWork.targetType}:${chat.activeWork.targetId}`}
         <ChatWorkThread

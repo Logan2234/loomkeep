@@ -5,7 +5,7 @@ import type { SessionDomainAdapter } from "./session-domain";
 export type SessionPages =
   { startPage: number; endPage: number } | { pagesRead: number };
 
-/** What the V2's session window hands over. */
+/** What the session window hands over. */
 export interface SessionDraft {
   durationMinutes: number;
   /** YYYY-MM-DD. */

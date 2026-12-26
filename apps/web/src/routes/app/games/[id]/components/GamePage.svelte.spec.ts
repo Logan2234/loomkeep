@@ -3,13 +3,12 @@ import type {
   GameEntryDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import GamePage from "./GamePage.svelte";
 
 const DETAIL: GameDetailDto = {
@@ -88,7 +87,6 @@ const ENTRY: GameEntryDto = {
 };
 
 beforeEach(() => {
-  applyUiVersion(true);
   server.use(
     http.get(apiUrl("/session-timer"), () => HttpResponse.json(null)),
     http.get(apiUrl("/games/entries/entry/sessions"), () =>
@@ -108,7 +106,6 @@ beforeEach(() => {
     http.get(apiUrl("/reviews/*"), () => HttpResponse.json(null)),
   );
 });
-afterEach(() => applyUiVersion(false));
 
 function renderPage(
   detail: Partial<GameDetailDto> = {},
@@ -130,7 +127,6 @@ function renderPage(
     sagaKey: ["saga"],
     shownIds: new Set<string>(),
     saving: false,
-    reviewMeta: "",
     ...actions,
   });
   return { ...actions, user: userEvent.setup() };

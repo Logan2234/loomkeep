@@ -29,7 +29,6 @@
   import ReportModal from "#lib/reports/ReportModal.svelte";
   import { formatDate, formatTime } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { localDayKey } from "#lib/gamification/xp-history.js";
@@ -59,8 +58,6 @@
     onshrink?: () => void;
     onback?: () => void;
   } = $props();
-
-  const v2 = isUiV2();
 
   const reduced = prefersReducedMotion();
   const queryClient = useQueryClient();
@@ -461,12 +458,10 @@
 
 <svelte:window onkeydown={onwindowkeydown} />
 
-<!-- On the full-screen page, the V1 fixes the notification bell in the same
-     top-right corner: the header leaves it room. -->
 <header
-  class="border-border v2:gap-1.5 v2:border-b-0 v2:pt-3.5 v2:pb-3 flex shrink-0 items-center gap-2.5 border-b py-2.5
-    {mode === 'sheet' ? 'pl-1' : mode === 'full' ? 'v2:pl-8 pl-4' : 'pl-4'}
-    {mode === 'full' ? 'v2:pr-5 pr-20' : 'pr-2.5'}">
+  class="border-border flex shrink-0 items-center gap-1.5 border-b-0 py-2.5 pt-3.5 pb-3
+    {mode === 'sheet' ? 'pl-1' : mode === 'full' ? 'pl-8 ' : 'pl-4'}
+    {mode === 'full' ? 'pr-5 ' : 'pr-2.5'}">
   {#if mode === "sheet"}
     <button
       type="button"
@@ -476,33 +471,24 @@
       <Icon name="chevron-left" class="h-5 w-5" />
     </button>
   {/if}
-  {#if v2 || mode !== "panel"}
-    <span class="v2:mr-2 relative flex shrink-0">
-      {#if peerLoading}
-        <span
-          class="bg-surface-2 v2:h-10 v2:w-10 v2:rounded-[10px] h-[38px] w-[38px] animate-pulse rounded-full"
-        ></span>
-      {:else}
-        <Avatar
-          seed={peer?.username ?? "?"}
-          url={peer?.avatarUrl}
-          size={v2 ? 40 : 38} />
-      {/if}
-      {#if online}
-        <span
-          class="bg-success ring-surface absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full ring-2"
-        ></span>
-      {/if}
-    </span>
-  {/if}
+
+  <span class="relative mr-2 flex shrink-0">
+    {#if peerLoading}
+      <span class="bg-surface-2 h-10 w-10 animate-pulse rounded-[10px]"></span>
+    {:else}
+      <Avatar seed={peer?.username ?? "?"} url={peer?.avatarUrl} size={40} />
+    {/if}
+    {#if online}
+      <span
+        class="bg-success ring-surface absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full ring-2"
+      ></span>
+    {/if}
+  </span>
+
   <div class="min-w-0 flex-1">
     <p
-      class="flex items-center gap-1.5 truncate font-semibold
-        {v2
-        ? 'text-lg leading-tight font-bold'
-        : mode === 'full'
-          ? 'font-display text-xl font-extrabold'
-          : ''}">
+      class="flex items-center gap-1.5 truncate text-lg
+        leading-tight font-semibold">
       {#if peerLoading}
         <span
           class="bg-surface-2 my-1 h-4 w-28 animate-pulse rounded"
@@ -523,42 +509,17 @@
       {/if}
     </p>
     {#if conversation?.readOnly === "unfollowed"}
-      <p class="text-dim v2:text-sm text-xs">{m.chat_read_only()}</p>
+      <p class="text-dim text-sm">{m.chat_read_only()}</p>
     {:else if online}
       <p
-        class="text-success v2:text-sm text-xs"
+        class="text-success text-sm"
         transition:fade={{ duration: reduced ? 0 : 150 }}>
         {m.common_online()}
       </p>
     {/if}
   </div>
 
-  {#if !v2 && pins.length > 0}
-    <Dropdown placement="bottom-end" class="w-80 max-w-[calc(100vw-2rem)]">
-      {#snippet trigger({ open, toggle, onkeydown })}
-        <button
-          type="button"
-          class="btn-icon relative"
-          aria-label={m.chat_pins({ count: pins.length })}
-          title={m.chat_pins({ count: pins.length })}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          {onkeydown}
-          onclick={toggle}>
-          <Icon name="pin" class="h-4.5 w-4.5" />
-          <span
-            class="text-accent text-micro absolute -top-0.5 -right-0.5 font-mono font-bold">
-            {pins.length}
-          </span>
-        </button>
-      {/snippet}
-      {#snippet children({ close })}
-        {@render pinList(close)}
-      {/snippet}
-    </Dropdown>
-  {/if}
-
-  {#if v2 && conversation && conversation.readOnly !== "deleted"}
+  {#if conversation && conversation.readOnly !== "deleted"}
     <button
       type="button"
       class="btn-icon h-9 w-9"
@@ -585,13 +546,13 @@
       {#snippet trigger({ open, toggle, onkeydown })}
         <button
           type="button"
-          class="btn-icon v2:h-9 v2:w-9"
+          class="btn-icon h-9 w-9"
           aria-label={m.common_more_actions()}
           aria-haspopup="menu"
           aria-expanded={open}
           {onkeydown}
           onclick={toggle}>
-          <Icon name="dots-horizontal" class="v2:h-5 v2:w-5 h-4.5 w-4.5" />
+          <Icon name="dots-horizontal" class="h-5 w-5" />
         </button>
       {/snippet}
       {#snippet children({ close })}
@@ -617,19 +578,8 @@
             class="h-4 w-4" />
           {conversation.muted ? m.chat_unmute() : m.chat_mute()}
         </button>
-        {#if !v2}
-          <button
-            role="menuitem"
-            class="menu-item"
-            onclick={() => {
-              close();
-              searching = true;
-            }}>
-            <Icon name="search" class="h-4 w-4" />
-            {m.chat_search_messages()}
-          </button>
-        {/if}
-        {#if !v2 || mode === "sheet"}
+
+        {#if mode === "sheet"}
           <button
             role="menuitem"
             class="menu-item"
@@ -648,7 +598,7 @@
   {#if mode === "panel"}
     <button
       type="button"
-      class="btn-icon v2:h-9 v2:w-9"
+      class="btn-icon h-9 w-9"
       aria-label={m.chat_fullscreen()}
       title={m.chat_fullscreen()}
       onclick={onexpand}>
@@ -656,10 +606,10 @@
     </button>
     <button
       type="button"
-      class="btn-icon v2:h-9 v2:w-9"
+      class="btn-icon h-9 w-9"
       aria-label={m.common_close()}
       onclick={onclose}>
-      <Icon name="x" class="v2:h-5 v2:w-5 h-4.5 w-4.5" />
+      <Icon name="x" class="h-5 w-5" />
     </button>
   {:else if mode === "full"}
     <button type="button" class="btn btn-ghost btn-sm" onclick={onshrink}>
@@ -669,7 +619,7 @@
   {/if}
 </header>
 
-{#if v2 && pins.length > 0}
+{#if pins.length > 0}
   <div
     transition:slide={{ duration: reduced ? 0 : 180 }}
     class="bg-hover flex h-11 shrink-0 items-center gap-2.5 text-[0.95rem] {mode ===
@@ -746,9 +696,7 @@
     {mode === 'full' ? 'px-8' : 'px-4'}">
     <!-- The bottom padding lives here: a scroller's own is lost under its
          flex content. -->
-    <div
-      bind:this={content}
-      class="v2:gap-1.5 flex min-h-full flex-col gap-1 pb-4">
+    <div bind:this={content} class="flex min-h-full flex-col gap-1.5 pb-4">
       <div bind:this={topSentinel} class="h-px shrink-0"></div>
       {#if messagesQuery.isFetchingNextPage}
         <p class="text-dim self-center text-xs">{m.common_loading()}</p>
@@ -763,10 +711,7 @@
 
       {#each entries as entry (entry.kind === "day" ? entry.key : entry.message.id)}
         {#if entry.kind === "day"}
-          <p
-            class="text-dim my-2 self-center {v2
-              ? 'text-sm'
-              : 'border-border rounded-full border px-2.5 py-0.5 font-mono text-[0.68rem] tracking-wider uppercase'}">
+          <p class="text-dim my-2 self-center text-sm">
             {entry.label}
           </p>
         {:else}
@@ -777,14 +722,11 @@
               data-unread-line
               aria-label={m.chat_unread_from_here()}
               class="text-accent my-2 flex items-center gap-2">
-              <span class="bg-accent v2:opacity-40 h-px flex-1"></span>
-              <span
-                class={v2
-                  ? "text-sm font-semibold"
-                  : "text-micro font-mono font-bold tracking-widest uppercase"}>
-                {v2 ? m.chat_unread_from_here() : m.common_new()}
+              <span class="bg-accent h-px flex-1 opacity-40"></span>
+              <span class="text-sm font-semibold">
+                {m.chat_unread_from_here()}
               </span>
-              <span class="bg-accent v2:opacity-40 h-px flex-1"></span>
+              <span class="bg-accent h-px flex-1 opacity-40"></span>
             </div>
           {/if}
           <div
@@ -848,7 +790,7 @@
 
 {#if readOnlyNotice}
   <p
-    class="border-border text-dim v2:border-t-0 v2:text-sm flex shrink-0 items-start gap-2.5 border-t px-4 py-3 text-xs">
+    class="border-border text-dim flex shrink-0 items-start gap-2.5 border-t-0 px-4 py-3 text-sm">
     <Icon name="lock" class="mt-0.5 h-4 w-4 shrink-0" />
     {readOnlyNotice}
   </p>

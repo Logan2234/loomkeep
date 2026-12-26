@@ -16,7 +16,6 @@
     formatDate,
     compareText,
   } from "#lib/ui/format.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { flip } from "svelte/animate";
@@ -39,7 +38,6 @@
   type Tab = "team" | "invite";
 
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
 
   let tab = $state<Tab>("team");
   let search = $state("");
@@ -93,9 +91,7 @@
   const options = $derived([
     {
       value: "team" as const,
-      label: v2
-        ? `${m.list_members_team()} ${members.length + 1}`
-        : `${m.list_members_team()} · ${members.length + 1}`,
+      label: `${m.list_members_team()} ${members.length + 1}`,
     },
     { value: "invite" as const, label: m.list_members_add_friend() },
   ]);
@@ -127,15 +123,15 @@
           duration: reduced ? 0 : 220,
         }}>
         {#if tab === "team"}
-          <ul class="v2:gap-1 flex flex-col gap-2">
+          <ul class="flex flex-col gap-1">
             <li
-              class="border-border v2:rounded-none v2:border-0 v2:px-0 v2:py-2 flex items-center gap-3 rounded-xl border p-3">
+              class="border-border flex items-center gap-3 rounded-none border-0 p-3 px-0 py-2">
               <Avatar seed={owner.username} url={owner.avatarUrl} size={36} />
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-semibold">
                   {owner.displayName}
                 </span>
-                <span class="timecode v2:text-soft v2:text-sm text-xs">
+                <span class="timecode text-soft text-sm">
                   {m.list_members_owner()}
                 </span>
               </span>
@@ -145,10 +141,10 @@
             {/if}
             {#each members as member (member.user.id)}
               <li
-                class="border-border v2:border-0 overflow-hidden rounded-xl border"
+                class="border-border overflow-hidden rounded-xl border-0"
                 animate:flip={{ duration: reduced ? 0 : 220 }}
                 out:slide={{ duration: reduced ? 0 : 200 }}>
-                <div class="v2:px-0 v2:py-2 flex items-center gap-3 p-3">
+                <div class="flex items-center gap-3 p-3 px-0 py-2">
                   <a
                     href={profilePath(member.user.username)}
                     class="flex min-w-0 flex-1 items-center gap-3">
@@ -160,8 +156,7 @@
                       <span class="block truncate font-semibold">
                         {member.user.displayName}
                       </span>
-                      <span
-                        class="timecode v2:text-soft v2:text-sm block truncate text-xs">
+                      <span class="timecode text-soft block truncate text-sm">
                         {m.list_members_since({
                           date: formatDate(
                             member.createdAt,
@@ -182,9 +177,7 @@
                         confirmingRemove === member.user.id
                           ? null
                           : member.user.id)}>
-                    <Icon
-                      name={v2 ? "x" : "trash"}
-                      class="v2:h-5 v2:w-5 h-4 w-4" />
+                    <Icon name="x" class="h-5 w-5" />
                   </button>
                 </div>
                 {#if confirmingRemove === member.user.id}
@@ -218,8 +211,7 @@
             <p class="text-dim mt-3 text-sm">{m.list_members_empty()}</p>
           {/if}
           <p
-            class="text-dim border-border/60 v2:mt-3 v2:border-0 v2:pt-0 v2:text-soft v2:text-sm mt-4 flex gap-2 border-t pt-3 text-xs">
-            <Icon name="info" class="v2:hidden mt-0.5 h-3.5 w-3.5 shrink-0" />
+            class="border-border/60 text-soft mt-3 flex gap-2 border-0 pt-0 text-sm">
             {m.list_members_description()}
           </p>
         {:else}
@@ -259,8 +251,7 @@
                     <span class="block truncate font-semibold">
                       {friend.displayName}
                     </span>
-                    <span
-                      class="timecode v2:text-soft v2:text-sm block truncate text-xs">
+                    <span class="timecode text-soft block truncate text-sm">
                       @{friend.username}
                     </span>
                   </span>

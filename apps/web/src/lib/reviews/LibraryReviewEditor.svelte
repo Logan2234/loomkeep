@@ -33,7 +33,6 @@
 {#if mine.loaded}
   <ReviewFormModal
     title={item.title}
-    meta={item.subtitle ?? undefined}
     imageUrl={item.imageUrl}
     targetType={item.reviewTarget.type}
     targetId={item.reviewTarget.id}

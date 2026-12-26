@@ -18,7 +18,6 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { longpress } from "#lib/actions/longpress.js";
-  import { getSavedViews } from "#lib/api/client.js";
   import type {
     EntryStatusCountDto,
     PileSummaryDto,
@@ -65,7 +64,6 @@
     type LibraryPosterSize,
     type LibraryViewMode,
   } from "#lib/library/library-view.js";
-  import LibraryBrowserBar from "#lib/library/LibraryBrowserBar.svelte";
   import LibraryBulkBar from "#lib/library/LibraryBulkBar.svelte";
   import LibraryBulkProgress from "#lib/library/LibraryBulkProgress.svelte";
   import LibraryCards from "#lib/library/LibraryCards.svelte";
@@ -76,7 +74,6 @@
   import LibraryFiltersPanel from "#lib/library/LibraryFiltersPanel.svelte";
   import LibraryNoEntries from "#lib/library/LibraryNoEntries.svelte";
   import LibrarySearchField from "#lib/library/LibrarySearchField.svelte";
-  import LibrarySelectionHint from "#lib/library/LibrarySelectionHint.svelte";
   import LibrarySkeleton from "#lib/library/LibrarySkeleton.svelte";
   import LibraryTable from "#lib/library/LibraryTable.svelte";
   import LibraryTokens from "#lib/library/LibraryTokens.svelte";
@@ -87,7 +84,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import LibraryReviewEditor from "#lib/reviews/LibraryReviewEditor.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { type IconName } from "#lib/types/icon-name.js";
   import { type SelectOption } from "#lib/types/select-option.js";
   import Banner from "#lib/ui/Banner.svelte";
@@ -118,7 +114,6 @@
     unpickedStatuses = [],
     sorts: domainSorts,
     defaultSort,
-    card,
     itemView,
     columns: domainColumns,
     catalogPreview,
@@ -141,7 +136,7 @@
     ) => Promise<PagedResult<T>>;
     /** What's left in the pile under the same filters, for the header. */
     loadPile?: (params: PileLoadParams<D, Status>) => Promise<PileSummaryDto>;
-    /** How many entries each status pill holds, whatever pills are picked (V2). */
+    /** How many entries each status pill holds, whatever pills are picked. */
     loadStatusCounts?: (
       params: PileLoadParams<D, Status>,
     ) => Promise<EntryStatusCountDto[]>;
@@ -156,8 +151,6 @@
     unpickedStatuses?: Status[];
     sorts: SelectOption<Sort>[];
     defaultSort: Sort;
-    /** Gets the toggle the card's favorite star should call. */
-    card: Snippet<[T, (next: boolean) => void]>;
     /** An entry as the table, compact and wall modes show it. */
     itemView: (entry: T) => LibraryItemView;
     /** The table and compact modes' columns. */
@@ -178,11 +171,9 @@
     platformOptions?: SelectOption[];
   } = $props();
 
-  const v2 = isUiV2();
-
-  // The release year sorts and shows in every library of the V2 whose works
+  // The release year sorts and shows in every library whose works
   // have one: a podcast runs over years.
-  const showsYear = $derived(v2 && domain !== "PODCASTS");
+  const showsYear = $derived(domain !== "PODCASTS");
   const sorts = $derived(
     !showsYear || domainSorts.some((option) => option.value === "released")
       ? domainSorts
@@ -216,7 +207,7 @@
   // Result count reported by `catalogPreview`, reset whenever the query
   // changes so a stale count never lingers across searches.
   let previewCount = $state<number | null>(null);
-  // V2: the suggestions stay until the search changes, so adding one of them,
+  // The suggestions stay until the search changes, so adding one of them,
   // which then matches in the library, doesn't take the others away.
   let suggesting = $state(false);
 
@@ -249,9 +240,9 @@
   }
 
   let filtersOpen = $state(false);
-  // The V2's panel sits beside the works on a wide screen.
+  // The panel sits beside the works on a wide screen.
   const roomy = new MediaQuery(DESKTOP_QUERY);
-  const filtersBeside = $derived(v2 && !layout.compact && roomy.current);
+  const filtersBeside = $derived(!layout.compact && roomy.current);
   let list = $state<HTMLElement>();
 
   function setFilters(open: boolean) {
@@ -326,7 +317,7 @@
     return {
       key: keys.library.statusCounts(domain, others),
       fetch: () => loadStatusCounts!(pileParams),
-      enabled: v2 && !!loadStatusCounts,
+      enabled: !!loadStatusCounts,
       keepPreviousData: true,
     };
   });
@@ -367,7 +358,7 @@
       !error,
   );
   $effect.pre(() => {
-    if (v2 && unmatched) suggesting = true;
+    if (unmatched) suggesting = true;
   });
 
   let showSkeleton = $state(false);
@@ -443,7 +434,7 @@
   function onKeydown(e: KeyboardEvent) {
     onLibraryKeydown(e, {
       container,
-      grid: mode === "cards" || mode === "wall" || (v2 && mode === "compact"),
+      grid: mode === "cards" || mode === "wall" || mode === "compact",
       selecting: selection.active,
       searchInput: layout.compact ? null : searchInput,
       onExit: () => selection.exit(),
@@ -501,16 +492,8 @@
       : "done";
   });
 
-  const savedViewsQuery = createApiQuery(() => ({
-    key: keys.savedViews.all(),
-    fetch: getSavedViews,
-  }));
-  const activeView = $derived(
-    savedViewsQuery.data?.find((view) => view.id === filters.viewId),
-  );
-
   const ownershipFilterOptions = $derived(
-    v2 && bulk
+    bulk
       ? bulk.ownershipOptions.map((option) =>
           option.value === OwnershipStatus.NONE
             ? { value: option.value, label: m.library_ownership_unset() }
@@ -522,19 +505,6 @@
   // What the panel filters on, kept in sight on the toolbar and removable
   // without opening it.
   const tokens = $derived([
-    // The V2 marks it on the page itself, among the saved views.
-    ...(activeView && !v2
-      ? [
-          {
-            key: `view-${activeView.id}`,
-            label: activeView.name,
-            remove: () => {
-              filters.viewId = null;
-              applyFilters({});
-            },
-          },
-        ]
-      : []),
     ...filterTokens(filters, platformOptions, ownershipFilterOptions),
   ]);
 
@@ -557,8 +527,8 @@
     {icon}
     {title}
     subtitle={suggesting ? undefined : headerSubtitle}
-    beside={v2 ? headerActions : undefined}
-    actions={v2 ? pageActionsV2 : pageActions}
+    beside={headerActions}
+    actions={pageActions}
     class="mb-4 md:mb-6" />
 
   {@render notice?.()}
@@ -569,9 +539,9 @@
     </div>
   {/if}
 
-  {#if v2 && suggesting}
+  {#if suggesting}
     <!-- Nothing here to sort, count or narrow: the search field is the way on. -->
-  {:else if v2}
+  {:else}
     {@render savedViews()}
     <LibraryToolbar
       alwaysShown={alwaysShownOptions}
@@ -593,21 +563,6 @@
       {sorts}
       bind:sort={filters.sort}
       bind:reversed={filters.reversed} />
-  {:else}
-    <LibraryBrowserBar
-      {filters}
-      alwaysShown={alwaysShownOptions}
-      pickToShow={pickToShowOptions}
-      {tokens}
-      {sorts}
-      {searchOpen}
-      onSearch={toggleSearch}
-      {filtersOpen}
-      onFilters={() => (filtersOpen = true)} />
-  {/if}
-
-  {#if selection.active && !v2}
-    <LibrarySelectionHint {selection} {total} />
   {/if}
 
   <div class="relative flex items-start gap-6">
@@ -651,7 +606,6 @@
                 {selection}
                 size={posterSize}
                 narrow={filtersOpen && filtersBeside}
-                {card}
                 onToggleFavorite={toggleFavorite} />
             {:else if mode === "wall"}
               <LibraryWall
@@ -659,9 +613,9 @@
                 {keyOf}
                 {itemView}
                 {selection}
-                size={v2 ? posterSize : undefined}
+                size={posterSize}
                 narrow={filtersOpen && filtersBeside} />
-            {:else if v2 && mode === "compact"}
+            {:else if mode === "compact"}
               <LibraryCompactList
                 items={selection.shown}
                 {keyOf}
@@ -678,8 +632,7 @@
                 onSort={(value) => filters.sortBy(value)}
                 {selection}
                 edit={inlineEdit}
-                onToggleFavorite={toggleFavorite}
-                compact={mode === "compact"} />
+                onToggleFavorite={toggleFavorite} />
             {/if}
           </div>
         {/key}
@@ -712,7 +665,7 @@
     onStop={bulkRunner.stop} />
 {/if}
 
-{#if bulk && selection.active && !suggesting && (v2 || selection.count > 0)}
+{#if bulk && selection.active && !suggesting}
   <!-- A fixed child of a flex row keeps its place in it: centred on the page,
        not on the window. -->
   <div class="flex justify-center">
@@ -723,7 +676,7 @@
       onUpdate={bulkRunner.update}
       onRemove={bulkRunner.remove}
       onExit={() => selection.exit()}
-      selectAll={v2 ? selection.selectAll : undefined} />
+      selectAll={selection.selectAll} />
   </div>
 {/if}
 
@@ -742,7 +695,7 @@
     beside={filtersBeside}
     onclose={() => setFilters(false)}
     {total}
-    savedViews={v2 ? undefined : savedViews}
+    savedViews={undefined}
     {...extraFilter(filters, domain, platformOptions) ?? {}}
     ownershipOptions={ownershipFilterOptions}
     ownership={filters.ownership}
@@ -783,15 +736,6 @@
 {/if}
 
 {#snippet pageActions()}
-  <div class="flex items-center gap-3">
-    {@render headerActions?.()}
-    {#if !layout.compact}
-      {@render searchField()}
-    {/if}
-  </div>
-{/snippet}
-
-{#snippet pageActionsV2()}
   {#if layout.compact}
     <button
       type="button"
@@ -832,7 +776,7 @@
     {domain}
     current={filters.current}
     {defaultSort}
-    heading={v2 ? undefined : m.saved_views_label()}
+    heading={undefined}
     bind:activeId={filters.viewId}
     onApply={applyFilters} />
 {/snippet}

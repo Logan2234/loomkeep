@@ -17,12 +17,10 @@
   import { m } from "#lib/paraglide/messages.js";
   import { Domain } from "@loomkeep/shared/enums";
   import CoverShelf from "../CoverShelf.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { bodyOf } from "#lib/home/sizing.js";
   import Poster from "#lib/work/Poster.svelte";
   import { hasSquareCovers } from "#lib/constants/domains.js";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
-  import PosterRail from "../PosterRail.svelte";
   import { formatNumber } from "#lib/ui/format.js";
   import WidgetShell from "../WidgetShell.svelte";
   import { widgetDomains } from "./domains";
@@ -164,9 +162,7 @@
   // Narrow, a mosaic says more than three rows: as many covers as fit, and how
   // many there are.
   const body = $derived(bodyOf(size));
-  const mosaic = $derived(
-    isUiV2() && !widget.config?.display && body.width < 240,
-  );
+  const mosaic = $derived(!widget.config?.display && body.width < 240);
   const COLUMNS = 4;
   const tile = $derived((body.width - (COLUMNS - 1) * 8) / COLUMNS);
   const tiles = $derived(
@@ -181,7 +177,7 @@
 <WidgetShell
   icon={def.icon}
   title={def.title()}
-  tag={isUiV2() && count > 0 ? formatNumber(count) : undefined}>
+  tag={count > 0 ? formatNumber(count) : undefined}>
   {#if mosaic && !loading && count > 0}
     <ul class="grid grid-cols-4 items-end gap-2">
       {#each favorites.slice(0, tiles) as work (work.id)}
@@ -200,7 +196,7 @@
         </li>
       {/each}
     </ul>
-  {:else if isUiV2()}
+  {:else}
     <CoverShelf
       display={widget.config?.display}
       label={def.title()}
@@ -213,17 +209,6 @@
         detail: f.kind,
         square: hasSquareCovers(f.domain),
       })}
-      {size}
-      {loading}
-      emptyArt="star"
-      empty={m.home_favorites_empty()} />
-  {:else}
-    <PosterRail
-      display={widget.config?.display}
-      label={def.title()}
-      items={favorites}
-      keyOf={(f) => f.id}
-      info={(f) => ({ href: f.href, title: f.title, imageUrl: f.imageUrl })}
       {size}
       {loading}
       emptyArt="star"

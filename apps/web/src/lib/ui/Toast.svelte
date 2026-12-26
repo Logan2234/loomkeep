@@ -135,7 +135,7 @@
 {#snippet actionButton(id: number, label: string, index: number)}
   <button
     type="button"
-    class="text-accent hover:bg-accent/10 v2:text-sm v2:font-bold relative shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition-colors after:absolute after:-inset-x-1 after:-inset-y-2.5"
+    class="text-accent hover:bg-accent/10 relative shrink-0 rounded-lg px-2.5 py-1.5 text-sm font-bold transition-colors after:absolute after:-inset-x-1 after:-inset-y-2.5"
     onclick={() => toast.selectAction(id, index)}>
     {label}
   </button>
@@ -169,14 +169,13 @@
       in:toastIn
       out:toastOut
       animate:flip={{ duration: reduced ? 0 : 200 }}
-      class="toast border-border bg-surface v2:rounded-[14px] v2:border-transparent v2:bg-surface-2 v2:pl-4.5 pointer-events-auto relative flex w-full max-w-md touch-pan-y items-center gap-3 overflow-hidden rounded-xl border py-3.5 pr-3 pl-4 text-sm shadow-xl">
-      <span class="v2:hidden absolute inset-y-0 left-0 w-1 {style.rail}"></span>
+      class="toast bg-surface-2 pointer-events-auto relative flex w-full max-w-md touch-pan-y items-center gap-3 overflow-hidden rounded-[14px] border border-transparent py-3.5 pr-3 pl-4.5 text-sm shadow-xl">
       <span
-        class="v2:h-5 v2:w-5 v2:border-0 v2:bg-transparent grid h-7 w-7 shrink-0 place-items-center rounded-lg border {style.iconClass}"
+        class="grid h-5 w-5 shrink-0 place-items-center rounded-lg border-0 bg-transparent {style.iconClass}"
         aria-hidden="true">
         <Icon
           name={style.icon}
-          class="toast-icon v2:h-5 v2:w-5 h-3.5 w-3.5 {style.icon === 'check'
+          class="toast-icon h-5 w-5 {style.icon === 'check'
             ? 'draw-in'
             : ''}" />
       </span>

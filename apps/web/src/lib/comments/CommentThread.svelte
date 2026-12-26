@@ -29,7 +29,6 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import Drawer from "#lib/ui/Drawer.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import { onRealtimeEvent } from "#lib/realtime/socket.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -81,8 +80,6 @@
     /** Messages: the work a comment shared with a friend links to. */
     share?: { title: string; href: string } | null;
   } = $props();
-
-  const v2 = isUiV2();
 
   const queryClient = useQueryClient();
   const reduced = prefersReducedMotion();
@@ -671,19 +668,15 @@
                   aria-label={m.chat_unread_from_here()}
                   class="text-accent my-1 flex items-center gap-2">
                   <span class="bg-accent h-px flex-1"></span>
-                  <span
-                    class={v2
-                      ? "text-sm font-semibold"
-                      : "text-micro font-mono font-bold tracking-widest uppercase"}>
-                    {v2 ? m.chat_unread_from_here() : m.common_new()}
+                  <span class="text-sm font-semibold">
+                    {m.chat_unread_from_here()}
                   </span>
                   <span class="bg-accent h-px flex-1"></span>
                 </div>
               {/if}
               {@render commentCard(c, false)}
               {#if shownReplies.length > 0}
-                <div
-                  class="border-border/70 v2:ml-4.5 v2:border-l-2 v2:pl-5.5 v2:border-surface-2 mt-1 ml-7 border-l pl-4">
+                <div class="border-surface-2 mt-1 ml-4.5 border-l-2 pl-5.5">
                   {#each shownReplies as r (r.id)}
                     {#if !r.deleted}
                       {@render commentCard(r, true)}
@@ -694,9 +687,7 @@
               {#if hiddenReplyCount > 0}
                 <button
                   type="button"
-                  class="ml-5 block text-left hover:underline disabled:opacity-50 {v2
-                    ? 'text-dim py-1 text-sm font-semibold'
-                    : 'timecode text-xs'}"
+                  class="text-dim ml-5 block py-1 text-left text-sm font-semibold hover:underline disabled:opacity-50"
                   disabled={loadingReplies.has(c.id)}
                   onclick={() => expandReplies(c.id)}>
                   {hiddenReplyCount === 1
@@ -723,10 +714,7 @@
     {/if}
   </div>
 
-  <div
-    class="shrink-0 {v2
-      ? 'px-4 pt-2 pb-4'
-      : 'border-border bg-bg border-t px-5 py-4 sm:px-6'}">
+  <div class="shrink-0 px-4 pt-2 pb-4">
     {#if canParticipate}
       <CommentComposer
         id="comment-add-text"
@@ -738,7 +726,6 @@
         {allowSpoilerTag}
         waitSeconds={cooldown.remaining}
         busy={createMut.isPending}
-        framed
         oneditlast={editLastMine}
         onsubmit={submitTop} />
     {:else}

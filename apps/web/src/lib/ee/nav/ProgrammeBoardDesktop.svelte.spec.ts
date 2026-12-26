@@ -2,7 +2,6 @@ import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -41,7 +40,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  applyUiVersion(false);
   Object.assign(appConfig, {
     socialEnabled: false,
     gamificationEnabled: false,
@@ -49,8 +47,7 @@ afterEach(() => {
   });
 });
 
-it("lists Messages, settings and the account's level in the V2", async () => {
-  applyUiVersion(true);
+it("lists Messages, settings and the account's level", async () => {
   renderWithQuery(ProgrammeBoardDesktop, { children });
 
   const messages = await screen.findByRole("link", {
@@ -64,13 +61,4 @@ it("lists Messages, settings and the account's level in the V2", async () => {
   expect(
     await screen.findByText(m.gamification_level({ level: 1 })),
   ).toBeTruthy();
-});
-
-it("leaves the V1 as it was", () => {
-  renderWithQuery(ProgrammeBoardDesktop, { children });
-
-  expect(screen.getByText(m.common_menu())).toBeTruthy();
-  expect(screen.queryByRole("link", { name: m.chat_title() })).toBeNull();
-  expect(screen.queryByRole("link", { name: m.common_settings() })).toBeNull();
-  expect(screen.queryByText(m.gamification_level({ level: 1 }))).toBeNull();
 });

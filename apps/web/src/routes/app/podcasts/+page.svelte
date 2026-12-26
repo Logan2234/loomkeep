@@ -31,13 +31,8 @@
   import EarlyAccessBanner from "#lib/premium/EarlyAccessBanner.svelte";
   import PodcastSearchPanel from "#lib/search/PodcastSearchPanel.svelte";
   import type { SelectOption } from "#lib/types/select-option.js";
-  import {
-    DATE_MEDIUM_OPTIONS,
-    formatDate,
-    formatRating,
-  } from "#lib/ui/format.js";
+  import { DATE_MEDIUM_OPTIONS, formatDate } from "#lib/ui/format.js";
   import { labeledOptions } from "#lib/ui/options.js";
-  import PosterCard from "#lib/work/PosterCard.svelte";
   import type { PodcastSortKey } from "@loomkeep/shared/contracts";
   import { Domain, type PodcastStatus } from "@loomkeep/shared/enums";
   import { workPath } from "@loomkeep/shared/rules";
@@ -196,30 +191,5 @@
   {/snippet}
   {#snippet catalogPreview(query: string, onResults: (n: number) => void)}
     <PodcastSearchPanel {query} limit={EMBEDDED_SEARCH_LIMIT} {onResults} />
-  {/snippet}
-  {#snippet card(
-    entry: PodcastEntryDto,
-    onToggleFavorite: (next: boolean) => void,
-  )}
-    <PosterCard
-      href={hrefOf(entry)}
-      src={entry.podcast.coverUrl}
-      title={entry.podcast.title}
-      favorite={entry.favorite}
-      square
-      {onToggleFavorite}>
-      {#snippet meta()}
-        {#if entry.podcast.author}
-          <span class="text-dim block truncate text-xs">
-            {entry.podcast.author}
-          </span>
-        {/if}
-        <span class="timecode text-[0.7rem]">
-          {toListen(entry) ??
-            PODCAST_STATUS_LABELS[entry.status]}{#if entry.rating !== null}
-            · ★ {formatRating(entry.rating)}{/if}
-        </span>
-      {/snippet}
-    </PosterCard>
   {/snippet}
 </LibraryBrowser>

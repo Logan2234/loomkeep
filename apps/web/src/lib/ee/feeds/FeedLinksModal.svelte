@@ -3,7 +3,6 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -84,15 +83,14 @@
     {@render children(token)}
     <div
       class="border-border mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-4">
-      <p
-        class="text-dim v2:text-soft v2:text-sm min-w-0 flex-1 basis-56 text-xs">
+      <p class="text-soft min-w-0 flex-1 basis-56 text-sm">
         {privacy}
       </p>
       <button
         type="button"
         class="text-accent shrink-0 text-sm font-semibold"
         onclick={() => (confirming = true)}>
-        {isUiV2() ? m.common_regenerate() : m.calendar_link_regenerate()}
+        {m.common_regenerate()}
       </button>
     </div>
   {/if}

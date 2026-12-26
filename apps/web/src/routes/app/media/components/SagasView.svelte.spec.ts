@@ -1,7 +1,6 @@
 import type { SagaMemberDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -13,7 +12,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createRawSnippet, tick } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import SagasView from "./SagasView.svelte";
 
 const work = (
@@ -120,7 +119,6 @@ describe("SagasView", () => {
 
     const waiting = screen.getByRole("list", { name: m.media_sagas_waiting() });
     expect(within(waiting).getByText("Spider-Verse")).toBeTruthy();
-    expect(within(waiting).getByText(m.media_saga_upcoming())).toBeTruthy();
   });
 
   it("keeps the finished sagas folded until asked for", async () => {
@@ -157,12 +155,6 @@ describe("SagasView", () => {
         name: m.media_sagas_show_finished({ count: 0 }),
       }),
     ).toBeNull();
-    // The filters panel's button aside, nothing folds.
-    expect(
-      screen
-        .queryAllByRole("button", { expanded: false })
-        .filter((button) => button.getAttribute("aria-haspopup") !== "dialog"),
-    ).toEqual([]);
   });
 
   it("adds the next work of a saga to the watchlist", async () => {
@@ -201,17 +193,14 @@ describe("SagasView", () => {
     renderWithQuery(SagasView, { modeSwitch });
     await screen.findByText("Dune");
 
-    expect(screen.queryByRole("group", { name: m.common_status() })).toBeNull();
     await user.click(
       screen.getByRole("button", { name: new RegExp(m.common_filters()) }),
     );
-    const panel = await screen.findByRole("dialog", {
+    const panel = await screen.findByRole("complementary", {
       name: m.library_filters_title(),
     });
     expect(
-      within(panel).queryByRole("switch", {
-        name: m.library_favorites_only(),
-      }),
+      within(panel).queryByRole("button", { name: m.common_favorites() }),
     ).toBeNull();
 
     // Only films have sagas now: there is no type to pick.
@@ -246,10 +235,7 @@ describe("SagasView", () => {
     expect(await screen.findByText(m.media_sagas_empty())).toBeTruthy();
   });
 
-  describe("in the V2", () => {
-    beforeEach(() => applyUiVersion(true));
-    afterEach(() => applyUiVersion(false));
-
+  describe("a saga's row", () => {
     it("filters by state, the finished ones then unfolded", async () => {
       serve();
       const user = userEvent.setup();

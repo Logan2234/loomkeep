@@ -71,17 +71,15 @@
 
 <div
   role="status"
-  class="v2:border-b-0 v2:bg-surface border-b text-sm {warning
-    ? 'border-warning/50 bg-warning/15'
-    : 'border-accent/25 bg-accent/10'}">
-  <!-- Lined up with the page under it. In the app, the notification bell is
-       pinned to the top-right corner of the V1: the close button stays out
-       from under it. A phone has the bell at the edge. -->
+  class="bg-surface border-b-0 text-sm {warning
+    ? 'border-warning/50 '
+    : 'border-accent/25 '}">
+  <!-- Lined up with the page under it. -->
   <div
     class="flex items-start gap-3 px-5 py-3 md:px-8 {inApp
       ? layout.compact
         ? ''
-        : 'v2:md:pr-8 md:pr-20'
+        : 'md:pr-8 '
       : 'mx-auto max-w-6xl'}">
     <Icon
       name={warning ? "warning" : "info"}

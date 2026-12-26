@@ -8,7 +8,6 @@
   import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import ChatSearchField from "./ChatSearchField.svelte";
   import type { IconName } from "#lib/types/icon-name.js";
@@ -32,7 +31,6 @@
     threads,
   }: { conversations: ConversationDto[]; threads: WorkThreadDto[] } = $props();
 
-  const v2 = isUiV2();
   /** Around the one being read, folded. */
   const RING = "ring-accent ring-offset-bg ring-2 ring-offset-2";
 
@@ -97,7 +95,7 @@
 
 <nav
   aria-label={m.chat_conversations()}
-  class="bg-bg border-border v2:rounded-l-[20px] v2:border-transparent v2:py-3.5 flex shrink-0 flex-col gap-1.5 overflow-x-hidden overflow-y-auto rounded-l-2xl border-r py-2.5 transition-[width] duration-200 ease-out motion-reduce:transition-none
+  class="bg-bg flex shrink-0 flex-col gap-1.5 overflow-x-hidden overflow-y-auto rounded-l-[20px] border-r border-transparent py-3.5 transition-[width] duration-200 ease-out motion-reduce:transition-none
     {unfolded ? 'w-71' : 'w-19'}">
   <div
     class="flex shrink-0 gap-1.5 px-4
@@ -151,7 +149,7 @@
     </div>
   </div>
 
-  {#if unfolded && (friendsTab || (v2 && threads.length > 0))}
+  {#if unfolded && (friendsTab || threads.length > 0)}
     <div
       transition:fade={{ duration: reduced ? 0 : 150 }}
       class="shrink-0 px-3 pt-1">
@@ -163,21 +161,13 @@
     </div>
   {/if}
 
-  <span class="bg-border v2:opacity-0 mx-5.5 my-1 h-px shrink-0"></span>
+  <span class="bg-border mx-5.5 my-1 h-px shrink-0 opacity-0"></span>
 
   {#if !friendsTab}
     {#each shownWorks as thread (`${thread.targetType}:${thread.targetId}`)}
       {@const active = activeWork(thread)}
       {@const context = workThreadContext(thread)}
       <div class="group relative w-full shrink-0 px-1.5">
-        {#if !v2}
-          <span
-            class="absolute top-1/2 left-0 w-1 -translate-y-1/2 rounded-r transition-[height,opacity] duration-200
-            {active
-              ? 'bg-accent h-9 opacity-100'
-              : 'bg-fg h-2 opacity-0 group-hover:h-4 group-hover:opacity-60'}"
-            aria-hidden="true"></span>
-        {/if}
         <button
           type="button"
           class="flex w-full items-center gap-3 rounded-xl py-1 pr-2 pl-2.5 text-left transition-colors duration-150
@@ -202,7 +192,7 @@
           <span
             class="relative ml-1 w-9 shrink-0 rounded-md transition-transform duration-150 motion-reduce:transition-none
               {unfolded ? '' : 'group-hover:scale-105'}
-              {v2 && active && !unfolded ? RING : ''}">
+              {active && !unfolded ? RING : ''}">
             <span class="block overflow-hidden rounded-md">
               <Poster
                 src={thread.imageUrl}
@@ -233,17 +223,14 @@
               <span class="flex items-baseline justify-between gap-2">
                 <span class="truncate font-semibold">{thread.title}</span>
                 <span
-                  class="text-micro v2:text-sm v2:font-sans shrink-0 font-mono {thread.unread
+                  class="shrink-0 font-sans text-sm {thread.unread
                     ? 'text-accent'
                     : 'text-dim'}">
                   {workThreadTime(thread)}
                 </span>
               </span>
               {#if context}
-                <span
-                  class={v2
-                    ? "text-dim block text-sm"
-                    : "text-accent text-micro block font-mono font-bold tracking-wider uppercase"}>
+                <span class="text-dim block text-sm">
                   {context}
                 </span>
               {/if}
@@ -268,14 +255,6 @@
           ? (chat.presence[peer.id] ?? conversation.peerOnline)
           : false}
       <div class="group relative w-full shrink-0 px-1.5">
-        {#if !v2}
-          <span
-            class="absolute top-1/2 left-0 w-1 -translate-y-1/2 rounded-r transition-[height,opacity] duration-200
-            {active
-              ? 'bg-accent h-9 opacity-100'
-              : 'bg-fg h-2 opacity-0 group-hover:h-4 group-hover:opacity-60'}"
-            aria-hidden="true"></span>
-        {/if}
         <button
           type="button"
           class="flex w-full items-center gap-3 rounded-xl py-1 pr-2 pl-2.5 text-left transition-colors duration-150
@@ -296,7 +275,7 @@
           <span
             class="relative shrink-0 rounded-xl transition-transform duration-150 motion-reduce:transition-none
               {unfolded ? '' : 'group-hover:scale-105'}
-              {v2 && active && !unfolded ? RING : ''}
+              {active && !unfolded ? RING : ''}
               {conversation.readOnly ? 'opacity-60' : ''}">
             <Avatar
               seed={peer?.username ?? "?"}
@@ -332,7 +311,7 @@
                   {conversationName(conversation)}
                 </span>
                 <span
-                  class="text-micro v2:text-sm v2:font-sans shrink-0 font-mono {unread
+                  class="shrink-0 font-sans text-sm {unread
                     ? 'text-accent'
                     : 'text-dim'}">
                   {conversationTime(conversation)}
@@ -397,17 +376,12 @@
     <span class="flex items-baseline justify-between gap-2">
       <b class="truncate font-semibold">{card.title}</b>
       <span
-        class="text-micro v2:text-sm v2:font-sans font-mono {card.unread
-          ? 'text-accent'
-          : 'text-dim'}">
+        class="font-sans text-sm {card.unread ? 'text-accent' : 'text-dim'}">
         {workThreadTime(card)}
       </span>
     </span>
     {#if context}
-      <span
-        class={v2
-          ? "text-dim block text-sm"
-          : "text-accent text-micro font-mono font-bold tracking-wider uppercase"}>
+      <span class="text-dim block text-sm">
         {context}
       </span>
     {/if}
@@ -415,10 +389,7 @@
       {workThreadPreview(card)}
     </span>
     {#if card.unread > 0}
-      <span
-        class={v2
-          ? "text-dim block text-sm"
-          : "text-accent text-micro font-mono font-bold tracking-wider uppercase"}>
+      <span class="text-dim block text-sm">
         {m.chat_unread_count({ count: card.unread })}
       </span>
     {/if}
@@ -435,10 +406,7 @@
     aria-hidden="true">
     <span class="flex items-baseline justify-between gap-2">
       <b class="truncate font-semibold">{conversationName(card)}</b>
-      <span
-        class="text-micro v2:text-sm v2:font-sans font-mono {unread
-          ? 'text-accent'
-          : 'text-dim'}">
+      <span class="font-sans text-sm {unread ? 'text-accent' : 'text-dim'}">
         {conversationTime(card)}
       </span>
     </span>
@@ -446,24 +414,15 @@
       {conversationPreview(card)}
     </span>
     {#if unread > 0}
-      <span
-        class={v2
-          ? "text-dim block text-sm"
-          : "text-accent text-micro font-mono font-bold tracking-wider uppercase"}>
+      <span class="text-dim block text-sm">
         {m.chat_unread_count({ count: unread })}
       </span>
     {:else if card.readOnly}
-      <span
-        class={v2
-          ? "text-dim block text-sm"
-          : "text-dim text-micro font-mono font-bold tracking-wider uppercase"}>
+      <span class="text-dim block text-sm">
         {m.chat_read_only()}
       </span>
     {:else if card.muted}
-      <span
-        class={v2
-          ? "text-dim block text-sm"
-          : "text-dim text-micro font-mono font-bold tracking-wider uppercase"}>
+      <span class="text-dim block text-sm">
         {m.chat_muted()}
       </span>
     {/if}

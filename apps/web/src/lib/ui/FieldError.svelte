@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { fly } from "svelte/transition";
 
@@ -17,10 +16,10 @@
 
   const reduced = prefersReducedMotion();
 
-  // The refused field shakes its head once (V2): the message under it is easy
+  // The refused field shakes its head once: the message under it is easy
   // to miss when the button is what one looks at.
   function refuse(node: HTMLElement) {
-    if (!isUiV2() || reduced) return;
+    if (reduced) return;
     const field =
       (id &&
         document.querySelector(`[aria-describedby~="${CSS.escape(id)}"]`)) ||

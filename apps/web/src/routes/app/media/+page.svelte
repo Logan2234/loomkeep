@@ -8,8 +8,6 @@
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
-  import { recordFrom } from "#lib/ui/object.js";
-
   import { type SelectOption } from "#lib/types/select-option.js";
 
   import { EMBEDDED_SEARCH_LIMIT } from "#lib/constants/search.js";
@@ -29,10 +27,8 @@
     LibraryLoadParams,
     PileLoadParams,
   } from "#lib/library/library-filters.svelte.js";
-  import Icon from "#lib/ui/Icon.svelte";
   import { notePreview } from "#lib/chat/chat-markdown.js";
   import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
-  import PosterCard from "#lib/work/PosterCard.svelte";
   import MediaSearchPanel from "#lib/search/MediaSearchPanel.svelte";
   import SagasModeSwitch, {
     sagasMode,
@@ -51,7 +47,6 @@
   import {
     DATE_MEDIUM_OPTIONS,
     formatDate,
-    formatRating,
     formatRuntime,
   } from "#lib/ui/format.js";
   import {
@@ -73,11 +68,6 @@
     value,
     label: mediaFilterLabel(value),
   }));
-
-  const STATUS_LABELS: Partial<Record<MediaFilterStatus, string>> = recordFrom(
-    MEDIA_STATUS_ORDER,
-    mediaFilterLabel,
-  );
 
   const SORTS = [
     { label: m.media_sort_watched(), value: "recent" },
@@ -288,46 +278,6 @@
     {/snippet}
     {#snippet catalogPreview(query: string, onResults: (n: number) => void)}
       <MediaSearchPanel {query} limit={EMBEDDED_SEARCH_LIMIT} {onResults} />
-    {/snippet}
-    {#snippet card(
-      entry: LibraryEntryDto,
-      onToggleFavorite: (next: boolean) => void,
-    )}
-      <PosterCard
-        href={mediaHref(entry)}
-        src={entry.mediaItem.coverUrl}
-        title={entry.mediaItem.title}
-        favorite={entry.favorite}
-        progress={entry.progress && {
-          percent: progressPercent(entry.progress),
-          paused: isDormant(entry) || isGhost(entry),
-        }}
-        {onToggleFavorite}>
-        {#snippet meta()}
-          {#if entry.progress}
-            <span class="timecode text-[0.7rem]">
-              {entry.progress.watchedEpisodes} / {entry.progress.totalEpisodes}
-              {m.media_episode_short()}
-              {#if isGhost(entry)}
-                <span class="text-dim inline-flex items-center gap-1">
-                  · <Icon
-                    name="ghost"
-                    class="h-3 w-3" />{m.media_status_ghost()}
-                </span>
-              {:else if isDormant(entry)}
-                <span class="text-dim">{m.media_paused_suffix()}</span>
-              {/if}
-            </span>
-          {:else}
-            <span class="timecode text-[0.7rem]">
-              {entry.mediaItem.upcoming
-                ? m.media_upcoming()
-                : STATUS_LABELS[entry.status]}{#if entry.rating !== null}
-                · ★ {formatRating(entry.rating)}{/if}
-            </span>
-          {/if}
-        {/snippet}
-      </PosterCard>
     {/snippet}
   </LibraryBrowser>
 {/if}

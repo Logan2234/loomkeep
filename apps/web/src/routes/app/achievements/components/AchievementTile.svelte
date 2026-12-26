@@ -13,7 +13,7 @@
   } from "../labels";
   import TierPips from "./TierPips.svelte";
 
-  // A family of tiers in the V2: its medal and where it stands. The goal shows
+  // A family of tiers: its medal and where it stands. The goal shows
   // on hover, everything else once opened.
   let {
     group,

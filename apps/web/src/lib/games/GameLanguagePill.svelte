@@ -7,7 +7,6 @@
   } from "#lib/games/game-languages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "../ui/Icon.svelte";
   import Modal from "../ui/Modal.svelte";
 
@@ -22,12 +21,10 @@
   const isMine = (row: GameLanguageDto) =>
     row.locale.split("-")[0].toLowerCase() === locale.split("-")[0];
 
-  const v2 = isUiV2();
-
   let open = $state(false);
 </script>
 
-{#if level && v2}
+{#if level}
   {@const others = rows.filter((row) => !isMine(row)).length}
   <button
     type="button"
@@ -43,22 +40,6 @@
     ]
       .filter(Boolean)
       .join(", ")}
-  </button>
-{:else if level}
-  <button
-    type="button"
-    class="rounded-md border px-2 py-0.5 text-xs font-semibold transition-colors {level ===
-    'full'
-      ? 'border-success text-success'
-      : level === 'text'
-        ? 'border-accent text-accent'
-        : 'border-border text-dim'}"
-    onclick={() => (open = true)}>
-    {level === "full"
-      ? m.game_language_full({ language })
-      : level === "text"
-        ? m.game_language_text({ language })
-        : m.game_language_none({ language })}
   </button>
 {/if}
 

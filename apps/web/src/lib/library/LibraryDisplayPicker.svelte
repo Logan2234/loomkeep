@@ -4,7 +4,6 @@
   // four modes, then the poster size in cards mode.
   import { TABLET_QUERY } from "#lib/constants/media-queries.js";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     LIBRARY_VIEW_MODES,
     viewModeLabel,
@@ -58,12 +57,10 @@
   // Unpicked pictures rest muted and come to colour under the pointer.
   const OPTION =
     "group flex min-w-0 flex-col gap-1.5 rounded-xl border p-1.5 text-center transition-[border-color,box-shadow,background-color,translate] duration-150 hover:-translate-y-0.5 active:scale-[0.97]";
-  const ON =
-    "border-accent ring-accent bg-accent/8 ring-1 v2:border-transparent v2:bg-surface-2 v2:ring-2 v2:ring-btn";
-  const OFF =
-    "border-border hover:border-dim v2:border-transparent v2:bg-surface-2";
+  const ON = "border-transparent bg-surface-2 ring-2 ring-btn";
+  const OFF = "border-transparent bg-surface-2";
   const PICTURE =
-    "bg-bg border-border/60 v2:border-transparent v2:bg-transparent relative flex h-16 overflow-hidden rounded-lg border p-1.5 transition-[filter,opacity] duration-200";
+    "border-transparent bg-transparent relative flex h-16 overflow-hidden rounded-lg border p-1.5 transition-[filter,opacity] duration-200";
   const MUTED =
     "opacity-70 grayscale-[.7] group-hover:opacity-100 group-hover:grayscale-0";
 </script>
@@ -146,7 +143,7 @@
       </span>
       <span
         class="truncate text-xs font-semibold transition-colors {on
-          ? 'text-accent v2:text-fg'
+          ? ' text-fg'
           : 'text-dim group-hover:text-fg'}">
         {viewModeLabel(value, wide.current)}
       </span>
@@ -154,7 +151,7 @@
   {/each}
 </div>
 
-{#if mode === "cards" || (mode === "wall" && isUiV2())}
+{#if mode === "cards" || mode === "wall"}
   <div
     class="mt-2 grid grid-cols-2 gap-2"
     role="group"
@@ -176,7 +173,7 @@
         </span>
         <span
           class="truncate text-xs font-semibold transition-colors {on
-            ? 'text-accent v2:text-fg'
+            ? ' text-fg'
             : 'text-dim group-hover:text-fg'}">
           {sizeLabel(size)}
         </span>

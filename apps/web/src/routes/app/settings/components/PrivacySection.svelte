@@ -28,7 +28,6 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { DOMAINS } from "#lib/constants/domains.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     ACCESS,
     ACCESS_OPTIONS,
@@ -60,8 +59,6 @@
 
   const queryClient = useQueryClient();
   const settingsKey = keys.privacy.settings();
-
-  const v2 = isUiV2();
 
   const settingsQuery = createApiQuery(() => ({
     key: settingsKey,
@@ -266,21 +263,17 @@
 {#if appConfig.socialEnabled && settingsQuery.loading}
   <CardRowSkeleton count={3} />
 {:else if appConfig.socialEnabled && settings}
-  {#if v2}
-    <h2 class="setting-title mb-3">{m.settings_privacy_others_see()}</h2>
-  {/if}
-  <section class="setting-block v2:flex v2:flex-col v2:gap-3">
-    <div class={v2 ? "setting-rows" : "contents"}>
+  <h2 class="setting-title mb-3">{m.settings_privacy_others_see()}</h2>
+
+  <section class="setting-block flex flex-col gap-3">
+    <div class="setting-rows">
       <div
         id="profile-access"
         use:flashAnchor={{ anchor: "profile-access", hash: page.url.hash }}
-        class="border-border v2:mb-0 mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+        class="border-border mb-0 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
         <div>
-          {#if v2}
-            <p class="font-semibold">{m.settings_privacy_profile_label()}</p>
-          {:else}
-            <h2 class="setting-title">{m.settings_profile_visibility()}</h2>
-          {/if}
+          <p class="font-semibold">{m.settings_privacy_profile_label()}</p>
+
           <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             {#if settings.previewAudiences.length === 0}
               <span class="text-dim">
@@ -319,13 +312,7 @@
       </div>
 
       {#if settings.profileAccess !== ProfileAccess.GHOST}
-        {#if v2}
-          {@render discoverable(settings.discoverable)}
-        {:else}
-          <div class="border-border mb-6 border-b pb-5">
-            {@render discoverable(settings.discoverable)}
-          </div>
-        {/if}
+        {@render discoverable(settings.discoverable)}
       {/if}
     </div>
 
@@ -346,7 +333,7 @@
           </thead>
           <tbody>
             {#if visibleDomainEntries.length > 1}
-              <tr class="border-border v2:border-b-0 border-b">
+              <tr class="border-border border-b-0">
                 <th scope="row" class="py-2 pr-3 text-left font-semibold">
                   {m.settings_privacy_all_domains()}
                 </th>
@@ -388,7 +375,7 @@
 
       {#if auth.user}
         {@const user = auth.user}
-        <div class={v2 ? "setting-rows" : "border-border mt-6 border-t pt-6"}>
+        <div class="setting-rows">
           <SettingRow
             anchor="review-visibility"
             label={m.settings_privacy_default_reviews()}
@@ -424,28 +411,27 @@
                   setDefaultListVisibility(v as ListVisibility)} />
             {/snippet}
           </SettingRow>
-          {#if v2}{@render progression()}{/if}
+          {@render progression()}
         </div>
       {/if}
     {/if}
 
-    {#if appConfig.gamificationEnabled && (!v2 || settings.profileAccess === ProfileAccess.GHOST)}
-      <div class={v2 ? "setting-rows" : "border-border mt-6 border-t pt-6"}>
+    {#if appConfig.gamificationEnabled && settings.profileAccess === ProfileAccess.GHOST}
+      <div class="setting-rows">
         {@render progression()}
       </div>
     {/if}
 
-    <p class="text-dim v2:mt-0 v2:text-sm mt-4 text-xs">
+    <p class="text-dim mt-0 text-sm">
       {m.settings_privacy_content_hint()}
     </p>
   </section>
 
   {#if appConfig.chatEnabled && auth.user}
     {@const chatUser = auth.user}
-    <section class="setting-block v2:mt-10 mt-5">
+    <section class="setting-block mt-10">
       <h2 class="setting-title">{m.settings_chat_title()}</h2>
-      <p
-        class="text-dim v2:mb-3 v2:text-soft v2:text-[15px] mt-0.5 mb-2 text-xs">
+      <p class="text-soft mt-0.5 mb-3 text-xs text-[15px]">
         {m.settings_chat_description()}
       </p>
       <div class="setting-rows">

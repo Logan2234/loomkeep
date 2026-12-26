@@ -2,7 +2,7 @@
   import type { Snippet } from "svelte";
   import PosterGlow from "./PosterGlow.svelte";
 
-  // Every V2 cover under the pointer: it lights up around itself and comes
+  // Every cover under the pointer: it lights up around itself and comes
   // closer inside a frame that doesn't move, nor what lies over it. Goes
   // inside a `group isolate`: the light passes under the title below.
   let {

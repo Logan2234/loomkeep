@@ -2,11 +2,9 @@
   // "Social": what the P4 surface actually produced, instance-wide. Only
   // mounted when the API reports the section enabled (SOCIAL_ENABLED).
   import Columns from "#lib/stats/Columns.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import StatsCard from "./StatsCard.svelte";
   import type { EnabledSocialSectionDto } from "#lib/api/generated/contracts.js";
   import { getAdminSocialActivityTrend } from "#lib/api/client.js";
-  import HistogramBars from "#lib/stats/HistogramBars.svelte";
   import RankBars from "#lib/stats/RankBars.svelte";
   import StatFigure from "#lib/stats/StatFigure.svelte";
   import { REPORT_CATEGORY_LABELS } from "#lib/constants/report-labels.js";
@@ -85,22 +83,21 @@
   initial={stats.activity}
   load={getAdminSocialActivityTrend}>
   {#snippet footer(trend)}
-    <p class="timecode v2:text-sm mt-1.5 text-xs">
+    <p class="timecode mt-1.5 text-sm">
       {m.admin_social_activity_footer({ count: formatNumber(trend.total) })}
     </p>
   {/snippet}
 </TrendPeriodCard>
 
-<div class="v2:mt-9 mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+<div class="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-4">
   {#each totals as t (t.label)}
-    <div class="card v2:border-0 v2:bg-transparent v2:p-0 p-4">
+    <div class="card border-0 bg-transparent p-0">
       <StatFigure value={t.value} label={t.label} />
     </div>
   {/each}
 </div>
 
-<div
-  class="v2:mt-11 v2:gap-x-11 v2:gap-y-11 mt-3.5 grid gap-3.5 lg:grid-cols-3">
+<div class="mt-11 grid gap-3.5 gap-x-11 gap-y-11 lg:grid-cols-3">
   <StatsCard
     title={m.admin_social_reports_title()}
     description={m.admin_social_moderation()}
@@ -132,8 +129,7 @@
         label={m.admin_social_reports_founded_rate()} />
     </div>
     {#if categoryItems.length > 0}
-      <p
-        class="text-dim v2:text-sm v2:font-semibold v2:normal-case mt-3.5 mb-2 text-xs font-bold uppercase">
+      <p class="text-dim mt-3.5 mb-2 text-sm font-semibold normal-case">
         {m.admin_social_by_category()}
       </p>
       <RankBars items={categoryItems} />
@@ -155,11 +151,7 @@
           ? m.profile_reviews_count_plural()
           : m.profile_reviews_count_singular(),
     })}>
-    {#if isUiV2()}
-      <Columns points={ratingBars} label={m.admin_social_ratings_title()} />
-    {:else}
-      <HistogramBars bars={ratingBars} />
-    {/if}
+    <Columns points={ratingBars} label={m.admin_social_ratings_title()} />
   </StatsCard>
 
   <StatsCard

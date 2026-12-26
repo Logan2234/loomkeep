@@ -20,7 +20,7 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { fade, fly } from "svelte/transition";
 
-  // The V2 search's field, which stands for the page's title, and the domains
+  // The search's field, which stands for the page's title, and the domains
   // under it. A light spreads behind it as it is used: amber, or the domain's
   // colour, then the colours of the best match.
   let {

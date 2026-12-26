@@ -7,7 +7,7 @@
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import { slide } from "svelte/transition";
 
-  // An album's listens beside its V2 page, the latest first.
+  // An album's listens beside its page, the latest first.
   let {
     entry,
     saving,

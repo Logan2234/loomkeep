@@ -12,7 +12,6 @@
   import type { BoxSize } from "#lib/home/sizing.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Combobox from "#lib/ui/Combobox.svelte";
   import type { Domain } from "@loomkeep/shared/enums";
 
@@ -52,17 +51,14 @@
   const labelled = $derived(
     size.width >= 200 + (choices.length + Number(hasAll)) * 96,
   );
-  const narrow = $derived(size.width < 320);
-  // The V2 folds the domains into a menu rather than cutting the sentence.
-  const folded = $derived(
-    isUiV2() && size.width < 420 + (choices.length + 1) * 44,
-  );
+  // The domains fold into a menu rather than cut the sentence.
+  const folded = $derived(size.width < 420 + (choices.length + 1) * 44);
   const domainOptions = $derived([
     { value: ALL, label: m.search_tab_all() },
     ...choices.map((d) => ({ value: d as string, label: DOMAINS[d].label })),
   ]);
   const placeholder = $derived(
-    isUiV2() && size.width < 640
+    size.width < 640
       ? m.home_search_short()
       : domain === ALL
         ? m.search_placeholder_all()
@@ -129,9 +125,9 @@
         {/each}
       </div>
     {/if}
-    {#if !narrow || isUiV2()}
-      <Icon name="search" class="text-dim h-4 w-4 shrink-0" />
-    {/if}
+
+    <Icon name="search" class="text-dim h-4 w-4 shrink-0" />
+
     <input
       type="search"
       name="query"
@@ -151,36 +147,37 @@
     align-items: center;
     gap: 0.5rem;
     height: 100%;
-    padding: 0 0.75rem;
-    border-top: 2px solid var(--domain-accent);
     transition:
       border-color 0.2s ease,
       border-top-color 0.25s ease,
       box-shadow 0.2s ease;
+    overflow: visible;
+    border: 0;
+    border-radius: 14px;
+    background: var(--surface);
+    padding: 0 0.375rem 0 1rem;
   }
 
   .bar:has(.input-bare:focus) {
     border-color: var(--domain-accent);
-    box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--domain-accent) 16%, transparent);
+    box-shadow: 0 0 0 2px var(--accent);
   }
 
   .domains {
-    margin-left: -0.5rem;
     display: flex;
     flex: none;
     gap: 0.125rem;
     border-radius: 999px;
-    background: var(--surface-2);
     padding: 0.125rem;
+    order: 1;
+    margin-left: 0;
+    background: none;
   }
 
   .domain {
     display: flex;
     align-items: center;
     gap: 0.3rem;
-    border-radius: 999px;
-    padding: 0.25rem 0.5rem;
     color: var(--dim);
     font-size: 0.75rem;
     font-weight: 600;
@@ -188,6 +185,8 @@
     transition:
       color 0.15s ease,
       background-color 0.2s ease;
+    border-radius: 0.5rem;
+    padding: 0.375rem 0.625rem;
   }
 
   @media (hover: hover) {
@@ -197,8 +196,8 @@
   }
 
   .domain.active {
-    background: color-mix(in srgb, var(--domain-accent) 18%, var(--surface));
-    color: var(--domain-accent);
+    background: var(--fg);
+    color: var(--bg);
   }
 
   .input-bare {
@@ -213,35 +212,6 @@
 
   .input-bare::placeholder {
     color: var(--dim);
-  }
-
-  /* The V2: a plain field, the words first and the domains at its end. */
-  :global([data-ui="v2"]) .bar {
-    overflow: visible;
-    border: 0;
-    border-radius: 14px;
-    background: var(--surface);
-    padding: 0 0.375rem 0 1rem;
-  }
-
-  :global([data-ui="v2"]) .bar:has(.input-bare:focus) {
-    box-shadow: 0 0 0 2px var(--accent);
-  }
-
-  :global([data-ui="v2"]) .domains {
-    order: 1;
-    margin-left: 0;
-    background: none;
-  }
-
-  :global([data-ui="v2"]) .domain {
-    border-radius: 0.5rem;
-    padding: 0.375rem 0.625rem;
-  }
-
-  :global([data-ui="v2"]) .domain.active {
-    background: var(--fg);
-    color: var(--bg);
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -30,7 +30,7 @@
   const shown = $derived(
     !onMessagesPage &&
       !cornerLaunchersHidden() &&
-      (chatBubble.wanted || chat.open),
+      (!chatBubble.hidden || chat.open),
   );
 </script>
 

@@ -1,7 +1,6 @@
 import { DOMAINS } from "#lib/constants/domains.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { type FeatureBadgeKey } from "#lib/shell/feature-badges.js";
-import { isUiV2 } from "#lib/shell/ui-version.js";
 import { Domain } from "@loomkeep/shared/enums";
 import { auth } from "../auth/auth.svelte";
 import { m } from "../paraglide/messages.js";
@@ -70,7 +69,7 @@ export interface NavSection {
 export const MESSAGES_HREF = "/app/messages";
 export const ALERTS_HREF = "/app/notifications";
 
-const feedLabel = () => (isUiV2() ? m.common_activity_feed() : m.nav_feed());
+const feedLabel = () => m.common_activity_feed();
 
 // Labels are getters: read when drawn, in the locale of the moment, not the
 // one the module happened to load in.
@@ -266,7 +265,7 @@ const NAVIGATION: { label?: string; ids: NavId[] }[] = [
   { ids: ["home", "search"] },
   {
     get label() {
-      return isUiV2() ? m.common_library() : m.nav_section_library();
+      return m.common_library();
     },
     ids: ["media", "games", "books", "music", "podcasts", "boardgames"],
   },
@@ -287,7 +286,7 @@ interface GateOptions {
   isAdmin?: boolean;
   /** Lists Messages. Left out by the phone, whose edge tab carries it. */
   messages?: boolean;
-  /** Lists the notifications, whose panel the entry opens. Desktop V2 only. */
+  /** Lists the notifications, whose panel the entry opens. Desktop only. */
   alerts?: boolean;
 }
 
@@ -359,7 +358,6 @@ export function visibleNavItems(
 export function tabLabel(
   destination: Pick<Destination, "id" | "label">,
 ): string {
-  if (!isUiV2()) return destination.label;
   if (destination.id === "library") return m.nav_library_short();
   if (destination.id === "profile") return m.nav_profile_short();
   if (destination.id === "feed") return m.nav_feed();

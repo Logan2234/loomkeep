@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     STARTER_DOMAINS,
     type StarterDomain,
@@ -27,9 +26,7 @@
 <!-- The page is exactly the screen: the deck grows into whatever the header
      and the keys leave, and the keys sit at its foot. -->
 <div
-  class="mx-auto flex flex-col px-4 pt-6 pb-4 md:pt-8 {isUiV2()
-    ? 'max-w-xl md:max-w-4xl'
-    : 'max-w-xl'} {layout.compact
+  class="mx-auto flex max-w-xl flex-col px-4 pt-6 pb-4 md:max-w-4xl md:pt-8 {layout.compact
     ? 'h-[calc(100dvh-env(safe-area-inset-top)-var(--bottom-bar-space))]'
     : 'h-dvh'}">
   <PageHeader
@@ -41,7 +38,7 @@
   <div class="min-h-0 w-full flex-1">
     <StarterWall
       {initialDomain}
-      aside={isUiV2()}
+      aside={true}
       backdrop
       onfinish={() => goto("/app")} />
   </div>

@@ -15,7 +15,6 @@
   import Icon from "#lib/ui/Icon.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import {
@@ -34,8 +33,6 @@
     active?: boolean;
     onselect: (thread: WorkThreadDto) => void;
   } = $props();
-
-  const v2 = isUiV2();
 
   const context = $derived(workThreadContext(thread));
   // The phone's long-press sheet: what the open discussion's menu offers,
@@ -78,7 +75,7 @@
 {#snippet badge()}
   {#if thread.unread > 0}
     <span
-      class="text-micro v2:font-sans v2:rounded-lg grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 font-mono font-bold {badgeTone(
+      class="text-micro grid h-5 min-w-5 shrink-0 place-items-center rounded-lg px-1.5 font-sans font-bold {badgeTone(
         thread.muted,
       )}">
       {cappedCount(thread.unread, 99)}
@@ -88,7 +85,7 @@
 
 <button
   type="button"
-  class="hover:bg-surface-2 v2:rounded-[14px] v2:px-2.5 v2:py-2.5 relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors duration-150
+  class="hover:bg-surface-2 relative flex w-full items-center gap-3 rounded-[14px] px-2.5 py-2.5 text-left transition-colors duration-150
     {active ? 'bg-surface-2' : ''}"
   aria-current={active ? "true" : undefined}
   use:longpress={{
@@ -96,12 +93,7 @@
     enabled: layout.compact,
   }}
   onclick={() => onselect(thread)}>
-  {#if active && !v2}
-    <span
-      class="bg-accent absolute top-1/2 left-0 h-8 w-1 -translate-y-1/2 rounded-r"
-      aria-hidden="true"></span>
-  {/if}
-  <span class="v2:w-10.5 relative w-9 shrink-0">
+  <span class="relative w-10.5 shrink-0">
     <span class="block overflow-hidden rounded-md">
       <Poster
         src={thread.imageUrl}
@@ -123,7 +115,7 @@
     <span class="flex items-baseline justify-between gap-2">
       <span class="truncate font-semibold">{thread.title}</span>
       <span
-        class="text-micro v2:text-sm v2:font-sans flex shrink-0 items-center gap-1 font-mono {thread.unread
+        class="flex shrink-0 items-center gap-1 font-sans text-sm {thread.unread
           ? 'text-accent'
           : 'text-dim'}">
         {#if thread.pinned}
@@ -135,22 +127,18 @@
       </span>
     </span>
     {#if context}
-      <span
-        class={v2
-          ? "text-dim block text-sm"
-          : "text-accent text-micro block font-mono font-bold tracking-wider uppercase"}>
+      <span class="text-dim block text-sm">
         {context}
       </span>
     {/if}
     <span
-      class="v2:gap-2 v2:text-[0.95rem] flex items-center gap-1 text-[0.8rem] {thread.unread
+      class="flex items-center gap-2 text-[0.95rem] {thread.unread
         ? 'text-fg'
         : 'text-dim'}">
-      <span class="v2:flex-1 truncate">{workThreadPreview(thread)}</span>
-      {#if v2}{@render badge()}{/if}
+      <span class="flex-1 truncate">{workThreadPreview(thread)}</span>
+      {@render badge()}
     </span>
   </span>
-  {#if !v2}{@render badge()}{/if}
 </button>
 
 {#if sheetOpen}
@@ -167,10 +155,7 @@
         <span class="min-w-0">
           <span class="block truncate font-semibold">{thread.title}</span>
           {#if context}
-            <span
-              class={v2
-                ? "text-dim block text-sm"
-                : "text-accent text-micro block font-mono font-bold tracking-wider uppercase"}>
+            <span class="text-dim block text-sm">
               {context}
             </span>
           {/if}

@@ -1,11 +1,10 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import QuickAddPanel from "./QuickAddPanel.svelte";
 
 const LISTS = [
@@ -118,15 +117,7 @@ describe("QuickAddPanel", () => {
       screen.queryByRole("button", { name: m.library_status_in_progress() }),
     ).toBeNull();
 
-    await user.click(
-      screen.getByRole("combobox", {
-        name: m.common_selection_summary({
-          label: m.common_lists(),
-          selection: m.quick_add_no_list(),
-        }),
-      }),
-    );
-    await user.click(screen.getByRole("option", { name: "Séries SF" }));
+    await user.click(screen.getByRole("button", { name: "Séries SF" }));
     await user.click(screen.getByRole("button", { name: m.library_add() }));
 
     expect(
@@ -246,10 +237,7 @@ describe("QuickAddPanel", () => {
   });
 });
 
-describe("QuickAddPanel on the V2's share screen", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("QuickAddPanel on the share screen", () => {
   it("adds the work to a list picked with a tap, its cover still there", async () => {
     withLists();
     const added: string[] = [];

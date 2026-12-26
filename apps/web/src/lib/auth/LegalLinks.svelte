@@ -1,5 +1,7 @@
 <script lang="ts">
   import * as env from "$app/env/public";
+  import { signalVersionLinkClicked } from "#lib/api/client.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import { legalDocumentUrls } from "#lib/shell/legal-documents.js";
@@ -51,6 +53,7 @@
         href={link.href}
         target="_blank"
         rel="noopener noreferrer"
+        onclick={() => auth.isLoggedIn && signalVersionLinkClicked()}
         class="btn-text font-normal">
         {link.label}
       </a>
@@ -66,6 +69,7 @@
         href={GITHUB_REPO_URL}
         target="_blank"
         rel="noopener noreferrer"
+        onclick={() => auth.isLoggedIn && signalVersionLinkClicked()}
         class="btn-text font-normal {appConfig.version ? '' : 'invisible'}">
         {m.app_version({ version: appConfig.version })}
         {#if appConfig.gitSha && appConfig.gitSha !== "unknown"}

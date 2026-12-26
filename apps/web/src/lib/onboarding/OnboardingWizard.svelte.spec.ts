@@ -284,7 +284,7 @@ describe("starter step", () => {
     sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "2");
 
     renderWithQuery(OnboardingWizard, {});
-    await screen.findByText("Inception");
+    await screen.findAllByText("Inception");
     const step = () =>
       screen.getByRole("progressbar").getAttribute("aria-valuenow");
     const before = step();
