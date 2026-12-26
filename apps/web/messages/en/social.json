@@ -609,10 +609,6 @@
   "chat_saga_they_at": "{name} is at number {n}.",
   "chat_saga_they_none": "{name} hasn't started.",
   "chat_saga_they_all": "{name} has finished it.",
-  "chat_pick_said_one": "Drawn among {count} work",
-  "chat_pick_said_many": "Drawn among {count} works",
-  "chat_pick_said_shared_one": "Drawn among {count} work in common",
-  "chat_pick_said_shared_many": "Drawn among {count} works in common",
   "chat_pick_mine": "My whole pile, {count}",
   "chat_pick_common": "In common, {count}",
   "chat_where_both": "You both have {service}",
@@ -627,5 +623,7 @@
   "chat_list_open": "Open",
   "chat_pick_word": "A word with it?",
   "chat_list_ranked_by": "Ranked by {name}, {works}",
-  "chat_list_ranked_by_you": "Ranked by you, {works}"
+  "chat_list_ranked_by_you": "Ranked by you, {works}",
+  "chat_pick_said": "Drawn at random, among {works}",
+  "chat_pick_said_shared": "Drawn at random, among {works} in common"
 }

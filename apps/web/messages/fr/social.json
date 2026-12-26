@@ -609,10 +609,6 @@
   "chat_saga_they_at": "{name} en est au n° {n}.",
   "chat_saga_they_none": "{name} n'a pas commencé.",
   "chat_saga_they_all": "{name} a tout fini.",
-  "chat_pick_said_one": "Le sort a choisi, parmi {count} œuvre",
-  "chat_pick_said_many": "Le sort a choisi, parmi {count} œuvres",
-  "chat_pick_said_shared_one": "Le sort a choisi, parmi {count} œuvre en commun",
-  "chat_pick_said_shared_many": "Le sort a choisi, parmi {count} œuvres en commun",
   "chat_pick_mine": "Toute ma pile, {count}",
   "chat_pick_common": "En commun, {count}",
   "chat_where_both": "Vous avez tous les deux {service}",
@@ -627,5 +623,7 @@
   "chat_list_open": "Ouvrir",
   "chat_pick_word": "Un mot avec ?",
   "chat_list_ranked_by": "Classée par {name}, {works}",
-  "chat_list_ranked_by_you": "Classée par toi, {works}"
+  "chat_list_ranked_by_you": "Classée par toi, {works}",
+  "chat_pick_said": "Le sort a choisi, parmi {works}",
+  "chat_pick_said_shared": "Le sort a choisi, parmi {works} en commun"
 }

@@ -148,7 +148,7 @@
         onChange={(value) => onscope(value === "shared")} />
       <button
         type="button"
-        class="group btn bg-surface gap-2 hover:bg-(--surface-2-hover)"
+        class="group btn bg-surface gap-2 hover:bg-(--surface-2-hover) max-sm:w-full"
         disabled={drawing || rolling || !work}
         onclick={onreroll}>
         <Icon

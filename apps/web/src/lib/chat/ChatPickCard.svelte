@@ -4,6 +4,7 @@
     MessageWorkDto,
   } from "#lib/api/generated/contracts.js";
   import { chat } from "#lib/chat/chat.svelte.js";
+  import { PILE_ENTRIES } from "#lib/library/pile.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import Poster from "#lib/work/Poster.svelte";
@@ -13,14 +14,12 @@
   let { pick, work }: { pick: MessagePickDto; work: MessageWorkDto } = $props();
 
   const square = $derived(hasSquareCovers(pick.domain));
-  const said = $derived(
-    (pick.shared
+  const works = $derived(
+    pick.domain === "PODCASTS"
       ? pick.count === 1
-        ? m.chat_pick_said_shared_one
-        : m.chat_pick_said_shared_many
-      : pick.count === 1
-        ? m.chat_pick_said_one
-        : m.chat_pick_said_many)({ count: pick.count }),
+        ? m.podcast_library_count_one({ count: pick.count })
+        : m.podcast_library_count_many({ count: pick.count })
+      : PILE_ENTRIES[pick.domain](pick.count),
   );
   const among = $derived(
     pick.shared
@@ -57,11 +56,19 @@
       {@render back("w-20 opacity-75")}
       {@render back("w-17 opacity-45")}
     </span>
-    <span class="text-soft block text-sm text-balance">{said}</span>
+    <span class="text-soft block text-sm text-balance">
+      {pick.shared
+        ? m.chat_pick_said_shared({ works })
+        : m.chat_pick_said({ works })}
+    </span>
     <b
       class="font-display mt-0.5 line-clamp-2 block text-2xl leading-7 font-extrabold">
       {work.title}
     </b>
+    <span
+      class="bg-surface mt-4 grid h-11 place-items-center rounded-xl text-[15px] font-semibold transition-colors duration-150 group-hover:bg-(--surface-2-hover)">
+      {m.chat_work_open()}
+    </span>
   </a>
 {:else}
   <!-- What the draw landed on, and what it was drawn among. -->

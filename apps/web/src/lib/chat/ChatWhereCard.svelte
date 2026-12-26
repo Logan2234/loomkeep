@@ -107,7 +107,7 @@
 {#snippet offerLine(offer: Offer)}
   <div
     class="flex items-center gap-3 py-2 {offer.members.length === 0
-      ? 'opacity-75'
+      ? 'opacity-85'
       : ''}">
     {@render service(offer, "h-9.5 w-9.5")}
     <span class="min-w-0 flex-1">
