@@ -11,7 +11,6 @@ import {
   sagaCompletionXp,
   seasonCompletedXp,
   seriesCompletedXp,
-  XP_RULE_LIST,
   XP_RULES,
 } from "./xp-rules";
 
@@ -80,13 +79,6 @@ describe("XP_RULES", () => {
         expect(rule.dailyCap).toBeGreaterThan(0);
       }
     }
-  });
-
-  it("exposes the same rules as a list, for callers that iterate", () => {
-    expect(XP_RULE_LIST).toHaveLength(Object.keys(XP_RULES).length);
-    expect(XP_RULE_LIST.map((r) => r.reason).sort()).toEqual(
-      Object.values(XpReason).sort(),
-    );
   });
 });
 

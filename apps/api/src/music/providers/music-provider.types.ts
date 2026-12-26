@@ -94,8 +94,3 @@ export interface ArtistReleaseGroup {
   /** How many editions: how known it is. Null when the source doesn't count them. */
   releaseCount: number | null;
 }
-
-export interface MusicCatalogProvider {
-  search(query: string): Promise<MusicSummaryResponseDto[]>;
-  getDetails(sourceId: string): Promise<ProviderMusicDetails>;
-}

@@ -41,11 +41,9 @@ function setup() {
       failedIsbns: [],
     }),
     firstMatch: vi.fn(),
-    providerFor: () => ({
-      getStoredDetails: vi
-        .fn()
-        .mockResolvedValue({ summary: dune, editionKey: null, pageCount: 600 }),
-    }),
+    getStoredDetails: vi
+      .fn()
+      .mockResolvedValue({ summary: dune, editionKey: null, pageCount: 600 }),
     persistDetails: vi.fn().mockResolvedValue({ id: "book-1" }),
   };
   const igdb = {
@@ -80,7 +78,6 @@ function setup() {
         artists: ["Radiohead"],
       },
     ]),
-    providerFor: vi.fn(),
     upsertFromSource: vi.fn().mockResolvedValue({ id: "album-1" }),
   };
   const gameItems = {
@@ -102,6 +99,7 @@ function setup() {
     igdb as never,
     {} as never,
     musicItems as never,
+    {} as never,
     new ImportReviewWriter(prisma as never, reviews as never, reviews as never),
     new ImportListWriter(prisma as never, lists as never, lists as never),
     { allowsAdultContent: vi.fn().mockResolvedValue(false) } as never,

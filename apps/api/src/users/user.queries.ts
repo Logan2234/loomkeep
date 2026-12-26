@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import type { PrismaService } from "../prisma/prisma.service";
 
 // Query shapes on the users module's tables that other modules reuse. They
 // live here, beside the table's owner, rather than as one copy per caller
@@ -25,6 +26,18 @@ export const AUTHOR_SELECT = {
   // its effect.
   preferences: { select: { hideProgression: true } },
 } satisfies Prisma.UserSelect;
+
+/** The account's time zone, UTC when it has none. */
+export async function timezoneOf(
+  prisma: PrismaService,
+  userId: string,
+): Promise<string> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { timezone: true },
+  });
+  return user?.timezone ?? "UTC";
+}
 
 /** Free text searched anywhere in a column, whatever its case. */
 export function textMatch(text: string) {

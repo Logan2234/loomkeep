@@ -36,6 +36,16 @@ describe("notification action tokens", () => {
     expect(verifyAction(token, NOW + 7 * DAY)).toBeNull();
   });
 
+  // Notifications already sent carry theirs for a week.
+  it("keep the format of the tokens already sent", () => {
+    const issued =
+      "eyJhY3Rpb24iOiJmb2xsb3cuYWNjZXB0IiwidGFyZ2V0Ijp7ImZvbGxvd0lkIjoiZm9sbG93LTEifSwic3Vic2NyaXB0aW9uSWQiOiJzdWItMSIsIm5vdGlmaWNhdGlvbklkIjoibm90aWYtMSIsImV4cGlyZXNBdCI6MTc5Mzc1MDQwMDAwMH0." +
+      "80SBIC8knFsoezICK8cnCW1n1RFPaZ6n2uZg18C8Qak";
+
+    expect(signAction(CLAIMS, NOW)).toBe(issued);
+    expect(verifyAction(issued, NOW)).toMatchObject(CLAIMS);
+  });
+
   it("refuse a token whose claims were changed", () => {
     const [, sig] = signAction(CLAIMS, NOW).split(".");
     const forged = Buffer.from(

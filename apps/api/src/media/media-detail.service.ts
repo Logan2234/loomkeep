@@ -86,7 +86,6 @@ export class MediaDetailService {
     }
 
     const details = await this.mediaItemService.getLiveDetails(
-      "TMDB",
       sourceId,
       type,
       lang,

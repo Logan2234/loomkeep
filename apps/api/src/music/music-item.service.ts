@@ -15,7 +15,9 @@ import {
 } from "../common/catalog-sync.util";
 import { DAY_MS, startOfUtcDay } from "../common/date.util";
 import { ExpiringCache } from "../common/expiring-cache.util";
+import { canonicalExternalId } from "../common/external-id.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
+import { searchKey } from "../common/search-key.util";
 import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
 import {
@@ -34,10 +36,7 @@ import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
 import type { TrackCreditsResponseDto } from "./dto/music-track-credits-response.dto";
 import { toReleasePrecision } from "./music-release.util";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
-import type {
-  MusicCatalogProvider,
-  ProviderMusicDetails,
-} from "./providers/music-provider.types";
+import type { ProviderMusicDetails } from "./providers/music-provider.types";
 import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
 import {
   WikipediaProvider,
@@ -161,13 +160,8 @@ export class MusicItemService {
     };
   }
 
-  /** MusicBrainz is the only source today. */
-  providerFor(): MusicCatalogProvider {
-    return this.musicBrainzProvider;
-  }
-
   async search(query: string): Promise<MusicSummaryResponseDto[]> {
-    const key = query.trim().toLowerCase().replace(/\s+/g, " ");
+    const key = searchKey(query);
     const cached = this.searches.get(key);
     if (cached) return cached;
 
@@ -302,13 +296,10 @@ export class MusicItemService {
       if (core) return this.musicBrainzProvider.withEditions(core);
     }
 
-    return this.providerFor().getDetails(sourceId);
+    return this.musicBrainzProvider.getDetails(sourceId);
   }
 
-  async getLiveDetails(
-    source: MusicSource,
-    sourceId: string,
-  ): Promise<MusicDetails> {
+  async getLiveDetails(sourceId: string): Promise<MusicDetails> {
     const details = await this.liveDetails(sourceId);
     return {
       ...details.summary,
@@ -334,7 +325,6 @@ export class MusicItemService {
 
   /** The album's Wikipedia introduction in `lang`, else in English. */
   async getWikipediaSummary(
-    source: MusicSource,
     sourceId: string,
     lang: string,
   ): Promise<WikipediaSummary | null> {
@@ -359,10 +349,7 @@ export class MusicItemService {
    * Who plays, sings and produced each track, once the page is on screen:
    * empty, and asked again next time, when MusicBrainz fails.
    */
-  async getTrackCredits(
-    source: MusicSource,
-    sourceId: string,
-  ): Promise<TrackCreditsResponseDto[]> {
+  async getTrackCredits(sourceId: string): Promise<TrackCreditsResponseDto[]> {
     const cached = this.trackCredits.get(sourceId);
     if (cached) return cached;
 
@@ -380,10 +367,7 @@ export class MusicItemService {
   }
 
   /** What an album page shows below the fold, once the page is on screen. */
-  async getExtras(
-    source: MusicSource,
-    sourceId: string,
-  ): Promise<MusicExtrasResponseDto> {
+  async getExtras(sourceId: string): Promise<MusicExtrasResponseDto> {
     const cached = this.extras.get(sourceId);
     if (cached) return cached;
 
@@ -477,9 +461,7 @@ export class MusicItemService {
       where: { id: musicItemId },
       include: { externalIds: true },
     });
-    const sourceId = item.externalIds.find(
-      (ext) => ext.source === item.canonicalSource,
-    )?.externalId;
+    const sourceId = canonicalExternalId(item, item.externalIds);
 
     if (!sourceId) {
       throw new Error(`Album ${musicItemId} has no ${item.canonicalSource} id`);
