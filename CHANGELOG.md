@@ -30,6 +30,9 @@ history from before it was started.
   stay.
 - `GET /api/public-stats/summary` and `HOMEPAGE_STATS_API_KEY` are removed:
   a dashboard that read it should use the public API with a personal key.
+- A malformed `SMTP_FROM` is now refused instead of repaired, and no email
+  leaves: check that yours is `noreply@example.com` or
+  `Loomkeep <noreply@example.com>`, without quotes around the whole value.
 
 ### Other changes
 
