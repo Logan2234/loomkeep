@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateField from "#lib/ui/DateField.svelte";
   import { getChatFriends } from "#lib/api/chat.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -63,13 +64,14 @@
     ];
   });
 
+  const sinceId = $props.id();
+
   function savePerson([value = ""]: string[]) {
     if (value !== (loan.loanPerson ?? ""))
       onChange({ loanPerson: value || null });
   }
 
-  function saveSince(e: Event) {
-    const value = (e.currentTarget as HTMLInputElement).value;
+  function saveSince(value: string) {
     if (value !== (loan.loanSince ?? ""))
       onChange({ loanSince: value || null });
   }
@@ -89,17 +91,17 @@
     onSearch={(query) => (personQuery = query)}
     onChange={savePerson} />
 </div>
-<label class="flex min-w-0 flex-col gap-1">
-  <span class={LABEL}>
+<div class="flex min-w-0 flex-col gap-1">
+  <label class={LABEL} for={sinceId}>
     {m.ownership_loan_since()}
-  </span>
-  <input
-    class="input"
-    type="date"
+  </label>
+  <DateField
+    id={sinceId}
+    label={m.ownership_loan_since()}
     max={today}
     value={loan.loanSince ?? ""}
     onchange={saveSince} />
-</label>
+</div>
 <p class="text-dim v2:text-soft v2:text-sm text-xs sm:col-span-2">
   {m.ownership_loan_private()}
 </p>

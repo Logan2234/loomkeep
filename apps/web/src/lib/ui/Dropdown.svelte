@@ -26,6 +26,7 @@
     class: panelClass = "",
     sheetTitle,
     maxHeight,
+    anchor,
     trigger,
     children,
   }: {
@@ -36,6 +37,8 @@
     sheetTitle?: string;
     /** In pixels, for a menu worth showing whole past the usual cap. */
     maxHeight?: number;
+    /** What the panel lines up with, when that isn't its button. */
+    anchor?: HTMLElement | null;
     trigger: Snippet<
       [
         {
@@ -84,7 +87,7 @@
   function updatePosition() {
     if (!open || asSheet || !triggerElement || !panelElement) return;
     const viewport = viewportBounds();
-    const trigger = triggerElement.getBoundingClientRect();
+    const trigger = (anchor ?? triggerElement).getBoundingClientRect();
     const nextPosition = computeDropdownPosition({
       trigger,
       // offset* ignores the opening scale transition, which would shrink

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateTimeField from "#lib/ui/DateTimeField.svelte";
   import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { Locale } from "@loomkeep/shared/catalog";
@@ -118,11 +119,11 @@
               class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
               {m.admin_announcement_maintenance_start()}
             </label>
-            <input
+            <DateTimeField
               id="announcement-maintenance-start"
-              type="datetime-local"
-              bind:value={draft.maintenanceStart}
-              class="input text-sm" />
+              label={m.admin_announcement_maintenance_start()}
+              class="text-sm"
+              bind:value={draft.maintenanceStart} />
           </div>
           <div>
             <label
@@ -130,11 +131,11 @@
               class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
               {m.admin_announcement_maintenance_end()}
             </label>
-            <input
+            <DateTimeField
               id="announcement-maintenance-end"
-              type="datetime-local"
-              bind:value={draft.maintenanceEnd}
-              class="input text-sm" />
+              label={m.admin_announcement_maintenance_end()}
+              class="text-sm"
+              bind:value={draft.maintenanceEnd} />
           </div>
         </div>
       {:else if draft.template === "custom"}
@@ -225,11 +226,11 @@
             {m.admin_announcement_window_start()}
             {m.common_optional_parentheses()}
           </label>
-          <input
+          <DateTimeField
             id="announcement-starts-at"
-            type="datetime-local"
-            bind:value={draft.startsAt}
-            class="input text-sm" />
+            label={m.admin_announcement_window_start()}
+            class="text-sm"
+            bind:value={draft.startsAt} />
         </div>
         <div>
           <label
@@ -238,11 +239,11 @@
             {m.admin_announcement_window_end()}
             {m.common_optional_parentheses()}
           </label>
-          <input
+          <DateTimeField
             id="announcement-ends-at"
-            type="datetime-local"
-            bind:value={draft.endsAt}
-            class="input text-sm" />
+            label={m.admin_announcement_window_end()}
+            class="text-sm"
+            bind:value={draft.endsAt} />
         </div>
       </div>
       <p class="text-dim -mt-2 text-xs">{m.admin_announcement_window_hint()}</p>

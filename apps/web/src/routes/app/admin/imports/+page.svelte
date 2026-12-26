@@ -1,4 +1,6 @@
 <script lang="ts">
+  import DateRangeField from "#lib/ui/DateRangeField.svelte";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import type { Tone } from "#lib/ui/tone.js";
   import Pill from "#lib/ui/Pill.svelte";
   import type { AdminImportRunDto } from "#lib/api/generated/contracts.js";
@@ -112,7 +114,8 @@
     ...(from
       ? [
           {
-            label: m.admin_date_from() + " " + from,
+            label:
+              m.admin_date_from() + " " + formatDate(from, DATE_MEDIUM_OPTIONS),
             remove: () => changeFilters({ from: null }),
           },
         ]
@@ -120,7 +123,8 @@
     ...(to
       ? [
           {
-            label: m.admin_date_to() + " " + to,
+            label:
+              m.admin_date_to() + " " + formatDate(to, DATE_MEDIUM_OPTIONS),
             remove: () => changeFilters({ to: null }),
           },
         ]
@@ -326,7 +330,14 @@
     <UserSelector
       value={accountId}
       onChange={(id) => changeFilters({ account: id })} />
-    {#if v2}
+    {#if v2 && !layout.compact}
+      <DateRangeField
+        {from}
+        {to}
+        emptyLabel={m.admin_all_dates()}
+        onchange={(first, last) =>
+          changeFilters({ from: first || null, to: last || null })} />
+    {:else if v2}
       <button
         type="button"
         class="btn btn-ghost min-h-10.5 px-3.5 text-sm"
@@ -335,7 +346,7 @@
         {m.admin_all_dates()}
       </button>
     {/if}
-    {#if !v2 || datesShown}
+    {#if !v2 || (layout.compact && datesShown)}
       <label class="text-dim flex items-center gap-2 text-sm">
         {m.admin_date_from()}<input
           class="input"
@@ -383,7 +394,7 @@
         </button>{/if}
     </EmptyState>
   {:else if v2}
-    <ul>
+    <ul class="data-list">
       {#each runs as run (run.id)}
         <li
           class="border-border relative flex min-h-14 items-center gap-4 border-b py-2 last:border-b-0">

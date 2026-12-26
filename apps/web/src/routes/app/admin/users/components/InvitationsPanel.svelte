@@ -263,7 +263,7 @@
 {:else}
   <ul
     transition:fade={{ duration: reduced ? 0 : 120 }}
-    class="card divide-border v2:rounded-none v2:border-0 v2:bg-transparent divide-y">
+    class="card setting-list divide-border divide-y">
     {#each invitations as invitation (invitation.id)}
       {@const status = STATUS[invitation.status]}
       <li

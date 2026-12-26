@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateField from "#lib/ui/DateField.svelte";
   import NoteEditor from "#lib/library/NoteEditor.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import AnimatedNumberInput from "#lib/ui/AnimatedNumberInput.svelte";
@@ -141,11 +142,11 @@
 {/snippet}
 
 {#snippet dayField()}
-  <input
-    class="input w-full"
-    type="date"
+  <DateField
+    class="w-full"
+    recent
+    label={m.session_date()}
     max={today}
-    aria-label={m.session_date()}
     bind:value={occurredOn}
     disabled={busy} />
 {/snippet}

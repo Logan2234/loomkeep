@@ -252,5 +252,16 @@
   "common_later": "Later",
   "common_page_error_title": "This page won't open",
   "common_or": "or",
-  "common_download": "Download"
+  "common_download": "Download",
+  "common_date_open_calendar": "Open the calendar",
+  "common_date_previous_month": "Previous month",
+  "common_date_next_month": "Next month",
+  "common_date_choose_year": "{month}, choose another year",
+  "common_date_day_placeholder": "dd",
+  "common_date_month_placeholder": "mm",
+  "common_date_year_placeholder": "yyyy",
+  "common_date_range": "{from} to {to}",
+  "common_date_since": "Since {date}",
+  "common_date_until": "Until {date}",
+  "common_date_invalid": "This date doesn't exist or isn't complete."
 }

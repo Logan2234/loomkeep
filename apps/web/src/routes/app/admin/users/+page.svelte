@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateField from "#lib/ui/DateField.svelte";
   import type { SortOrder } from "@loomkeep/shared/contracts";
   import Pill from "#lib/ui/Pill.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
@@ -34,6 +35,7 @@
   import { DOMAINS } from "#lib/constants/domains.js";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
   import {
+    DATE_MEDIUM_OPTIONS,
     formatDate,
     formatDateTime,
     formatNumber,
@@ -304,7 +306,7 @@
               : key === "domain"
                 ? (DOMAIN_OPTIONS.find((o) => o.value === advanced.domain)
                     ?.label ?? advanced.domain)
-                : advanced[key],
+                : formatDate(advanced[key], DATE_MEDIUM_OPTIONS),
       })),
   );
 </script>
@@ -446,15 +448,15 @@
                 <div
                   class="border-border v2:border-t-0 v2:p-5 grid gap-4 border-t px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
                   {#each DATE_FIELDS as field (field.key)}
-                    <label class="text-dim flex flex-col gap-1.5 text-sm">
-                      {field.label}
-                      <input
-                        type="date"
+                    <div class="text-dim flex flex-col gap-1.5 text-sm">
+                      <label for="users-{field.key}">{field.label}</label>
+                      <DateField
+                        id="users-{field.key}"
+                        label={field.label}
                         value={advanced[field.key]}
-                        onchange={(event) =>
-                          changeAdvanced(field.key, event.currentTarget.value)}
-                        class="border-border bg-surface text-fg rounded-lg border px-3 py-2" />
-                    </label>
+                        onchange={(value) =>
+                          changeAdvanced(field.key, value)} />
+                    </div>
                   {/each}
                   <div
                     class="text-dim flex flex-col items-start gap-1.5 text-sm">
@@ -507,7 +509,7 @@
         <div
           transition:fade={{ duration: reduced ? 0 : 120 }}
           aria-busy={filtering}
-          class="card v2:border-0 v2:bg-transparent overflow-x-auto">
+          class="card v2:rounded-[18px] v2:border-0 v2:px-4.5 v2:py-1.5 overflow-x-auto">
           <table class="v2:text-[15px] w-full border-collapse text-sm">
             <thead>
               <tr

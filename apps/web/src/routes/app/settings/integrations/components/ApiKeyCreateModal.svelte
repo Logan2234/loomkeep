@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateField from "#lib/ui/DateField.svelte";
   import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import type { CreatedApiKeyDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -226,11 +227,10 @@
             onChange={(value) => (expiration = value)}
             class="flex-wrap self-start" />
           {#if expiration === "custom"}
-            <input
-              type="date"
-              class="input self-start"
+            <DateField
+              class="v2:w-44 self-start"
               min={minCustomDate()}
-              aria-label={m.settings_api_keys_expiration_date()}
+              label={m.settings_api_keys_expiration_date()}
               bind:value={customDate} />
           {/if}
           {#if expiration === "never"}
