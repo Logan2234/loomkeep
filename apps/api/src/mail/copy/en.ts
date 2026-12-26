@@ -43,7 +43,7 @@ export const EN_COPY: MailCopy = {
   },
   layout: {
     tagline: "Everything you follow, in one place",
-    contact: "Contact us",
+    contact: "Contact",
     shortContact: "Contact",
     fallback: "If the button does not work, copy this link into your browser:",
     codeSafety:
@@ -51,7 +51,7 @@ export const EN_COPY: MailCopy = {
     unexpectedVerification:
       "If you did not create a Loomkeep account, ignore this email.",
     seriesReason: "You follow these titles or their releases on Loomkeep.",
-    newsletterReason: "You are subscribed to our news.",
+    newsletterReason: "You are subscribed to the news.",
     preferences: "Preferences",
     unsubscribe: "Unsubscribe",
     adminReason: (host) => `Administration of ${host}`,
@@ -130,11 +130,11 @@ export const EN_COPY: MailCopy = {
       measure: "the deletion of your Loomkeep account",
       subject: "Your Loomkeep account has been deleted",
     },
-    illegalBasis: "we consider this content to be manifestly illegal",
+    illegalBasis: "this content appears to be manifestly illegal",
     tosBasis: (clause) =>
-      `this content or behavior breaches our Terms of Service (${clause})`,
+      `this content or behavior breaches the Terms of Service (${clause})`,
     intro: (measure) =>
-      `We have taken a moderation measure concerning your account: ${measure}.`,
+      `A moderation measure has been taken on your account: ${measure}.`,
     factsLabel: "Facts considered",
     basisLabel: "Basis",
     humanDecision:
@@ -149,9 +149,9 @@ export const EN_COPY: MailCopy = {
     heading: "Scheduled deletion of your account",
     intro: "Your Loomkeep account has been inactive for 24 months.",
     policy: (date) =>
-      `Under our data retention policy, it will be permanently deleted on ${date} unless you sign in before then.`,
+      `Under the data retention policy, it will be permanently deleted on ${date} unless you sign in before then.`,
     text: (date) =>
-      `Your Loomkeep account has been inactive for 24 months. Under our data retention policy, it will be permanently deleted on ${date} unless you sign in before then.\n\nTo keep it, simply sign in once:`,
+      `Your Loomkeep account has been inactive for 24 months. Under the data retention policy, it will be permanently deleted on ${date} unless you sign in before then.\n\nTo keep it, simply sign in once:`,
     button: "Sign in",
     hint: "Signing in once is enough to cancel this deletion.",
   },
@@ -215,7 +215,7 @@ export const EN_COPY: MailCopy = {
     subject: (name) => `Your API key "${name}" was revoked`,
     heading: "API key found in public",
     intro: (name) =>
-      `Your API key "${name}" was found in public on GitHub. We revoked it: it no longer gives access to your account.`,
+      `Your API key "${name}" was found in public on GitHub. It has been revoked: it no longer gives access to your account.`,
     foundAt: "Where it was found:",
     hint: "Remove it from where it was published, repository history included, then create a new key for your tools. If you don't recognise this key, change your password.",
     button: "Manage my API keys",
@@ -349,8 +349,8 @@ export const EN_COPY: MailCopy = {
     intro: (email) =>
       `The email address for your Loomkeep account was changed to ${email}.`,
     warning:
-      "If you did not do this, your account may be compromised: contact us immediately.",
-    button: "Contact us",
+      "If you did not do this, your account may be compromised: report it immediately.",
+    button: "Report it",
   },
   emailChangedNew: {
     subject: "This address is now linked to your Loomkeep account",
@@ -358,7 +358,7 @@ export const EN_COPY: MailCopy = {
     intro: (email) =>
       `This address is now the sign-in email for your Loomkeep account (previously ${email}).`,
     warning:
-      "If you did not request this change or do not recognize this account, contact us immediately.",
+      "If you did not request this change or do not recognize this account, report it immediately.",
   },
   emailChangeCode: {
     subject: "Confirm your new Loomkeep email address",
@@ -429,7 +429,7 @@ export const EN_COPY: MailCopy = {
       button: "Check my security",
     },
     passwordWarning: "If this wasn't you, reset your password right away.",
-    emailWarning: "If this wasn't you, contact us right away.",
+    emailWarning: "If this wasn't you, report it right away.",
     mfaCode: {
       validity: "It works for 10 minutes.",
       unexpected: "Not you? Ignore this email and change your password.",

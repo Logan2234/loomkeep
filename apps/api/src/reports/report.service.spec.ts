@@ -743,7 +743,7 @@ describe("ReportService.resolve", () => {
         userId: "reporter1",
         type: "REPORT_RESOLVED",
         title: "Ton signalement a été traité",
-        body: "Nous n'avons pas donné suite à ton signalement.",
+        body: "Ton signalement n'a pas eu de suite.",
         dedupeKey: "report:r1:resolved",
         data: { outcome: "DISMISSED" },
       }),

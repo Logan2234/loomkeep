@@ -37,6 +37,8 @@ history from before it was started.
   ("Chrome on Linux"). The newsletter page no longer filters by date.
 - Admin › Feature flags: a new page to choose which accounts get the new
   interface.
+- Emails and notifications no longer say "we": they read right whoever hosts the
+  instance.
 - Figures in statistics and administration sit on their own tiles, with a
   chevron on those that open a page. A service only unfolds when it has more to
   say, and the home page's glow no longer spills over the announcement.
