@@ -377,7 +377,7 @@
           role="tab"
           aria-selected={d === domain}
           title={DOMAINS[d].label}
-          class="border-border v2:rounded-[11px] v2:border-transparent v2:px-3.5 v2:py-2 v2:text-[15px] flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors duration-150 {aside
+          class="border-border v2:rounded-[11px] v2:border-transparent v2:px-3.5 v2:py-2 v2:text-[0.9375rem] flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors duration-150 {aside
             ? 'v2:md:min-h-11.5 v2:md:gap-3 v2:md:text-base md:justify-start'
             : ''} {d === domain
             ? 'bg-accent border-accent text-accent-fg v2:bg-fg v2:text-bg'
@@ -542,7 +542,7 @@
                 class="font-display truncate text-xl leading-tight font-bold md:text-2xl">
                 {work.title}
               </p>
-              <p class="text-soft truncate text-[15px]">
+              <p class="text-soft truncate text-[0.9375rem]">
                 {[workLine(work), work.creator].filter(Boolean).join(", ")}
               </p>
             </div>
@@ -692,7 +692,7 @@
       </p>
     {:else if v2}
       <dl
-        class="text-soft flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 pt-4 text-[15px] {aside
+        class="text-soft flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 pt-4 text-[0.9375rem] {aside
           ? 'md:col-start-2 md:row-start-4 md:flex-col md:items-start md:justify-start md:pt-6'
           : ''}">
         {#each HINTS as hint (hint.what())}

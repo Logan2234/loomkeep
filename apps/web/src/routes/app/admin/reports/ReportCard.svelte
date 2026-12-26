@@ -40,13 +40,13 @@
           @{author}
         </a>
       {/if}
-      <p class="text-soft text-[15px]">
+      <p class="text-soft text-[0.9375rem]">
         {REPORT_TARGET_LABELS[report.targetType]}{report.profilePart
           ? `, ${REPORT_PROFILE_PART_LABELS[report.profilePart]}`
           : ""}, {formatDateTime(report.createdAt)}
       </p>
     </div>
-    <div class="flex flex-col text-[15px] max-md:w-full md:items-end">
+    <div class="flex flex-col text-[0.9375rem] max-md:w-full md:items-end">
       {#if report.target?.editedAfterReport}
         <span class="text-accent">{m.admin_reports_edited_after_report()}</span>
       {/if}

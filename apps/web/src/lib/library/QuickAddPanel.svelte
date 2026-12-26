@@ -199,7 +199,7 @@
           aria-pressed={on}
           disabled={saveMut.loading}
           onclick={() => toggleList(list.id)}
-          class="flex min-h-10.5 max-w-full items-center gap-1.5 rounded-[11px] px-3.5 text-[15px] font-semibold transition-[background-color,color,scale] duration-150 active:scale-[0.96] disabled:opacity-50 {on
+          class="flex min-h-10.5 max-w-full items-center gap-1.5 rounded-[11px] px-3.5 text-[0.9375rem] font-semibold transition-[background-color,color,scale] duration-150 active:scale-[0.96] disabled:opacity-50 {on
             ? 'bg-fg text-bg'
             : 'bg-surface-2'}">
           <Icon name={on ? "check" : "plus"} class="h-4 w-4 shrink-0" />
@@ -312,7 +312,7 @@
           <h2 class="text-lg font-semibold">
             {saved.added ? m.library_added_title() : m.quick_add_saved_title()}
           </h2>
-          <p class="text-soft text-[15px]">
+          <p class="text-soft text-[0.9375rem]">
             {savedLists.length > 0
               ? m.quick_add_done_status_lists({
                   status: labelOf(status),
@@ -337,7 +337,7 @@
           </div>
           {#if lists.length > 0}
             <div class="flex flex-col items-start gap-2.5">
-              <h2 class="text-soft text-[15px] font-semibold">
+              <h2 class="text-soft text-[0.9375rem] font-semibold">
                 {m.quick_add_lists_question()}
               </h2>
               {@render listPicker()}
@@ -434,7 +434,7 @@
             {view.title}
           </h2>
           <p
-            class="timecode text-micro v2:text-soft v2:text-[15px] v2:tracking-normal v2:normal-case v2:first-letter:uppercase mt-1 tracking-wide uppercase">
+            class="timecode text-micro v2:text-soft v2:text-[0.9375rem] v2:tracking-normal v2:normal-case v2:first-letter:uppercase mt-1 tracking-wide uppercase">
             {view.meta.join(" · ")}
           </p>
         </div>

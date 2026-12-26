@@ -59,19 +59,19 @@
             <tr class="border-border border-b last:border-0">
               <td class="px-2 py-2">
                 <span
-                  class="bg-surface-2 v2:bg-transparent v2:px-0 v2:font-sans v2:text-[15px] v2:font-semibold rounded px-1.5 py-0.5 font-mono text-xs"
+                  class="bg-surface-2 v2:bg-transparent v2:px-0 v2:font-sans v2:text-[0.9375rem] v2:font-semibold rounded px-1.5 py-0.5 font-mono text-xs"
                   style="color:{STATS_DOMAIN_COLOR_VAR[row.domain]}">
                   {STATS_DOMAIN_LABEL[row.domain]}
                 </span>
               </td>
               <td
-                class="v2:font-sans v2:text-[15px] px-2 py-2 text-right font-mono tabular-nums">
+                class="v2:font-sans v2:text-[0.9375rem] px-2 py-2 text-right font-mono tabular-nums">
                 {formatNumber(row.items)}
               </td>
               <!-- Only MEDIA has a refresh cron; the others have no notion of
                    staleness yet, hence the em dash rather than a fake 0 %. -->
               <td
-                class="v2:font-sans v2:text-[15px] px-2 py-2 text-right font-mono tabular-nums">
+                class="v2:font-sans v2:text-[0.9375rem] px-2 py-2 text-right font-mono tabular-nums">
                 {row.stalePercent === null
                   ? m.admin_metric_no_sample()
                   : formatPercent(row.stalePercent)}

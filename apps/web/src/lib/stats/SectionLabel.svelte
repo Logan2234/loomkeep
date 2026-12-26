@@ -15,7 +15,7 @@
   {label}
   {#if badge}
     <span
-      class="bg-surface-2 v2:text-soft v2:bg-transparent v2:px-0 v2:text-[15px] v2:font-normal rounded px-1.5 py-0.5 tracking-normal normal-case">
+      class="bg-surface-2 v2:text-soft v2:bg-transparent v2:px-0 v2:text-[0.9375rem] v2:font-normal rounded px-1.5 py-0.5 tracking-normal normal-case">
       {badge}
     </span>
   {/if}

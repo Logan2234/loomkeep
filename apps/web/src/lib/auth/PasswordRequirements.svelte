@@ -44,7 +44,7 @@
 </script>
 
 {#if v2}
-  <ul class="grid grid-cols-2 gap-x-3.5 gap-y-2 pt-1 text-[15px]">
+  <ul class="grid grid-cols-2 gap-x-3.5 gap-y-2 pt-1 text-[0.9375rem]">
     {#each rules as rule (rule.glyph)}
       <li
         class="flex items-center gap-2 transition-colors duration-200 {rule.met

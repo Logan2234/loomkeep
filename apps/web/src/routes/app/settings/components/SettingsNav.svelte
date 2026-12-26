@@ -129,7 +129,7 @@
     {#each groups as group (group.id)}
       <div>
         <p
-          class="timecode text-micro v2:text-[13px] v2:tracking-normal v2:normal-case mb-1 px-3 tracking-[0.14em] uppercase">
+          class="timecode text-micro v2:text-[0.8125rem] v2:tracking-normal v2:normal-case mb-1 px-3 tracking-[0.14em] uppercase">
           {group.label}
         </p>
         <ul>
@@ -141,7 +141,7 @@
                 href={sectionHref(section.slug)}
                 aria-current={active ? "page" : undefined}
                 onclick={() => settingsSearch.clear()}
-                class="v2:rounded-[10px] v2:py-2 v2:text-[15px] v2:font-medium relative flex items-center gap-2 rounded-lg py-1.5 pr-2 pl-3 text-sm transition-colors {active
+                class="v2:rounded-[10px] v2:py-2 v2:text-[0.9375rem] v2:font-medium relative flex items-center gap-2 rounded-lg py-1.5 pr-2 pl-3 text-sm transition-colors {active
                   ? 'text-fg v2:text-accent font-semibold'
                   : section.danger
                     ? 'v2:text-soft text-dim hover:text-danger hover:bg-surface-2'

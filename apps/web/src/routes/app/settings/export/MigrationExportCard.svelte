@@ -88,7 +88,7 @@
     {m.settings_export_services_title()}
   </h2>
   <p
-    class="text-dim v2:text-soft v2:mt-0.5 v2:mb-3 v2:text-[15px] mt-1 max-w-xl text-sm">
+    class="text-dim v2:text-soft v2:mt-0.5 v2:mb-3 v2:text-[0.9375rem] mt-1 max-w-xl text-sm">
     {m.settings_export_services_body()}
   </p>
   <div class={isUiV2() ? "setting-rows" : "contents"}>
@@ -98,7 +98,8 @@
         <p class="v2:text-base v2:font-semibold text-sm font-medium">
           {m.settings_export_reviews_label()}
         </p>
-        <p class="text-dim v2:text-soft v2:text-[15px] mt-0.5 max-w-xl text-xs">
+        <p
+          class="text-dim v2:text-soft v2:text-[0.9375rem] mt-0.5 max-w-xl text-xs">
           {m.settings_export_reviews_hint()}
         </p>
       </div>

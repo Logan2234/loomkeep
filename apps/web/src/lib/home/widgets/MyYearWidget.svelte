@@ -64,7 +64,7 @@
             {line.short}
           </span>
           {#if line.detail && roomy}
-            <span class="text-soft line-clamp-2 text-[13.5px] leading-snug">
+            <span class="text-soft line-clamp-2 text-[0.84375rem] leading-snug">
               {line.detail}
             </span>
           {/if}

@@ -184,7 +184,7 @@
         <h2 id="host-jobs-title" class="text-lg font-semibold">
           {m.admin_jobs_host_title()}
         </h2>
-        <p class="text-soft mt-1 mb-2.5 max-w-2xl text-[15px]">
+        <p class="text-soft mt-1 mb-2.5 max-w-2xl text-[0.9375rem]">
           {m.admin_jobs_host_intro()}
         </p>
         <ul class="data-list">

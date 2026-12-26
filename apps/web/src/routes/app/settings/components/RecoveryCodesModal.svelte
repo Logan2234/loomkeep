@@ -89,7 +89,8 @@
           <span class="text-dim w-3 text-xs select-none" aria-hidden="true">
             {i + 1}
           </span>
-          <span class="font-semibold tracking-wide tabular-nums sm:text-[17px]">
+          <span
+            class="font-semibold tracking-wide tabular-nums sm:text-[1.0625rem]">
             {groupCode(code)}
           </span>
         </li>

@@ -96,7 +96,7 @@
   {#each groups as group, index (group.label ?? index)}
     {#if group.label}
       <h3
-        class="text-soft mb-2.5 text-[15px] font-semibold {index === 0
+        class="text-soft mb-2.5 text-[0.9375rem] font-semibold {index === 0
           ? 'mt-3'
           : 'mt-6'}">
         {group.label}
@@ -107,14 +107,14 @@
         <li>
           <p class="font-semibold">{alert.label}</p>
           {#if alert.hint}
-            <p class="text-soft text-[15px]">{alert.hint}</p>
+            <p class="text-soft text-[0.9375rem]">{alert.hint}</p>
           {/if}
           <div class="mt-3 flex flex-wrap gap-2">
             {#each columns as column (column)}
               {#if column === "bell"}
                 {#if (ALERTS[alert.key] as AlertDefinition).bell}
                   <span
-                    class="text-dim inline-flex h-10 items-center gap-1.5 pr-1.5 text-[15px]">
+                    class="text-dim inline-flex h-10 items-center gap-1.5 pr-1.5 text-[0.9375rem]">
                     <Icon name="bell" class="h-4.5 w-4.5" />
                     {COLUMNS.bell.label}
                     <span class="sr-only">
@@ -140,7 +140,7 @@
                       channel: column,
                       value: !on,
                     })}
-                  class="inline-flex h-10 items-center gap-1.5 rounded-[10px] px-3 text-[15px] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40 {on
+                  class="inline-flex h-10 items-center gap-1.5 rounded-[10px] px-3 text-[0.9375rem] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40 {on
                     ? 'bg-btn text-btn-fg'
                     : 'bg-surface-2 text-soft'}">
                   <Icon name={COLUMNS[column].icon} class="h-4.5 w-4.5" />
@@ -185,7 +185,7 @@
               id={headerId("group", index)}
               scope="rowgroup"
               colspan={columns.length + 1}
-              class="text-accent v2:text-dim v2:font-sans v2:text-[15px] v2:font-semibold v2:tracking-normal v2:normal-case text-micro pb-1 text-left font-mono font-normal tracking-[0.12em] uppercase
+              class="text-accent v2:text-dim v2:font-sans v2:text-[0.9375rem] v2:font-semibold v2:tracking-normal v2:normal-case text-micro pb-1 text-left font-mono font-normal tracking-[0.12em] uppercase
                 {index === 0 ? 'pt-1' : 'v2:pt-6 pt-4'}">
               <span class="flex items-center gap-2">
                 {group.label}
@@ -207,7 +207,7 @@
               {alert.label}
               {#if alert.hint}
                 <span
-                  class="text-dim v2:text-soft v2:text-[15px] v2:font-normal block text-xs">
+                  class="text-dim v2:text-soft v2:text-[0.9375rem] v2:font-normal block text-xs">
                   {alert.hint}
                 </span>
               {/if}

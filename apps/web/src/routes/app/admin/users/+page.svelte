@@ -516,7 +516,7 @@
           transition:fade={{ duration: reduced ? 0 : 120 }}
           aria-busy={filtering}
           class="card v2:rounded-[18px] v2:border-0 v2:px-4.5 v2:py-1.5 overflow-x-auto">
-          <table class="v2:text-[15px] w-full border-collapse text-sm">
+          <table class="v2:text-[0.9375rem] w-full border-collapse text-sm">
             <thead>
               <tr
                 class="border-border text-dim v2:text-sm v2:font-normal v2:normal-case border-b text-left text-xs font-semibold uppercase">
@@ -689,7 +689,7 @@
                   </td>
                   <td class="v2:px-2.5 hidden px-4 py-3 md:table-cell">
                     <div
-                      class="v2:text-[15px] v2:whitespace-nowrap flex flex-col text-xs">
+                      class="v2:text-[0.9375rem] v2:whitespace-nowrap flex flex-col text-xs">
                       <span
                         title={u.lastActiveAt
                           ? formatDateTime(u.lastActiveAt)
@@ -711,7 +711,7 @@
                     </div>
                   </td>
                   <td
-                    class="text-dim timecode v2:text-soft v2:text-[15px] v2:px-2.5 hidden px-4 py-3 text-xs md:table-cell">
+                    class="text-dim timecode v2:text-soft v2:text-[0.9375rem] v2:px-2.5 hidden px-4 py-3 text-xs md:table-cell">
                     {formatDate(u.createdAt, {
                       day: "2-digit",
                       month: "2-digit",
@@ -770,7 +770,7 @@
                     </td>
                   {/if}
                   <td
-                    class="v2:text-[15px] v2:whitespace-nowrap v2:px-2.5 hidden px-4 py-3 text-xs lg:table-cell">
+                    class="v2:text-[0.9375rem] v2:whitespace-nowrap v2:px-2.5 hidden px-4 py-3 text-xs lg:table-cell">
                     {#if u.secondFactors.length}
                       <span class="text-success flex items-center gap-1">
                         <Icon name="lock" class="h-3.5 w-3.5" />

@@ -117,7 +117,7 @@
             {meta.label}
           </span>
           <span
-            class="text-dim v2:text-soft v2:mt-0.5 v2:px-1 v2:text-[15px] v2:leading-snug mt-1 block text-xs">
+            class="text-dim v2:text-soft v2:mt-0.5 v2:px-1 v2:text-[0.9375rem] v2:leading-snug mt-1 block text-xs">
             {meta.blurb}
           </span>
         </button>
@@ -170,7 +170,7 @@
         id="nav-style"
         use:flashAnchor={{ anchor: "nav-style", hash: page.url.hash }}>
         <h2 class="setting-title">{m.settings_navigation_title()}</h2>
-        <p class="text-soft mt-0.5 mb-3.5 text-[15px]">
+        <p class="text-soft mt-0.5 mb-3.5 text-[0.9375rem]">
           {m.settings_navigation_description()}
         </p>
         {@render navStyles()}

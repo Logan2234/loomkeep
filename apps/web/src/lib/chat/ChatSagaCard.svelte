@@ -98,7 +98,7 @@
           </div>
         {/each}
       </div>
-      <p class="mt-1 flex flex-wrap gap-x-1 text-[15px] leading-snug">
+      <p class="mt-1 flex flex-wrap gap-x-1 text-[0.9375rem] leading-snug">
         {#each saga.members as member (member.user.id)}
           <span class={member.mine ? "font-bold" : "text-soft"}>
             {whereabouts(member)}

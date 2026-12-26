@@ -75,7 +75,7 @@
       {label}
     </span>
     <span
-      class="text-[15px] max-md:pl-5.5 {degraded
+      class="text-[0.9375rem] max-md:pl-5.5 {degraded
         ? 'text-danger'
         : 'text-soft'}">
       {status}{service.required && degraded
@@ -83,7 +83,7 @@
         : ""}
     </span>
     {#if quota || service.today}
-      <span class="text-soft text-[15px] max-md:pl-5.5">
+      <span class="text-soft text-[0.9375rem] max-md:pl-5.5">
         {quota?.text ??
           m.admin_services_calls_today({
             count: formatNumber(service.today ?? 0),
@@ -132,7 +132,7 @@
           href={keyUrl}
           target="_blank"
           rel="noopener noreferrer"
-          class="link-accent shrink-0 text-[15px] font-semibold">
+          class="link-accent shrink-0 text-[0.9375rem] font-semibold">
           {m.admin_services_get_key()}
         </a>
       {:else}

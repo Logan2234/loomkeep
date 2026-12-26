@@ -1022,7 +1022,7 @@
       <button
         type="button"
         transition:scale={{ duration: reduced ? 0 : 150, start: 0.9 }}
-        class="bg-btn/17 text-accent hover:bg-btn/25 mb-0.75 flex h-9 shrink-0 items-center gap-2 rounded-[10px] pr-2 pl-3 text-[14.5px] font-semibold transition-colors duration-150"
+        class="bg-btn/17 text-accent hover:bg-btn/25 mb-0.75 flex h-9 shrink-0 items-center gap-2 rounded-[10px] pr-2 pl-3 text-[0.90625rem] font-semibold transition-colors duration-150"
         aria-label={m.chat_hidden_remove()}
         title={m.chat_hidden_remove()}
         onclick={() => {
@@ -1153,10 +1153,12 @@
                   <Icon name={command.icon} class="h-5 w-5" />
                 </span>
                 <span class="min-w-0">
-                  <b class="block truncate text-[15.5px] leading-5">
+                  <b class="block truncate text-[0.96875rem] leading-5">
                     {command.action}
                   </b>
-                  <span class="text-dim text-[13.5px]">{command.label}</span>
+                  <span class="text-dim text-[0.84375rem]">
+                    {command.label}
+                  </span>
                 </span>
               </button>
             {/each}

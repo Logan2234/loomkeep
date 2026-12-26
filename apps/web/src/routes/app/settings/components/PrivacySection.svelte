@@ -446,7 +446,7 @@
     <section class="setting-block v2:mt-10 mt-5">
       <h2 class="setting-title">{m.settings_chat_title()}</h2>
       <p
-        class="text-dim v2:mb-3 v2:text-soft v2:text-[15px] mt-0.5 mb-2 text-xs">
+        class="text-dim v2:mb-3 v2:text-soft v2:text-[0.9375rem] mt-0.5 mb-2 text-xs">
         {m.settings_chat_description()}
       </p>
       <div class="setting-rows">

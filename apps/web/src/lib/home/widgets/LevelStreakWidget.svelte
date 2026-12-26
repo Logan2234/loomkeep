@@ -122,7 +122,7 @@
             <p class="font-display text-xl leading-6 font-bold">
               {m.gamification_level({ level: progress.level })}
             </p>
-            <p class="text-soft text-[14.5px]">
+            <p class="text-soft text-[0.90625rem]">
               {m.home_level_before({
                 xp: progress.xpToNext,
                 level: progress.level + 1,

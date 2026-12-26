@@ -125,7 +125,7 @@
         {/if}
         {#if description}
           <p
-            class="text-dim v2:text-soft v2:text-[15px] text-sm"
+            class="text-dim v2:text-soft v2:text-[0.9375rem] text-sm"
             id={controlId ? `${controlId}-description` : undefined}>
             {description}
           </p>

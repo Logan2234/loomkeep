@@ -44,7 +44,8 @@
       class="font-display mt-3.5 line-clamp-2 block text-xl leading-6 font-extrabold">
       {list.title}
     </b>
-    <span class="mt-1 flex items-baseline justify-between gap-3 text-[14.5px]">
+    <span
+      class="mt-1 flex items-baseline justify-between gap-3 text-[0.90625rem]">
       <span class="text-soft min-w-0 truncate">
         {byline}
       </span>

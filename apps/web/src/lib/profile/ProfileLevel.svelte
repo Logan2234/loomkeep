@@ -56,7 +56,7 @@
   aria-label={m.common_level()}>
   <div class="flex flex-wrap items-baseline gap-x-4.5 gap-y-1">
     <h2
-      class="font-display text-[2.125rem] leading-tight font-extrabold tracking-tight md:text-[2.5rem]">
+      class="font-display text-[2.125rem] leading-tight font-extrabold tracking-tight md:text-[2rem]">
       {m.gamification_level({ level: progress.level })}
     </h2>
     <p class="text-soft">

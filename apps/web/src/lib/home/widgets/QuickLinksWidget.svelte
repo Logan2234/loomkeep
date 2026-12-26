@@ -88,7 +88,7 @@
               class="transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transition-none">
               <LinkIcon icon={link.icon} emoji={link.emoji} />
             </span>
-            <span class="min-w-0 truncate text-[14.5px] font-semibold">
+            <span class="min-w-0 truncate text-[0.90625rem] font-semibold">
               {link.label}
             </span>
           </a>
