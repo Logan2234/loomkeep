@@ -89,7 +89,7 @@
   {:else if historyQuery.data.length === 0}
     <p class="text-soft py-3">{m.admin_no_data()}</p>
   {:else}
-    <ul>
+    <ul class="data-list">
       {#each historyQuery.data as report (report.id)}
         {@const open = openId === report.id}
         <li class="border-border border-b last:border-b-0">
@@ -140,7 +140,7 @@
             <div
               id="report-{report.id}"
               transition:slide={{ duration: prefersReducedMotion() ? 0 : 200 }}>
-              <div class="bg-surface mb-4 rounded-2xl p-4.5 md:p-5">
+              <div class="bg-bg mb-4 rounded-2xl p-4.5 md:p-5">
                 <ReportContent {report} />
                 <p class="text-dim mt-3 text-sm">
                   {formatDateTime(report.createdAt)}

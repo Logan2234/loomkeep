@@ -361,7 +361,8 @@ html[data-ui="v2"] :is(code, kbd, pre) {
 /* The lines of a page of settings: one block on a wide screen, a tile each on a
    phone. A line made of one link or button (`.setting-link`) fills its own.
    Outside the layers, so that a line needs no padding of its own. */
-html[data-ui="v2"] :is(.setting-rows, .setting-list):not(.setting-plain) {
+html[data-ui="v2"]
+  :is(.setting-rows, .setting-list, .data-list):not(.setting-plain) {
   --line-x: 1.125rem;
   --line-y: 1rem;
 
@@ -432,9 +433,22 @@ html[data-ui="v2"] :is(.setting-rows, .setting-list):not(.setting-plain) {
   }
 }
 
+/* The administration's lists: the same blocks, whose lines have a height of
+   their own. */
+html[data-ui="v2"] .data-list {
+  > * {
+    --line-y: 0.25rem;
+  }
+
+  .fold-row::before {
+    inset: 0 -0.5rem;
+    background: var(--surface-2);
+  }
+}
+
 html[data-ui="v2"].a11y-high-contrast .setting-panel,
 html[data-ui="v2"].a11y-high-contrast
-  :is(.setting-rows, .setting-list):not(.setting-plain) {
+  :is(.setting-rows, .setting-list, .data-list):not(.setting-plain) {
   outline: 1px solid var(--border);
 }
 

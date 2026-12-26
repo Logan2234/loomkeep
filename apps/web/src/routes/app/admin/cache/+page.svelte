@@ -337,7 +337,7 @@
         </button>{/if}
     </EmptyState>
   {:else if v2}
-    <ul>
+    <ul class="data-list">
       {#each items as item (item.id)}
         <li
           class="border-border flex min-h-17 items-center gap-4 border-b py-2 last:border-b-0">

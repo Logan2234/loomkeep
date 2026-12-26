@@ -1,6 +1,8 @@
 <script lang="ts">
   // "Social": what the P4 surface actually produced, instance-wide. Only
   // mounted when the API reports the section enabled (SOCIAL_ENABLED).
+  import Columns from "#lib/stats/Columns.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import StatsCard from "./StatsCard.svelte";
   import type { EnabledSocialSectionDto } from "#lib/api/generated/contracts.js";
   import { getAdminSocialActivityTrend } from "#lib/api/client.js";
@@ -153,7 +155,11 @@
           ? m.profile_reviews_count_plural()
           : m.profile_reviews_count_singular(),
     })}>
-    <HistogramBars bars={ratingBars} />
+    {#if isUiV2()}
+      <Columns points={ratingBars} label={m.admin_social_ratings_title()} />
+    {:else}
+      <HistogramBars bars={ratingBars} />
+    {/if}
   </StatsCard>
 
   <StatsCard
