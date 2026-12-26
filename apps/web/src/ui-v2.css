@@ -706,7 +706,9 @@ html[data-ui="v2"] {
         100% 1px;
     }
 
-    .btn-text:hover:not(:where(:disabled, [aria-disabled="true"])) {
+    :is(.btn-text, .link-accent):hover:not(
+        :where(:disabled, [aria-disabled="true"])
+      ) {
       background-size: 100% 2px;
 
       &:not(.text-danger) {
