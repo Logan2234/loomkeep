@@ -44,6 +44,7 @@
   import HomeWidget from "./HomeWidget.svelte";
   import WidgetCatalogModal from "./WidgetCatalogModal.svelte";
   import WidgetConfigModal from "./WidgetConfigModal.svelte";
+  import WidgetPanel from "./WidgetPanel.svelte";
 
   let {
     ondone,
@@ -602,7 +603,9 @@
           <div
             class="relative h-full rounded-xl transition-[box-shadow,scale] duration-150 {lifted
               ? 'ring-accent scale-[1.015] shadow-2xl ring-2'
-              : 'group-hover:ring-accent/50 group-focus-within:ring-accent/70 ring-1 ring-transparent'} {!lifted &&
+              : inPlace && configuring === widget.id
+                ? 'ring-accent ring-2'
+                : 'group-hover:ring-accent/50 group-focus-within:ring-accent/70 ring-1 ring-transparent'} {!lifted &&
             !isUntitled(widget.type)
               ? 'v2:bg-surface v2:shadow-[0_0_0_1px_var(--border)]'
               : 'v2:bg-surface'} {arrived === widget.id ? 'arrive' : ''}"
@@ -716,6 +719,22 @@
           </div>
         </div>
       {/each}
+
+      {#if inPlace && configuredWidget}
+        {#key configuredWidget.id}
+          <WidgetPanel
+            widget={configuredWidget}
+            box={{
+              left: left(configuredWidget.x),
+              top: top(configuredWidget.y),
+              width: spanX(configuredWidget.w),
+              height: spanY(configuredWidget.h),
+            }}
+            room={width}
+            onchange={(config) => applyConfig(configuredWidget.id, config)}
+            onclose={() => (configuring = null)} />
+        {/key}
+      {/if}
     </div>
 
     {#if inPlace}
@@ -816,7 +835,7 @@
     onclose={() => (catalogOpen = false)} />
 {/if}
 
-{#if configuredWidget}
+{#if configuredWidget && !inPlace}
   <WidgetConfigModal
     widget={configuredWidget}
     onapply={(config) => applyConfig(configuredWidget.id, config)}

@@ -18,6 +18,7 @@ const gate = (
   isDomainEnabled: (d) => domains.includes(d),
   socialEnabled,
   gamificationEnabled,
+  chatEnabled: true,
   isAdmin: false,
 });
 

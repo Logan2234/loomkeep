@@ -11,11 +11,15 @@ interface AppDestination {
   href: string;
   label: () => string;
   icon: IconName;
-  domain?: Domain;
+  /** Reachable while one of these domains is on. */
+  domains?: Domain[];
   social?: boolean;
   gamification?: boolean;
+  chat?: boolean;
   adminOnly?: boolean;
 }
+
+const sagasOf = (domain: string) => `${m.media_view_sagas()} (${domain})`;
 
 // Every screen a quick link can point to, in the order the settings list them.
 // The ids are stored in the user's layout: rename one and the saved links to
@@ -56,7 +60,7 @@ const APP_DESTINATIONS: AppDestination[] = [
     id: "help",
     href: "/app/settings/help",
     label: () => `${m.common_help()} & ${m.common_feedback()}`,
-    icon: "message",
+    icon: "question",
   },
   {
     id: "settings",
@@ -75,42 +79,63 @@ const APP_DESTINATIONS: AppDestination[] = [
     href: DOMAINS.MEDIA.href,
     label: () => DOMAINS.MEDIA.label,
     icon: DOMAINS.MEDIA.icon,
-    domain: Domain.MEDIA,
+    domains: [Domain.MEDIA],
   },
   {
     id: "games",
     href: DOMAINS.GAMES.href,
     label: () => DOMAINS.GAMES.label,
     icon: DOMAINS.GAMES.icon,
-    domain: Domain.GAMES,
+    domains: [Domain.GAMES],
   },
   {
     id: "books",
     href: DOMAINS.BOOKS.href,
     label: () => DOMAINS.BOOKS.label,
     icon: DOMAINS.BOOKS.icon,
-    domain: Domain.BOOKS,
+    domains: [Domain.BOOKS],
   },
   {
     id: "music",
     href: DOMAINS.MUSIC.href,
     label: () => DOMAINS.MUSIC.label,
     icon: DOMAINS.MUSIC.icon,
-    domain: Domain.MUSIC,
+    domains: [Domain.MUSIC],
   },
   {
     id: "podcasts",
     href: DOMAINS.PODCASTS.href,
     label: () => DOMAINS.PODCASTS.label,
     icon: DOMAINS.PODCASTS.icon,
-    domain: Domain.PODCASTS,
+    domains: [Domain.PODCASTS],
+  },
+  {
+    id: "media-sagas",
+    href: `${DOMAINS.MEDIA.href}?vue=sagas`,
+    label: () => sagasOf(DOMAINS.MEDIA.label),
+    icon: "wall",
+    domains: [Domain.MEDIA],
+  },
+  {
+    id: "games-sagas",
+    href: `${DOMAINS.GAMES.href}?vue=sagas`,
+    label: () => sagasOf(DOMAINS.GAMES.label),
+    icon: "wall",
+    domains: [Domain.GAMES],
+  },
+  {
+    id: "books-sagas",
+    href: `${DOMAINS.BOOKS.href}?vue=sagas`,
+    label: () => sagasOf(DOMAINS.BOOKS.label),
+    icon: "wall",
+    domains: [Domain.BOOKS],
   },
   {
     id: "calendar",
     href: "/app/calendar",
     label: () => m.common_calendar(),
     icon: "calendar",
-    domain: Domain.MEDIA,
+    domains: [Domain.MEDIA, Domain.GAMES],
   },
   {
     id: "leaderboard",
@@ -126,6 +151,74 @@ const APP_DESTINATIONS: AppDestination[] = [
     label: () => m.gamification_my_achievements(),
     icon: "trophy",
     gamification: true,
+  },
+  {
+    id: "messages",
+    href: "/app/messages",
+    label: () => m.chat_title(),
+    icon: "message",
+    chat: true,
+  },
+  {
+    id: "notifications",
+    href: "/app/notifications",
+    label: () => m.common_notifications(),
+    icon: "bell",
+  },
+  {
+    id: "starter",
+    href: "/app/starter",
+    label: () => m.starter_title(),
+    icon: "sparkles",
+  },
+  {
+    id: "import",
+    href: "/app/settings/import",
+    label: () => m.common_import(),
+    icon: "download",
+  },
+  {
+    id: "export",
+    href: "/app/settings/export",
+    label: () => m.common_export(),
+    icon: "archive",
+  },
+  {
+    id: "appearance",
+    href: "/app/settings/appearance",
+    label: () => m.settings_appearance_title(),
+    icon: "sun",
+  },
+  {
+    id: "domains",
+    href: "/app/settings/domains",
+    label: () => m.common_domains(),
+    icon: "sliders",
+  },
+  {
+    id: "privacy",
+    href: "/app/settings/privacy",
+    label: () => m.settings_profile_visibility(),
+    icon: "eye",
+  },
+  {
+    id: "streaming",
+    href: "/app/settings/streaming",
+    label: () => m.settings_streaming_title(),
+    icon: "tv",
+    domains: [Domain.MEDIA, Domain.MUSIC],
+  },
+  {
+    id: "communications",
+    href: "/app/settings/communications",
+    label: () => m.settings_section_communications(),
+    icon: "mail",
+  },
+  {
+    id: "integrations",
+    href: "/app/settings/integrations",
+    label: () => m.settings_integrations_title(),
+    icon: "key",
   },
   {
     id: "admin",
@@ -148,9 +241,10 @@ export const DEFAULT_QUICK_LINKS: HomeQuickLinkBody[] = [
 ].map((id) => ({ kind: "app", id }));
 
 const isReachable = (d: AppDestination, gate: HomeGate): boolean =>
-  (!d.domain || gate.isDomainEnabled(d.domain)) &&
+  (!d.domains || d.domains.some(gate.isDomainEnabled)) &&
   (!d.social || gate.socialEnabled) &&
   (!d.gamification || gate.gamificationEnabled) &&
+  (!d.chat || gate.chatEnabled) &&
   (!d.adminOnly || gate.isAdmin);
 
 /** App screens a quick link may point to right now. */
@@ -171,6 +265,18 @@ interface ResolvedQuickLink {
 // API checks it too, this keeps a hand-edited row from becoming a script link.
 export const isWebAddress = (url: string | undefined): url is string =>
   !!url && /^https?:\/\/[^\s]+$/i.test(url);
+
+/**
+ * What was typed as a web address, whether or not it says http; null for
+ * anything else, a word being the name of a page.
+ */
+export function webAddress(typed: string): string | null {
+  const text = typed.trim();
+  const url = /^https?:\/\//i.test(text) ? text : `https://${text}`;
+  if (!isWebAddress(url) || !URL.canParse(url)) return null;
+  // The API refuses a name without a dot ("localhost").
+  return /[^.]\.[^.]/.test(new URL(url).hostname) ? url : null;
+}
 
 /**
  * What a stored link points to, gated or not — null when it can't point

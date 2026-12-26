@@ -39,6 +39,9 @@ history from before it was started.
 - In the administration, an account's page says how many reviews, comments,
   follows, lists and reports it has before you open them, and names its devices
   ("Chrome on Linux"). The newsletter page no longer filters by date.
+- Quick links on the home can also lead to Messages, Notifications, your
+  sagas, imports, exports and the main settings; the calendar is offered to
+  whoever follows only games.
 - The administration keeps itself up to date: Jobs, Statistics, Reports and
   Security no longer need a refresh button. Services has "Test again".
 - In Admin › Users, a click anywhere on a row opens the account.

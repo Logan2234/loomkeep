@@ -219,6 +219,12 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   names the mode, one line under it says what matters now, and the actions float
   in a bar at the bottom, like a selection's: nothing crosses the page. A phone
   edits its own home as a list.
+- A widget is set beside itself (`WidgetPanel`, a sheet on a phone): the page
+  stays in view and the widget answers each choice, saved at once and undone
+  from the bar. No "Apply". A display is chosen on a drawing, which under the
+  pointer does what the display does; kinds are chips, none picked meaning all;
+  more than three orders, a list or a view are lines (`ChoiceRows`). Quick links
+  have one field, for a page of the app or an address.
 - Phone: a block is only as tall as what it shows. The level and streak pills,
   the first-steps card and the dots under a row stay.
 

@@ -125,12 +125,34 @@ describe("SegmentedControl", () => {
         .getByRole("group")
         .querySelector<HTMLElement>(":scope > [aria-hidden]")!;
 
-    await waitFor(() => expect(mark().style.translate).toBe("0px"));
+    await waitFor(() => expect(mark().style.translate).toBe("0px 0px"));
     await user.click(segment("List"));
-    await waitFor(() => expect(mark().style.translate).toBe("80px"));
+    await waitFor(() => expect(mark().style.translate).toBe("80px 0px"));
 
     width.mockRestore();
     left.mockRestore();
+    applyUiVersion(false);
+  });
+
+  it("marks a segment on the line it wrapped to, and that line only", async () => {
+    applyUiVersion(true);
+    const place = { offsetWidth: 80, offsetTop: 42, offsetHeight: 36 };
+    const mocks = Object.entries(place).map(([key, px]) =>
+      vi
+        .spyOn(HTMLElement.prototype, key as keyof typeof place, "get")
+        .mockReturnValue(px),
+    );
+    renderControl();
+
+    await waitFor(() => {
+      const mark = screen
+        .getByRole("group")
+        .querySelector<HTMLElement>(":scope > [aria-hidden]")!;
+      expect(mark.style.height).toBe("36px");
+      expect(mark.style.translate).toBe("0px 42px");
+    });
+
+    for (const mock of mocks) mock.mockRestore();
     applyUiVersion(false);
   });
 });
