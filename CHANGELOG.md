@@ -285,6 +285,7 @@ history from before it was started.
   instead of loading forever.
 - In a phone's browser, scanning a book's or a disc's barcode, or a profile's
   code, opens the camera again instead of failing at once.
+- Titles are drawn slightly narrower, with the font's display cut.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 
