@@ -85,6 +85,7 @@
   import ChatPickChip from "./ChatPickChip.svelte";
   import ChatPicker from "./ChatPicker.svelte";
   import ChatPollBuilder from "./ChatPollBuilder.svelte";
+  import ChatPollEditor from "./ChatPollEditor.svelte";
   import ChatQuote from "./ChatQuote.svelte";
   import ChatSagaPicker from "./ChatSagaPicker.svelte";
   import ChatEmojiPicker from "./ChatEmojiPicker.svelte";
@@ -176,6 +177,10 @@
   let pickRolling = $state(false);
   // `/poll`'s options while one is written; the question is the field's text.
   let pollOptions = $state<PollOptionDraft[] | null>(null);
+  // In the V2, written in the poll itself.
+  let pollQuestion = $state("");
+  // The V2 marks a hidden message beside the field rather than in its text.
+  let masked = $state(false);
   const attachedHref = $derived(
     attachment?.kind === "work" ? attachment.work.href : null,
   );
@@ -190,6 +195,9 @@
     icon: IconName;
     label: string;
     hint: string;
+    /** What it does, in a few words: the V2 leads with it. */
+    action: string;
+    color: string;
     available: boolean;
     isNew?: boolean;
   }
@@ -203,6 +211,8 @@
       icon: "eye-off",
       label: "/spoiler",
       hint: m.chat_command_spoiler(),
+      action: m.chat_action_spoiler(),
+      color: "var(--soft)",
       available: true,
     },
     {
@@ -210,6 +220,8 @@
       icon: "book-open",
       label: "/reco",
       hint: m.chat_command_reco(),
+      action: m.chat_action_reco(),
+      color: "var(--accent)",
       available: true,
     },
     {
@@ -217,6 +229,8 @@
       icon: "star",
       label: "/review",
       hint: m.chat_command_review(),
+      action: m.chat_action_review(),
+      color: "var(--accent)",
       available: true,
     },
     {
@@ -224,6 +238,8 @@
       icon: "list",
       label: "/list",
       hint: m.chat_command_list(),
+      action: m.chat_action_list(),
+      color: "var(--stat-books)",
       available: true,
     },
     {
@@ -231,6 +247,8 @@
       icon: "stats",
       label: "/poll",
       hint: m.chat_command_poll(),
+      action: m.chat_action_poll(),
+      color: "var(--stat-music)",
       available: true,
     },
     {
@@ -238,6 +256,8 @@
       icon: "rows",
       label: "/saga",
       hint: m.chat_command_saga(),
+      action: m.chat_action_saga(),
+      color: "var(--stat-podcasts)",
       available: true,
     },
     {
@@ -245,6 +265,8 @@
       icon: "sparkles",
       label: "/pick",
       hint: m.chat_command_pick(),
+      action: m.chat_action_pick(),
+      color: "var(--accent)",
       available: true,
     },
     {
@@ -252,9 +274,26 @@
       icon: "monitor",
       label: "/where",
       hint: m.chat_command_where(),
+      action: m.chat_action_where(),
+      color: "var(--stat-games)",
       available: true,
     },
   ];
+
+  // The V2 offers first what is reached for most.
+  const V2_ORDER = [
+    "reco",
+    "where",
+    "pick",
+    "poll",
+    "review",
+    "list",
+    "saga",
+    "spoiler",
+  ];
+  const OFFERED = v2
+    ? V2_ORDER.flatMap((id) => COMMANDS.find((c) => c.id === id) ?? [])
+    : COMMANDS;
 
   $effect(() => {
     const id = conversationId;
@@ -262,6 +301,8 @@
     const draft = deserializeMentions(drafts.get(id) ?? "");
     value = draft.text;
     mentions = draft.mentions;
+    masked = false;
+    untrack(readMask);
     attachment = null;
     pollOptions = null;
     declinedLinks = [];
@@ -277,7 +318,8 @@
     }
     wasEditing = true;
     const stored = deserializeMentions(editing.text ?? "");
-    value = (editing.spoiler ? "/spoiler " : "") + stored.text;
+    masked = v2 && editing.spoiler;
+    value = (editing.spoiler && !v2 ? "/spoiler " : "") + stored.text;
     mentions = stored.mentions;
     void tick().then(() => {
       field?.focus();
@@ -288,7 +330,7 @@
   const commands = $derived.by(() => {
     const typed = /^\/(\w*)$/.exec(value);
     return typed
-      ? COMMANDS.filter(
+      ? OFFERED.filter(
           (c) =>
             c.id.startsWith(typed[1].toLowerCase()) &&
             !(editing && ATTACHING.includes(c.id)),
@@ -304,6 +346,8 @@
       : /^\/(reco|review|list|saga|where|pick)\s([\s\S]*)$/.exec(value);
     return typed ? { command: typed[1], query: typed[2] } : null;
   });
+  /** The `+` is a way out while a command is being chosen or filled in. */
+  const commanding = $derived(commands.length > 0 || picking !== null);
   // `/pick` needs a domain: the viewer's, in their order.
   const pickOptions = $derived(
     picking?.command === "pick"
@@ -365,7 +409,7 @@
 
   const sendable = $derived(
     pollOptions
-      ? pollReady(value, pollOptions)
+      ? pollReady(v2 ? pollQuestion : value, pollOptions)
       : picking === null &&
           (attachment?.kind === "pick"
             ? attachment.work !== null && !pickRolling
@@ -396,6 +440,7 @@
       pollOptions = null;
       declinedLinks = [];
       mentions = [];
+      masked = false;
       setAside = "";
       setValue("");
     },
@@ -412,7 +457,7 @@
   let setAside = $state("");
 
   function toggleCommands() {
-    if (commands.length > 0) return leaveCommand();
+    if (commanding) return leaveCommand();
     setAside = value;
     setValue("/");
     focusEnd();
@@ -433,7 +478,11 @@
   }
 
   function saveDraft() {
-    drafts.set(conversationId, serializeMentions(setAside || value, mentions));
+    const text = serializeMentions(setAside || value, mentions);
+    drafts.set(
+      conversationId,
+      masked && text.trim() ? `/spoiler ${text}` : text,
+    );
   }
 
   function readMention() {
@@ -489,7 +538,7 @@
       sendMut.mutate({
         replyTo: replying?.id,
         poll: {
-          question: value.trim(),
+          question: (v2 ? pollQuestion : value).trim(),
           options: pollOptions
             .filter((option) => option.work || option.text.trim())
             .map((option) =>
@@ -521,7 +570,7 @@
             }
           : undefined,
       text: text || undefined,
-      spoiler,
+      spoiler: spoiler || masked,
       work: attachedHref ?? undefined,
       review: attachment?.kind === "review" ? attachment.review.id : undefined,
       list: attachment?.kind === "list" ? attachment.list.id : undefined,
@@ -588,8 +637,16 @@
         { text: "", work: null },
         { text: "", work: null },
       ];
+      pollQuestion = "";
       leaveCommand();
       field?.focus();
+      return;
+    }
+
+    if (command.id === "spoiler" && v2) {
+      masked = true;
+      leaveCommand();
+      focusEnd();
       return;
     }
 
@@ -623,6 +680,15 @@
     selectionBar = selectionBarAt(field, value);
   }
 
+  /** `/spoiler ` typed or kept in a draft becomes the mark beside the field. */
+  function readMask(): boolean {
+    const text = v2 ? /^\/spoiler\s([\s\S]*)$/.exec(value)?.[1] : undefined;
+    if (text === undefined) return false;
+    masked = true;
+    value = text;
+    return true;
+  }
+
   function announceTyping() {
     const now = Date.now();
     if (now - lastTypingAt < TYPING_EVERY_MS) return;
@@ -637,11 +703,22 @@
       value = completed.value;
       void tick().then(() => field?.select(completed.caret));
     }
+    if (readMask()) focusEnd();
     // The "/" erased by hand.
     if (value === "" && setAside) leaveCommand();
     saveDraft();
     placeSelectionBar();
     if (value.trim()) announceTyping();
+  }
+
+  let commandList = $state<HTMLElement | null>(null);
+
+  /** How many commands stand side by side, which the room decides. */
+  function commandColumns(): number {
+    const items = [...(commandList?.children ?? [])] as HTMLElement[];
+    return (
+      items.filter((item) => item.offsetTop === items[0].offsetTop).length || 1
+    );
   }
 
   function onkeydown(event: KeyboardEvent) {
@@ -669,10 +746,19 @@
       const available = commands.filter((c) => c.available);
       const index = available.findIndex((c) => c.id === highlighted);
 
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const columns = commandColumns();
+      const steps: Record<string, number> = {
+        ArrowDown: columns,
+        ArrowUp: -columns,
+        ...(columns > 1 ? { ArrowRight: 1, ArrowLeft: -1 } : {}),
+      };
+      const step = steps[event.key];
+
+      if (step) {
         event.preventDefault();
-        const step = event.key === "ArrowDown" ? 1 : available.length - 1;
-        highlighted = available[(index + step) % available.length]?.id ?? null;
+        const count = available.length;
+        highlighted =
+          available[(((index + step) % count) + count) % count]?.id ?? null;
         return;
       }
 
@@ -707,11 +793,21 @@
     } else if (event.key === "Backspace" && value === "" && attachment) {
       event.preventDefault();
       attachment = null;
+    } else if (
+      event.key === "Backspace" &&
+      masked &&
+      field?.selection().start === 0 &&
+      field.selection().end === 0
+    ) {
+      event.preventDefault();
+      masked = false;
+      saveDraft();
     } else if (event.key === "Escape" && pollOptions) {
       event.preventDefault();
       pollOptions = null;
     } else if (event.key === "Escape" && editing) {
       event.preventDefault();
+      masked = false;
       setValue("");
       oncanceledit();
     } else if (event.key === "Escape" && replying) {
@@ -742,6 +838,7 @@
         class="btn-icon ml-auto h-6 w-6"
         aria-label={m.common_cancel()}
         onclick={() => {
+          masked = false;
           setValue("");
           oncanceledit();
         }}>
@@ -871,7 +968,18 @@
       onreroll={() => draw(drawn.domain, drawn.shared)}
       onremove={() => (attachment = null)} />
   {/if}
-  {#if pollOptions}
+  {#if pollOptions && v2}
+    <ChatPollEditor
+      bind:question={pollQuestion}
+      bind:options={pollOptions}
+      busy={sendMut.loading}
+      onsend={send}
+      oncancel={async () => {
+        pollOptions = null;
+        await tick();
+        field?.focus();
+      }} />
+  {:else if pollOptions}
     <ChatPollBuilder
       bind:options={pollOptions}
       oncancel={() => {
@@ -891,8 +999,8 @@
   {/each}
 
   <div
-    class="flex items-end {v2
-      ? 'bg-surface-2 gap-1 rounded-2xl p-1.25'
+    class="flex items-end {v2 && pollOptions ? 'hidden' : ''} {v2
+      ? 'bg-surface-2 relative gap-1 rounded-2xl p-1.25'
       : 'gap-2'}">
     {#if v2 && !editing && !pollOptions}
       <button
@@ -900,18 +1008,34 @@
         class="btn-icon h-10.5 w-10.5 rounded-[10px]"
         aria-label={m.chat_commands_open()}
         title={m.chat_commands_open()}
-        aria-expanded={commands.length > 0}
+        aria-expanded={commanding}
         onmousedown={(event) => event.preventDefault()}
         onclick={toggleCommands}>
         <Icon
           name="plus"
-          class="h-5 w-5 transition-transform duration-150 motion-reduce:transition-none {commands.length >
-          0
+          class="h-5 w-5 transition-transform duration-150 motion-reduce:transition-none {commanding
             ? 'rotate-45'
             : ''}" />
       </button>
     {/if}
-    <div class="relative min-w-0 flex-1 {v2 ? 'px-1.5 py-2.25' : ''}">
+    {#if masked}
+      <button
+        type="button"
+        transition:scale={{ duration: reduced ? 0 : 150, start: 0.9 }}
+        class="bg-btn/17 text-accent hover:bg-btn/25 mb-0.75 flex h-9 shrink-0 items-center gap-2 rounded-[10px] pr-2 pl-3 text-[14.5px] font-semibold transition-colors duration-150"
+        aria-label={m.chat_hidden_remove()}
+        title={m.chat_hidden_remove()}
+        onclick={() => {
+          masked = false;
+          saveDraft();
+          field?.focus();
+        }}>
+        <Icon name="eye-off" class="h-4 w-4" />
+        {m.chat_hidden()}
+        <Icon name="x" class="h-3.5 w-3.5" />
+      </button>
+    {/if}
+    <div class="min-w-0 flex-1 {v2 ? 'px-1.5 py-2.25' : 'relative'}">
       {#if picking?.command === "reco"}
         <ChatWorkPicker
           bind:this={picker}
@@ -968,11 +1092,11 @@
               <Icon name={DOMAINS[choice.domain].icon} class="h-4 w-4" />
             </span>
             <span class="min-w-0">
-              <span class="block text-sm font-semibold">
-                {`/pick ${choice.name}`}
+              <span class="v2:text-base block text-sm font-semibold">
+                {v2 ? choice.label : `/pick ${choice.name}`}
               </span>
-              <span class="text-dim block text-xs">
-                {choice.label} · {choice.pile}
+              <span class="text-dim v2:text-soft v2:text-sm block text-xs">
+                {v2 ? choice.pile : `${choice.label} · ${choice.pile}`}
               </span>
             </span>
           {/snippet}
@@ -1000,7 +1124,45 @@
             mentionAt = null;
           }} />
       {/if}
-      {#if commands.length > 0}
+      {#if commands.length > 0 && v2}
+        <div
+          transition:scale={{ duration: reduced ? 0 : 150, start: 0.97 }}
+          class="bg-surface-2 @container absolute inset-x-0 bottom-full z-30 mb-3 rounded-[18px] p-2 shadow-[0_18px_50px_rgb(0_0_0/0.4)]"
+          style="transform-origin: bottom left;">
+          <div
+            bind:this={commandList}
+            role="listbox"
+            aria-label={m.chat_commands()}
+            class="grid gap-1 @min-[25rem]:grid-cols-2">
+            {#each commands as command (command.id)}
+              <button
+                type="button"
+                role="option"
+                aria-selected={highlighted === command.id}
+                class="group/command flex items-center gap-3 rounded-[13px] p-2 text-left transition-colors duration-150 {highlighted ===
+                command.id
+                  ? 'bg-(--surface-2-hover)'
+                  : ''}"
+                onmousedown={(e) => e.preventDefault()}
+                onmouseenter={() => (highlighted = command.id)}
+                onclick={() => pick(command)}>
+                <span
+                  class="grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-transform duration-200 group-hover/command:scale-108 motion-reduce:transition-none"
+                  style:color={command.color}
+                  style:background="color-mix(in srgb, {command.color} 16%, transparent)">
+                  <Icon name={command.icon} class="h-5 w-5" />
+                </span>
+                <span class="min-w-0">
+                  <b class="block truncate text-[15.5px] leading-5">
+                    {command.action}
+                  </b>
+                  <span class="text-dim text-[13.5px]">{command.label}</span>
+                </span>
+              </button>
+            {/each}
+          </div>
+        </div>
+      {:else if commands.length > 0}
         <div
           transition:scale={{ duration: reduced ? 0 : 150, start: 0.97 }}
           role="listbox"
@@ -1040,7 +1202,9 @@
         placeholder={pollOptions
           ? m.chat_poll_question()
           : v2
-            ? m.chat_write_to({ name: peerName })
+            ? attachment?.kind === "pick"
+              ? m.chat_pick_word()
+              : m.chat_write_to({ name: peerName })
             : m.chat_composer_placeholder({ name: peerName })}
         {mentions}
         maxLength={MESSAGE_TEXT_MAX_LENGTH}

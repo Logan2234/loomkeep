@@ -6,6 +6,8 @@
   import { addWorkToLibrary, workDomain } from "#lib/chat/work-library.js";
   import DomainOffMark from "#lib/work/DomainOffMark.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import { formatRating } from "#lib/ui/format.js";
+  import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
@@ -15,7 +17,14 @@
   import { PILE } from "./commands";
   import { workKindLabel } from "./conversation-presentation";
 
-  let { work }: { work: MessageWorkDto } = $props();
+  let {
+    work,
+    from,
+  }: {
+    work: MessageWorkDto;
+    /** Sent with `/reco`, on its own: who recommends it. The V2 only. */
+    from?: { mine: boolean; name: string };
+  } = $props();
 
   const v2 = isUiV2();
 
@@ -114,8 +123,88 @@
   </span>
 {/snippet}
 
+<!-- Recommended: who by, what it is, what they rated it, and one button. -->
+{#snippet recommended(sender: { mine: boolean; name: string })}
+  <div
+    class="group bg-surface-2 text-fg relative isolate w-84 max-w-full rounded-[20px] p-4 {available
+      ? ''
+      : 'opacity-80'}">
+    <div class="flex gap-4">
+      <span class="w-23 shrink-0">
+        <CoverFrame src={work.imageUrl} glow={false} class="rounded-[10px]">
+          <Poster
+            src={work.imageUrl}
+            title={work.title}
+            alt=""
+            caption={false}
+            square={hasSquareCovers(domain)} />
+        </CoverFrame>
+      </span>
+      <span class="min-w-0 flex-1 pt-0.5">
+        <span class="text-soft block text-sm">
+          {sender.mine
+            ? m.chat_reco_mine()
+            : m.chat_reco_from({ name: sender.name })}
+        </span>
+        <span
+          class="font-display mt-0.5 line-clamp-3 text-xl leading-6 font-extrabold">
+          {#if available}
+            <a
+              href={work.href}
+              class="no-underline after:absolute after:inset-0"
+              onclick={() => chat.close()}>
+              {work.title}
+            </a>
+          {:else}
+            {work.title}
+          {/if}
+        </span>
+        <span class="text-soft mt-0.5 block text-sm">
+          {work.year
+            ? `${workKindLabel(work.kind)}, ${work.year}`
+            : workKindLabel(work.kind)}
+        </span>
+        {#if typeof work.senderRating === "number"}
+          <span class="mt-2 flex items-baseline gap-1.5">
+            <b
+              class="font-display text-accent text-2xl leading-7 font-extrabold">
+              {formatRating(work.senderRating)}
+            </b>
+            <span class="text-soft text-sm">
+              {sender.mine
+                ? m.chat_reco_rating_mine()
+                : m.chat_reco_rating_theirs()}
+            </span>
+          </span>
+        {/if}
+      </span>
+    </div>
+    {#if work.removed}
+      <p class="text-dim mt-3 text-sm">{m.chat_work_removed()}</p>
+    {:else if available && tracked}
+      <p
+        class="text-soft mt-3.5 flex h-11 items-center justify-center gap-2 text-[15px]">
+        <Icon name="check" class="text-success h-4.5 w-4.5" />
+        {m.chat_work_in_library()}
+      </p>
+    {:else if available}
+      <button
+        type="button"
+        class="btn btn-primary relative z-10 mt-3.5 w-full"
+        disabled={addMut.loading}
+        onclick={() => addMut.mutate()}>
+        {m.chat_reco_add({ pile: start.toLowerCase() })}
+      </button>
+    {:else}
+      <DomainOffMark {domain} class="absolute top-1 right-1" />
+    {/if}
+  </div>
+{/snippet}
+
 <!-- A ticket stub: the poster, a perforation, then what it is. -->
-{#if v2}
+{#if v2 && from}
+  {@render recommended(from)}
+{:else if v2}
   <div
     class="bg-surface-2 text-fg relative flex w-80 max-w-full items-center gap-3.5 rounded-2xl p-3 transition-[filter] duration-150 {available
       ? 'hover:brightness-110'

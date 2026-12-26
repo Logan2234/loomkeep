@@ -237,6 +237,8 @@ export const keys = {
     search: (id: string, query: string) =>
       ["chat", "search", id, query] as const,
     linkPreviews: (urls: string[]) => ["chat-link-previews", ...urls] as const,
+    recentWorks: (domains: string, kinds: string) =>
+      ["chat", "recent-works", domains, kinds] as const,
     linkPreview: (url: string) => ["chat-link-preview", url] as const,
     messageSaga: (messageId: string) =>
       ["chat", "message-saga", messageId] as const,

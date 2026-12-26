@@ -399,6 +399,15 @@ floating window and the phone's sheet:
   under it: alone, it is reached and unpinned there; several open their list.
 - "+" opens the commands, and gives back what was being written. Typing "/"
   still does.
+- The commands lead with what they do, `/reco` and the like under it. Each picker
+  opens on something to choose (the works added last, before a title is typed)
+  and lines up with the field. A poll is written whole in its own panel, which
+  takes the field's place.
+- `/spoiler` is a mark beside the field, never a word in the text. Received, its
+  bubble has the length of the text, not its letters; once read it can be hidden
+  again.
+- A command's card says who it comes from and leads with its answer: the service
+  both have, the work each one is at, the rating over the picture.
 - "Seen at" takes the place of the time. Days and the unread line are plain
   words.
 
@@ -410,6 +419,7 @@ in lower case, on a tint of its own colour, never outlined.
 never one grid of equal tiles. What matters most is a tile, the rest are
 `BlockRow`s, whose closing icon says whether another site opens. Copy speaks in
 the first person singular or not at all: there is one developer, never "we".
+What an instance sends itself (emails, notifications) says neither.
 
 **Keys** (`KeyCap`): one cap per key, lit when a shortcut is being shown.
 

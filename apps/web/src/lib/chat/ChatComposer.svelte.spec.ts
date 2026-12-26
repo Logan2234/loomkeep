@@ -928,10 +928,78 @@ describe("the V2's + button", () => {
     // A spoiler masks what was written.
     await user.click(plus);
     await user.click(screen.getByRole("option", { name: /spoiler/ }));
-    await waitFor(() => expect(fieldText(field)).toBe("/spoiler Regarde"));
+    await waitFor(() => expect(fieldText(field)).toBe("Regarde"));
+    expect(
+      screen.getByRole("button", { name: m.chat_hidden_remove() }),
+    ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: m.common_send() }));
     await waitFor(() =>
       expect(sent[0]).toMatchObject({ text: "Regarde", spoiler: true }),
+    );
+  });
+
+  it("turns a typed /spoiler into a mark that can be taken off", async () => {
+    applyUiVersion(true);
+    const user = userEvent.setup();
+    renderWithQuery(ChatComposer, {
+      conversationId: "cv1",
+      peerName: "Alice",
+      editing: null,
+      oncanceledit: () => {},
+    });
+    const field = await screen.findByRole("textbox", {
+      name: m.chat_message_label(),
+    });
+    await focusField(field);
+    await user.type(field, "/spoiler Richie", { skipClick: true });
+
+    await waitFor(() => expect(fieldText(field)).toBe("Richie"));
+    await user.click(
+      screen.getByRole("button", { name: m.chat_hidden_remove() }),
+    );
+    await user.click(screen.getByRole("button", { name: m.common_send() }));
+    await waitFor(() =>
+      expect(sent[0]).toMatchObject({ text: "Richie", spoiler: false }),
+    );
+  });
+
+  it("writes a poll whole, its question included, and opens a line as the last fills", async () => {
+    applyUiVersion(true);
+    const user = userEvent.setup();
+    renderWithQuery(ChatComposer, {
+      conversationId: "cv1",
+      peerName: "Alice",
+      editing: null,
+      oncanceledit: () => {},
+    });
+    await user.click(
+      await screen.findByRole("button", { name: m.chat_commands_open() }),
+    );
+    await user.click(screen.getByRole("option", { name: /\/poll/ }));
+
+    await user.type(
+      screen.getByRole("textbox", { name: m.chat_poll_question() }),
+      "Tonight?",
+    );
+    const choice = (number: number) =>
+      screen.getByRole("textbox", {
+        name: m.chat_poll_option_label({ number }),
+      });
+    await user.type(choice(1), "Hades");
+    await user.type(choice(2), "Celeste");
+    expect(choice(3)).toBeTruthy();
+
+    const send = screen
+      .getAllByRole("button", { name: m.common_send() })
+      .find((button) => button.textContent?.trim() === m.common_send())!;
+    await user.click(send);
+    await waitFor(() =>
+      expect(sent[0]).toMatchObject({
+        poll: {
+          question: "Tonight?",
+          options: [{ text: "Hades" }, { text: "Celeste" }],
+        },
+      }),
     );
   });
 });

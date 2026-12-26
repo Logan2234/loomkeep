@@ -8,6 +8,15 @@
   import Poster from "#lib/work/Poster.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import type { MessageWorkKind } from "@loomkeep/shared/contracts";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import { loadRecentWorks } from "#lib/chat/recent-works.js";
+  import { workDomain } from "#lib/chat/work-library.js";
+  import { hasSquareCovers } from "#lib/constants/domains.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import {
+    isDomainEnabled,
+    orderedDomains,
+  } from "#lib/work/domain-availability.js";
   import ChatPicker from "./ChatPicker.svelte";
   import { workKindLabel } from "./conversation-presentation";
 
@@ -32,6 +41,8 @@
   } = $props();
 
   const MIN_LENGTH = 2;
+  const isSquare = (work: MessageWorkDto) =>
+    hasSquareCovers(workDomain(work.kind));
 
   const settled = debouncedValue(() => query.trim(), 300, "");
   const searched = $derived(settled.current);
@@ -59,6 +70,19 @@
       : [],
   );
 
+  // Before anything is typed, the V2 offers what was added last: it is often
+  // what one wants to talk about.
+  const offersRecent = $derived(isUiV2() && holdsEnter && query.trim() === "");
+  const domains = $derived(
+    orderedDomains(auth.user?.domainOrder).filter(isDomainEnabled),
+  );
+  const recentQuery = createApiQuery(() => ({
+    key: keys.chat.recentWorks(domains.join(), kinds?.join() ?? ""),
+    fetch: () => loadRecentWorks(domains, kinds),
+    enabled: offersRecent,
+  }));
+  const recent = $derived(offersRecent ? (recentQuery.data ?? []) : []);
+
   /** The composer's keys while the picker is open; true when handled here. */
   export function handleKey(event: KeyboardEvent): boolean {
     if (picker?.handleKey(event)) return true;
@@ -68,7 +92,10 @@
 
 <ChatPicker
   bind:this={picker}
-  items={works}
+  items={recent.length > 0 ? recent : works}
+  strip={recent.length > 0}
+  title={recent.length > 0 ? m.chat_recent_title() : undefined}
+  hint={recent.length > 0 ? m.chat_recent_hint() : undefined}
   key={(work) => work.href}
   label={m.common_works()}
   empty={searched.length < MIN_LENGTH
@@ -79,14 +106,41 @@
   {onpick}
   {oncancel}>
   {#snippet row(work)}
-    <span class="w-[26px] shrink-0 overflow-hidden rounded">
-      <Poster src={work.imageUrl} title={work.title} alt="" caption={false} />
-    </span>
-    <span class="min-w-0">
-      <span class="block truncate text-sm font-semibold">{work.title}</span>
-      <span class="text-dim text-micro block font-mono uppercase">
-        {workKindLabel(work.kind)}{work.year ? ` · ${work.year}` : ""}
+    {#if recent.length > 0}
+      <span class="block">
+        <span class="block w-full overflow-hidden rounded-[10px]">
+          <Poster
+            src={work.imageUrl}
+            title={work.title}
+            alt=""
+            caption={false}
+            square={isSquare(work)} />
+        </span>
       </span>
-    </span>
+      <span class="mt-1.5 block truncate text-[13.5px] font-semibold">
+        {work.title}
+      </span>
+    {:else}
+      <span
+        class="v2:w-10 v2:rounded-[7px] w-[26px] shrink-0 overflow-hidden rounded">
+        <Poster
+          src={work.imageUrl}
+          title={work.title}
+          alt=""
+          caption={false}
+          square={isUiV2() && isSquare(work)} />
+      </span>
+      <span class="min-w-0">
+        <span class="v2:text-base block truncate text-sm font-semibold">
+          {work.title}
+        </span>
+        <span
+          class="text-dim text-micro v2:text-soft v2:font-sans v2:text-sm v2:normal-case block font-mono uppercase">
+          {workKindLabel(work.kind)}{work.year
+            ? `${isUiV2() ? "," : " ·"} ${work.year}`
+            : ""}
+        </span>
+      </span>
+    {/if}
   {/snippet}
 </ChatPicker>

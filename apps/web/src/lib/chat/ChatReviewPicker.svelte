@@ -10,6 +10,7 @@
   } from "#lib/chat/attachments.js";
   import Poster from "#lib/work/Poster.svelte";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import ChatPicker from "./ChatPicker.svelte";
 
   let {
@@ -48,7 +49,8 @@
   {onpick}
   {oncancel}>
   {#snippet row(review)}
-    <span class="w-[26px] shrink-0 overflow-hidden rounded">
+    <span
+      class="v2:w-10 v2:rounded-[7px] w-[26px] shrink-0 overflow-hidden rounded">
       <Poster
         src={review.target.imageUrl}
         title={review.target.title}
@@ -57,7 +59,7 @@
     </span>
     <span class="min-w-0 flex-1">
       <span class="flex items-center gap-1.5">
-        <span class="truncate text-sm font-semibold">
+        <span class="v2:text-base truncate text-sm font-semibold">
           {reviewedTitle(review.target)}
         </span>
         {#if review.spoilerTag}
@@ -67,12 +69,16 @@
           </span>
         {/if}
       </span>
-      <span class="text-dim block truncate text-xs">
+      <span
+        class="text-dim v2:text-soft v2:line-clamp-2 v2:text-[14.5px] v2:leading-snug v2:whitespace-normal block truncate text-xs">
         {review.text ?? m.chat_review_rating_only()}
       </span>
     </span>
-    <span class="text-accent shrink-0 font-mono text-sm font-bold">
-      {ratingLabel(review.rating)}/10
+    <span
+      class="text-accent v2:font-display v2:text-2xl v2:font-extrabold shrink-0 font-mono text-sm font-bold">
+      {ratingLabel(review.rating)}{#if isUiV2()}<span class="sr-only">
+          /10
+        </span>{:else}/10{/if}
     </span>
   {/snippet}
 </ChatPicker>
