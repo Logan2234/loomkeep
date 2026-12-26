@@ -75,8 +75,9 @@ pnpm dev:docs                                  # docs :4321 (needs generate:open
   failure mode is a new code.
 - **Every alert** (bell, push, email) is declared once in `ALERTS`
   (`packages/shared/src/catalog/alerts.ts`).
-- **Flags vs settings**: a flag is temporary and removed once its rollout is
-  over (none today; how to add one: [ADR 0009](docs/adr/0009-in-app-feature-flags.md));
+- **Flags vs settings**: a flag is temporary, on Admin › Feature flags, and
+  removed once its rollout is over (none today; how to add one:
+  [ADR 0009](docs/adr/0009-in-app-feature-flags.md));
   permanent configuration is a setting, on Admin › Settings (an env var of the
   same name wins and locks it). Both live in `InstanceSettings`.
 - **Social features** are gated by the `socialEnabled` setting;

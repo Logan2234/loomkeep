@@ -69,3 +69,8 @@ page.
 touch docker/caddy-flags/maintenance   # down
 rm docker/caddy-flags/maintenance      # back
 ```
+
+## Feature flags
+
+**Admin › Feature flags** holds temporary switches, used to try a change on a
+few accounts before everyone gets it. There is none at the moment.

@@ -72,6 +72,17 @@ export const ADMIN_NAV: AdminNavItem[] = [
     match: (p) => p.startsWith("/app/admin/settings"),
   },
   {
+    href: "/app/admin/feature-flags",
+    get label() {
+      return m.admin_flags_title();
+    },
+    get description() {
+      return m.admin_nav_flags_description();
+    },
+    icon: "sparkles",
+    match: (p) => p.startsWith("/app/admin/feature-flags"),
+  },
+  {
     href: "/app/admin/jobs",
     get label() {
       return m.admin_jobs_title();
@@ -183,6 +194,7 @@ export const ADMIN_NAV_GROUPS = [
       "/app/admin/jobs",
       "/app/admin/stats",
       "/app/admin/settings",
+      "/app/admin/feature-flags",
     ]),
   },
   {
