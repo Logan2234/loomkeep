@@ -75,7 +75,7 @@
     "happy-dom": "^21.0.4",
     "msw": "^3.0.13",
     "openapi-typescript": "^7.13.0",
-    "svelte": "^5.61.1",
+    "svelte": "^5.62.0",
     "svelte-check": "^4.8.2",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.5",
