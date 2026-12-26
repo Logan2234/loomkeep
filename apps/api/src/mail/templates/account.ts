@@ -119,7 +119,8 @@ export function buildNewDeviceLogin(
   occurredAt = new Date(),
 ): TemplateBody {
   const copy = MAIL_COPY[resolveCopyLocale(locale)].newDevice;
-  const deviceLabel = deviceLabelValue ?? copy.unknownDevice;
+  const deviceLabel =
+    deviceLabelValue?.replace(" · ", ` ${copy.on} `) ?? copy.unknownDevice;
   const ipSuffix = ip ? ` (IP ${ip})` : "";
   const ipTextSuffix = ip ? ` (IP ${ip})` : "";
   // Unlike password-changed/email-changed, the account likely isn't

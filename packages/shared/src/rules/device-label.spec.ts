@@ -31,6 +31,13 @@ describe("deviceLabel", () => {
     );
   });
 
+  it("words the browser and the OS as asked", () => {
+    const on = ({ browser, os }: { browser: string; os: string }) =>
+      `${browser} on ${os}`;
+    expect(deviceLabel(FIREFOX_LINUX, on)).toBe("Firefox on Linux");
+    expect(deviceLabel("Firefox/135.0", on)).toBe("Firefox");
+  });
+
   it("returns null when there is nothing to go on", () => {
     expect(deviceLabel(null)).toBeNull();
     expect(deviceLabel(undefined)).toBeNull();

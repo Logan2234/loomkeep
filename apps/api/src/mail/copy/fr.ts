@@ -186,6 +186,7 @@ export const FR_COPY: MailCopy = {
     subject: "Nouvelle connexion à ton compte Loomkeep",
     heading: "Nouvelle connexion détectée",
     unknownDevice: "Appareil inconnu",
+    on: "sur",
     intro: (device, ip) =>
       `Une connexion vient d'avoir lieu sur ton compte Loomkeep depuis un appareil non reconnu : ${device}${ip}.`,
     warning:

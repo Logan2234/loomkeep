@@ -1281,6 +1281,7 @@ describe("MailService template gallery", () => {
       expect(v2.html).toContain("Samedi 3 octobre 2026 à 12:15");
       expect(v2.html).toContain("prefers-color-scheme:dark");
       expect(v2.text).toContain("Adresse IP 203.0.113.42");
+      expect(v2.text).toContain("Chrome sur Windows");
 
       const v1 = await sent("bob@example.com", login);
       expect(v1.html).toContain("10:15:00 UTC");

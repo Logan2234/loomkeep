@@ -116,7 +116,7 @@
               <span aria-hidden="true" class="bg-dim h-1 w-1 rounded-full"
               ></span>
               <span>
-                {deviceLabel(event.userAgent) ??
+                {deviceLabel(event.userAgent, m.settings_sessions_device) ??
                   m.settings_sessions_unknown_device()}
               </span>
               {#if event.ip}

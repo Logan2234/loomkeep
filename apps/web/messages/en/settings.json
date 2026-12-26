@@ -818,5 +818,6 @@
   "settings_mfa_recovery_unsaved_title": "You haven't kept your codes",
   "settings_mfa_recovery_unsaved_body": "Neither copied nor downloaded. Once this window is closed, you'll have to generate new ones to see any again.",
   "settings_mfa_recovery_unsaved_close": "Close anyway",
-  "settings_mfa_recovery_unsaved_back": "Back to the codes"
+  "settings_mfa_recovery_unsaved_back": "Back to the codes",
+  "settings_sessions_device": "{browser} on {os}"
 }

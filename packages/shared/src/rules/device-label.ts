@@ -4,9 +4,16 @@
  * login alert, which also uses it as the device identity key (see
  * AuthService.deviceKeyFor) — normalized browser+OS rather than the raw UA,
  * so a browser version bump doesn't look like a new device.
+ *
+ * `named` words the two for a reader. The default is the stored key: changing
+ * it would make every known device look new.
  */
 export function deviceLabel(
   userAgent: string | null | undefined,
+  named: (parts: { browser: string; os: string }) => string = ({
+    browser,
+    os,
+  }) => `${browser} · ${os}`,
 ): string | null {
   if (!userAgent) return null;
 
@@ -35,5 +42,5 @@ export function deviceLabel(
           ? "Safari"
           : null;
 
-  return [browser, os].filter(Boolean).join(" · ") || null;
+  return browser && os ? named({ browser, os }) : (browser ?? os);
 }

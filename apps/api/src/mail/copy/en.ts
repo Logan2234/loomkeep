@@ -179,6 +179,7 @@ export const EN_COPY: MailCopy = {
     subject: "New sign-in to your Loomkeep account",
     heading: "New sign-in detected",
     unknownDevice: "Unknown device",
+    on: "on",
     intro: (device, ip) =>
       `A sign-in to your Loomkeep account just occurred from an unrecognized device: ${device}${ip}.`,
     warning:
