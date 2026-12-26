@@ -22,7 +22,7 @@ export type MenuEntry = Pick<
   "href" | "icon" | "label" | "match" | "newBadgeKey" | "domain" | "comingSoon"
 >;
 
-export interface MenuSection {
+interface MenuSection {
   label?: string;
   items: MenuEntry[];
 }
