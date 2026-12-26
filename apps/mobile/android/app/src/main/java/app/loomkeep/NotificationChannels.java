@@ -3,7 +3,6 @@ package app.loomkeep;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
-import android.os.Build;
 
 /**
  * One channel per ALERTS group, the ids the API sends (AlertGroup in
@@ -28,7 +27,6 @@ final class NotificationChannels {
 
     /** Recreating a channel only updates its texts, never what the user set on it. */
     static void ensure(Context context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         for (Group group : GROUPS) {
             NotificationChannel channel = new NotificationChannel(group.id(), context.getString(group.name()), group.importance());

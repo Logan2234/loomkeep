@@ -1,6 +1,5 @@
 package app.loomkeep;
 
-import android.os.Build;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import com.getcapacitor.Plugin;
@@ -29,14 +28,9 @@ public class ShellHapticsPlugin extends Plugin {
         play(call, SUCCESS);
     }
 
-    @SuppressWarnings("deprecation")
     private void play(PluginCall call, long[] pattern) {
         Vibrator vibrator = getContext().getSystemService(Vibrator.class);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1));
-        } else {
-            vibrator.vibrate(pattern, -1);
-        }
+        vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1));
         call.resolve();
     }
 }

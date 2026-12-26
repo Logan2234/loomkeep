@@ -33,6 +33,8 @@ history from before it was started.
 - A malformed `SMTP_FROM` is now refused instead of repaired, and no email
   leaves: check that yours is `noreply@example.com` or
   `Loomkeep <noreply@example.com>`, without quotes around the whole value.
+- The Android app needs Android 8.0: on Android 7, keep the version you have or
+  use Loomkeep in the browser.
 
 ### Other changes
 
