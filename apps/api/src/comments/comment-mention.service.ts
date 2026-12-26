@@ -1,9 +1,9 @@
 import { ProfileAccess, type WorkTargetType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { VisibilityService } from "../social/visibility.service";
+import { BlockService } from "../social/block.service";
 import { toUserSummaryDto } from "../users/avatar.util";
-import { AUTHOR_SELECT } from "./comment.queries";
+import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import type { CommentMentionBody } from "./dto/comment-mention.dto";
 
 /**
@@ -13,7 +13,7 @@ import type { CommentMentionBody } from "./dto/comment-mention.dto";
 export class CommentMentionService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly visibility: VisibilityService,
+    private readonly blocks: BlockService,
   ) {}
 
   /**
@@ -50,25 +50,21 @@ export class CommentMentionService {
       take: 20,
       select: {
         authorId: true,
-        author: { select: AUTHOR_SELECT },
+        author: { select: USER_SUMMARY_SELECT },
       },
     });
+    const authors = rows.flatMap(({ author }) =>
+      author && author.id !== viewerId ? [author] : [],
+    );
+    const blockedIds = await this.blocks.blockedEitherWayIds(
+      viewerId,
+      authors.map((author) => author.id),
+    );
 
-    const participants = [];
-
-    for (const row of rows) {
-      if (!row.author) continue;
-      if (row.authorId === viewerId) continue;
-      const relation = await this.visibility.getRelation(viewerId, {
-        id: row.author.id,
-        profileAccess: row.author.profileAccess,
-      });
-      if (relation.blocking || relation.blockedByTarget) continue;
-      participants.push(toUserSummaryDto(row.author));
-      if (participants.length === 5) break;
-    }
-
-    return participants;
+    return authors
+      .filter((author) => !blockedIds.has(author.id))
+      .slice(0, 5)
+      .map(toUserSummaryDto);
   }
 
   /**
@@ -102,7 +98,7 @@ export class CommentMentionService {
         authorId: { in: ids },
       },
       distinct: ["authorId"],
-      select: { authorId: true, author: { select: AUTHOR_SELECT } },
+      select: { authorId: true, author: { select: USER_SUMMARY_SELECT } },
     });
     const byId = new Map(
       candidates
@@ -116,25 +112,19 @@ export class CommentMentionService {
         )
         .map((candidate) => [candidate.authorId, candidate.author]),
     );
-    const resolved: CommentMentionBody[] = [];
+    const blockedIds = await this.blocks.blockedEitherWayIds(authorId, [
+      ...byId.keys(),
+    ]);
 
-    for (const mention of requested) {
+    return requested.filter((mention) => {
       const user = byId.get(mention.userId);
-      if (!user || user.profileAccess === ProfileAccess.GHOST) continue;
-
-      if (!this.textContainsMentionAt(text, user.username, mention.start)) {
-        continue;
-      }
-
-      const relation = await this.visibility.getRelation(authorId, {
-        id: user.id,
-        profileAccess: user.profileAccess,
-      });
-      if (!relation.blocking && !relation.blockedByTarget)
-        resolved.push(mention);
-    }
-
-    return resolved;
+      return (
+        !!user &&
+        user.profileAccess !== ProfileAccess.GHOST &&
+        !blockedIds.has(user.id) &&
+        this.textContainsMentionAt(text, user.username, mention.start)
+      );
+    });
   }
 
   private textContainsMentionAt(

@@ -384,24 +384,7 @@ export class CommentService {
     // "comment" is one of the onboarding checklist's steps (OnboardingService).
     this.events.emitToUser(authorId, RealtimeEvent.ONBOARDING_UPDATED);
 
-    const [reactions, xpMap] = await Promise.all([
-      this.loadReactions(authorId, [row.id]),
-      fetchXpByUser(this.prisma, [authorId]),
-    ]);
-    const hideProgressionByUser = new Map(
-      row.author
-        ? [[row.author.id, row.author.preferences?.hideProgression ?? false]]
-        : [],
-    );
-    const dto = await this.toDto(
-      row,
-      reactions,
-      authorId,
-      xpMap,
-      hideProgressionByUser,
-    );
-    dto.replies = [];
-    return dto;
+    return (await this.dtoMapper(authorId, [row]))(row);
   }
 
   async update(
@@ -447,24 +430,7 @@ export class CommentService {
       "comment-changed",
     );
 
-    const [reactions, xpMap] = await Promise.all([
-      this.loadReactions(authorId, [row.id]),
-      fetchXpByUser(this.prisma, [authorId]),
-    ]);
-    const hideProgressionByUser = new Map(
-      row.author
-        ? [[row.author.id, row.author.preferences?.hideProgression ?? false]]
-        : [],
-    );
-    const dto = await this.toDto(
-      row,
-      reactions,
-      authorId,
-      xpMap,
-      hideProgressionByUser,
-    );
-    dto.replies = [];
-    return dto;
+    return (await this.dtoMapper(authorId, [row]))(row);
   }
 
   /** Soft-delete: clears the text and tombstones the row so replies stay attached. */

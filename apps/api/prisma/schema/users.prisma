@@ -271,11 +271,11 @@ model UserPreferences {
   watchProviderIds        Int[]              @default([])
   // ListenService values, put first on an album's page.
   listenServices          String[]           @default([])
-  // The home page's widget grid (shared HomeLayoutDto). Null means the
+  // The home page's widget grid (HomeLayoutBody). Null means the
   // default grid, which the web builds from the enabled domains — stored
   // only once the user edits the page, so the default keeps evolving.
   homeLayout              Json?
-  // The phone home's widgets in order (shared HomePhoneLayoutDto), apart
+  // The phone home's widgets in order (HomePhoneLayoutBody), apart
   // from the desktop grid. Null means the phone default, built on the web.
   homePhoneLayout         Json?
 

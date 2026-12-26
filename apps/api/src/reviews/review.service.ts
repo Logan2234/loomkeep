@@ -30,7 +30,8 @@ import { VisibilityService } from "../social/visibility.service";
 import { resolveReviewVisibility } from "../social/visibility.util";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { preferencesOf } from "../users/preferences.util";
-import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import { AUTHOR_SELECT } from "../users/user.queries";
+import { workTargetExists } from "../work/work-href.util";
 import type { MyReviewResponseDto } from "./dto/my-review-response.dto";
 import type { ReviewResponseDto } from "./dto/review-response.dto";
 import type { ReviewRevisionResponseDto } from "./dto/review-revision-response.dto";
@@ -39,14 +40,6 @@ import type { UpsertReviewBody } from "./dto/upsert-review.dto";
 import { type RatedWork, ratingKey } from "./rating-key.util";
 import { ReviewPublisherService } from "./review-publisher.service";
 import type { ReviewWriteOptions } from "./review.types";
-
-const AUTHOR_SELECT = {
-  ...USER_SUMMARY_SELECT,
-  // Only ever used locally to build the withXp gating map below — never
-  // forwarded to toUserSummaryDto/the client (that would leak the setting
-  // itself, not just its effect).
-  preferences: { select: { hideProgression: true } },
-} satisfies Prisma.UserSelect;
 
 export type ReviewSort = "useful" | "recent" | "friends";
 
@@ -113,40 +106,11 @@ export class ReviewService {
    * so any id made a review that showed in the author's list, the export and
    * moderation, and a feed event pointing nowhere.
    */
-  // A switch rather than a lookup keyed by the type: targetType comes from
-  // the request, and an unexpected one must answer 0, not call something.
-  private countTarget(
-    targetType: WorkTargetType,
-    where: { where: { id: string } },
-  ): Promise<number> {
-    switch (targetType) {
-      case WorkTargetType.MEDIA:
-        return this.prisma.mediaItem.count(where);
-      case WorkTargetType.SEASON:
-        return this.prisma.season.count(where);
-      case WorkTargetType.EPISODE:
-        return this.prisma.episode.count(where);
-      case WorkTargetType.GAME:
-        return this.prisma.gameItem.count(where);
-      case WorkTargetType.BOOK:
-        return this.prisma.bookItem.count(where);
-      case WorkTargetType.MUSIC:
-        return this.prisma.musicItem.count(where);
-      case WorkTargetType.PODCAST:
-        return this.prisma.podcastItem.count(where);
-      default:
-        return Promise.resolve(0);
-    }
-  }
-
   private async assertTargetExists(
     targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
-    const where = { where: { id: targetId } };
-    const count = await this.countTarget(targetType, where);
-
-    if (count === 0) {
+    if (!(await workTargetExists(this.prisma, targetType, targetId))) {
       throw new AppException(
         HttpStatus.NOT_FOUND,
         ErrorCode.ReviewTargetNotFound,

@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
-import { signWidgetToken } from "./widget-token.util";
+import { signFeedbackSsoToken } from "./widget-token.util";
 
-describe("signWidgetToken", () => {
+describe("signFeedbackSsoToken", () => {
   const secret = "test-secret";
   const payload = {
     sub: "user-1",
@@ -11,14 +11,14 @@ describe("signWidgetToken", () => {
   };
 
   it("produces a three-part base64url JWT-shaped token", () => {
-    const token = signWidgetToken(payload, secret);
+    const token = signFeedbackSsoToken(payload, secret);
     const parts = token.split(".");
     expect(parts).toHaveLength(3);
     expect(parts.every((p) => /^[A-Za-z0-9_-]+$/.test(p))).toBe(true);
   });
 
   it("encodes the header and payload verbatim", () => {
-    const [header, body] = signWidgetToken(payload, secret).split(".");
+    const [header, body] = signFeedbackSsoToken(payload, secret).split(".");
     expect(JSON.parse(Buffer.from(header, "base64url").toString())).toEqual({
       alg: "HS256",
       typ: "JWT",
@@ -29,7 +29,7 @@ describe("signWidgetToken", () => {
   });
 
   it("signs with HMAC-SHA256 over header.body", () => {
-    const token = signWidgetToken(payload, secret);
+    const token = signFeedbackSsoToken(payload, secret);
     const [header, body, signature] = token.split(".");
     const expected = createHmac("sha256", secret)
       .update(`${header}.${body}`)
@@ -38,8 +38,8 @@ describe("signWidgetToken", () => {
   });
 
   it("changes the signature when the secret differs", () => {
-    const a = signWidgetToken(payload, secret);
-    const b = signWidgetToken(payload, "other-secret");
+    const a = signFeedbackSsoToken(payload, secret);
+    const b = signFeedbackSsoToken(payload, "other-secret");
     expect(a).not.toBe(b);
   });
 });

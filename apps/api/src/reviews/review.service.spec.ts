@@ -361,8 +361,11 @@ function makeForWrite(
   existing: { rating: number; text: string | null } | null,
   targetExists = true,
 ) {
-  // Every reviewable model answers whether the target exists.
-  const count = vi.fn().mockResolvedValue(targetExists ? 1 : 0);
+  // What every reviewable model answers: a series with no release date, so
+  // never refused as unreleased, or nothing when the target doesn't exist.
+  const work = targetExists
+    ? { id: "m1", type: "SERIES", releaseDate: null }
+    : null;
   const row = {
     id: "r1",
     rating: 8,
@@ -376,17 +379,15 @@ function makeForWrite(
   const revisionCreate = vi.fn().mockResolvedValue({});
   const prisma = {
     mediaItem: {
-      findUnique: vi.fn().mockResolvedValue(null),
+      findUnique: vi.fn().mockResolvedValue(work),
       findMany: vi.fn().mockResolvedValue([]),
-      count,
     },
     gameItem: {
-      findUnique: vi.fn().mockResolvedValue(null),
+      findUnique: vi.fn().mockResolvedValue(work),
       findMany: vi.fn().mockResolvedValue([]),
-      count,
     },
-    bookItem: { count },
-    musicItem: { count },
+    bookItem: { findUnique: vi.fn().mockResolvedValue(work) },
+    musicItem: { findUnique: vi.fn().mockResolvedValue(work) },
     review: {
       findUnique: vi
         .fn()
@@ -412,15 +413,20 @@ function makeForWrite(
     episodeWatch: { findMany: vi.fn().mockResolvedValue([]) },
     userScore: { findMany: vi.fn().mockResolvedValue([]) },
     season: {
-      count,
-      findUnique: vi.fn().mockResolvedValue({ number: 3, mediaItemId: "m1" }),
+      findUnique: vi
+        .fn()
+        .mockResolvedValue(
+          targetExists ? { number: 3, mediaItemId: "m1" } : null,
+        ),
     },
     episode: {
-      count,
-      findUnique: vi.fn().mockResolvedValue({
-        number: 5,
-        season: { number: 3, mediaItemId: "m1" },
-      }),
+      findUnique: vi
+        .fn()
+        .mockResolvedValue(
+          targetExists
+            ? { number: 5, season: { number: 3, mediaItemId: "m1" } }
+            : null,
+        ),
     },
   } as unknown as PrismaService;
   const executeRaw = vi.fn().mockResolvedValue(1);
