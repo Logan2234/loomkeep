@@ -1,0 +1,607 @@
+/* The icon of a button does what the button does. One rule per icon: a button,
+   a link of a menu or an entry of the navigation plays it when pointed at.
+   Lengths inside an icon are those of its 24-unit frame. */
+html[data-ui="v2"] {
+  :is(a, button, .btn) > [data-icon],
+  .nav-link [data-icon] {
+    &,
+    > * {
+      transition:
+        rotate 300ms var(--ease-pop),
+        translate 240ms var(--ease-pop),
+        scale 240ms var(--ease-pop);
+    }
+  }
+
+  :is([data-icon="maximize"], [data-icon="minimize"], [data-icon="compass"])
+    > * {
+    transform-origin: 12px 12px;
+  }
+
+  /* What moves may leave the frame. */
+  :is(a, button, .btn) > [data-icon],
+  .nav-link [data-icon] {
+    overflow: visible;
+  }
+
+  [data-icon="stats"] > * {
+    transform-origin: 12px 20.5px;
+  }
+  [data-icon="mark-unread"] > :nth-child(3) {
+    transform-origin: 19px 6px;
+  }
+  [data-icon="mail"] > :nth-child(2) {
+    transform-origin: 12px 7.7px;
+  }
+  [data-icon="user-plus"] > :nth-child(3) {
+    transform-origin: 18.5px 11px;
+  }
+  [data-icon="archive"] > :nth-child(1) {
+    transform-origin: 3px 8px;
+  }
+  [data-icon="timer"] > :nth-child(2) {
+    transform-origin: 12px 13px;
+  }
+  [data-icon="camera"] > :nth-child(2) {
+    transform-origin: 12px 13px;
+  }
+  [data-icon="home"] > :nth-child(2) {
+    transform-origin: 12px 20px;
+  }
+  [data-icon="tv"] > :nth-child(3) {
+    transform-origin: 12px 10.5px;
+  }
+  [data-icon="trash"] > :nth-child(1) {
+    transform-origin: 5px 7px;
+  }
+  [data-icon="sliders"] > :nth-child(2) {
+    transform-origin: 16px 6px;
+  }
+  [data-icon="sliders"] > :nth-child(3) {
+    transform-origin: 10px 12px;
+  }
+  [data-icon="sliders"] > :nth-child(4) {
+    transform-origin: 18px 18px;
+  }
+  [data-icon="bell"] {
+    transform-origin: 50% 12%;
+  }
+  [data-icon="flag"] {
+    transform-origin: 20% 88%;
+  }
+
+  @media (hover: hover) {
+    :is(a, button, .btn):hover:not(:where(:disabled, [aria-disabled="true"]))
+      > [data-icon],
+    .nav-link:hover [data-icon] {
+      &[data-icon="maximize"] {
+        > * {
+          scale: 1.17;
+        }
+      }
+
+      &[data-icon="minimize"] {
+        > * {
+          scale: 0.82;
+        }
+      }
+
+      &[data-icon="external"] {
+        > :nth-child(-n + 2) {
+          translate: 2px -2px;
+        }
+      }
+
+      &[data-icon="dots-horizontal"] {
+        > * {
+          animation: icon-wave 500ms ease-out;
+        }
+        > :nth-child(2) {
+          animation-delay: 70ms;
+        }
+        > :nth-child(3) {
+          animation-delay: 140ms;
+        }
+      }
+
+      &[data-icon="dots-vertical"] {
+        > * {
+          animation: icon-wave 500ms ease-out;
+        }
+        > :nth-child(2) {
+          animation-delay: 70ms;
+        }
+        > :nth-child(3) {
+          animation-delay: 140ms;
+        }
+      }
+
+      &[data-icon="search"] {
+        rotate: -12deg;
+        scale: 1.1;
+      }
+
+      &[data-icon="arrow-right"] {
+        translate: 3.5px 0;
+      }
+
+      &[data-icon="copy"] {
+        > :nth-child(1) {
+          translate: 1.8px 1.8px;
+        }
+        > :nth-child(2) {
+          translate: -1.2px -1.2px;
+        }
+      }
+
+      &[data-icon="eye"] {
+        > :nth-child(2) {
+          animation: icon-look 800ms ease-in-out;
+        }
+      }
+
+      &[data-icon="eye-off"] {
+        animation: icon-blink 360ms ease-in-out;
+      }
+
+      &[data-icon="lock"] {
+        > :nth-child(2) {
+          translate: 0 -1.6px;
+        }
+      }
+
+      &:is([data-icon="pin"], [data-icon="pin-filled"]) {
+        translate: -1.6px 1.6px;
+        scale: 0.96;
+      }
+
+      &[data-icon="sliders"] {
+        > circle {
+          scale: 1.3;
+        }
+      }
+
+      &[data-icon="message"] {
+        animation: icon-hop 500ms ease-out;
+      }
+
+      &[data-icon="bell"] {
+        animation: icon-ring 700ms ease-in-out;
+
+        > :nth-child(2) {
+          animation: icon-clapper 700ms ease-in-out;
+        }
+      }
+
+      &:is([data-icon="bell-off"], [data-icon="gamepad"]) {
+        animation: icon-shake 420ms ease-in-out;
+      }
+
+      &[data-icon="mail"] {
+        > :nth-child(2) {
+          scale: 1 0.45;
+        }
+      }
+
+      &[data-icon="mark-unread"] {
+        > :nth-child(3) {
+          scale: 1.45;
+        }
+      }
+
+      &[data-icon="reply"] {
+        translate: -2.5px 0;
+      }
+
+      &[data-icon="forward"] {
+        translate: 2.5px 0;
+      }
+
+      &[data-icon="star"] {
+        rotate: 72deg;
+        scale: 1.12;
+      }
+
+      &[data-icon="heart"] {
+        animation: icon-beat 600ms ease-in-out;
+      }
+
+      &[data-icon="thumbs-up"] {
+        rotate: -14deg;
+        translate: 0 -1.5px;
+      }
+
+      &[data-icon="smile"] {
+        rotate: 16deg;
+        scale: 1.06;
+      }
+
+      &[data-icon="flag"] {
+        animation: icon-wind 700ms ease-in-out;
+      }
+
+      &[data-icon="camera"] {
+        > :nth-child(2) {
+          scale: 1.28;
+        }
+      }
+
+      &:is([data-icon="link"], [data-icon="sun"]) {
+        rotate: 45deg;
+      }
+
+      &[data-icon="user-plus"] {
+        > :nth-child(3) {
+          rotate: 90deg;
+        }
+      }
+
+      &[data-icon="archive"] {
+        > :nth-child(1) {
+          rotate: -5deg;
+          translate: 0 -2.2px;
+        }
+      }
+
+      &[data-icon="logout"] {
+        > :nth-child(2) {
+          translate: 2.6px 0;
+        }
+      }
+
+      &:is([data-icon="check"], [data-icon="check-check"]) {
+        > * {
+          animation: draw-in 360ms ease-out backwards;
+          stroke-dasharray: 24;
+        }
+        > :nth-child(2) {
+          animation-delay: 130ms;
+        }
+      }
+
+      &[data-icon="list"] {
+        > path {
+          translate: 1.6px 0;
+        }
+      }
+
+      &[data-icon="grid"] {
+        > rect {
+          translate: 0 -1.3px;
+        }
+      }
+
+      &[data-icon="hourglass"] {
+        rotate: 180deg;
+      }
+
+      &[data-icon="timer"] {
+        > :nth-child(2) {
+          animation: icon-turn 700ms ease-in-out;
+        }
+      }
+
+      &[data-icon="key"] {
+        rotate: -24deg;
+      }
+
+      &[data-icon="volume"] {
+        > :nth-child(2) {
+          animation: icon-emit 600ms ease-out;
+        }
+      }
+
+      &[data-icon="home"] {
+        > :nth-child(2) {
+          scale: 0.5 1;
+        }
+      }
+
+      &[data-icon="tv"] {
+        > :nth-child(3) {
+          scale: 1.35;
+        }
+      }
+
+      &[data-icon="book"] {
+        rotate: -10deg;
+        translate: 0 -1.5px;
+      }
+
+      &[data-icon="music"] {
+        animation: icon-sway 700ms ease-in-out;
+      }
+
+      &[data-icon="podcast"] {
+        > :nth-child(1) {
+          translate: 0 -1.6px;
+        }
+      }
+
+      &[data-icon="calendar"] {
+        > :nth-child(3) {
+          animation: icon-next-day 800ms ease-in-out;
+        }
+      }
+
+      &[data-icon="stats"] {
+        > * {
+          animation: icon-grow 500ms ease-out backwards;
+        }
+        > :nth-child(2) {
+          animation-delay: 70ms;
+        }
+        > :nth-child(3) {
+          animation-delay: 140ms;
+        }
+      }
+
+      &[data-icon="crown"] {
+        animation: icon-land 600ms ease-out;
+      }
+
+      &[data-icon="activity"] {
+        > * {
+          animation: icon-pulse 700ms ease-out;
+        }
+      }
+
+      &[data-icon="shield"] {
+        > :nth-child(2) {
+          animation: draw-in 400ms ease-out;
+          stroke-dasharray: 24;
+        }
+      }
+
+      &[data-icon="compass"] {
+        > :nth-child(2) {
+          animation: icon-north 800ms ease-in-out;
+        }
+      }
+
+      &[data-icon="library"] {
+        > :nth-child(2) {
+          translate: 0 -2.4px;
+        }
+      }
+
+      &[data-icon="moon"] {
+        rotate: -20deg;
+      }
+
+      &[data-icon="trophy"] {
+        scale: 1.08;
+        translate: 0 -2px;
+      }
+
+      &:is([data-icon="plus"], [data-icon="x"]) {
+        rotate: 90deg;
+      }
+
+      &[data-icon="refresh"] {
+        rotate: 180deg;
+      }
+
+      &[data-icon="gear"] {
+        rotate: 60deg;
+      }
+
+      &[data-icon="edit"] {
+        rotate: -14deg;
+      }
+
+      &[data-icon="download"] {
+        > :nth-child(1) {
+          translate: 0 2px;
+        }
+      }
+
+      &[data-icon="trash"] {
+        > :nth-child(1) {
+          rotate: -10deg;
+          translate: 0 -1.5px;
+        }
+      }
+
+      &:is([data-icon="share"], [data-icon="play"]) {
+        scale: 1.14;
+      }
+
+      &[data-icon="send"] {
+        translate: 2px -2px;
+      }
+
+      &[data-icon="chevron-right"]:not([class*="rotate-"]) {
+        translate: 3px 0;
+      }
+
+      &[data-icon="chevron-left"]:not([class*="rotate-"]) {
+        translate: -3px 0;
+      }
+
+      &[data-icon="chevron-down"]:not([class*="rotate-"]) {
+        translate: 0 2.5px;
+      }
+
+      &[data-icon="chevron-up"]:not([class*="rotate-"]) {
+        translate: 0 -2.5px;
+      }
+
+      /* The entries of the navigation with no gesture of their own. */
+      &:is(
+        [data-icon="monitor"],
+        [data-icon="user"],
+        [data-icon="sparkles"],
+        [data-icon="database"]
+      ) {
+        rotate: -6deg;
+        scale: 1.15;
+      }
+    }
+  }
+}
+
+@keyframes icon-wave {
+  40% {
+    translate: 0 -3.5px;
+  }
+}
+
+@keyframes icon-look {
+  25%,
+  40% {
+    translate: -2.6px 0;
+  }
+  65%,
+  80% {
+    translate: 2.6px 0;
+  }
+}
+
+@keyframes icon-blink {
+  50% {
+    scale: 1 0.15;
+  }
+}
+
+@keyframes icon-hop {
+  30% {
+    rotate: -9deg;
+    translate: 0 -3px;
+  }
+  60% {
+    rotate: 5deg;
+    translate: 0 0;
+  }
+}
+
+@keyframes icon-ring {
+  15% {
+    rotate: 15deg;
+  }
+  35% {
+    rotate: -13deg;
+  }
+  55% {
+    rotate: 8deg;
+  }
+  75% {
+    rotate: -4deg;
+  }
+}
+
+@keyframes icon-clapper {
+  20% {
+    translate: -1.6px 0;
+  }
+  45% {
+    translate: 1.6px 0;
+  }
+  70% {
+    translate: -0.8px 0;
+  }
+}
+
+@keyframes icon-shake {
+  25% {
+    rotate: -5deg;
+    translate: -2px 0;
+  }
+  50% {
+    rotate: 5deg;
+    translate: 2px 0;
+  }
+  75% {
+    rotate: -2deg;
+    translate: -1px 0;
+  }
+}
+
+@keyframes icon-beat {
+  20%,
+  60% {
+    scale: 1.2;
+  }
+  40% {
+    scale: 1;
+  }
+}
+
+@keyframes icon-wind {
+  30% {
+    transform: skewY(-9deg);
+  }
+  65% {
+    transform: skewY(7deg);
+  }
+}
+
+@keyframes icon-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes icon-emit {
+  from {
+    opacity: 0;
+    translate: -3px 0;
+  }
+}
+
+@keyframes icon-sway {
+  25% {
+    rotate: -11deg;
+  }
+  60% {
+    rotate: 9deg;
+  }
+}
+
+@keyframes icon-next-day {
+  from {
+    translate: -8px 0;
+  }
+  50% {
+    translate: -4px 0;
+  }
+}
+
+@keyframes icon-grow {
+  from {
+    scale: 1 0.15;
+  }
+}
+
+@keyframes icon-land {
+  35% {
+    rotate: -8deg;
+    translate: 0 -4px;
+  }
+  70% {
+    translate: 0 0.6px;
+  }
+}
+
+@keyframes icon-north {
+  30% {
+    rotate: 120deg;
+  }
+  60% {
+    rotate: -25deg;
+  }
+  80% {
+    rotate: 12deg;
+  }
+}
+
+@keyframes icon-pulse {
+  from {
+    stroke-dasharray: 60;
+    stroke-dashoffset: 60;
+  }
+  to {
+    stroke-dasharray: 60;
+    stroke-dashoffset: 0;
+  }
+}

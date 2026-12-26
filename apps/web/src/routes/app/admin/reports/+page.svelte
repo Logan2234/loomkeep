@@ -129,6 +129,7 @@
         page,
         reporterId: reporterId ?? undefined,
       }),
+    refetchInterval: 30_000,
   }));
   // A decision stays hidden, not applied, while its undo toast shows.
   const settledReportIds = new SvelteSet<string>();
@@ -140,6 +141,7 @@
   const summaryQuery = createApiQuery(() => ({
     key: keys.admin.reportsSummary(),
     fetch: getAdminReportsSummary,
+    refetchInterval: 30_000,
   }));
   const summary = $derived(summaryQuery.data);
 

@@ -121,7 +121,7 @@ describe("ChatSharedWorkRow, V2", () => {
     renderRow(OUTER_WILDS);
 
     expect(
-      screen.getByText(m.chat_shared_by({ name: "Léa", date: "October 8" })),
+      screen.getByText(m.chat_shared_who({ name: "Léa", date: "Oct 8" })),
     ).toBeTruthy();
     await userEvent.click(
       screen.getByRole("button", {

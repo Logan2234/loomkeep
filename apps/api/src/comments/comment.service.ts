@@ -1,5 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
+  CHAT_SEARCH_LIMIT,
   CHAT_SEARCH_MIN_LENGTH,
   RealtimeEvent,
   type PagedResult,
@@ -63,7 +64,6 @@ export { DEFAULT_PAGE_SIZE as COMMENT_PAGE_SIZE } from "../common/pagination.uti
  * `listReplies` on demand.
  */
 export const REPLY_PREVIEW_LIMIT = 3;
-const COMMENT_SEARCH_LIMIT = 20;
 
 @Injectable()
 export class CommentService {
@@ -168,7 +168,7 @@ export class CommentService {
         text: { contains: needle, mode: "insensitive" },
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: COMMENT_SEARCH_LIMIT,
+      take: CHAT_SEARCH_LIMIT,
       include: COMMENT_INCLUDE,
     });
     const visible = await this.filterBlocked(viewerId, rows);

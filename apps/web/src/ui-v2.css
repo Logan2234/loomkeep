@@ -934,12 +934,6 @@ html[data-ui="v2"] {
   }
 
   /* The entries of the menu. */
-  .nav-link [data-icon] {
-    transition:
-      scale 240ms var(--ease-pop),
-      rotate 240ms var(--ease-pop);
-  }
-
   .nav-label {
     transition:
       opacity 150ms,
@@ -977,11 +971,6 @@ html[data-ui="v2"] {
 
   @media (hover: hover) {
     .nav-link:hover {
-      [data-icon] {
-        rotate: -6deg;
-        scale: 1.15;
-      }
-
       .nav-label {
         translate: 3px 0;
       }
@@ -999,58 +988,6 @@ html[data-ui="v2"] {
 
     .rank-bar:hover .rank-value {
       color: var(--accent);
-    }
-  }
-
-  /* The icon of a button does what the button does. */
-  :is(.btn, .btn-icon, .btn-icon-bordered, .stage-icon, .stage-button)
-    > [data-icon] {
-    &,
-    path {
-      transition:
-        rotate 300ms var(--ease-pop),
-        translate 240ms var(--ease-pop),
-        scale 240ms var(--ease-pop);
-    }
-  }
-
-  @media (hover: hover) {
-    :is(.btn, .btn-icon, .btn-icon-bordered, .stage-icon, .stage-button):not(
-        :disabled
-      ):hover:not(:where(:disabled, [aria-disabled="true"])) {
-      > :is([data-icon="plus"], [data-icon="x"]) {
-        rotate: 90deg;
-      }
-
-      > [data-icon="refresh"] {
-        rotate: 180deg;
-      }
-
-      > [data-icon="gear"] {
-        rotate: 60deg;
-      }
-
-      > [data-icon="edit"] {
-        rotate: -14deg;
-      }
-
-      > [data-icon="download"] > path:first-of-type {
-        translate: 0 2px;
-      }
-
-      > [data-icon="trash"] > path:first-of-type {
-        rotate: -10deg;
-        transform-origin: 20% 30%;
-        translate: 0 -1.5px;
-      }
-
-      > :is([data-icon="share"], [data-icon="play"], [data-icon="calendar"]) {
-        scale: 1.14;
-      }
-
-      > :is([data-icon="send"], [data-icon="external"]) {
-        translate: 2px -2px;
-      }
     }
   }
 }

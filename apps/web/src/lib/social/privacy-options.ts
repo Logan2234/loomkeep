@@ -183,6 +183,94 @@ export const MODE_MATRIX: {
   },
 ];
 
+/** What a mode allows: yes, only so far (said in `note`), or no. */
+export interface PrivacyRule {
+  action: () => string;
+  modes: Record<
+    ProfileAccess,
+    { allows: "yes" | "partly" | "no"; note?: () => string }
+  >;
+}
+
+const YES = { allows: "yes" } as const;
+const NO = { allows: "no" } as const;
+const partly = (note: () => string) => ({ allows: "partly", note }) as const;
+
+export const PRIVACY_RULES: PrivacyRule[] = [
+  {
+    action: m.settings_privacy_rule_found,
+    modes: { PUBLIC: YES, PRIVATE: YES, GHOST: NO },
+  },
+  {
+    action: m.settings_privacy_rule_profile,
+    modes: {
+      PUBLIC: YES,
+      PRIVATE: partly(m.settings_privacy_rule_your_friends),
+      GHOST: NO,
+    },
+  },
+  {
+    action: m.settings_privacy_rule_followed,
+    modes: {
+      PUBLIC: { allows: "yes", note: m.settings_privacy_freely },
+      PRIVATE: partly(m.settings_privacy_on_request),
+      GHOST: NO,
+    },
+  },
+  {
+    action: m.settings_privacy_rule_follow,
+    modes: {
+      PUBLIC: YES,
+      PRIVATE: YES,
+      GHOST: partly(m.settings_privacy_public_profiles),
+    },
+  },
+  {
+    action: m.settings_privacy_befriend,
+    modes: { PUBLIC: YES, PRIVATE: YES, GHOST: NO },
+  },
+  {
+    action: m.settings_privacy_rule_see_others,
+    modes: {
+      PUBLIC: YES,
+      PRIVATE: YES,
+      GHOST: partly(m.settings_privacy_rule_public_only),
+    },
+  },
+  {
+    action: m.settings_privacy_rule_comment,
+    modes: {
+      PUBLIC: YES,
+      PRIVATE: YES,
+      GHOST: partly(m.settings_privacy_rule_anonymously),
+    },
+  },
+  {
+    action: m.settings_privacy_publish_reviews,
+    modes: {
+      PUBLIC: YES,
+      PRIVATE: YES,
+      GHOST: partly(m.settings_privacy_excluded_rating),
+    },
+  },
+  {
+    action: m.settings_privacy_rule_feed,
+    modes: {
+      PUBLIC: YES,
+      PRIVATE: partly(m.settings_privacy_rule_your_friends),
+      GHOST: NO,
+    },
+  },
+  {
+    action: m.settings_privacy_rule_mentioned,
+    modes: {
+      PUBLIC: YES,
+      PRIVATE: partly(m.settings_privacy_rule_locked),
+      GHOST: NO,
+    },
+  },
+];
+
 /** The audience every given domain shares for a facet, or null when they differ. */
 export function commonAudience(
   audienceOf: (domain: Domain, facet: VisibilityFacet) => VisibilityAudience,

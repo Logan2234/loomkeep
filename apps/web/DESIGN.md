@@ -88,7 +88,10 @@ the classes are at the end of `ui-v2.css`:
   `.link-accent`, `.btn-text`) fills its line from the left.
 - A file to drop: the arrow falls into the tray (`.drop-zone`).
 - The icon of a button makes the gesture of what it does: a plus turns, a lid
-  lifts, an arrow goes down (by its `data-icon`, nothing to add in the markup).
+  lifts, an arrow goes down. One rule per icon in `icon-motion.css`, by its
+  `data-icon`: nothing to add in the markup. It plays when the icon is a direct
+  child of a button or a link, or in the menu. A new icon of an action gets its
+  own; one that only marks a state has none.
 - A password that shows comes from the left as a bar crosses the eye.
 - What waits keeps its size: `BusyLabel` in a button, `.skeleton` for content.
 
@@ -157,7 +160,11 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   under the pointer: in place of the logo when folded, right of the name when
   open. The choice is kept on the device; without one, it starts open from
   1024px. The settings, which have a column of their own, fold it.
-- The bell is an entry under Messages, in the admin too: its panel opens beside
+- Messages and the bell come right after Search, before the works: they say what
+  waits for an answer. The admin's list keeps the bell in the same place.
+- Folded, a line takes the place of each section title: the entries move up
+  rather than leaving a hole.
+- The bell's panel opens beside
   the menu (`bell.svelte.ts`), and nothing floats over the page's top any more.
 - The first-steps pill and the three navigation styles stay; the V2 menu takes the place of Marquee. Dock sizes its buttons on
   the height of the window, so seven domains still fit.
@@ -431,13 +438,21 @@ nothing out of season. Screens never name a season.
 **Messages** (`lib/chat`, `routes/app/messages`), one markup for the page, the
 floating window and the phone's sheet:
 
-- The list is frameless rows under underlined tabs; the one being read is filled,
-  or ringed in amber in the window's folded rail. Works are searched too.
+- The list is frameless rows under underlined tabs; the one being read is filled.
+  Works are searched too.
+- The floating window is one column, the phone's sheet in a frame
+  (`ChatColumn`): the list, then the conversation over it, with a way back. The
+  full screen is the one with two columns.
+- The bubble that opens it is grey: amber is for its count and for the page's
+  main button. It turns into the cross that closes the window.
 - What's written is in a bubble, the viewer's in an amber wash. A card (work,
   poll, review…) is never in a bubble: it is one itself. A work's card opens
   whole, and says what adding does in its domain's words ("To read").
-- Searching and the shared works are in the header, the pinned message in a band
-  under it: alone, it is reached and unpinned there; several open their list.
+- The header is the friend (picture and name, one link to the profile), the
+  search and "…", which holds the shared works. Searching takes the header's
+  place, the results that of the messages, with the words found marked.
+- Shared works are covers, by month, with who shared them under the title.
+- The pinned message is in a band under the header: alone, it is reached and unpinned there; several open their list.
 - "+" opens the commands, and gives back what was being written. Typing "/"
   still does.
 - The commands lead with what they do, `/reco` and the like under it. Each picker

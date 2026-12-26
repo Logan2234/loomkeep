@@ -5,6 +5,7 @@ import type {
 import { m } from "#lib/paraglide/messages.js";
 import { describe, expect, it } from "vitest";
 import {
+  aroundMatch,
   matchingConversations,
   neighbourConversation,
   workThreadContext,
@@ -76,5 +77,23 @@ describe("workThreadPreview", () => {
         thread({ lastComment: { authorName: "Léa", mine: true, text: "Oui" } }),
       ),
     ).toBe(m.chat_preview_mine({ text: "Oui" }));
+  });
+});
+
+describe("aroundMatch", () => {
+  it("cuts a long text just before the match, whatever its case", () => {
+    const cut = aroundMatch(`${"a".repeat(60)} Film du soir`, "film");
+
+    expect(cut.before).toBe(`…${"a".repeat(39)} `);
+    expect(cut.match).toBe("Film");
+    expect(cut.after).toBe(" du soir");
+  });
+
+  it("leaves a text without the words whole", () => {
+    expect(aroundMatch("Spoiler", "film")).toEqual({
+      before: "Spoiler",
+      match: null,
+      after: "",
+    });
   });
 });

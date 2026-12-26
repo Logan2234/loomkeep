@@ -9,6 +9,8 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { fly } from "svelte/transition";
+  import ChatColumn from "./ChatColumn.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import ChatNewMessage from "./ChatNewMessage.svelte";
   import ChatRail from "./ChatRail.svelte";
   import ChatThread from "./ChatThread.svelte";
@@ -24,6 +26,7 @@
   } from "./conversation-presentation";
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
 
   let inviting = $state(false);
   const canInvite = $derived(appConfig.registrationEnabled);
@@ -43,8 +46,9 @@
   function expand() {
     const id = chat.activeId;
     chat.close();
-    if (chat.tab === "works") void goto("/app/messages");
-    else if (id) void goto(`/app/messages/${id}`);
+    void goto(
+      chat.tab === "friends" && id ? `/app/messages/${id}` : "/app/messages",
+    );
   }
 
   let panel = $state<HTMLElement | null>(null);
@@ -112,74 +116,80 @@
   bind:this={panel}
   aria-label={m.chat_title()}
   transition:fly={{ y: 10, duration: reduced ? 0 : 200, opacity: 0 }}
-  class="border-border bg-surface v2:rounded-[20px] v2:h-[min(700px,calc(100dvh-120px))] fixed right-6 bottom-[90px] z-40 flex h-[min(640px,calc(100dvh-120px))] max-w-[calc(100vw-3rem)] rounded-2xl border shadow-2xl transition-[width] duration-200 ease-out motion-reduce:transition-none
-    {chat.drawer ? 'v2:w-[848px] w-[808px]' : 'v2:w-[640px] w-[600px]'}"
+  class="border-border bg-surface fixed right-6 bottom-[90px] z-40 flex h-[min(640px,calc(100dvh-120px))] max-w-[calc(100vw-3rem)] border shadow-2xl
+    {v2
+    ? 'w-105 flex-col overflow-hidden rounded-[20px]'
+    : `rounded-2xl transition-[width] duration-200 ease-out motion-reduce:transition-none ${chat.drawer ? 'w-[808px]' : 'w-[600px]'}`}"
   style="transform-origin: bottom right;">
-  <ChatRail {conversations} {threads} />
+  {#if v2}
+    <ChatColumn mode="panel" onexpand={expand} />
+  {:else}
+    <ChatRail {conversations} {threads} />
 
-  <div
-    class="v2:rounded-r-[20px] flex min-w-0 flex-1 flex-col overflow-hidden rounded-r-2xl">
-    {#if chat.tab === "works" && chat.activeWork}
-      {#key `${chat.activeWork.targetType}:${chat.activeWork.targetId}`}
-        <ChatWorkThread
-          work={chat.activeWork}
+    <div
+      class="v2:rounded-r-[20px] flex min-w-0 flex-1 flex-col overflow-hidden rounded-r-2xl">
+      {#if chat.tab === "works" && chat.activeWork}
+        {#key `${chat.activeWork.targetType}:${chat.activeWork.targetId}`}
+          <ChatWorkThread
+            work={chat.activeWork}
+            mode="panel"
+            onclose={() => chat.close()}
+            onexpand={expand} />
+        {/key}
+      {:else if chat.tab === "works"}
+        {@render tabHeader(m.common_works())}
+        {#if threads.length > 0}
+          <div
+            class="text-dim flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+            <Icon name="tv" class="h-8 w-8" />
+            <p class="max-w-[32ch] text-sm">{m.chat_works_pick()}</p>
+          </div>
+        {:else if !threadsQuery.loading}
+          <ChatWorksEmpty />
+        {/if}
+      {:else if chat.composing}
+        <ChatNewMessage
           mode="panel"
-          onclose={() => chat.close()}
-          onexpand={expand} />
-      {/key}
-    {:else if chat.tab === "works"}
-      {@render tabHeader(m.common_works())}
-      {#if threads.length > 0}
+          onopen={(id) => chat.select(id)}
+          onclose={() => chat.close()} />
+      {:else if chat.activeId}
+        {#key chat.activeId}
+          <ChatThread
+            conversationId={chat.activeId}
+            mode="panel"
+            onclose={() => chat.close()}
+            onexpand={expand} />
+        {/key}
+      {:else}
+        {@render tabHeader(m.common_friends(), canInvite)}
         <div
           class="text-dim flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <Icon name="tv" class="h-8 w-8" />
-          <p class="max-w-[32ch] text-sm">{m.chat_works_pick()}</p>
-        </div>
-      {:else if !threadsQuery.loading}
-        <ChatWorksEmpty />
-      {/if}
-    {:else if chat.composing}
-      <ChatNewMessage
-        mode="panel"
-        onopen={(id) => chat.select(id)}
-        onclose={() => chat.close()} />
-    {:else if chat.activeId}
-      {#key chat.activeId}
-        <ChatThread
-          conversationId={chat.activeId}
-          mode="panel"
-          onclose={() => chat.close()}
-          onexpand={expand} />
-      {/key}
-    {:else}
-      {@render tabHeader(m.common_friends(), canInvite)}
-      <div
-        class="text-dim flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-        <Icon name="message" class="h-8 w-8" />
-        <p class="font-display text-fg text-lg font-extrabold">
-          {m.chat_title()}
-        </p>
-        <p class="max-w-[32ch] text-sm">{m.chat_pick_conversation()}</p>
-        <div class="flex flex-wrap justify-center gap-2">
-          <button
-            type="button"
-            class="btn btn-primary btn-sm"
-            onclick={() => chat.newMessage()}>
-            {m.chat_new_message()}
-          </button>
-          {#if canInvite}
+          <Icon name="message" class="h-8 w-8" />
+          <p class="font-display text-fg text-lg font-extrabold">
+            {m.chat_title()}
+          </p>
+          <p class="max-w-[32ch] text-sm">{m.chat_pick_conversation()}</p>
+          <div class="flex flex-wrap justify-center gap-2">
             <button
               type="button"
-              class="btn btn-ghost btn-sm"
-              onclick={() => (inviting = true)}>
-              <Icon name="user-plus" class="h-4 w-4" />
-              {m.chat_invite_title()}
+              class="btn btn-primary btn-sm"
+              onclick={() => chat.newMessage()}>
+              {m.chat_new_message()}
             </button>
-          {/if}
+            {#if canInvite}
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                onclick={() => (inviting = true)}>
+                <Icon name="user-plus" class="h-4 w-4" />
+                {m.chat_invite_title()}
+              </button>
+            {/if}
+          </div>
         </div>
-      </div>
-    {/if}
-  </div>
+      {/if}
+    </div>
+  {/if}
 </section>
 
 {#if inviting}
