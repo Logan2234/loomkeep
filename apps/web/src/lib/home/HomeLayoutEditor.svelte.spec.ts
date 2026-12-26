@@ -88,3 +88,43 @@ it("still saves nothing by itself from the settings", async () => {
   expect(screen.queryByRole("button", { name: m.common_undo() })).toBeNull();
   expect(saved).toEqual([]);
 });
+
+it("applies a widget's settings beside it, and undoes them", async () => {
+  auth.user = {
+    ...auth.user,
+    homeLayout: {
+      widgets: [
+        {
+          id: "k",
+          type: "dividerHorizontal",
+          x: 0,
+          y: 0,
+          w: 4,
+          h: 1,
+          config: { text: "Tonight" },
+        },
+        { id: "l", type: "myLists", x: 0, y: 1, w: 4, h: 5 },
+      ],
+    },
+  } as unknown as UserDto;
+  renderWithQuery(HomeLayoutEditor, { ondone: vi.fn() });
+  const name = HOME_WIDGETS.myLists.title();
+  const gear = await button(m.home_editor_configure({ name }));
+
+  gear.focus();
+  await fireEvent.click(gear);
+  await fireEvent.click(await button(m.common_name()));
+  await waitFor(() => expect(saved).toHaveLength(1));
+  const chosen = () =>
+    screen
+      .getByRole("button", { name: m.common_name() })
+      .getAttribute("aria-pressed");
+  expect(chosen()).toBe("true");
+
+  await fireEvent.click(await button(m.common_undo()));
+  await waitFor(() => expect(chosen()).toBe("false"));
+
+  await fireEvent.keyDown(window, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(document.activeElement).toBe(gear);
+});
