@@ -226,6 +226,7 @@
 {#if error}
   <PageError
     message={error}
+    stale={!!detail}
     icon="book"
     backHref="/app/books"
     backLabel={m.common_Books()} />

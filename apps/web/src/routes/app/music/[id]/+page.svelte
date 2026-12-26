@@ -358,6 +358,7 @@
 {#if error}
   <PageError
     message={error}
+    stale={!!detail}
     icon="music"
     backHref="/app/music"
     backLabel={m.common_Music()} />

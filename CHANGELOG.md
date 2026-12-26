@@ -36,6 +36,9 @@ history from before it was started.
 
 ### Other changes
 
+- When a catalog is down, the page of a game, a book, an album or a podcast
+  already known to the instance no longer says that it won't open above its own
+  content: one line says the catalog is unavailable.
 - In the administration, an account's page says how many reviews, comments,
   follows, lists and reports it has before you open them, and names its devices
   ("Chrome on Linux"). The newsletter page no longer filters by date.

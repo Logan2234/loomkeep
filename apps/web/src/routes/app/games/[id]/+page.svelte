@@ -241,6 +241,7 @@
 {#if error}
   <PageError
     message={error}
+    stale={!!detail}
     icon="gamepad"
     backHref="/app/games"
     backLabel={m.common_Games()} />
