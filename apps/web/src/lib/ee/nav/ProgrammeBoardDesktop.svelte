@@ -17,11 +17,15 @@
   import NewsBanner from "#lib/shell/NewsBanner.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
+    ALERTS_ENTRY,
+    type Destination,
+    ALERTS_HREF,
     MESSAGES_HREF,
     visibleNavSections,
     profileHref as resolveProfileHref,
   } from "#lib/shell/navigation.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { bell, bellLink } from "#lib/notifications/bell.svelte.js";
   import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
   import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
 
@@ -38,6 +42,14 @@
 
   const isV2 = isUiV2();
   const chatUnread = useChatUnreadCount();
+
+  /** What waits behind an entry of the menu. */
+  const waiting = (href: string): number =>
+    href === MESSAGES_HREF
+      ? chatUnread.count
+      : href === ALERTS_HREF
+        ? bell.badge
+        : 0;
   const myLevel = useMyLevel();
   const reportsPending = useReportsPendingCount();
   const adminUpdate = useAdminUpdateAvailable();
@@ -51,6 +63,7 @@
         socialEnabled: appConfig.socialEnabled,
         gamificationEnabled: appConfig.gamificationEnabled,
         messages: isV2 && appConfig.chatEnabled,
+        alerts: isV2,
       },
       { includeComingSoon: false },
     ),
@@ -81,18 +94,47 @@
   <a
     href={item.href}
     aria-current={active ? "page" : undefined}
+    {...item.href === ALERTS_HREF ? bellLink() : {}}
     aria-label={item.label}
     class="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-colors {active
       ? 'bg-accent/15 text-accent'
       : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}">
     <Icon name={item.icon} class="h-5 w-5" />
-    {#if item.href === MESSAGES_HREF && chatUnread.count > 0}
+    {#if waiting(item.href) > 0}
       <!-- Said in words by the board, which opens on focus. -->
       <span
         class="bg-btn text-btn-fg absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold"
         aria-hidden="true">
-        {cappedCount(chatUnread.count, 9)}
+        {cappedCount(waiting(item.href), 9)}
       </span>
+    {/if}
+  </a>
+{/snippet}
+
+{#snippet boardLink(item: Destination)}
+  {@const active = item.match(page.url.pathname)}
+  <a
+    href={item.href}
+    aria-current={active ? "page" : undefined}
+    {...item.href === ALERTS_HREF ? bellLink() : {}}
+    class="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-semibold transition-colors {active
+      ? 'v2:text-accent text-[#f5b841]'
+      : 'v2:text-soft v2:hover:bg-hover v2:hover:text-fg text-white/75 hover:bg-white/5 hover:text-white'}">
+    <span
+      class="h-1.5 w-1.5 shrink-0 rounded-full {active
+        ? 'v2:bg-accent v2:shadow-none bg-[#f5b841] shadow-[0_0_6px_1px_#f5b841]'
+        : 'v2:bg-border bg-white/15'}"></span>
+    {item.label}
+    {#if waiting(item.href) > 0}
+      <span
+        class="bg-btn text-btn-fg ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold">
+        {cappedCount(waiting(item.href), 99)}
+      </span>
+    {/if}
+    {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
+      <span
+        class="ml-auto h-1.5 w-1.5 rounded-full bg-[#f5b841]"
+        aria-hidden="true"></span>
     {/if}
   </a>
 {/snippet}
@@ -112,6 +154,7 @@
 
 <div class="flex min-h-svh">
   <div
+    data-menu
     class="relative hidden md:block"
     role="group"
     onmouseenter={() => (open = true)}
@@ -129,6 +172,7 @@
           label: m.common_overview(),
           match: (p) => p === "/app/admin",
         })}
+        {#if isV2}{@render railIcon(ALERTS_ENTRY)}{/if}
         {#each VISIBLE_ADMIN_NAV_GROUPS as group (group.label)}
           <div
             class="v2:border-transparent my-1 w-8 border-t border-white/10"
@@ -196,6 +240,7 @@
               : 'v2:bg-border bg-white/15'}"></span>
           {m.common_overview()}
         </a>
+        {#if isV2}{@render boardLink(ALERTS_ENTRY)}{/if}
         {#each VISIBLE_ADMIN_NAV_GROUPS as group (group.label)}
           <p
             class="text-micro v2:text-dim v2:font-medium v2:tracking-normal mt-4 mb-2 font-mono font-bold tracking-[0.14em] text-white/40 first:mt-2">
@@ -244,30 +289,7 @@
             </p>
           {/if}
           {#each section.items as item (item.href)}
-            {@const active = item.match(page.url.pathname)}
-            <a
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              class="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-semibold transition-colors {active
-                ? 'v2:text-accent text-[#f5b841]'
-                : 'v2:text-soft v2:hover:bg-hover v2:hover:text-fg text-white/75 hover:bg-white/5 hover:text-white'}">
-              <span
-                class="h-1.5 w-1.5 shrink-0 rounded-full {active
-                  ? 'v2:bg-accent v2:shadow-none bg-[#f5b841] shadow-[0_0_6px_1px_#f5b841]'
-                  : 'v2:bg-border bg-white/15'}"></span>
-              {item.label}
-              {#if item.href === MESSAGES_HREF && chatUnread.count > 0}
-                <span
-                  class="bg-btn text-btn-fg ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold">
-                  {cappedCount(chatUnread.count, 99)}
-                </span>
-              {/if}
-              {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
-                <span
-                  class="ml-auto h-1.5 w-1.5 rounded-full bg-[#f5b841]"
-                  aria-hidden="true"></span>
-              {/if}
-            </a>
+            {@render boardLink(item)}
           {/each}
         {/each}
 

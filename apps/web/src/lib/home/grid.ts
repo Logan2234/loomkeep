@@ -119,3 +119,31 @@ export const bottomRow = (items: readonly GridRect[]): number =>
 /** The order a narrow screen stacks the widgets in: by top row, then left to right. */
 export const stackOrder = <T extends GridRect>(items: readonly T[]): T[] =>
   [...items].sort(byReadingOrder);
+
+/** Whether something of its kind touches a rectangle, above and below it. */
+export interface Joints {
+  above: boolean;
+  below: boolean;
+}
+
+/**
+ * The filled widgets stacked with the same edges, which share one ground: a
+ * column of them reads as a single block, one alone keeps its own.
+ */
+export function stackedJoints<T extends GridRect>(
+  items: readonly T[],
+  filled: (item: T) => boolean,
+): Map<string, Joints> {
+  const grounds = items.filter(filled);
+  const touches = (upper: GridRect, lower: GridRect) =>
+    upper.x === lower.x && upper.w === lower.w && upper.y + upper.h === lower.y;
+  return new Map(
+    grounds.map((item) => [
+      item.id,
+      {
+        above: grounds.some((other) => touches(other, item)),
+        below: grounds.some((other) => touches(item, other)),
+      },
+    ]),
+  );
+}

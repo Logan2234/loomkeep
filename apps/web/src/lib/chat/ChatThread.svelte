@@ -458,12 +458,12 @@
 
 <svelte:window onkeydown={onwindowkeydown} />
 
-<!-- On the full-screen page, the notification bell is fixed in the same
+<!-- On the full-screen page, the V1 fixes the notification bell in the same
      top-right corner: the header leaves it room. -->
 <header
   class="border-border v2:gap-1.5 v2:border-b-0 v2:pt-3.5 v2:pb-3 flex shrink-0 items-center gap-2.5 border-b py-2.5
     {mode === 'sheet' ? 'pl-1' : mode === 'full' ? 'v2:pl-8 pl-4' : 'pl-4'}
-    {mode === 'full' ? 'pr-20' : 'pr-2.5'}">
+    {mode === 'full' ? 'v2:pr-5 pr-20' : 'pr-2.5'}">
   {#if mode === "sheet"}
     <button
       type="button"

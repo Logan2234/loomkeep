@@ -408,6 +408,23 @@ export const isDivider = (type: HomeWidgetType): boolean =>
 export const isUntitled = (type: HomeWidgetType): boolean =>
   type === "quickSearch" || isDivider(type);
 
+const FILLED: ReadonlySet<HomeWidgetType> = new Set([
+  "thisWeek",
+  "readingGoal",
+  "levelStreak",
+  "friendsPodium",
+  "activity",
+  "onThisDay",
+  "myYear",
+]);
+
+/**
+ * In the V2, covers sit straight on the page; what is only read (days, figures,
+ * names) gets a ground.
+ */
+export const isFilled = (type: HomeWidgetType): boolean =>
+  isUiV2() && FILLED.has(type);
+
 /** Whether a stored widget is shown: a known, shipped kind the gate allows. */
 export function isWidgetShown(type: string, gate: HomeGate): boolean {
   const def = HOME_WIDGETS[type as HomeWidgetType];

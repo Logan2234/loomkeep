@@ -173,5 +173,6 @@
   "newsletter_choose": "Choose what I receive",
   "cancel_deletion_kept_title": "Your account is kept",
   "cancel_deletion_kept_body": "Nothing was deleted. If you didn't ask for it, change your password.",
-  "cancel_deletion_dead": "It may have expired, or been used already. Your account says where it stands."
+  "cancel_deletion_dead": "It may have expired, or been used already. Your account says where it stands.",
+  "nav_waiting": "{label}, {count} unread"
 }

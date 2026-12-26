@@ -2,6 +2,7 @@ import type { NotificationDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { page, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -11,6 +12,7 @@ import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { bell } from "./bell.svelte.js";
 import NotificationBell from "./NotificationBell.svelte";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
@@ -103,6 +105,34 @@ afterEach(() => {
   for (const item of toast.items) toast.dismiss(item.id);
   auth.user = null;
   document.documentElement.classList.add("a11y-reduce-motion");
+});
+
+describe("the bell in the V2's menu", () => {
+  afterEach(() => applyUiVersion(false));
+
+  it("draws no button, only the panel its entry opens", async () => {
+    applyUiVersion(true);
+    const writes = serve({ requests: [alice] });
+    renderWithQuery(NotificationBell, {});
+
+    await waitFor(() => expect(bell.badge).toBe(2));
+    expect(screen.queryByRole("button")).toBeNull();
+
+    const entry = document.body.appendChild(document.createElement("a"));
+    bell.trigger = entry;
+    bell.open = true;
+
+    expect(
+      await screen.findByRole("dialog", { name: m.common_notifications() }),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(writes).toContain("POST /api/notifications/seen"),
+    );
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    entry.remove();
+  });
 });
 
 describe("the bell's badge", () => {

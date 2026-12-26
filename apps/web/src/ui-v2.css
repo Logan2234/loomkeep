@@ -258,6 +258,34 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       @apply bg-surface min-w-0 rounded-[14px] p-4;
     }
 
+    /* The ground of a home widget made of text. Stacked, they share one, with
+       a rule between them (see stackedJoints in lib/home/grid.ts). */
+    .home-ground {
+      @apply relative isolate;
+
+      &::before {
+        @apply bg-surface absolute inset-0 -z-1 rounded-[20px];
+
+        content: "";
+      }
+
+      &.joined-above::before {
+        @apply rounded-t-none;
+      }
+
+      &.joined-below::before {
+        @apply rounded-b-none;
+
+        bottom: -1rem;
+      }
+
+      &.joined-below::after {
+        @apply bg-border absolute inset-x-4.5 -bottom-2 h-px;
+
+        content: "";
+      }
+    }
+
     /* One line of a block, parted from the next by a rule that stops short of
        the edges: a border would follow the rounding of the row pointed at. */
     .ruled-row {

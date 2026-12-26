@@ -25,6 +25,7 @@ export type NavId =
   | "leaderboard"
   | "feed"
   | "messages"
+  | "alerts"
   | "profile"
   | "settings"
   | "admin";
@@ -53,6 +54,8 @@ export interface Destination {
   gamification?: boolean;
   /** Hidden unless the menu asks for Messages (see `GateOptions.messages`). */
   messages?: boolean;
+  /** Hidden unless the menu holds the bell (see `GateOptions.alerts`). */
+  alerts?: boolean;
   /** One line under its label in the menu sheet. */
   hint?: () => string;
   /** Key into feature-badges.ts — shows a "Nouveau" dot while its window is open. */
@@ -65,6 +68,7 @@ export interface NavSection {
 }
 
 export const MESSAGES_HREF = "/app/messages";
+export const ALERTS_HREF = "/app/notifications";
 
 const feedLabel = () => (isUiV2() ? m.common_activity_feed() : m.nav_feed());
 
@@ -214,6 +218,16 @@ const DESTINATIONS: Record<NavId, Destination> = {
     messages: true,
     match: (p) => p.startsWith(MESSAGES_HREF),
   },
+  alerts: {
+    id: "alerts",
+    href: ALERTS_HREF,
+    get label() {
+      return m.common_notifications();
+    },
+    icon: "bell",
+    alerts: true,
+    match: (p) => p.startsWith(ALERTS_HREF),
+  },
   profile: {
     id: "profile",
     href: "/app/profile",
@@ -244,6 +258,9 @@ const DESTINATIONS: Record<NavId, Destination> = {
   },
 };
 
+/** The bell on its own, for the admin's menu, which lists other pages. */
+export const ALERTS_ENTRY = DESTINATIONS.alerts;
+
 // The desktop rail's sections, and what the board and dock skins flatten.
 const NAVIGATION: { label?: string; ids: NavId[] }[] = [
   { ids: ["home", "search"] },
@@ -257,7 +274,7 @@ const NAVIGATION: { label?: string; ids: NavId[] }[] = [
     get label() {
       return m.nav_section_tracking();
     },
-    ids: ["calendar", "stats", "leaderboard", "feed", "messages"],
+    ids: ["calendar", "stats", "leaderboard", "feed", "messages", "alerts"],
   },
 ];
 
@@ -270,6 +287,8 @@ interface GateOptions {
   isAdmin?: boolean;
   /** Lists Messages. Left out by the phone, whose edge tab carries it. */
   messages?: boolean;
+  /** Lists the notifications, whose panel the entry opens. Desktop V2 only. */
+  alerts?: boolean;
 }
 
 const isVisible = (d: Destination, opts: GateOptions): boolean =>
@@ -278,7 +297,8 @@ const isVisible = (d: Destination, opts: GateOptions): boolean =>
   (!d.adminOnly || !!opts.isAdmin) &&
   (!d.social || !!opts.socialEnabled) &&
   (!d.gamification || !!opts.gamificationEnabled) &&
-  (!d.messages || !!opts.messages);
+  (!d.messages || !!opts.messages) &&
+  (!d.alerts || !!opts.alerts);
 
 /** In the user's domain display order (see settings' Domaines section). */
 function byDomainOrder(destinations: Destination[]): Destination[] {

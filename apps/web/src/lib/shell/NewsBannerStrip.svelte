@@ -75,13 +75,13 @@
     ? 'border-warning/50 bg-warning/15'
     : 'border-accent/25 bg-accent/10'}">
   <!-- Lined up with the page under it. In the app, the notification bell is
-       pinned to the top-right corner: the close button stays out from under
-       it. A phone has the bell at the edge. -->
+       pinned to the top-right corner of the V1: the close button stays out
+       from under it. A phone has the bell at the edge. -->
   <div
     class="flex items-start gap-3 px-5 py-3 md:px-8 {inApp
       ? layout.compact
         ? ''
-        : 'md:pr-20'
+        : 'v2:md:pr-8 md:pr-20'
       : 'mx-auto max-w-6xl'}">
     <Icon
       name={warning ? "warning" : "info"}

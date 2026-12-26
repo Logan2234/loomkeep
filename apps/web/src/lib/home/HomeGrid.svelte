@@ -5,12 +5,13 @@
   // to show every link: a block made wide and short for a desktop would
   // otherwise hide most of them on a phone.
   import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
-  import { stackOrder } from "#lib/home/grid.js";
+  import { stackedJoints, stackOrder } from "#lib/home/grid.js";
   import {
     columnsToPixels,
     HOME_GAP,
     HOME_GRID_MIN_WIDTH,
     HOME_ROW_HEIGHT,
+    isFilled,
     isUntitled,
     rowsToPixels,
   } from "#lib/home/widgets.js";
@@ -26,7 +27,17 @@
   const ordered = $derived(stackOrder(widgets));
   // A vertical divider separates columns, which a stacked page no longer has.
   const stacked = $derived(ordered.filter((w) => w.type !== "dividerVertical"));
+  const joints = $derived(stackedJoints(widgets, (w) => isFilled(w.type)));
   const rank = $derived(new Map(ordered.map((w, i) => [w.id, i])));
+
+  /** A ground stops at the page's edges, which the grid itself runs past. */
+  const BLEED = 17;
+  const groundWidth = (widget: HomeWidgetBody) =>
+    columnsToPixels(widget.w, width) -
+    (isFilled(widget.type)
+      ? (widget.x === 0 ? BLEED : 0) +
+        (widget.x + widget.w === HOME_GRID_COLUMNS ? BLEED : 0)
+      : 0);
 
   const reduced = prefersReducedMotion();
   // The page settles in reading order, a beat apart — short enough that the
@@ -48,8 +59,17 @@
       style:grid-auto-rows={`${HOME_ROW_HEIGHT}px`}
       style:gap={`${HOME_GAP}px`}>
       {#each widgets as widget (widget.id)}
+        {@const joint = joints.get(widget.id)}
         <div
-          class="min-w-0 {isUntitled(widget.type) ? 'v2:px-[17px]' : ''}"
+          class="min-w-0 {isUntitled(widget.type) ? 'v2:px-[17px]' : ''} {joint
+            ? 'home-ground'
+            : ''}"
+          class:joined-above={joint?.above}
+          class:joined-below={joint?.below}
+          style:margin-left={joint && widget.x === 0 ? `${BLEED}px` : undefined}
+          style:margin-right={joint && widget.x + widget.w === HOME_GRID_COLUMNS
+            ? `${BLEED}px`
+            : undefined}
           style:grid-column={`${widget.x + 1} / span ${widget.w}`}
           style:grid-row={`${widget.y + 1} / span ${widget.h}`}
           data-welcome-land
@@ -57,7 +77,7 @@
           <HomeWidget
             {widget}
             size={{
-              width: columnsToPixels(widget.w, width),
+              width: groundWidth(widget),
               height: rowsToPixels(widget.h),
             }} />
         </div>
@@ -67,7 +87,11 @@
     <div class="flex flex-col" style:gap={`${HOME_GAP}px`}>
       {#each stacked as widget (widget.id)}
         <div
-          class={isUntitled(widget.type) ? "v2:px-[17px]" : ""}
+          class={isFilled(widget.type)
+            ? "home-ground mx-[17px]"
+            : isUntitled(widget.type)
+              ? "v2:px-[17px]"
+              : ""}
           style:height={widget.type === "quickLinks"
             ? undefined
             : `${rowsToPixels(widget.h)}px`}
@@ -76,7 +100,10 @@
           in:fly|global={settle(widget.id)}>
           <HomeWidget
             {widget}
-            size={{ width, height: rowsToPixels(widget.h) }} />
+            size={{
+              width: isFilled(widget.type) ? width - 2 * BLEED : width,
+              height: rowsToPixels(widget.h),
+            }} />
         </div>
       {/each}
     </div>

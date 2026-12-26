@@ -1,9 +1,8 @@
 <script lang="ts">
   import { cappedCount } from "#lib/ui/format.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
-  import { pageBackdrop } from "#lib/shell/page-backdrop.svelte.js";
   // Mounted once in the app layout. On desktop it's the bell in the top-right
-  // corner (the rail owns the left edge): a panel with the follow requests
+  // corner, or an entry of the menu in the V2 (bell.svelte.ts): a panel with the follow requests
   // and the latest entries, and a way to the full history. The compact shell
   // has no bell of its own — its edge tab (EdgeTab.svelte) leads to the
   // notifications page — but what keeps the badges right lives here for
@@ -34,10 +33,12 @@
   import { m } from "#lib/paraglide/messages.js";
   import { onRealtimeEvent } from "#lib/realtime/socket.js";
   import { useQueryClient } from "@tanstack/svelte-query";
+  import { onDestroy, untrack } from "svelte";
   import { fade, scale } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
   import FollowRequests from "./FollowRequests.svelte";
   import NotificationRow from "./NotificationRow.svelte";
+  import { bell } from "./bell.svelte.js";
 
   /** How many of the latest entries the bell shows; the page has the rest. */
   const PREVIEW_SIZE = 8;
@@ -48,7 +49,7 @@
   /** What came after this lit up as it arrives; what was there doesn't. */
   const mountedAt = new Date().toISOString();
 
-  let open = $state(false);
+  const open = $derived(bell.open);
   /** Lines the rows up one after the other, on opening only. */
   let opening = $state(false);
   let panelEl = $state<HTMLDivElement | null>(null);
@@ -77,6 +78,9 @@
   const requests = $derived(requestsQuery.data ?? []);
   const unread = $derived(countsQuery.data?.unread ?? 0);
   const badge = $derived((countsQuery.data?.unseen ?? 0) + requests.length);
+  $effect(() => {
+    bell.badge = badge;
+  });
 
   $effect(() =>
     onRealtimeEvent("notification", () => {
@@ -94,7 +98,8 @@
   let lastBadge: number | null = null;
   $effect(() => {
     if (!countsQuery.data || !requestsQuery.data) return;
-    if (lastBadge !== null && badge > lastBadge) glow(buttonEl);
+    if (lastBadge !== null && badge > lastBadge)
+      glow(buttonEl ?? document.querySelector<HTMLElement>("[data-bell]"));
     lastBadge = badge;
   });
   $effect(() =>
@@ -127,29 +132,48 @@
   const v2 = isUiV2();
 
   function toggle() {
-    if (open) return close();
-    open = true;
-    opening = true;
-    setTimeout(() => (opening = false), reduced ? 0 : 450);
-    actions.seen();
+    bell.trigger = buttonEl;
+    bell.open = !bell.open;
   }
 
   function close() {
-    open = false;
+    bell.open = false;
   }
+  onDestroy(close);
+
+  $effect(() => {
+    if (!open) return;
+    opening = true;
+    const timer = setTimeout(() => (opening = false), reduced ? 0 : 450);
+    untrack(() => actions.seen());
+    return () => clearTimeout(timer);
+  });
+
+  // From a menu's entry, the panel stands beside the menu, level with the
+  // entry unless the window is too low for that.
+  let innerHeight = $state(0);
+  const beside = $derived.by(() => {
+    if (!open || !v2 || !bell.trigger) return "";
+    const entry = bell.trigger.getBoundingClientRect();
+    const menu =
+      bell.trigger.closest("[data-menu]")?.getBoundingClientRect() ?? entry;
+    const room = Math.min(640, innerHeight * 0.8);
+    const top = Math.max(12, Math.min(entry.top, innerHeight - room - 12));
+    return `left: ${menu.right + 8}px; top: ${top}px`;
+  });
 
   // Closes on an outside click or Escape.
   $effect(() => {
     if (!open) return;
     function onPointerDown(e: PointerEvent) {
       const target = e.target as Node;
-      if (panelEl?.contains(target) || buttonEl?.contains(target)) return;
+      if (panelEl?.contains(target) || bell.trigger?.contains(target)) return;
       close();
     }
     function onKeydown(e: KeyboardEvent) {
       if (e.key !== "Escape" || document.querySelector("[role=menu]")) return;
       close();
-      buttonEl?.focus();
+      bell.trigger?.focus();
     }
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeydown);
@@ -160,7 +184,15 @@
   });
 </script>
 
-{#if !layout.compact}
+<svelte:window bind:innerHeight />
+
+{#if v2}
+  {#if open && !layout.compact}
+    <div class="fixed z-50" style={beside}>
+      {@render panel("rounded-2xl")}
+    </div>
+  {/if}
+{:else if !layout.compact}
   <div class="fixed top-[calc(1rem+env(safe-area-inset-top))] right-4 z-40">
     <button
       bind:this={buttonEl}
@@ -168,31 +200,21 @@
       onclick={toggle}
       aria-label={m.common_notifications()}
       aria-expanded={open}
-      class="relative grid h-11 w-11 place-items-center transition-[border-color,background-color,color,scale] duration-150 active:scale-95 motion-reduce:transition-none {v2
-        ? `rounded-[10px] ${
-            pageBackdrop.behindTop
-              ? 'bg-[#15171d]/92 text-[#f1efe9] hover:bg-[#2a2d37]'
-              : open
-                ? 'bg-surface-2 text-fg'
-                : 'text-soft hover:bg-surface-2 hover:text-fg'
-          }`
-        : `border-border bg-surface/90 hover:border-accent/40 rounded-full border shadow-sm backdrop-blur ${
-            open ? 'border-accent/40 bg-surface' : ''
-          }`}">
+      class="border-border bg-surface/90 hover:border-accent/40 relative grid h-11 w-11 place-items-center rounded-full border shadow-sm backdrop-blur transition-[border-color,background-color,color,scale] duration-150 active:scale-95 motion-reduce:transition-none {open
+        ? 'border-accent/40 bg-surface'
+        : ''}">
       <Icon
         name="bell"
         class="h-5 w-5 {open
           ? 'text-accent'
-          : v2
-            ? ''
-            : 'text-dim'} transition-colors duration-150" />
+          : 'text-dim'} transition-colors duration-150" />
       {#if badge > 0}
         {#key badge}
           <!-- Keyed on the count so the badge pops on every change. -->
           <span
             in:scale={{ duration: reduced ? 0 : 200, start: 0.95 }}
             out:fade={{ duration: reduced ? 0 : 150 }}
-            class="bg-accent text-accent-fg ring-surface v2:top-0.5 v2:right-0.5 v2:h-4.5 v2:min-w-4.5 v2:ring-0 absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold ring-2">
+            class="bg-accent text-accent-fg ring-surface absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold ring-2">
             {cappedCount(badge, 9)}
           </span>
         {/key}
@@ -200,90 +222,94 @@
     </button>
 
     {#if open}
-      <div
-        bind:this={panelEl}
-        in:panelIn
-        out:panelOut
-        role="dialog"
-        aria-label={m.common_notifications()}
-        class="border-border bg-surface v2:[--row-base:var(--surface)] v2:max-h-[min(40rem,80svh)] v2:w-[min(27rem,calc(100vw-1.5rem))] absolute top-[calc(100%+0.5rem)] right-0 flex max-h-[min(34rem,80svh)] w-[min(25rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border shadow-xl"
-        class:bell-opening={opening}>
-        <header
-          class="v2:px-5 v2:pt-4.5 v2:pb-2 flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5">
-          <h2 class="font-display v2:text-xl text-base font-bold">
-            {m.common_notifications()}
-          </h2>
-          {#if unread > 0}
-            <button
-              type="button"
-              transition:fade={{ duration: reduced ? 0 : 150 }}
-              class="link-accent v2:text-sm inline-flex items-center gap-1 text-xs"
-              onclick={() => actions.readAll(entries.length)}>
-              <Icon name="check-check" class="h-3.5 w-3.5" />
-              {m.notif_mark_all_read()}
-            </button>
-          {/if}
-        </header>
-
-        <div class="v2:px-1.5 v2:pb-2 min-h-0 flex-1 overflow-y-auto pb-1">
-          {#if requests.length > 0}
-            <h3 class={v2 ? "sr-only" : "section-label"}>
-              {m.notif_follow_requests()}
-            </h3>
-            <FollowRequests {requests} onopen={close} />
-          {/if}
-
-          {#if entries.length > 0}
-            {#if requests.length > 0}
-              <h3 class={v2 ? "sr-only" : "section-label"}>
-                {m.notif_recent()}
-              </h3>
-            {/if}
-            <ul class={v2 ? "flex flex-col gap-0.5" : ""}>
-              {#each entries as entry, i (entry.id)}
-                <li
-                  in:rowIn={{ flash: entry.createdAt > mountedAt }}
-                  out:rowOut
-                  class="bell-row"
-                  style:--i={i}>
-                  <NotificationRow
-                    {entry}
-                    index={i}
-                    onread={actions.read}
-                    onunread={actions.unread}
-                    onremove={actions.remove}
-                    onopen={close} />
-                </li>
-              {/each}
-            </ul>
-          {:else if requests.length === 0 && previewQuery.data}
-            <div
-              class="text-dim flex flex-col items-center gap-2 px-6 py-9 text-center text-sm">
-              <span
-                class="bg-surface-2 grid h-11 w-11 place-items-center rounded-full">
-                <Icon name="bell" class="h-5 w-5" />
-              </span>
-              <b class="font-display text-fg text-base">
-                {m.notif_empty_title()}
-              </b>
-              {m.notif_empty()}
-            </div>
-          {/if}
-        </div>
-
-        <a
-          href="/app/notifications"
-          onclick={close}
-          class="border-border hover:bg-surface-2 hover:text-accent group flex items-center justify-center gap-1.5 border-t px-4 py-2.5 text-sm font-semibold transition-colors duration-150">
-          {m.notif_see_all()}
-          <Icon
-            name="chevron-right"
-            class="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
-        </a>
-      </div>
+      {@render panel("absolute top-[calc(100%+0.5rem)] right-0 rounded-2xl")}
     {/if}
   </div>
 {/if}
+
+{#snippet panel(place: string)}
+  <div
+    bind:this={panelEl}
+    in:panelIn
+    out:panelOut
+    role="dialog"
+    aria-label={m.common_notifications()}
+    class="border-border bg-surface v2:[--row-base:var(--surface)] v2:max-h-[min(40rem,80svh)] v2:w-[min(27rem,calc(100vw-1.5rem))] {place} flex max-h-[min(34rem,80svh)] w-[min(25rem,calc(100vw-1.5rem))] flex-col overflow-hidden border shadow-xl"
+    class:bell-opening={opening}>
+    <header
+      class="v2:px-5 v2:pt-4.5 v2:pb-2 flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5">
+      <h2 class="font-display v2:text-xl text-base font-bold">
+        {m.common_notifications()}
+      </h2>
+      {#if unread > 0}
+        <button
+          type="button"
+          transition:fade={{ duration: reduced ? 0 : 150 }}
+          class="link-accent v2:text-sm inline-flex items-center gap-1 text-xs"
+          onclick={() => actions.readAll(entries.length)}>
+          <Icon name="check-check" class="h-3.5 w-3.5" />
+          {m.notif_mark_all_read()}
+        </button>
+      {/if}
+    </header>
+
+    <div class="v2:px-1.5 v2:pb-2 min-h-0 flex-1 overflow-y-auto pb-1">
+      {#if requests.length > 0}
+        <h3 class={v2 ? "sr-only" : "section-label"}>
+          {m.notif_follow_requests()}
+        </h3>
+        <FollowRequests {requests} onopen={close} />
+      {/if}
+
+      {#if entries.length > 0}
+        {#if requests.length > 0}
+          <h3 class={v2 ? "sr-only" : "section-label"}>
+            {m.notif_recent()}
+          </h3>
+        {/if}
+        <ul class={v2 ? "flex flex-col gap-0.5" : ""}>
+          {#each entries as entry, i (entry.id)}
+            <li
+              in:rowIn={{ flash: entry.createdAt > mountedAt }}
+              out:rowOut
+              class="bell-row"
+              style:--i={i}>
+              <NotificationRow
+                {entry}
+                index={i}
+                onread={actions.read}
+                onunread={actions.unread}
+                onremove={actions.remove}
+                onopen={close} />
+            </li>
+          {/each}
+        </ul>
+      {:else if requests.length === 0 && previewQuery.data}
+        <div
+          class="text-dim flex flex-col items-center gap-2 px-6 py-9 text-center text-sm">
+          <span
+            class="bg-surface-2 grid h-11 w-11 place-items-center rounded-full">
+            <Icon name="bell" class="h-5 w-5" />
+          </span>
+          <b class="font-display text-fg text-base">
+            {m.notif_empty_title()}
+          </b>
+          {m.notif_empty()}
+        </div>
+      {/if}
+    </div>
+
+    <a
+      href="/app/notifications"
+      onclick={close}
+      class="border-border hover:bg-surface-2 hover:text-accent group flex items-center justify-center gap-1.5 border-t px-4 py-2.5 text-sm font-semibold transition-colors duration-150">
+      {m.notif_see_all()}
+      <Icon
+        name="chevron-right"
+        class="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+    </a>
+  </div>
+{/snippet}
 
 <style>
   .section-label {
