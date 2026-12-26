@@ -503,5 +503,7 @@
   "calendar_step_paste_hint": "Cerca «Iscriviti» o «Aggiungi tramite URL».",
   "calendar_step_copy_releases": "Copia il link delle uscite recenti",
   "calendar_feed_readers": "Gli ultimi 30 giorni, in Feedly, FreshRSS, Thunderbird…",
-  "calendar_dates_follow": "Le nuove date vi compaiono da sole."
+  "calendar_dates_follow": "Le nuove date vi compaiono da sole.",
+  "starter_progress": "{count} su {total}",
+  "starter_hint_flip_v2": "Girare la carta"
 }

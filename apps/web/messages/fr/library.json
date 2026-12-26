@@ -503,5 +503,7 @@
   "calendar_step_paste_hint": "Cherche « S'abonner » ou « Ajouter par URL ».",
   "calendar_step_copy_releases": "Copie le lien des sorties récentes",
   "calendar_feed_readers": "Les 30 derniers jours, dans Feedly, FreshRSS, Thunderbird…",
-  "calendar_dates_follow": "Les nouvelles dates s'y ajoutent toutes seules."
+  "calendar_dates_follow": "Les nouvelles dates s'y ajoutent toutes seules.",
+  "starter_progress": "{count} sur {total}",
+  "starter_hint_flip_v2": "Retourner la carte"
 }

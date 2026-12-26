@@ -23,6 +23,7 @@
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import KeyCap from "#lib/ui/KeyCap.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import RollingNumber from "#lib/ui/RollingNumber.svelte";
   import SwipeDeck from "#lib/ui/SwipeDeck.svelte";
@@ -64,6 +65,7 @@
     onfinish: () => void;
   } = $props();
 
+  const v2 = isUiV2();
   const domains = $derived(STARTER_DOMAINS.filter(isDomainEnabled));
   // svelte-ignore state_referenced_locally
   let domain = $state<StarterDomain>(initialDomain);
@@ -286,7 +288,32 @@
   }
 
   const coarse = isCoarsePointer();
-  const v2 = isUiV2();
+
+  /** "Movie, 2024". */
+  const workLine = (work: StarterCardDto) =>
+    [kindLabel(work.kind), work.year].filter(Boolean).join(", ");
+  /** How far a cover of the recap is from the middle of its fan. */
+  const fan = (index: number) => index - (answers.length - 1) / 2;
+  const recap = $derived(
+    `${tally.SEEN} ${tallyLabel(domain, "SEEN")}, ${tally.WANT} ${tallyLabel(domain, "WANT")}.`,
+  );
+  const HINTS = [
+    {
+      keys: [KEYS.left, KEYS.up, KEYS.right],
+      what: () =>
+        [answerLabel("SKIP"), answerLabel("WANT"), answerLabel("SEEN")]
+          .map((label, i) => (i ? label.toLowerCase() : label))
+          .join(", "),
+    },
+    {
+      keys: [m.starter_key_shift(), KEYS.right],
+      what: () => `${answerLabel("SEEN")}, ${m.starter_hint_favorite()}`,
+    },
+    { keys: [m.starter_key_space()], what: m.starter_hint_flip_v2 },
+    { keys: [KEYS.back], what: m.common_undo },
+  ];
+  const answerLabel = (id: StarterAnswer) =>
+    actions.find((action) => action.id === id)!.label;
 
   function celebrate(node: HTMLElement) {
     if (answered === 0) return;
@@ -315,12 +342,32 @@
 <div
   style:--deck-tint={tint ?? undefined}
   class="flex h-full min-h-0 flex-col {aside
-    ? 'md:grid md:grid-cols-[minmax(0,1fr)_15rem] md:grid-rows-[auto_auto_1fr] md:gap-x-10'
+    ? v2
+      ? 'md:grid md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.85fr)] md:grid-rows-[auto_auto_auto_1fr] md:gap-x-12'
+      : 'md:grid md:grid-cols-[minmax(0,1fr)_15rem] md:grid-rows-[auto_auto_1fr] md:gap-x-10'
     : ''}">
+  {#if v2 && aside && current?.[answered]}
+    <!-- Beside the card rather than over it: a cover already bears its title. -->
+    {@const work = current[answered]}
+    {#key work.sourceId}
+      <div
+        class="mb-6 hidden md:col-start-2 md:row-start-1 md:block"
+        in:fade={{ duration: prefersReducedMotion() ? 0 : 200 }}>
+        <p class="text-soft">{workLine(work)}</p>
+        <h2
+          class="font-display mt-1 text-3xl leading-tight font-bold text-balance xl:text-4xl">
+          {work.title}
+        </h2>
+        {#if work.creator}<p class="text-soft mt-1.5">{work.creator}</p>{/if}
+      </div>
+    {/key}
+  {/if}
   {#if domains.length > 1}
     <div
       class="mb-3 flex justify-center gap-2 {aside
-        ? 'md:col-start-2 md:flex-col md:justify-start'
+        ? v2
+          ? 'md:bg-surface/70 md:col-start-2 md:row-start-3 md:flex-col md:justify-start md:gap-0 md:rounded-2xl md:p-1'
+          : 'md:col-start-2 md:flex-col md:justify-start'
         : ''}"
       role="tablist">
       {#each domains as d (d)}
@@ -331,10 +378,10 @@
           aria-selected={d === domain}
           title={DOMAINS[d].label}
           class="border-border v2:rounded-[11px] v2:border-transparent v2:px-3.5 v2:py-2 v2:text-[15px] flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors duration-150 {aside
-            ? 'md:justify-start'
+            ? 'v2:md:min-h-11.5 v2:md:gap-3 v2:md:text-base md:justify-start'
             : ''} {d === domain
             ? 'bg-accent border-accent text-accent-fg v2:bg-fg v2:text-bg'
-            : 'text-dim v2:bg-surface-2 v2:text-soft hover:text-fg'}"
+            : `text-dim v2:bg-surface-2 v2:text-soft hover:text-fg ${aside ? 'v2:md:bg-transparent v2:md:hover:bg-surface-2' : ''}`}"
           onclick={() => moveTo(d)}>
           <span
             class="contents"
@@ -347,15 +394,17 @@
             class={aside && !v2
               ? "max-md:sr-only"
               : v2 && (domains.length < 4 || d === domain)
-                ? ""
+                ? aside
+                  ? "md:flex-1 md:text-left"
+                  : ""
                 : v2 && aside
-                  ? "max-md:sr-only"
+                  ? "max-md:sr-only md:flex-1 md:text-left"
                   : "sr-only"}>
             {DOMAINS[d].label}
           </span>
           {#if added[d] > 0}
             {#key landed[d]}
-              <span class="tab-count timecode text-xs text-current">
+              <span class="tab-count timecode v2:text-sm text-xs text-current">
                 {added[d]}
               </span>
             {/key}
@@ -368,9 +417,10 @@
   {#if current && answered < current.length}
     <div
       class="mb-3 flex items-center gap-3 {aside
-        ? 'md:col-start-2 md:row-start-2'
+        ? 'v2:md:mb-6 md:col-start-2 md:row-start-2'
         : ''}">
-      <div class="bg-surface-2 h-1 flex-1 overflow-hidden rounded-full">
+      <div
+        class="bg-surface-2 v2:h-1.5 v2:bg-fg/12 h-1 flex-1 overflow-hidden rounded-full">
         <div
           class="bg-accent h-full rounded-full transition-[width,background-color,box-shadow] duration-300 ease-out motion-reduce:transition-none"
           style:width={`${(answered / current.length) * 100}%`}
@@ -378,8 +428,10 @@
           style:box-shadow={tint ? `0 0 12px ${tint}` : undefined}>
         </div>
       </div>
-      <span class="timecode text-dim text-xs">
-        {String(answered).padStart(2, "0")} / {current.length}
+      <span class="timecode text-dim v2:text-soft v2:text-sm text-xs">
+        {v2
+          ? m.starter_progress({ count: answered, total: current.length })
+          : `${String(answered).padStart(2, "0")} / ${current.length}`}
       </span>
       <button
         type="button"
@@ -395,7 +447,7 @@
 
   <div
     class="min-h-0 flex-1 {aside
-      ? 'md:col-start-1 md:row-span-3 md:row-start-1'
+      ? `md:col-start-1 md:row-start-1 ${v2 ? 'md:row-span-4' : 'md:row-span-3'}`
       : ''}">
     {#if shuffling}
       <StarterShuffle ondone={() => (shuffling = false)} />
@@ -460,24 +512,41 @@
                 {tierLabel(tier)}
               </span>
             {/if}
-            <div
-              class="absolute inset-x-0 bottom-0 rounded-b-3xl bg-linear-to-t from-black/85 to-transparent px-5 pt-20 pb-5 text-white">
-              <span
-                class="v2:text-xs v2:font-semibold v2:tracking-normal v2:normal-case mr-1.5 rounded-full bg-white/20 px-2 py-0.5 text-[0.6rem] font-bold tracking-wider uppercase">
-                {kindLabel(work.kind)}
-              </span>
-              {#if work.year}
-                <span class="timecode text-xs text-white/75">{work.year}</span>
-              {/if}
+            {#if !v2}
+              <div
+                class="absolute inset-x-0 bottom-0 rounded-b-3xl bg-linear-to-t from-black/85 to-transparent px-5 pt-20 pb-5 text-white">
+                <span
+                  class="mr-1.5 rounded-full bg-white/20 px-2 py-0.5 text-[0.6rem] font-bold tracking-wider uppercase">
+                  {kindLabel(work.kind)}
+                </span>
+                {#if work.year}
+                  <span class="timecode text-xs text-white/75">
+                    {work.year}
+                  </span>
+                {/if}
+                <p
+                  class="font-display mt-1 text-2xl leading-tight font-extrabold">
+                  {work.title}
+                </p>
+                {#if work.creator}
+                  <p class="text-sm text-white/75">{work.creator}</p>
+                {/if}
+              </div>
+            {/if}
+          </div>
+        {/snippet}
+        {#snippet caption(work)}
+          {#if v2}
+            <div class="pt-4 text-center {aside ? 'md:hidden' : ''}">
               <p
-                class="font-display mt-1 text-2xl leading-tight font-extrabold">
+                class="font-display truncate text-xl leading-tight font-bold md:text-2xl">
                 {work.title}
               </p>
-              {#if work.creator}
-                <p class="text-sm text-white/75">{work.creator}</p>
-              {/if}
+              <p class="text-soft truncate text-[15px]">
+                {[workLine(work), work.creator].filter(Boolean).join(", ")}
+              </p>
             </div>
-          </div>
+          {/if}
         {/snippet}
         {#snippet done()}
           {#if tierUp && earned && !crowned}
@@ -496,21 +565,39 @@
                 class="timecode text-dim v2:text-sm v2:normal-case text-xs uppercase">
                 {m.starter_lot({ lot, domain: DOMAINS[domain].label })}
               </span>
-              <!-- The lot on a strip of film, frame by frame. -->
-              <div class="film relative w-full rounded-lg px-2 py-3.5">
-                <div class="grid grid-cols-10 gap-1">
+              <!-- The lot on a strip of film, frame by frame; in the new
+                   interface, fanned out, whatever the domain. -->
+              <div
+                class={v2
+                  ? "w-full max-w-xl px-1 pt-2 pb-7"
+                  : "film relative w-full rounded-lg px-2 py-3.5"}>
+                <div class="v2:md:gap-1.5 grid grid-cols-10 gap-1">
                   {#each answers as { card, kind }, i (`${card.kind}:${card.sourceId}`)}
                     <div
-                      class="frame bg-surface-2 relative aspect-[2/3] overflow-hidden rounded-sm"
+                      class="frame bg-surface-2 v2:rounded-md relative aspect-[2/3] rounded-sm"
                       class:skipped={kind === "SKIP"}
-                      style:animation-delay={`${i * 90}ms`}>
+                      style:animation-delay={`${i * 90}ms`}
+                      style:rotate={v2 ? `${fan(i) * 1.6}deg` : undefined}
+                      style:margin-top={v2
+                        ? `${fan(i) ** 2 * 0.055}rem`
+                        : undefined}>
                       {#if card.coverUrl}
                         <img
                           src={card.coverUrl}
                           alt=""
-                          class="h-full w-full object-cover" />
+                          class="v2:rounded-md h-full w-full rounded-sm object-cover" />
                       {/if}
-                      {#if kind === "WANT"}
+                      {#if v2 && kind !== "SKIP"}
+                        <span
+                          class="text-bg absolute -right-1 -bottom-1.5 grid h-4.5 w-4.5 place-items-center rounded-full md:h-5.5 md:w-5.5 {kind ===
+                          'SEEN'
+                            ? 'bg-success'
+                            : 'bg-btn'}">
+                          <Icon
+                            name={kind === "SEEN" ? "check" : "hourglass"}
+                            class="h-2.5 w-2.5 md:h-3 md:w-3" />
+                        </span>
+                      {:else if kind === "WANT"}
                         <span
                           class="text-accent absolute right-0.5 bottom-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-black/70">
                           <Icon name="hourglass" class="h-2.5 w-2.5" />
@@ -532,44 +619,50 @@
                 <h2 class="font-display text-2xl font-extrabold">
                   {earned ? rankLabel(domain, earned) : m.starter_done_title()}
                 </h2>
-                {#if nextTier}
-                  <span
-                    class="timecode text-dim v2:text-sm v2:normal-case text-xs uppercase">
+                {#if v2}
+                  <p class="text-soft">
+                    {recap}{nextTier ? ` ${nextTierHint(nextTier)}.` : ""}
+                  </p>
+                {:else if nextTier}
+                  <span class="timecode text-dim text-xs uppercase">
                     {nextTierHint(nextTier)}
                   </span>
                 {/if}
               </div>
-              <div class="grid w-full grid-cols-3 gap-2.5">
-                {#each ["SEEN", "WANT", "SKIP"] as const as kind, i (kind)}
-                  <div
-                    class="bg-surface rounded-2xl px-1.5 py-3"
-                    in:scale={{
-                      start: 0.95,
-                      delay: i * 80,
-                      duration: prefersReducedMotion() ? 0 : 250,
-                    }}>
-                    <span
-                      class="timecode block text-2xl font-bold {kind === 'SEEN'
-                        ? 'text-success'
-                        : kind === 'WANT'
-                          ? 'text-accent'
-                          : ''}">
-                      <RollingNumber value={tally[kind]} />
-                    </span>
-                    <span class="text-dim text-sm">
-                      {tallyLabel(domain, kind)}
-                    </span>
-                  </div>
-                {/each}
-              </div>
-              <div class="flex w-full flex-col gap-2.5">
+              {#if !v2}
+                <div class="grid w-full grid-cols-3 gap-2.5">
+                  {#each ["SEEN", "WANT", "SKIP"] as const as kind, i (kind)}
+                    <div
+                      class="bg-surface rounded-2xl px-1.5 py-3"
+                      in:scale={{
+                        start: 0.95,
+                        delay: i * 80,
+                        duration: prefersReducedMotion() ? 0 : 250,
+                      }}>
+                      <span
+                        class="timecode block text-2xl font-bold {kind ===
+                        'SEEN'
+                          ? 'text-success'
+                          : kind === 'WANT'
+                            ? 'text-accent'
+                            : ''}">
+                        <RollingNumber value={tally[kind]} />
+                      </span>
+                      <span class="text-dim text-sm">
+                        {tallyLabel(domain, kind)}
+                      </span>
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+              <div class="v2:max-w-sm flex w-full flex-col gap-2.5">
                 <button type="button" class="btn btn-primary" onclick={another}>
                   {m.starter_another()}
                 </button>
                 {#if following}
                   <button
                     type="button"
-                    class="btn bg-surface hover:bg-surface-2 transition-colors duration-150"
+                    class="btn bg-surface v2:bg-surface-2 hover:bg-surface-2 transition-colors duration-150"
                     onclick={() => moveTo(following)}>
                     {moveToLabel(following)}
                   </button>
@@ -596,6 +689,20 @@
           : ''}">
         {m.starter_hint_touch()}
       </p>
+    {:else if v2}
+      <dl
+        class="text-soft flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 pt-4 text-[15px] {aside
+          ? 'md:col-start-2 md:row-start-4 md:flex-col md:items-start md:justify-start md:pt-6'
+          : ''}">
+        {#each HINTS as hint (hint.what())}
+          <div class="flex items-center gap-3">
+            <dt class="flex gap-1 {aside ? 'md:w-28' : ''}">
+              {#each hint.keys as key (key)}<KeyCap label={key} />{/each}
+            </dt>
+            <dd>{hint.what()}</dd>
+          </div>
+        {/each}
+      </dl>
     {:else}
       <p
         class="text-dim flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 pt-3 text-xs [&>span]:whitespace-nowrap {aside

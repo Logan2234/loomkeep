@@ -47,6 +47,7 @@
     label,
     undoLabel,
     card,
+    caption,
     back,
     done,
     foil = false,
@@ -60,6 +61,8 @@
     label: string;
     undoLabel: string;
     card: Snippet<[T]>;
+    /** Under the cards, about the top one. */
+    caption?: Snippet<[T]>;
     /** The card's other side, turned over by a tap, Space or Enter. */
     back?: Snippet<[T]>;
     /** Shown once every card is answered. */
@@ -480,6 +483,9 @@
   </div>
 
   {#if !finished}
+    {#if caption && items[index] !== undefined}
+      {@render caption(items[index])}
+    {/if}
     <div class="flex items-center justify-center gap-5 pt-5 pb-1">
       {#each [...actions].sort((a, b) => ORDER[a.direction] - ORDER[b.direction]) as action, i (action.id)}
         <div class="relative">

@@ -1,11 +1,12 @@
 import type { StarterCardDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import StarterWall from "./StarterWall.svelte";
 
 const card = (sourceId: string, title: string): StarterCardDto => ({
@@ -55,6 +56,8 @@ function stubDeck({ slowAnswers = false, finished = [0, 4] } = {}) {
 }
 
 describe("StarterWall", () => {
+  afterEach(() => applyUiVersion(false));
+
   it("says the catalog is down, and deals once it is back", async () => {
     stubDeck();
     server.use(
@@ -218,5 +221,31 @@ describe("StarterWall", () => {
     renderWithQuery(StarterWall, { onfinish: vi.fn() }, client);
     expect(await screen.findByText("Inception 2")).toBeTruthy();
     expect(deck.lots()).toBe(2);
+  });
+
+  it("sums the lot up in a sentence in the new interface, the title beside the card", async () => {
+    applyUiVersion(true);
+    stubDeck();
+    renderWithQuery(StarterWall, { aside: true, onfinish: vi.fn() });
+
+    expect(
+      await screen.findByRole("heading", { name: "Inception 1" }),
+    ).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: m.starter_want_media() }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Parasite" }),
+    ).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: m.starter_skip_media() }),
+    );
+
+    await screen.findByRole("heading", { name: m.starter_done_title() });
+    expect(
+      screen.getByText(
+        `0 ${m.starter_tally_seen_media()}, 1 ${m.starter_tally_want_media()}. ${m.starter_next_bronze({ lot: 3 })}.`,
+      ),
+    ).toBeTruthy();
   });
 });

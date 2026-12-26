@@ -503,5 +503,7 @@
   "calendar_step_paste_hint": "Look for \"Subscribe\" or \"Add by URL\".",
   "calendar_step_copy_releases": "Copy the link of recent releases",
   "calendar_feed_readers": "The last 30 days, in Feedly, FreshRSS, Thunderbird…",
-  "calendar_dates_follow": "New dates show up there on their own."
+  "calendar_dates_follow": "New dates show up there on their own.",
+  "starter_progress": "{count} of {total}",
+  "starter_hint_flip_v2": "Turn the card over"
 }
