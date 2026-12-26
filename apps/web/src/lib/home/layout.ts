@@ -85,8 +85,9 @@ const V2_PAGE: DefaultPage = {
   sidebar: [
     ["levelStreak", 3],
     ["thisWeek", 5],
-    ["tonightPick", 5],
+    // The three that share a ground stay together.
     ["readingGoal", 3],
+    ["tonightPick", 5],
     ["musicToListen", 4],
   ],
   footer: ["quickLinks", 3],

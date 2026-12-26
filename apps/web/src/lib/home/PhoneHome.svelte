@@ -8,6 +8,7 @@
     phoneWidgetSize,
     resolvePhoneLayout,
   } from "#lib/home/phone-layout.js";
+  import { isFilled } from "#lib/home/widgets.js";
   import { m } from "#lib/paraglide/messages.js";
   import Icon from "#lib/ui/Icon.svelte";
   import HomeStarter from "./HomeStarter.svelte";
@@ -44,6 +45,7 @@
         {@const size = phoneWidgetSize(widget, width)}
         <div
           data-welcome-land
+          class={isFilled(widget.type) ? "home-ground p-4.5" : ""}
           style:height={isContentSized(widget.type)
             ? undefined
             : `${phoneBoxHeight(widget, width)}px`}>

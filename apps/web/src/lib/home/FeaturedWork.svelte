@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
-  import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
+  import { formatRuntime } from "#lib/ui/format.js";
   import { homeGlow } from "#lib/home/glow.svelte.js";
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -11,7 +11,13 @@
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { fade } from "svelte/transition";
-  import { entryPct, mediaHref } from "./widgets/media";
+  import {
+    entryPct,
+    episodesLeft,
+    leftLabel,
+    mediaHref,
+    typeAndLength,
+  } from "./widgets/media";
 
   // One work in large with its next step, the others as thumbnails that take
   // its place. The V2's display of "À voir" for a home never customised.
@@ -143,16 +149,21 @@
           {mediaItem.title}
         </a>
       </h3>
-      <p class="text-soft mt-2">
-        {#if progress && progress.totalEpisodes > 0}
-          {(progress.watchedEpisodes > 1
-            ? m.home_featured_progress_many
-            : m.home_featured_progress_one)({
-            watched: progress.watchedEpisodes,
-            total: progress.totalEpisodes,
+      <p class="text-soft mt-2 text-[17px] leading-snug">
+        {#if next}
+          {m.home_episode_long({
+            season: next.seasonNumber,
+            episode: next.episodeNumber,
           })}
+          {#if next.title}
+            <span class="line-clamp-1">
+              {m.home_episode_named({
+                title: next.title,
+              })}{#if next.runtimeMin}, {formatRuntime(next.runtimeMin)}{/if}
+            </span>
+          {/if}
         {:else}
-          {MEDIA_TYPE_LABEL[mediaItem.type]}
+          {typeAndLength(work)}
         {/if}
       </p>
       {#if progress && progress.totalEpisodes > 0}
@@ -164,6 +175,14 @@
           })}
           height="h-2"
           class="mt-3 max-w-95" />
+        <p class="text-soft mt-1.5 text-[14.5px]">
+          {next?.runtimeMin
+            ? m.home_left_time({
+                left: leftLabel(work),
+                time: formatRuntime(next.runtimeMin * episodesLeft(work)),
+              })
+            : leftLabel(work)}
+        </p>
       {/if}
       {#if !stacked}
         <div class="mt-5 flex flex-wrap gap-2.5">

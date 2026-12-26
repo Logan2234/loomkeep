@@ -221,10 +221,12 @@
     </p>
     <div class="setting-list">
       {#each links as link (link.id)}
-        <div class="v2:px-0 flex items-center gap-4 px-4 py-3">
-          <Icon
-            name={link.icon}
-            class="text-dim hidden h-5 w-5 shrink-0 sm:block" />
+        <div class="flex items-center gap-4 px-4 py-3">
+          <span class="setting-mark">
+            <Icon
+              name={link.icon}
+              class="text-dim v2:block v2:text-soft hidden h-5 w-5 shrink-0 sm:block" />
+          </span>
           <div class="min-w-0 flex-1">
             <p class="flex items-center gap-2 font-semibold">
               {link.label}

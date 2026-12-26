@@ -87,7 +87,7 @@
   use:flashAnchor={{ anchor: "mobile-nav", hash: page.url.hash }}
   class="setting-block">
   <h2 class="setting-title mb-2">{m.settings_mobile_nav_bar_label()}</h2>
-  <p class="text-dim text-sm">
+  <p class="text-dim v2:text-soft v2:mb-3 v2:text-[15px] text-sm">
     {m.settings_mobile_nav_bar_description({
       min: MOBILE_NAV_SHORTCUT_LIMITS.min,
       max: MOBILE_NAV_SHORTCUT_LIMITS.max,
@@ -112,7 +112,7 @@
         class="py-1"
         animate:flip={{ duration: flipDurationMs, easing: cubicOut }}>
         <div
-          class="mobile-shortcut flex items-center gap-3 rounded-lg px-2 py-1.5"
+          class="mobile-shortcut v2:p-0 flex items-center gap-3 rounded-lg px-2 py-1.5"
           style:--drag-scale={reduced ? 1 : 1.02}
           style:--drag-duration={reduced ? "0ms" : "150ms"}
           data-dragging="false">
@@ -126,7 +126,9 @@
               <Icon name="grip" class="h-4 w-4" />
             </span>
           {/if}
-          <Icon name={item.icon} class="text-accent h-5 w-5 shrink-0" />
+          <Icon
+            name={item.icon}
+            class="v2:text-soft text-accent h-5 w-5 shrink-0" />
           <span class="min-w-0 flex-1 truncate font-semibold">
             {item.label}
             {#if locked}

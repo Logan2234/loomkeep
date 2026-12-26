@@ -31,6 +31,9 @@ export class GameEntryResponseDto {
   /** Total time played, in minutes (imported from Steam or set manually). */
   playtimeMinutes!: number;
 
+  /** A normal playthrough's usual length, in minutes; null when unknown. */
+  usualPlaytimeMinutes!: number | null;
+
   /** Sum of dated sessions recorded in Loomkeep. */
   trackedPlaytimeMinutes!: number;
 

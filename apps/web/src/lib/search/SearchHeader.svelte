@@ -105,8 +105,7 @@
 
 <h1 class="sr-only">{m.common_search()}</h1>
 
-<!-- The bell floats at the end of the field's line on a wide screen. -->
-<div class="mb-7 md:mb-9 md:max-2xl:mr-14">
+<div class="mb-7 md:mb-9">
   <div
     class="field-zone relative isolate"
     style:--c={tab?.color ?? "var(--btn)"}

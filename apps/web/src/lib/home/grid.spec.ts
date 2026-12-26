@@ -4,6 +4,7 @@ import {
   compact,
   moveItem,
   resizeItem,
+  stackedJoints,
   stackOrder,
   type GridRect,
 } from "./grid";
@@ -137,5 +138,37 @@ describe("stackOrder", () => {
     ]);
 
     expect(out.map((item) => item.id)).toEqual(["main", "side", "second"]);
+  });
+});
+
+describe("stackedJoints", () => {
+  const filled = (item: { id: string }) => !item.id.startsWith("cover");
+
+  it("joins the filled widgets stacked with the same edges", () => {
+    const joints = stackedJoints(
+      [rect("a", 8, 0, 4, 3), rect("b", 8, 3, 4, 5), rect("c", 8, 8, 4, 2)],
+      filled,
+    );
+
+    expect(joints.get("a")).toEqual({ above: false, below: true });
+    expect(joints.get("b")).toEqual({ above: true, below: true });
+    expect(joints.get("c")).toEqual({ above: true, below: false });
+  });
+
+  it("leaves one its own ground beside, under a cover or on other edges", () => {
+    const joints = stackedJoints(
+      [
+        rect("a", 0, 0, 4, 3),
+        rect("beside", 4, 0, 4, 3),
+        rect("wider", 0, 3, 6, 3),
+        rect("cover", 0, 6, 6, 3),
+        rect("under", 0, 9, 6, 3),
+      ],
+      filled,
+    );
+
+    expect([...joints.keys()]).toEqual(["a", "beside", "wider", "under"]);
+    for (const joint of joints.values())
+      expect(joint).toEqual({ above: false, below: false });
   });
 });

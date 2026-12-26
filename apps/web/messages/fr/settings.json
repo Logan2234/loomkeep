@@ -813,11 +813,17 @@
   "settings_import_simkl_off_title": "Pas encore disponible ici",
   "settings_import_simkl_off_body": "Cette instance n'est pas reliée à Simkl : son administrateur doit ajouter une clé Simkl (SIMKL_CLIENT_ID). En attendant, tu peux importer depuis un autre service.",
   "settings_import_simkl_others": "Voir les autres imports",
-  "settings_mfa_recovery_download_short": "Télécharger",
   "settings_mfa_recovery_reveal_lead": "Note-les dans un endroit sûr : un seul suffit pour te connecter, et ils ne seront plus jamais affichés.",
   "settings_mfa_recovery_unsaved_title": "Tu n'as pas noté tes codes",
   "settings_mfa_recovery_unsaved_body": "Ni copiés, ni téléchargés. Une fois cette fenêtre fermée, il faudra en régénérer pour en revoir.",
   "settings_mfa_recovery_unsaved_close": "Fermer quand même",
   "settings_mfa_recovery_unsaved_back": "Revenir aux codes",
-  "settings_sessions_device": "{browser} sur {os}"
+  "settings_sessions_device": "{browser} sur {os}",
+  "settings_export_all_title": "Tout Loomkeep",
+  "settings_export_all_body": "Ton profil, ta bibliothèque et ton historique, dans un seul fichier.",
+  "settings_export_csv_title": "Une bibliothèque à la fois",
+  "settings_export_csv_hint": "Un tableau à ouvrir ou à importer ailleurs.",
+  "settings_sessions_others": "Les autres",
+  "settings_sessions_others_hint": "Un appareil que tu ne reconnais pas ? Déconnecte-le et change ton mot de passe.",
+  "settings_privacy_others_see": "Ce que les autres voient"
 }

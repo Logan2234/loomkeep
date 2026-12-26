@@ -7,6 +7,7 @@ import type { HomeWidgetType } from "@loomkeep/shared/contracts";
 import type { BoxSize } from "./sizing";
 import {
   HOME_WIDGETS,
+  isFilled,
   isUntitled,
   isWidgetShown,
   rowsToPixels,
@@ -82,8 +83,8 @@ const isFeatured = (widget: HomePhoneWidgetBody) =>
   widget.type === "toWatch" &&
   widget.config?.display === "featured";
 
-// Without a frame, a V2 block has none of the padding sizing.ts takes off its
-// width.
+// On the page itself, a V2 block has none of the padding sizing.ts takes off
+// its width; on a ground, it does.
 const V2_DROPPED_WIDTH = 34;
 
 /** The room a widget gets on the phone home, which it lays itself out in. */
@@ -91,7 +92,10 @@ export function phoneWidgetSize(
   widget: HomePhoneWidgetBody,
   columnWidth: number,
 ): BoxSize {
-  const width = isUiV2() ? columnWidth + V2_DROPPED_WIDTH : columnWidth;
+  const width =
+    isUiV2() && !isFilled(widget.type)
+      ? columnWidth + V2_DROPPED_WIDTH
+      : columnWidth;
   if (isFeatured(widget)) return { width, height: FEATURED_HEIGHT };
 
   if (PHONE_DISPLAY_TYPES.includes(widget.type)) {
@@ -117,7 +121,7 @@ export function phoneBoxHeight(
 ): number {
   const { height } = phoneWidgetSize(widget, width);
   const bare =
-    (isUiV2() && !isUntitled(widget.type)) ||
+    (isUiV2() && !isUntitled(widget.type) && !isFilled(widget.type)) ||
     (PHONE_DISPLAY_TYPES.includes(widget.type) &&
       widget.config?.display !== "rows");
   return bare ? height - SHELF_DROPPED_PADDING : height;

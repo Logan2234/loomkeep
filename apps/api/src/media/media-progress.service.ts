@@ -462,6 +462,8 @@ export class MediaProgressService {
                 episodeId: next.id,
                 seasonNumber: next.season.number,
                 episodeNumber: next.number,
+                title: null,
+                runtimeMin: null,
               }
             : null,
         },
@@ -470,6 +472,34 @@ export class MediaProgressService {
     }
 
     return result;
+  }
+
+  /** Names the next episodes of a page of entries, and gives their length. */
+  async describeNextEpisodes(
+    viewings: Map<string, Viewing>,
+    lang = "",
+  ): Promise<void> {
+    const nexts = [...viewings.values()].flatMap(
+      ({ progress }) => progress?.nextEpisode ?? [],
+    );
+    if (nexts.length === 0) return;
+
+    const episodes = await this.prisma.episode.findMany({
+      where: { id: { in: nexts.map((next) => next.episodeId) } },
+      select: {
+        id: true,
+        title: true,
+        runtimeMin: true,
+        translations: { where: { locale: lang }, select: { title: true } },
+      },
+    });
+    const byId = new Map(episodes.map((episode) => [episode.id, episode]));
+
+    for (const next of nexts) {
+      const episode = byId.get(next.episodeId);
+      next.title = episode?.translations[0]?.title ?? episode?.title ?? null;
+      next.runtimeMin = episode?.runtimeMin ?? null;
+    }
   }
 
   async computeProgress(

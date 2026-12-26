@@ -2,6 +2,7 @@ import type { UserDto } from "#lib/api/generated/contracts.js";
 import { keys } from "#lib/api/keys.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
+import { bell } from "#lib/notifications/bell.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { applyUiVersion } from "#lib/shell/ui-version.js";
@@ -65,6 +66,31 @@ it("lists Messages with its unread count in the V2", async () => {
     name: `${m.chat_title()} 4`,
   });
   expect(messages.getAttribute("href")).toBe("/app/messages");
+});
+
+it("holds the bell under Messages in the V2, in the admin too", async () => {
+  applyUiVersion(true);
+  bell.badge = 6;
+  const { unmount } = renderWithQuery(DesktopSidebar, { children });
+
+  const link = await screen.findByRole("link", {
+    name: `${m.common_notifications()} 6`,
+  });
+  expect(listed().slice(-2)).toEqual(["/app/messages", "/app/notifications"]);
+
+  await fireEvent.click(link);
+  expect(bell.open).toBe(true);
+  expect(bell.trigger).toBe(link);
+  await fireEvent.click(link);
+  expect(bell.open).toBe(false);
+
+  unmount();
+  visit("/app/admin");
+  renderWithQuery(DesktopSidebar, { children });
+  expect(
+    screen.getByRole("link", { name: `${m.common_notifications()} 6` }),
+  ).toBeTruthy();
+  bell.badge = 0;
 });
 
 it("keeps settings and the account, with its level, apart from the V2's list", async () => {

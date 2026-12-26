@@ -274,7 +274,13 @@ describe("rewatch", () => {
       progress: {
         watchedEpisodes: 1,
         totalEpisodes: 2,
-        nextEpisode: { episodeId: "s1e2", seasonNumber: 1, episodeNumber: 2 },
+        nextEpisode: {
+          episodeId: "s1e2",
+          seasonNumber: 1,
+          episodeNumber: 2,
+          title: null,
+          runtimeMin: null,
+        },
       },
     };
     expect(upNextEpisode(seen, entry, NOW)?.episode.id).toBe("s1e2");

@@ -1,7 +1,6 @@
 <script lang="ts">
   import { m } from "#lib/paraglide/messages.js";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { pageBackdrop } from "#lib/shell/page-backdrop.svelte.js";
   import Poster from "#lib/work/Poster.svelte";
   import type { Snippet } from "svelte";
   import StageBack from "./StageBack.svelte";
@@ -79,11 +78,6 @@
     });
     observer.observe(row);
     return () => observer.disconnect();
-  });
-
-  $effect(() => {
-    pageBackdrop.behindTop = !passed;
-    return () => (pageBackdrop.behindTop = false);
   });
 </script>
 

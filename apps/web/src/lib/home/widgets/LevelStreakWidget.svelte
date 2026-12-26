@@ -11,6 +11,7 @@
   import StreakWeek from "#lib/gamification/StreakWeek.svelte";
   import XpGain from "#lib/gamification/XpGain.svelte";
   import { useXpGain } from "#lib/gamification/xp-gain.svelte.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
@@ -36,8 +37,10 @@
 
   const activity = $derived(profileQuery.data?.activityStats);
 
-  // The V2 spells the streak out under the week, given a row more.
-  const tall = $derived(bodyOf(size).height >= 120);
+  const body = $derived(bodyOf(size));
+  // Three rows of the grid: the medal and the week, which say what they are.
+  const untitled = $derived(body.height < 100);
+  const beside = $derived(size.width >= 330);
   const gained = useXpGain(() => level.xp);
 </script>
 
@@ -46,77 +49,152 @@
     days={activity.streakDays}
     securedToday={activity.streakSecuredToday}
     isSelf
-    spelled={tall && isUiV2()}
+    spelled={isUiV2()}
     trackKey={auth.user ? `streak:${auth.user.id}` : undefined} />
 {/snippet}
 
-<WidgetShell icon={def.icon} title={def.title()} href="/app/profile">
-  {#if level.loading}
-    <div class="space-y-3">
-      <div class="skeleton h-6 w-1/3 rounded"></div>
-      <div class="skeleton h-2 w-full rounded"></div>
-    </div>
-  {:else if progress && isUiV2()}
-    <div class="flex h-full flex-col justify-between">
-      <p class="flex items-baseline justify-between">
-        <span
-          class="font-display shrink-0 font-extrabold tracking-tight {tall
-            ? 'text-3xl leading-8'
-            : 'text-xl leading-6'}">
-          {m.gamification_level({ level: progress.level })}
-        </span>
-        <span class="relative h-4 min-w-2 flex-1 self-center">
-          <XpGain gain={gained.current} />
-        </span>
-        <span class="text-dim truncate text-sm">
-          {m.gamification_level_xp_left({ xp: progress.xpToNext })}
-        </span>
-      </p>
-      <ProgressBar
-        value={level.share * 100}
-        label={m.common_progress()}
-        height={tall ? "h-2" : "h-1.5"} />
-      {#if activity}
-        <div class="flex items-start gap-3">
-          <StreakWeek week={activity.week} />
-          {#if !tall}{@render streak(activity)}{/if}
-        </div>
-        {#if tall}{@render streak(activity)}{/if}
-      {/if}
-    </div>
-  {:else if progress}
-    <div class="flex h-full flex-col justify-center gap-2">
-      <div class="flex items-center justify-between gap-2">
-        <p class="font-display text-xl font-extrabold">
-          {m.common_level()}
-          <span class="text-accent">{progress.level}</span>
-        </p>
-        {#if activity}
-          {@render streak(activity)}
-        {/if}
-      </div>
-      <ProgressBar
-        value={level.share * 100}
-        label={m.common_progress()}
-        height="h-2" />
-      <p class="timecode text-micro truncate">
-        {roomy
-          ? m.gamification_level_progress({
-              xpInLevel: progress.xpInLevel,
-              xpForLevel: level.span,
-              xpToNext: progress.xpToNext,
-            })
-          : m.gamification_level_xp({
-              xpInLevel: progress.xpInLevel,
-              xpForLevel: level.span,
-            })}
-      </p>
-    </div>
-  {:else}
-    <div class="v2:items-start flex h-full items-center">
-      <EmptyState compact art="trophy">
-        {m.gamification_level_streak_empty()}
-      </EmptyState>
-    </div>
+{#snippet medal(size: number)}
+  <!-- The level in the middle of what is left before the next one. -->
+  <span
+    role="progressbar"
+    aria-label={m.gamification_level({ level: progress!.level })}
+    aria-valuemin={0}
+    aria-valuemax={100}
+    aria-valuenow={Math.round(level.share * 100)}
+    class="relative grid shrink-0 place-items-center rounded-full ring"
+    style:width={`${size}px`}
+    style:height={`${size}px`}
+    style:--share={`${level.share * 100}%`}>
+    <span
+      class="coin font-display grid place-items-center rounded-full font-extrabold"
+      style:width={`${size - 12}px`}
+      style:height={`${size - 12}px`}
+      style:font-size={`${size * (progress!.level > 99 ? 0.28 : 0.38)}px`}>
+      {progress!.level}
+    </span>
+    <XpGain gain={gained.current} />
+  </span>
+{/snippet}
+
+{#snippet left(xp: number)}
+  <span class="text-soft block truncate text-sm">
+    {m.gamification_level_xp_left({ xp })}
+  </span>
+{/snippet}
+
+{#snippet days()}
+  {#if activity?.streakDays}
+    {@render streak(activity)}
+  {:else if activity}
+    <span class="text-soft shrink-0 text-sm">{m.home_streak_none()}</span>
   {/if}
-</WidgetShell>
+{/snippet}
+
+{#if isUiV2() && untitled && progress}
+  <a
+    href="/app/profile"
+    title={def.title()}
+    class="group flex h-full items-center gap-4.5 {layout.compact
+      ? ''
+      : 'px-4.25 py-3'}">
+    {@render medal(Math.min(84, size.height - 28))}
+    <span class="min-w-0 flex-1">
+      <span class="mb-2.5 flex items-baseline justify-between gap-2">
+        {@render days()}
+        {#if beside}{@render left(progress.xpToNext)}{/if}
+      </span>
+      {#if activity}<StreakWeek week={activity.week} />{/if}
+      {#if !beside}{@render left(progress.xpToNext)}{/if}
+    </span>
+  </a>
+{:else}
+  <WidgetShell icon={def.icon} title={def.title()} href="/app/profile">
+    {#if level.loading}
+      <div class="space-y-3">
+        <div class="skeleton h-6 w-1/3 rounded"></div>
+        <div class="skeleton h-2 w-full rounded"></div>
+      </div>
+    {:else if progress && isUiV2()}
+      <div class="flex h-full flex-col justify-between gap-3">
+        <div class="flex items-center gap-4">
+          {@render medal(68)}
+          <div class="min-w-0">
+            <p class="font-display text-xl leading-6 font-bold">
+              {m.gamification_level({ level: progress.level })}
+            </p>
+            <p class="text-soft text-[14.5px]">
+              {m.home_level_before({
+                xp: progress.xpToNext,
+                level: progress.level + 1,
+              })}
+            </p>
+          </div>
+        </div>
+        <div
+          class={beside
+            ? "flex items-center justify-between gap-4"
+            : "space-y-2"}>
+          {@render days()}
+          {#if activity}
+            <div class={beside ? "max-w-56 min-w-0 flex-1" : ""}>
+              <StreakWeek week={activity.week} />
+            </div>
+          {/if}
+        </div>
+      </div>
+    {:else if progress}
+      <div class="flex h-full flex-col justify-center gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <p class="font-display text-xl font-extrabold">
+            {m.common_level()}
+            <span class="text-accent">{progress.level}</span>
+          </p>
+          {#if activity}
+            {@render streak(activity)}
+          {/if}
+        </div>
+        <ProgressBar
+          value={level.share * 100}
+          label={m.common_progress()}
+          height="h-2" />
+        <p class="timecode text-micro truncate">
+          {roomy
+            ? m.gamification_level_progress({
+                xpInLevel: progress.xpInLevel,
+                xpForLevel: level.span,
+                xpToNext: progress.xpToNext,
+              })
+            : m.gamification_level_xp({
+                xpInLevel: progress.xpInLevel,
+                xpForLevel: level.span,
+              })}
+        </p>
+      </div>
+    {:else}
+      <div class="v2:items-start flex h-full items-center">
+        <EmptyState compact art="trophy">
+          {m.gamification_level_streak_empty()}
+        </EmptyState>
+      </div>
+    {/if}
+  </WidgetShell>
+{/if}
+
+<style>
+  .ring {
+    background: conic-gradient(
+      var(--btn) var(--share),
+      var(--surface-2-hover) 0
+    );
+  }
+
+  .coin {
+    background: radial-gradient(
+      circle at 34% 26%,
+      #ffe29a,
+      #f5b942 46%,
+      #b77d16
+    );
+    color: #33230a;
+  }
+</style>

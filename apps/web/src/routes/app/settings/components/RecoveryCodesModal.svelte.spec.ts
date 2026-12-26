@@ -104,7 +104,7 @@ describe("in the V2", () => {
     const onclose = show();
     await userEvent.click(
       screen.getByRole("button", {
-        name: m.settings_mfa_recovery_download_short(),
+        name: m.common_download(),
       }),
     );
     await close();

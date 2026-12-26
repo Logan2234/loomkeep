@@ -7,6 +7,8 @@ export interface FigureLine {
   domain: Domain;
   value: number;
   label: string;
+  /** Its noun alone, where the room is short. */
+  short: string;
   detail: string | null;
 }
 
@@ -33,6 +35,11 @@ export function figureLines({
         m.home_my_year_movies_one,
         m.home_my_year_movies_many,
       ),
+      short: counted(
+        video.movies,
+        m.home_my_year_movies_one,
+        m.home_my_year_movies_many,
+      ),
       detail: m.home_my_year_video_detail({
         episodes: formatNumber(video.episodes),
         time: formatHours(video.minutes),
@@ -47,6 +54,7 @@ export function figureLines({
         m.home_my_year_games_one,
         m.home_my_year_games_many,
       ),
+      short: counted(games.finished, m.common_game, m.common_games),
       detail:
         games.minutes > 0
           ? m.home_my_year_games_detail({ time: formatHours(games.minutes) })
@@ -61,6 +69,7 @@ export function figureLines({
         m.home_my_year_books_one,
         m.home_my_year_books_many,
       ),
+      short: counted(books.read, m.common_book, m.common_books),
       detail:
         books.pages > 0
           ? m.home_my_year_books_detail({ pages: formatNumber(books.pages) })
@@ -75,6 +84,7 @@ export function figureLines({
         m.home_my_year_music_one,
         m.home_my_year_music_many,
       ),
+      short: counted(music.listened, m.common_album, m.common_albums_lower),
       detail: null,
     });
   return lines;

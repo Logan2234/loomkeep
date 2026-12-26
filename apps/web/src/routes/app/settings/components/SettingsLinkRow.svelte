@@ -21,8 +21,8 @@
 
 <a
   {...link}
-  class="{className} v2:hover:bg-hover v2:-mx-3 v2:rounded-xl v2:px-3">
-  <Icon name={icon} class={iconClass} />
+  class="setting-link {className} v2:hover:bg-hover v2:-mx-3 v2:rounded-xl v2:px-3">
+  <span class="setting-mark"><Icon name={icon} class={iconClass} /></span>
   {@render children()}
   <Icon name="chevron-right" class={chevronClass} />
 </a>

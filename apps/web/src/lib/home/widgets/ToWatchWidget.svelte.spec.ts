@@ -5,6 +5,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { formatRuntime } from "#lib/ui/format.js";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -70,6 +71,8 @@ const show = (id: string, title: string, watched: number) =>
         episodeId: `next-${id}`,
         seasonNumber: 2,
         episodeNumber: watched + 1,
+        title: `Part ${watched + 1}`,
+        runtimeMin: 50,
       },
     },
     mediaItem: {
@@ -127,7 +130,18 @@ it("features one work in the V2 and swaps it for a thumbnail", async () => {
 
   expect(screen.getByRole("heading", { name: "Andor" })).toBeTruthy();
   expect(
-    screen.getByText(m.home_featured_progress_one({ watched: 1, total: 20 })),
+    screen.getByText(m.home_episode_long({ season: 2, episode: 2 }), {
+      exact: false,
+      selector: "p",
+    }),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(
+      m.home_left_time({
+        left: m.home_left_many({ count: 19 }),
+        time: formatRuntime(950),
+      }),
+    ),
   ).toBeTruthy();
 });
 

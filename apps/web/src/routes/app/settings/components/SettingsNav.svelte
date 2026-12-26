@@ -180,7 +180,7 @@
           class="timecode text-micro v2:px-0 v2:text-sm v2:tracking-normal v2:normal-case mb-1.5 px-1 tracking-[0.14em] uppercase">
           {group.label}
         </p>
-        <ul class="setting-list">
+        <ul class="setting-list setting-plain">
           {#each group.sections as section (section.slug)}
             {@const shortcut = shortcutFor(section.slug)}
             <li>

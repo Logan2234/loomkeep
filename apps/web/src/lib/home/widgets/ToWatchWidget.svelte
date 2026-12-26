@@ -23,9 +23,10 @@
   import { tick } from "svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import FeaturedWork from "../FeaturedWork.svelte";
+  import CoverShelf from "../CoverShelf.svelte";
   import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";
-  import { entryPct, epCode, mediaHref } from "./media";
+  import { entryPct, epCode, mediaHref, stepNamed, stepShort } from "./media";
 
   let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
 
@@ -113,7 +114,10 @@
     (wantsShows && watchingQuery.loading) ||
       (wantsMovies && plannedMoviesQuery.loading),
   );
-  const featured = $derived(isUiV2() && widget.config?.display === "featured");
+  const v2 = isUiV2();
+  const progressLabel = (selection: string) =>
+    m.common_selection_summary({ label: m.common_progress(), selection });
+  const featured = $derived(v2 && widget.config?.display === "featured");
 </script>
 
 <WidgetShell
@@ -135,6 +139,47 @@
       label={m.home_featured_pick()}
       onseen={(e) =>
         e.mediaItem.type === "MOVIE" ? markMovieSeen(e) : resume(e)} />
+  {:else if v2}
+    <CoverShelf
+      display={widget.config?.display}
+      label={def.title()}
+      bind:carousel
+      items={toWatch}
+      keyOf={(e) => e.id}
+      itemOf={(e) => {
+        const next = e.progress?.nextEpisode;
+        const { title, type, coverUrl } = e.mediaItem;
+        return {
+          href: mediaHref(e.mediaItem),
+          title,
+          imageUrl: coverUrl,
+          detail: stepNamed(e),
+          rowDetail: stepShort(e),
+          progress: e.progress
+            ? { value: entryPct(e), label: progressLabel(title) }
+            : undefined,
+          action: next
+            ? {
+                icon: "check",
+                label: m.home_resume_label({ code: epCode(next), title }),
+                busy: resumeMut.loading && resumeMut.variables?.id === e.id,
+                onclick: () => resume(e),
+              }
+            : type === "MOVIE"
+              ? {
+                  icon: "check",
+                  label: m.home_seen_label({ title }),
+                  busy:
+                    movieSeenMut.loading && movieSeenMut.variables?.id === e.id,
+                  onclick: () => markMovieSeen(e),
+                }
+              : undefined,
+        };
+      }}
+      {size}
+      {loading}
+      emptyArt="tv"
+      empty={m.home_nothing_to_watch()} />
   {:else}
     <PosterRail
       display={widget.config?.display}

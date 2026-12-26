@@ -73,7 +73,7 @@
 <div
   role="group"
   aria-label={label}
-  class="border-border bg-surface-2 v2:rounded-xl v2:border-transparent v2:bg-hover v2:p-1 inline-flex shrink-0 gap-0.5 rounded-[9px] border p-0.75 {className}">
+  class="border-border bg-surface-2 v2:rounded-xl v2:border-transparent v2:bg-(--track,var(--hover)) v2:p-1 inline-flex shrink-0 gap-0.5 rounded-[9px] border p-0.75 {className}">
   {#each options as opt (opt.value)}
     {#if opt.locked}
       <Tooltip text={m.premium_locked()}>

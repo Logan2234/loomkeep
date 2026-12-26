@@ -49,7 +49,7 @@ export const IT_COPY: MailCopy = {
   },
   layout: {
     tagline: "Tutto ciò che segui, in un solo posto",
-    contact: "Contattaci",
+    contact: "Contatto",
     shortContact: "Contatti",
     fallback: "Se il pulsante non funziona, copia questo link nel browser:",
     codeSafety:
@@ -136,11 +136,11 @@ export const IT_COPY: MailCopy = {
       measure: "l'eliminazione del tuo account Loomkeep",
       subject: "Il tuo account Loomkeep è stato eliminato",
     },
-    illegalBasis: "riteniamo questo contenuto manifestamente illecito",
+    illegalBasis: "questo contenuto appare manifestamente illecito",
     tosBasis: (clause) =>
-      `questo contenuto o comportamento viola i nostri Termini di servizio (${clause})`,
+      `questo contenuto o comportamento viola i Termini di servizio (${clause})`,
     intro: (measure) =>
-      `Abbiamo preso una misura di moderazione riguardante il tuo account: ${measure}.`,
+      `È stata presa una misura di moderazione sul tuo account: ${measure}.`,
     factsLabel: "Fatti considerati",
     basisLabel: "Motivazione",
     humanDecision:
@@ -155,9 +155,9 @@ export const IT_COPY: MailCopy = {
     heading: "Eliminazione programmata del tuo account",
     intro: "Il tuo account Loomkeep è inattivo da 24 mesi.",
     policy: (date) =>
-      `In base alla nostra politica di conservazione dei dati, verrà eliminato definitivamente il ${date}, a meno che tu non acceda prima di allora.`,
+      `In base alla politica di conservazione dei dati, verrà eliminato definitivamente il ${date}, a meno che tu non acceda prima di allora.`,
     text: (date) =>
-      `Il tuo account Loomkeep è inattivo da 24 mesi. In base alla nostra politica di conservazione dei dati, verrà eliminato definitivamente il ${date}, a meno che tu non acceda prima di allora.\n\nPer conservarlo, basta accedere una volta:`,
+      `Il tuo account Loomkeep è inattivo da 24 mesi. In base alla politica di conservazione dei dati, verrà eliminato definitivamente il ${date}, a meno che tu non acceda prima di allora.\n\nPer conservarlo, basta accedere una volta:`,
     button: "Accedi",
     hint: "Basta accedere una volta per annullare l'eliminazione.",
   },
@@ -222,7 +222,7 @@ export const IT_COPY: MailCopy = {
     subject: (name) => `La tua chiave API «${name}» è stata revocata`,
     heading: "Chiave API trovata in pubblico",
     intro: (name) =>
-      `La tua chiave API «${name}» è stata trovata in pubblico su GitHub. L'abbiamo revocata: non dà più accesso al tuo account.`,
+      `La tua chiave API «${name}» è stata trovata in pubblico su GitHub. È stata revocata: non dà più accesso al tuo account.`,
     foundAt: "Dove è stata trovata:",
     hint: "Rimuovila da dove è stata pubblicata, compresa la cronologia del repository, poi crea una nuova chiave per i tuoi strumenti. Se non riconosci questa chiave, cambia la password.",
     button: "Gestisci le mie chiavi API",
@@ -358,8 +358,8 @@ export const IT_COPY: MailCopy = {
     intro: (email) =>
       `L'indirizzo email del tuo account Loomkeep è stato cambiato in ${email}.`,
     warning:
-      "Se non sei stato tu, il tuo account potrebbe essere compromesso: contattaci subito.",
-    button: "Contattaci",
+      "Se non sei stato tu, il tuo account potrebbe essere compromesso: segnalalo subito.",
+    button: "Segnala",
   },
   emailChangedNew: {
     subject: "Questo indirizzo è ora collegato al tuo account Loomkeep",
@@ -367,7 +367,7 @@ export const IT_COPY: MailCopy = {
     intro: (email) =>
       `Questo indirizzo è ora l'email di accesso del tuo account Loomkeep (prima era ${email}).`,
     warning:
-      "Se non hai richiesto questa modifica o non riconosci questo account, contattaci subito.",
+      "Se non hai richiesto questa modifica o non riconosci questo account, segnalalo subito.",
   },
   emailChangeCode: {
     subject: "Conferma il tuo nuovo indirizzo email Loomkeep",
@@ -439,7 +439,7 @@ export const IT_COPY: MailCopy = {
       button: "Controlla la sicurezza",
     },
     passwordWarning: "Se non sei stato tu, reimposta subito la password.",
-    emailWarning: "Se non sei stato tu, contattaci subito.",
+    emailWarning: "Se non sei stato tu, segnalalo subito.",
     mfaCode: {
       validity: "È valido per 10 minuti.",
       unexpected: "Non sei tu? Ignora questa e-mail e cambia la password.",

@@ -85,8 +85,10 @@
 </script>
 
 {#snippet headerAction()}
-  <!-- The bell floats at the end of the title's line. -->
-  <span class="md:max-2xl:mr-14">{@render createButton()}</span>
+  <!-- The V1's bell floats at the end of the title's line. -->
+  <span class="v2:md:max-2xl:mr-0 md:max-2xl:mr-14">
+    {@render createButton()}
+  </span>
 {/snippet}
 
 {#snippet createButton()}

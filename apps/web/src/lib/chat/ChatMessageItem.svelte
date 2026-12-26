@@ -22,6 +22,7 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { messageLinks } from "@loomkeep/shared/rules";
   import { joinMeta } from "#lib/ui/format.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { deferUndoable } from "#lib/ui/deferred-action.js";
@@ -120,11 +121,23 @@
     errorToast: true,
   }));
 
+  /** As long as the text, so the bubble keeps its size once read. */
+  const veiled = (text: string) =>
+    text.slice(0, 280).replace(/\p{L}|\p{N}/gu, "x");
+
   const hasActions = $derived(!message.deleted);
   const canReply = $derived(writable && hasActions && !!onreply);
   // /pick and /where draw their work as their own card.
   const commandCard = $derived(
     (!!message.pick || message.where) && message.works.length > 0,
+  );
+  const peerFirstName = $derived((peerName ?? "").split(" ")[0]);
+  // Attached with `/reco`, not the card of a link in the text.
+  const recommended = $derived(
+    v2 &&
+      !commandCard &&
+      message.works.length === 1 &&
+      messageLinks(message.text ?? "").length === 0,
   );
   // A few emoji alone read as a reaction: large, out of the bubble.
   const jumbo = $derived(
@@ -205,7 +218,11 @@
   {/if}
   {#each commandCard ? message.works.slice(1) : message.works as work (work.href)}
     <div in:fade={{ duration: reduced ? 0 : 150 }}>
-      <ChatWorkCard {work} />
+      <ChatWorkCard
+        {work}
+        from={recommended
+          ? { mine: message.mine, name: peerFirstName }
+          : undefined} />
     </div>
   {/each}
   {#if message.poll}
@@ -215,7 +232,10 @@
     <ChatSagaCard messageId={message.id} />
   {/if}
   {#if message.review}
-    <ChatReviewCard review={message.review} mine={message.mine} />
+    <ChatReviewCard
+      review={message.review}
+      mine={message.mine}
+      peerName={peerFirstName} />
   {:else if message.list}
     <ChatListCard list={message.list} />
   {:else if message.gone}
@@ -402,6 +422,25 @@
               ? m.chat_message_removed_by_admin()
               : m.chat_message_deleted()}
           </p>
+        {:else if message.spoiler && !wallRevealed && v2 && message.text}
+          <button
+            type="button"
+            class="group/wall bg-surface-2 text-fg relative block overflow-hidden rounded-2xl px-3.5 py-2.5 text-left {message.mine
+              ? 'rounded-br-[4px]'
+              : 'rounded-bl-[4px]'}"
+            onclick={() => (wallRevealed = true)}>
+            <!-- Its length only: the words themselves stay out of reach. -->
+            <span
+              class="block min-h-6 min-w-56 opacity-60 blur-[6px] select-none"
+              aria-hidden="true">
+              {veiled(message.text)}
+            </span>
+            <span
+              class="absolute inset-0 flex items-center justify-center gap-2 text-[15px] font-semibold transition-transform duration-150 group-hover/wall:scale-103 motion-reduce:transition-none">
+              <Icon name="eye-off" class="h-4.5 w-4.5" />
+              {m.chat_spoiler_touch()}
+            </span>
+          </button>
         {:else if message.spoiler && !wallRevealed}
           <button
             type="button"
@@ -436,6 +475,15 @@
                 </div>
               {/if}
               {@render cards()}
+              {#if message.spoiler}
+                <button
+                  type="button"
+                  class="text-dim hover:text-fg relative flex items-center gap-1.5 text-sm transition-colors duration-150 after:absolute after:-inset-2.5"
+                  onclick={() => (wallRevealed = false)}>
+                  <Icon name="eye" class="h-4 w-4" />
+                  {m.chat_spoiler_hide()}
+                </button>
+              {/if}
             </div>
           {:else}
             <div

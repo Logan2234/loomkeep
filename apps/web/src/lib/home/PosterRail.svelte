@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-  // The body shared by the widgets that show works: a carousel of posters
+  // The V1's body of the widgets that show works (the V2 has CoverShelf): a carousel of posters
   // when there's room, a list of rows when the widget is narrow or short
   // (see sizing.ts's posterLayout). Each widget brings what goes under a
   // poster (`meta`) and the button next to it (`action`); both get a fixed
@@ -9,9 +9,6 @@
   import type { EmptyArtName } from "#lib/ui/EmptyArt.svelte";
   import type { HomeWidgetDisplay } from "@loomkeep/shared/contracts";
   import Carousel from "#lib/ui/Carousel.svelte";
-  import ProgressBar from "#lib/ui/ProgressBar.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
-  import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import {
     bodyOf,
@@ -27,8 +24,6 @@
     imageUrl: string | null;
     /** Second line of a list row (an episode code, a page count…). */
     subtitle?: string;
-    /** How far along, as a bar under a V2 list row. */
-    progress?: { value: number; label: string };
   }
 
   let {
@@ -88,8 +83,6 @@
       square,
     }),
   );
-
-  const v2 = isUiV2();
 </script>
 
 {#snippet cover(item: T, entry: ItemInfo, seasonal: boolean)}
@@ -134,7 +127,7 @@
     </div>
   {/if}
 {:else if items.length === 0}
-  <div class="v2:items-start flex h-full items-center">
+  <div class="flex h-full items-center">
     <EmptyState compact art={emptyArt}>{empty}</EmptyState>
   </div>
 {:else if layout.mode === "strip"}
@@ -154,19 +147,10 @@
           this={entry.href ? "a" : "div"}
           href={entry.href ?? undefined}
           class="group block">
-          {#if v2}
-            <CoverFrame
-              src={entry.imageUrl}
-              glow={false}
-              class="card rounded-xl border-0">
-              {@render cover(item, entry, true)}
-            </CoverFrame>
-          {:else}
-            <div
-              class="card hover:border-accent overflow-hidden transition-[border-color]">
-              {@render cover(item, entry, true)}
-            </div>
-          {/if}
+          <div
+            class="card hover:border-accent overflow-hidden transition-[border-color]">
+            {@render cover(item, entry, true)}
+          </div>
           <p
             class="font-display mt-1.5 h-4 truncate text-xs leading-4 font-semibold">
             {entry.title}
@@ -190,7 +174,7 @@
   {@const filled = rows.length === layout.rows}
   <!-- When the rows are all filled, they share the height left over rather
        than leaving it under the last one. -->
-  <ul class="divide-border v2:divide-none flex h-full flex-col divide-y">
+  <ul class="divide-border flex h-full flex-col divide-y">
     {#each rows as item (keyOf(item))}
       {@const entry = info(item)}
       <li class="flex items-center gap-3 {filled ? 'min-h-14 flex-1' : 'h-14'}">
@@ -210,9 +194,6 @@
             </p>
             {#if entry.subtitle}
               <p class="timecode truncate text-xs">{entry.subtitle}</p>
-            {/if}
-            {#if entry.progress && isUiV2()}
-              <ProgressBar {...entry.progress} height="h-1" class="mt-1" />
             {/if}
           </div>
         </svelte:element>

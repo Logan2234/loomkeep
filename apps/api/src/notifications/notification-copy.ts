@@ -20,7 +20,7 @@ const COPY = {
     reportResolution: {
       title: "Ton signalement a été traité",
       resolved: "Une mesure a été prise suite à ton signalement.",
-      dismissed: "Nous n'avons pas donné suite à ton signalement.",
+      dismissed: "Ton signalement n'a pas eu de suite.",
     },
     follow: {
       followed: "te suit",
@@ -205,7 +205,7 @@ const COPY = {
     reportResolution: {
       title: "Your report has been reviewed",
       resolved: "Action has been taken following your report.",
-      dismissed: "We did not take further action on your report.",
+      dismissed: "No further action was taken on your report.",
     },
     follow: {
       followed: "follows you",

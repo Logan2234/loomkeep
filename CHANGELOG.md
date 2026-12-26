@@ -26,7 +26,8 @@ history from before it was started.
 - The scheduled jobs no longer ping Healthchecks.io: delete the
   `HEALTHCHECKS_*_URL` variables from `.env` and their checks, and set up email
   or push so admins still hear about failures.
-  `HEALTHCHECKS_OFFSITE_BACKUP_URL` stays.
+  `HEALTHCHECKS_OFFSITE_BACKUP_URL` and `HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL`
+  stay.
 - `GET /api/public-stats/summary` and `HOMEPAGE_STATS_API_KEY` are removed:
   a dashboard that read it should use the public API with a personal key.
 
@@ -37,6 +38,8 @@ history from before it was started.
   ("Chrome on Linux"). The newsletter page no longer filters by date.
 - Admin › Feature flags: a new page to choose which accounts get the new
   interface.
+- Emails and notifications no longer say "we": they read right whoever hosts the
+  instance.
 - Figures in statistics and administration sit on their own tiles, with a
   chevron on those that open a page. A service only unfolds when it has more to
   say, and the home page's glow no longer spills over the announcement.

@@ -34,6 +34,7 @@ const game: GameEntryDto = {
   ...common,
   status: "PLAYING",
   playtimeMinutes: 0,
+  usualPlaytimeMinutes: null,
   trackedPlaytimeMinutes: 0,
   steamPlaytimeMinutes: null,
   steamSyncedAt: null,

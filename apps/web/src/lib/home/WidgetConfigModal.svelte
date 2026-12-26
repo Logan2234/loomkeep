@@ -12,6 +12,7 @@
   // layout only changes on "Appliquer", and the page itself only once the
   // editor saves.
   import Combobox from "#lib/ui/Combobox.svelte";
+  import NoteEditor from "#lib/library/NoteEditor.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
@@ -48,6 +49,7 @@
     onclose: () => void;
   } = $props();
 
+  const DIVIDER_TITLE_LENGTH = 60;
   const def = $derived(HOME_WIDGETS[widget.type]);
   const stored = untrack(() => widget.config ?? {});
   let links = $state(stored.links ?? DEFAULT_QUICK_LINKS);
@@ -73,6 +75,7 @@
     {
       quickLinks: () => ({ links }),
       note: () => ({ text }),
+      dividerHorizontal: () => ({ text: text.trim() }),
       listContent: () => ({ listId }),
       savedView: () => ({ viewId }),
       activity: () => ({ domains }),
@@ -199,6 +202,25 @@
           value={period}
           onChange={(v) => (period = v)} />
       </div>
+    {:else if widget.type === "dividerHorizontal"}
+      <label class="block">
+        <span class="mb-1.5 block font-semibold">{m.common_title()}</span>
+        <input
+          type="text"
+          class="input"
+          name="divider"
+          maxlength={DIVIDER_TITLE_LENGTH}
+          bind:value={text} />
+        <span class="text-dim mt-1.5 block text-sm">
+          {m.home_divider_hint()}
+        </span>
+      </label>
+    {:else if widget.type === "note" && isUiV2()}
+      <NoteEditor
+        bind:value={text}
+        label={def.title()}
+        placeholder={m.home_note_placeholder()}
+        maxLength={HOME_LAYOUT_LIMITS.noteLength} />
     {:else if widget.type === "note"}
       <label class="block">
         <span class="sr-only">{def.title()}</span>
@@ -247,7 +269,8 @@
         type="button"
         class="btn btn-primary"
         disabled={(widget.type === "listContent" && !listId) ||
-          (widget.type === "savedView" && !viewId)}
+          (widget.type === "savedView" && !viewId) ||
+          text.length > HOME_LAYOUT_LIMITS.noteLength}
         onclick={apply}>
         {m.common_apply()}
       </button>

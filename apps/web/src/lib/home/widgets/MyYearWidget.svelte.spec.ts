@@ -23,7 +23,7 @@ describe("MyYearWidget", () => {
         }),
       ),
     );
-    renderWithQuery(MyYearWidget, {});
+    renderWithQuery(MyYearWidget, { size: { width: 560, height: 208 } });
 
     expect(await screen.findByText(m.home_my_year_movies_many())).toBeTruthy();
     expect(screen.getByText(m.home_my_year_books_one())).toBeTruthy();
@@ -39,7 +39,7 @@ describe("MyYearWidget", () => {
         HttpResponse.json({ year: new Date().getFullYear() }),
       ),
     );
-    renderWithQuery(MyYearWidget, {});
+    renderWithQuery(MyYearWidget, { size: { width: 560, height: 208 } });
 
     expect(await screen.findByText(m.home_my_year_empty())).toBeTruthy();
   });

@@ -15,6 +15,7 @@
   import { DOMAINS } from "#lib/constants/domains.js";
   import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import type { Domain } from "@loomkeep/shared/enums";
 
   const historyQuery = createPagedQuery(() => ({
@@ -25,6 +26,13 @@
 
   function sourceLabel(sourceId: ImportHistoryRunDto["sourceId"]): string {
     return IMPORTS_DEFINITION[sourceId]?.label ?? sourceId;
+  }
+
+  // Runs older than the figures only kept a sentence, which repeats the count.
+  function figuresOf(run: ImportHistoryRunDto): string | null {
+    return !run.tiles && run.summary?.startsWith(`${run.itemCount} `)
+      ? null
+      : importRunFigures(run);
   }
 
   function domainLabel(domain: Domain | null): string | null {
@@ -48,17 +56,19 @@
       <p class="text-sm">{m.settings_import_history_empty_body()}</p>
     </EmptyState>
   {:else}
-    <ul class="v2:gap-1 flex flex-col gap-2.5">
+    <ul class={isUiV2() ? "setting-list" : "flex flex-col gap-2.5"}>
       {#each runs as run (run.id)}
         {@const succeeded = run.status === "SUCCESS"}
         {@const domain = domainLabel(run.domain)}
-        <li
-          class="inset-card v2:bg-transparent v2:gap-4 v2:px-0 v2:py-3 flex items-start gap-3 p-4">
-          <Icon
-            name={run.domain ? DOMAINS[run.domain].icon : "download"}
-            class="mt-0.5 h-5 w-5 shrink-0 {succeeded
-              ? 'v2:text-soft text-accent'
-              : 'text-danger'}" />
+        {@const figures = figuresOf(run)}
+        <li class="inset-card v2:gap-4 flex items-start gap-3 p-4">
+          <span class="setting-mark">
+            <Icon
+              name={run.domain ? DOMAINS[run.domain].icon : "download"}
+              class="v2:mt-0 mt-0.5 h-5 w-5 shrink-0 {succeeded
+                ? 'v2:text-soft text-accent'
+                : 'text-danger'}" />
+          </span>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span class="font-semibold">{sourceLabel(run.sourceId)}</span>
@@ -84,8 +94,8 @@
                     })}
               {/if}
             </p>
-            {#if importRunFigures(run)}
-              <p class="text-dim mt-1 text-sm">{importRunFigures(run)}</p>
+            {#if figures}
+              <p class="text-dim mt-1 text-sm">{figures}</p>
             {/if}
           </div>
           <span

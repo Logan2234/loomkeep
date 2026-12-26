@@ -237,7 +237,7 @@
 
 {#snippet textRows(rows: typeof IDENTITY_ROWS)}
   {#each rows as row (row.key)}
-    <label class="v2:px-0 v2:py-3 flex flex-col gap-2 p-4">
+    <label class="flex flex-col gap-2 p-4">
       <span>
         <span class="block font-semibold">{row.label}</span>
         <span class="text-dim block text-sm">{row.hint}</span>
@@ -264,7 +264,7 @@
 {/snippet}
 
 {#snippet toggleRow(key: ToggleKey, label: string, hint: string)}
-  <div class="v2:px-0 v2:py-3 flex items-start gap-4 p-4">
+  <div class="setting-row flex items-start gap-4 p-4">
     <div class="min-w-0 flex-1">
       <p class="font-semibold">
         {label}
@@ -311,14 +311,12 @@
   {:else if settings}
     <section class="mt-6 flex flex-col gap-3">
       <div>
-        <h2
-          class="font-display v2:font-sans v2:text-xl v2:font-semibold text-lg font-bold">
+        <h2 class="font-display v2:text-xl text-lg font-bold">
           {m.admin_settings_features()}
         </h2>
         <p class="text-dim text-sm">{m.admin_settings_features_hint()}</p>
       </div>
-      <div
-        class="card divide-border v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:divide-y-0 divide-y overflow-hidden">
+      <div class="card setting-rows overflow-hidden">
         {#each FEATURES as feature (feature.key)}
           {@render toggleRow(feature.key, feature.label, feature.hint)}
         {/each}
@@ -328,15 +326,13 @@
     {#if !hosted}
       <section class="v2:mt-12 mt-8 flex flex-col gap-3">
         <div>
-          <h2
-            class="font-display v2:font-sans v2:text-xl v2:font-semibold text-lg font-bold">
+          <h2 class="font-display v2:text-xl text-lg font-bold">
             {m.admin_settings_identity()}
             {#if isFeatureNew("instance-identity")}<NewBadge />{/if}
           </h2>
           <p class="text-dim text-sm">{m.admin_settings_identity_hint()}</p>
         </div>
-        <div
-          class="card divide-border v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:divide-y-0 divide-y overflow-hidden">
+        <div class="card setting-rows overflow-hidden">
           {@render textRows(IDENTITY_ROWS)}
           {@render toggleRow(
             "redirectVisitorsEnabled",
@@ -348,14 +344,12 @@
 
       <section class="v2:mt-12 mt-8 flex flex-col gap-3">
         <div>
-          <h2
-            class="font-display v2:font-sans v2:text-xl v2:font-semibold text-lg font-bold">
+          <h2 class="font-display v2:text-xl text-lg font-bold">
             {m.admin_settings_legal()}
           </h2>
           <p class="text-dim text-sm">{m.admin_settings_legal_hint()}</p>
         </div>
-        <div
-          class="card divide-border v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:divide-y-0 divide-y overflow-hidden">
+        <div class="card setting-rows overflow-hidden">
           {@render textRows(LEGAL_ROWS)}
         </div>
       </section>
@@ -363,20 +357,18 @@
 
     <section class="v2:mt-12 mt-8 flex flex-col gap-3">
       <div>
-        <h2
-          class="font-display v2:font-sans v2:text-xl v2:font-semibold text-lg font-bold">
+        <h2 class="font-display v2:text-xl text-lg font-bold">
           {m.common_domains()}
           {#if isFeatureNew("instance-domains")}<NewBadge />{/if}
         </h2>
         <p class="text-dim text-sm">{m.admin_settings_domains_hint()}</p>
       </div>
-      <div
-        class="card divide-border v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:divide-y-0 divide-y overflow-hidden">
+      <div class="card setting-rows overflow-hidden">
         {#each DOMAIN_ROWS as { domain, hint } (domain)}
           {@const key = DOMAIN_SETTING[domain]}
           {@const missing = settings.missingEnv[key]}
           {@const isLast = offered.length === 1 && offered[0] === domain}
-          <div class="v2:px-0 v2:py-3 flex items-start gap-4 p-4">
+          <div class="setting-row flex items-start gap-4 p-4">
             <div class="min-w-0 flex-1">
               <p class="font-semibold">{DOMAINS[domain].label}</p>
               <p class="text-dim text-sm">{hint}</p>
@@ -416,19 +408,17 @@
     </section>
 
     <section class="v2:mt-12 mt-8 flex flex-col gap-3">
-      <h2
-        class="font-display v2:font-sans v2:text-xl v2:font-semibold text-lg font-bold">
+      <h2 class="font-display v2:text-xl text-lg font-bold">
         {m.admin_settings_public_api()}
       </h2>
-      <div
-        class="card divide-border v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:divide-y-0 divide-y overflow-hidden">
+      <div class="card setting-rows overflow-hidden">
         {@render toggleRow(
           "publicApiEnabled",
           m.admin_settings_public_api_enabled(),
           m.admin_settings_public_api_enabled_hint(),
         )}
         {#each LIMITS as limit (limit.key)}
-          <label class="v2:px-0 v2:py-3 flex items-start gap-4 p-4">
+          <label class="flex items-start gap-4 p-4">
             <span class="min-w-0 flex-1">
               <span class="block font-semibold">{limit.label}</span>
               <span class="text-dim block text-sm">

@@ -128,7 +128,13 @@ describe("Home-screen widgets (e2e)", () => {
         entryId,
         title: "Widget Show",
         path: "/app/media/series/widget-show",
-        next: { episodeId: episodeIds[1], seasonNumber: 1, episodeNumber: 2 },
+        next: {
+          episodeId: episodeIds[1],
+          seasonNumber: 1,
+          episodeNumber: 2,
+          title: null,
+          runtimeMin: null,
+        },
         watchedEpisodes: 1,
       }),
     ]);

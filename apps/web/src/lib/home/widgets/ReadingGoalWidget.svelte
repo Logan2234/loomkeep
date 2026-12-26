@@ -8,6 +8,8 @@
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
+  import ProgressBar from "#lib/ui/ProgressBar.svelte";
+  import BookShelf from "./BookShelf.svelte";
   import WidgetShell from "../WidgetShell.svelte";
 
   let { size }: { size: BoxSize } = $props();
@@ -21,6 +23,7 @@
   }));
   const goal = $derived(goalQuery.data);
   let editing = $state(false);
+  const SHELF_MAX = 24;
 
   const hasGoal = $derived(!!goal && goal.target > 0);
   const remaining = $derived(
@@ -51,6 +54,64 @@
       <div class="skeleton h-10 w-10 shrink-0 rounded-full"></div>
       <div class="skeleton h-4 w-1/3 rounded"></div>
     </div>
+  {:else if hasGoal && isUiV2()}
+    <button
+      type="button"
+      class="group/goal flex h-full w-full flex-col text-left {stacked
+        ? 'justify-center'
+        : ''}"
+      aria-label={m.common_edit()}
+      onclick={() => (editing = true)}>
+      <span class="block w-full">
+        {#if goal.target <= SHELF_MAX}
+          <BookShelf
+            completed={goal.completed}
+            target={goal.target}
+            height={stacked ? Math.min(126, body.height - 84) : 48} />
+        {:else}
+          <ProgressBar
+            value={(goal.completed / goal.target) * 100}
+            label={m.reading_goal_title()}
+            height="h-3"
+            fillClass="bg-(--stat-books)" />
+        {/if}
+      </span>
+      {#if stacked}
+        <span class="mt-4 flex items-baseline gap-2">
+          <b
+            class="font-display group-hover/goal:text-accent text-[2.5rem] leading-10 font-extrabold transition-colors duration-150">
+            {goal.completed}
+          </b>
+          <span class="text-[17px]">
+            {(goal.completed > 1
+              ? m.home_goal_noun_many
+              : m.home_goal_noun_one)({ target: goal.target })}
+          </span>
+        </span>
+        <span class="text-soft mt-1.5 block text-[15px]">
+          {remaining > 0
+            ? m.home_goal_left({ count: remaining, year })
+            : m.reading_goal_reached()}
+        </span>
+      {:else}
+        <span class="mt-2 block truncate text-[15px]">
+          <b
+            class="group-hover/goal:text-accent transition-colors duration-150">
+            {(goal.completed > 1
+              ? m.reading_goal_count_many
+              : m.reading_goal_count_one)({
+              completed: goal.completed,
+              target: goal.target,
+            })}
+          </b>
+          {#if wide}
+            <span class="text-soft">
+              {m.home_goal_year({ year })}
+            </span>
+          {/if}
+        </span>
+      {/if}
+    </button>
   {:else if hasGoal}
     <button
       type="button"
@@ -65,16 +126,7 @@
         size={gaugeSize} />
       <span class="min-w-0">
         <span class="timecode text-fg block text-lg font-semibold">
-          {#if isUiV2()}
-            {(goal.completed > 1
-              ? m.reading_goal_count_many
-              : m.reading_goal_count_one)({
-              completed: goal.completed,
-              target: goal.target,
-            })}
-          {:else}
-            {goal.completed} / {goal.target}
-          {/if}
+          {goal.completed} / {goal.target}
         </span>
         {#if wide}
           <span class="text-dim block text-xs">

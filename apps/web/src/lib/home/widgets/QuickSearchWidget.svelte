@@ -12,6 +12,8 @@
   import type { BoxSize } from "#lib/home/sizing.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import Combobox from "#lib/ui/Combobox.svelte";
   import type { Domain } from "@loomkeep/shared/enums";
 
   let { size }: { size: BoxSize } = $props();
@@ -51,12 +53,22 @@
     size.width >= 200 + (choices.length + Number(hasAll)) * 96,
   );
   const narrow = $derived(size.width < 320);
+  // The V2 folds the domains into a menu rather than cutting the sentence.
+  const folded = $derived(
+    isUiV2() && size.width < 420 + (choices.length + 1) * 44,
+  );
+  const domainOptions = $derived([
+    { value: ALL, label: m.search_tab_all() },
+    ...choices.map((d) => ({ value: d as string, label: DOMAINS[d].label })),
+  ]);
   const placeholder = $derived(
-    domain === ALL
-      ? m.search_placeholder_all()
-      : domain
-        ? m.search_placeholder({ domain: DOMAINS[domain].searchHint })
-        : "",
+    isUiV2() && size.width < 640
+      ? m.home_search_short()
+      : domain === ALL
+        ? m.search_placeholder_all()
+        : domain
+          ? m.search_placeholder({ domain: DOMAINS[domain].searchHint })
+          : "",
   );
 
   function submit(event: SubmitEvent) {
@@ -74,7 +86,15 @@
     class="bar card"
     style={`--domain-accent: ${domain === ALL ? "var(--accent)" : DOMAINS[domain].accent}`}
     onsubmit={submit}>
-    {#if showDomains}
+    {#if showDomains && folded}
+      <div class="order-1 flex-none [&_button]:h-8 [&_button]:min-h-0">
+        <Combobox
+          label={m.home_quick_search_domains()}
+          options={domainOptions}
+          values={[domain]}
+          onChange={([value]) => (picked = value as typeof picked)} />
+      </div>
+    {:else if showDomains}
       <div
         class="domains"
         role="group"
@@ -109,7 +129,7 @@
         {/each}
       </div>
     {/if}
-    {#if !narrow}
+    {#if !narrow || isUiV2()}
       <Icon name="search" class="text-dim h-4 w-4 shrink-0" />
     {/if}
     <input
@@ -197,8 +217,10 @@
 
   /* The V2: a plain field, the words first and the domains at its end. */
   :global([data-ui="v2"]) .bar {
+    overflow: visible;
     border: 0;
-    background: var(--surface-2);
+    border-radius: 14px;
+    background: var(--surface);
     padding: 0 0.375rem 0 1rem;
   }
 
@@ -218,8 +240,8 @@
   }
 
   :global([data-ui="v2"]) .domain.active {
-    background: var(--surface);
-    color: var(--fg);
+    background: var(--fg);
+    color: var(--bg);
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -43,7 +43,7 @@
 <div
   id={anchor || undefined}
   use:flashAnchor={{ anchor, hash: page.url.hash }}
-  class="ruled-row {cls}">
+  class={cls}>
   <svelte:element
     this={tag}
     {href}
@@ -52,17 +52,11 @@
     type={tag === "button" ? "button" : undefined}
     target={external ? "_blank" : undefined}
     rel={external ? "noopener noreferrer" : undefined}
-    class="group/row flex w-full items-center gap-4 rounded-xl px-3.5 py-3 text-left transition-colors duration-150 {tag ===
-    'div'
-      ? ''
-      : 'hover:bg-surface-2'}">
+    class="setting-link group/row flex items-center gap-4 text-left transition-colors duration-150">
     {#if mark}
-      <span
-        class="bg-surface-2 group-hover/row:bg-surface grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-colors duration-150">
-        {@render mark()}
-      </span>
+      <span class="setting-mark">{@render mark()}</span>
     {:else if icon}
-      <Icon name={icon} class="text-soft h-5.5 w-5.5 shrink-0" />
+      <span class="setting-mark"><Icon name={icon} class="h-5 w-5" /></span>
     {/if}
     <span class="min-w-0 flex-1">
       <span class="block font-semibold">{title}</span>

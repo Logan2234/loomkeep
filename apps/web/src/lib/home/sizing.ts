@@ -14,6 +14,16 @@ export interface BoxSize {
 const SHELL_X = 16 * 2 + 2;
 const SHELL_Y = 16 * 2 + 24 + 12 + 2;
 
+/**
+ * How « Que regarder ce soir ? » shows its idea in the V2: over the whole block,
+ * straight on the page with its facts beside it, or in its own colours.
+ */
+export const tonightLook = ({
+  width,
+  height,
+}: BoxSize): "poster" | "facts" | "wide" =>
+  width < 340 ? "poster" : width >= 520 && height >= 280 ? "wide" : "facts";
+
 export const bodyOf = (size: BoxSize): BoxSize => ({
   width: Math.max(0, size.width - SHELL_X),
   height: Math.max(0, size.height - SHELL_Y),

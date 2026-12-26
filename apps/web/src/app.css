@@ -257,6 +257,10 @@ body {
   .setting-list {
     @apply border-border bg-surface divide-border divide-y overflow-hidden rounded-xl border;
   }
+  /* The tile an icon sits on in the V2, a bare icon here. */
+  .setting-mark {
+    @apply contents;
+  }
   .setting-heading {
     @apply text-dim mt-6 mb-2 block font-mono tracking-[0.14em] uppercase tabular-nums;
 

@@ -8,6 +8,8 @@
     key,
     label,
     title,
+    hint,
+    strip = false,
     empty,
     disabled = () => false,
     row,
@@ -19,6 +21,10 @@
     label: string;
     /** Above the items, when they need saying what they are. */
     title?: string;
+    /** At the end of the title's line. */
+    hint?: string;
+    /** The items side by side, as covers, rather than one per line. */
+    strip?: boolean;
     /** Said when there's nothing to offer. */
     empty: string;
     /** Shown but not offered: its row says why. */
@@ -46,7 +52,7 @@
     void highlighted;
     list
       ?.querySelector('[aria-selected="true"]')
-      ?.scrollIntoView({ block: "nearest" });
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   });
 
   /** The composer's keys while the picker is open; true when handled here. */
@@ -60,9 +66,12 @@
     const index = offered.findIndex((item) => key(item) === highlighted);
     if (index === -1) return false;
 
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    const forward = ["ArrowDown", ...(strip ? ["ArrowRight"] : [])];
+    const back = ["ArrowUp", ...(strip ? ["ArrowLeft"] : [])];
+
+    if (forward.includes(event.key) || back.includes(event.key)) {
       event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : offered.length - 1;
+      const step = forward.includes(event.key) ? 1 : offered.length - 1;
       highlighted = key(offered[(index + step) % offered.length]);
       return true;
     }
@@ -80,16 +89,23 @@
 <div
   transition:scale={{ duration: reduced ? 0 : 150, start: 0.97 }}
   bind:this={list}
-  class="border-border bg-surface absolute inset-x-0 bottom-full z-30 mb-2 max-h-72 overflow-y-auto rounded-xl border p-1.5 shadow-xl"
+  class="border-border bg-surface v2:bg-surface-2 v2:max-h-84 v2:rounded-[18px] v2:border-0 v2:p-2 v2:shadow-[0_18px_50px_rgb(0_0_0/0.4)] absolute inset-x-0 bottom-full z-30 mb-2 max-h-72 overflow-y-auto rounded-xl border p-1.5 shadow-xl"
   style="transform-origin: bottom left;">
   {#if title}
     <p
-      class="text-dim text-micro px-2 pt-1 pb-1.5 font-mono tracking-widest uppercase">
+      class="text-dim text-micro v2:text-fg v2:font-sans v2:text-base v2:font-bold v2:tracking-normal v2:normal-case v2:px-2.5 v2:pt-1.5 v2:pb-2 flex items-baseline justify-between gap-3 px-2 pt-1 pb-1.5 font-mono tracking-widest uppercase">
       {title}
+      {#if hint}
+        <span class="text-soft text-sm font-normal">{hint}</span>
+      {/if}
     </p>
   {/if}
   {#if items.length > 0}
-    <div role="listbox" aria-label={label}>
+    <div
+      role="listbox"
+      aria-label={label}
+      aria-orientation={strip ? "horizontal" : undefined}
+      class={strip ? "no-scrollbar flex items-end gap-1 overflow-x-auto" : ""}>
       {#each items as item (key(item))}
         {@const off = disabled(item)}
         <button
@@ -97,8 +113,12 @@
           role="option"
           aria-selected={highlighted === key(item)}
           aria-disabled={off}
-          class="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors duration-150
-            {highlighted === key(item) ? 'bg-surface-2' : ''}
+          class="{strip
+            ? 'w-24 shrink-0 rounded-[14px] p-1.5'
+            : 'flex w-full items-center gap-3 rounded-lg px-2 py-1.5'} v2:rounded-xl text-left transition-colors duration-150
+            {highlighted === key(item)
+            ? 'v2:bg-(--surface-2-hover) bg-surface-2'
+            : ''}
             {off ? 'cursor-default opacity-60' : ''}"
           onmousedown={(e) => e.preventDefault()}
           onmouseenter={() => {

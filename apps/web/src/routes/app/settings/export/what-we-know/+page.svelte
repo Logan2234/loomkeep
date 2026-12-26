@@ -114,15 +114,14 @@
 {/snippet}
 
 {#snippet countRow(label: string, count: number)}
-  <li class="v2:px-0 v2:py-2 flex items-center justify-between gap-3 px-4 py-3">
+  <li class="flex items-center justify-between gap-3 px-4 py-3">
     <span>{label}</span>
     <span class="timecode text-sm">{formatNumber(count)}</span>
   </li>
 {/snippet}
 
 {#snippet keepRow(when: string, what: string, hint?: string)}
-  <li
-    class="v2:px-0 v2:py-2 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3 px-4 py-3">
+  <li class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3 px-4 py-3">
     <span
       class="timecode text-accent v2:text-fg v2:text-base text-sm font-bold">
       {when}
@@ -157,7 +156,7 @@
 
         {#if appConfig.socialEnabled}
           <div
-            class="inset-card v2:rounded-none v2:border-0 v2:bg-transparent v2:px-0 mt-4 overflow-x-auto px-4">
+            class="inset-card v2:rounded-[18px] v2:px-4.5 v2:py-1.5 mt-4 overflow-x-auto px-4">
             <table class="w-full text-sm md:text-base">
               <thead>
                 <tr class="border-border v2:border-b-0 v2:text-dim border-b">
@@ -381,7 +380,7 @@
           )}
         </div>
         <div class="mt-4 grid gap-3 md:grid-cols-2">
-          <div class="inset-card v2:border-0 v2:bg-transparent v2:p-0 p-4">
+          <div class="inset-card v2:rounded-[18px] v2:p-4.5 p-4">
             <h3 class="font-semibold">
               {m.settings_data_overview_admin_sees()}
             </h3>
@@ -393,7 +392,7 @@
               <li>{m.settings_data_overview_admin_export()}</li>
             </ul>
           </div>
-          <div class="inset-card v2:border-0 v2:bg-transparent v2:p-0 p-4">
+          <div class="inset-card v2:rounded-[18px] v2:p-4.5 p-4">
             <h3 class="font-semibold">
               {m.settings_data_overview_admin_not_sees()}
             </h3>

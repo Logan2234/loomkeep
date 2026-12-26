@@ -363,8 +363,8 @@
 
 <SettingsSection slug="delete-account">
   <section
-    class="border-danger/50 bg-danger/5 v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 overflow-hidden rounded-xl border">
-    <div class="v2:p-0 p-5 md:p-6">
+    class="border-danger/50 bg-danger/5 setting-panel v2:border-0 v2:bg-surface v2:rounded-[18px] v2:md:flex v2:md:flex-wrap v2:md:items-center v2:md:gap-x-8 overflow-hidden rounded-xl border">
+    <div class="v2:min-w-0 v2:flex-1 v2:p-0 p-5 md:p-6">
       <h2 class="font-display text-danger v2:hidden text-lg font-bold">
         {m.settings_danger_zone_title()}
       </h2>
@@ -395,7 +395,7 @@
       {/if}
     </div>
     <div
-      class="border-danger/30 v2:mt-6 v2:border-0 v2:p-0 flex flex-wrap items-center gap-2 border-t px-5 py-4 md:px-6">
+      class="border-danger/30 v2:mt-5 v2:md:mt-0 v2:border-0 v2:p-0 flex flex-wrap items-center gap-2 border-t px-5 py-4 md:px-6">
       {#if scheduledFor}
         <button
           class="btn btn-primary"
@@ -413,7 +413,10 @@
       {/if}
     </div>
     {#if cancelMut.error}
-      <p class="text-danger px-5 pb-4 text-sm md:px-6">{cancelMut.error}</p>
+      <p
+        class="text-danger v2:w-full v2:px-0 v2:pt-3 v2:pb-0 px-5 pb-4 text-sm md:px-6">
+        {cancelMut.error}
+      </p>
     {/if}
   </section>
 

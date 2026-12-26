@@ -1,7 +1,9 @@
-import type { MessageDto } from "#lib/api/generated/contracts.js";
+import type { MessageDto, UserDto } from "#lib/api/generated/contracts.js";
+import { auth } from "#lib/auth/auth.svelte.js";
 import { ratingLabel } from "#lib/chat/attachments.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -575,5 +577,152 @@ describe("ChatMessageItem", () => {
     );
 
     expect(onreply).toHaveBeenCalledWith(MINE);
+  });
+});
+
+describe("the V2's cards", () => {
+  const SEVERANCE = {
+    kind: "SERIES",
+    title: "Severance",
+    imageUrl: null,
+    href: "/app/media/series/95396",
+    year: 2022,
+    inLibrary: false,
+    senderRating: 9.5,
+  } as const;
+  const received: MessageDto = {
+    ...MINE,
+    mine: false,
+    authorId: "u2",
+    text: null,
+  };
+
+  function renderV2(message: MessageDto) {
+    applyUiVersion(true);
+    renderWithQuery(ChatMessageItem, {
+      message,
+      writable: true,
+      endOfGroup: true,
+      time: "21:14",
+      peerName: "Alice Martin",
+      onedit: vi.fn(),
+      onreport: vi.fn(),
+    });
+  }
+
+  afterEach(() => {
+    applyUiVersion(false);
+    auth.user = null;
+  });
+
+  it("says who recommends a work, and what they rated it", () => {
+    renderV2({ ...received, works: [SEVERANCE] });
+
+    expect(screen.getByText(m.chat_reco_from({ name: "Alice" }))).toBeTruthy();
+    expect(screen.getByText("9.5")).toBeTruthy();
+  });
+
+  it("doesn't call a pasted link a recommendation", () => {
+    renderV2({
+      ...received,
+      text: "https://www.themoviedb.org/tv/95396",
+      works: [SEVERANCE],
+    });
+
+    expect(screen.queryByText(m.chat_reco_from({ name: "Alice" }))).toBeNull();
+  });
+
+  it("keeps a spoiler's words out of the page until read, and hides them again", async () => {
+    const user = userEvent.setup();
+    renderV2({ ...received, text: "Richie leaves", spoiler: true });
+    expect(document.body.textContent).not.toContain("Richie");
+
+    await user.click(
+      screen.getByRole("button", { name: m.chat_spoiler_touch() }),
+    );
+    expect(await screen.findByText("Richie leaves")).toBeTruthy();
+
+    await user.click(
+      screen.getByRole("button", { name: m.chat_spoiler_hide() }),
+    );
+    await waitFor(() =>
+      expect(document.body.textContent).not.toContain("Richie"),
+    );
+  });
+
+  it("answers first with the service both members have", async () => {
+    auth.user = { id: "me" } as UserDto;
+    const member = (id: string, displayName: string) => ({
+      id,
+      username: id,
+      displayName,
+      avatarUrl: null,
+    });
+    const offer = (id: number, name: string, members: object[]) => ({
+      provider: { id, name, logoUrl: null },
+      kind: "flatrate",
+      members,
+    });
+    server.use(
+      http.get(apiUrl("/chat/messages/:id/where"), () =>
+        HttpResponse.json({
+          region: "FR",
+          link: null,
+          offers: [
+            offer(1, "Max", [member("u2", "Alice Martin")]),
+            offer(2, "Netflix", [
+              member("me", "Logan"),
+              member("u2", "Alice Martin"),
+            ]),
+          ],
+        }),
+      ),
+    );
+    renderV2({ ...received, where: true, works: [SEVERANCE] });
+
+    expect(
+      await screen.findByText(
+        m.chat_where_both({ name: "Alice", service: "Netflix" }),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(m.chat_where_has({ name: "Alice" }))).toBeTruthy();
+  });
+
+  it("says where each member is in a saga", async () => {
+    const work = (title: string) => ({
+      title,
+      imageUrl: null,
+      href: null,
+      upcoming: false,
+    });
+    const at = (
+      id: string,
+      displayName: string,
+      mine: boolean,
+      steps: string[],
+    ) => ({
+      user: { id, username: id, displayName, avatarUrl: null },
+      mine,
+      steps,
+    });
+    server.use(
+      http.get(apiUrl("/chat/messages/:id/saga"), () =>
+        HttpResponse.json({
+          domain: "MEDIA",
+          title: "Dune",
+          works: [work("Dune"), work("Dune: Part Two")],
+          members: [
+            at("me", "Logan", true, ["done", "none"]),
+            at("u2", "Alice Martin", false, ["done", "done"]),
+          ],
+        }),
+      ),
+    );
+    renderV2({ ...received, saga: { domain: "MEDIA", key: "TMDB:1" } });
+
+    expect(await screen.findByText(m.chat_saga_you_at({ n: 1 }))).toBeTruthy();
+    expect(
+      screen.getByText(m.chat_saga_they_all({ name: "Alice" })),
+    ).toBeTruthy();
   });
 });

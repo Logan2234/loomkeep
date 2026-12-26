@@ -37,7 +37,10 @@ import {
 } from "./dto/episode-listens.dto";
 import { PodcastDetailResponseDto } from "./dto/podcast-detail-response.dto";
 import { PodcastStatusCountsQueryDto } from "./dto/podcast-entries-query.dto";
-import { PodcastEntryResponseDto } from "./dto/podcast-entry-response.dto";
+import {
+  PodcastEntryResponseDto,
+  PodcastToListenResponseDto,
+} from "./dto/podcast-entry-response.dto";
 import { PodcastEpisodesResponseDto } from "./dto/podcast-episode-response.dto";
 import { PodcastEpisodesQueryDto } from "./dto/podcast-episodes-query.dto";
 import { PodcastSearchResponseDto } from "./dto/podcast-search-response.dto";
@@ -93,10 +96,10 @@ export class PodcastsController {
 
   /** The shows with an episode waiting, for the home page. */
   @Get("to-listen")
-  @ApiOkResponse({ type: PodcastEntryResponseDto, isArray: true })
+  @ApiOkResponse({ type: PodcastToListenResponseDto, isArray: true })
   listToListen(
     @CurrentUser() user: JwtPayload,
-  ): Promise<PodcastEntryResponseDto[]> {
+  ): Promise<PodcastToListenResponseDto[]> {
     return this.library.listToListen(user.sub);
   }
 

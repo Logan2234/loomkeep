@@ -26,7 +26,7 @@ export class MessageCardService {
     const idsOf = (ids: (string | null)[]) => [
       ...new Set(ids.filter((id): id is string => id !== null)),
     ];
-    const [owned, reviews, lists] = await Promise.all([
+    const [owned, reviews, lists, ratings] = await Promise.all([
       this.ownedWorks(
         viewerId,
         live.flatMap((row) => row.embeds),
@@ -38,8 +38,18 @@ export class MessageCardService {
         viewerId,
         idsOf(live.map((row) => row.command?.listId ?? null)),
       ),
+      this.reviews.senderRatings(
+        viewerId,
+        live.flatMap((row) =>
+          row.embeds.flatMap(({ targetType, targetId }) =>
+            row.authorId && targetType && targetId
+              ? [{ userId: row.authorId, targetType, targetId }]
+              : [],
+          ),
+        ),
+      ),
     ]);
-    return { owned, reviews, lists };
+    return { owned, reviews, lists, ratings };
   }
 
   async dtoFor(row: MessageRow, viewerId: string): Promise<MessageResponseDto> {

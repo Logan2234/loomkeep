@@ -114,7 +114,7 @@
 <SettingsSection slug="domains">
   {#if auth.user}
     <div
-      class="grid {v2 ? '' : 'gap-3 sm:grid-cols-2 lg:grid-cols-3'}"
+      class={v2 ? "setting-rows" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"}
       use:dragHandleZone={{
         items: dragItems,
         dragDisabled: reorderMut.loading,
@@ -143,7 +143,7 @@
               style:--drag-scale={reduced ? 1 : 1.02}
               style:--drag-duration={reduced ? "0ms" : "150ms"}
               data-dragging="false"
-              class="domain-row bg-bg flex min-h-17.5 items-center gap-3 rounded-2xl md:gap-4">
+              class="domain-row bg-surface flex items-center gap-3 rounded-xl md:gap-4">
               <span
                 use:dragHandle
                 aria-label={m.common_reorder()}
@@ -156,14 +156,14 @@
                 <Icon name={d.icon} class="h-5.5 w-5.5" />
               </span>
               <div class="min-w-0 flex-1">
-                <p class="font-semibold">
+                <p class="flex flex-wrap items-center gap-x-2 font-semibold">
                   {d.label}
                   {#if d.comingSoon}
-                    <Pill tone="neutral" class="ml-1.5">
+                    <Pill tone="neutral">
                       {m.common_coming_soon()}
                     </Pill>
                   {:else if d.earlyAccess}
-                    <EarlyAccessBadge class="ml-1.5" />
+                    <EarlyAccessBadge />
                   {/if}
                 </p>
                 <p class="text-soft text-sm">

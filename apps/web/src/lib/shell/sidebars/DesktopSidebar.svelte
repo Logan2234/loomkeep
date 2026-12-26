@@ -10,6 +10,7 @@
   import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
   import { useMyLevel } from "#lib/gamification/my-level.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { bell, bellLink } from "#lib/notifications/bell.svelte.js";
   import { DOMAINS } from "#lib/constants/domains.js";
   import EarlyAccessBadge from "#lib/premium/EarlyAccessBadge.svelte";
   import NewBadge from "#lib/premium/NewBadge.svelte";
@@ -17,6 +18,9 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import {
+    ALERTS_ENTRY,
+    type Destination,
+    ALERTS_HREF,
     MESSAGES_HREF,
     profileHref as resolveProfileHref,
     visibleNavSections,
@@ -74,6 +78,14 @@
   let { children }: { children: Snippet } = $props();
 
   const chatUnread = useChatUnreadCount();
+
+  /** What waits behind an entry of the menu. */
+  const waiting = (href: string): number =>
+    href === MESSAGES_HREF
+      ? chatUnread.count
+      : href === ALERTS_HREF
+        ? bell.badge
+        : 0;
   const myLevel = useMyLevel();
   const reportsPending = useReportsPendingCount();
   const adminUpdate = useAdminUpdateAvailable();
@@ -85,6 +97,7 @@
       socialEnabled: appConfig.socialEnabled,
       gamificationEnabled: appConfig.gamificationEnabled,
       messages: isV2 && appConfig.chatEnabled,
+      alerts: isV2,
     }),
   );
 
@@ -170,6 +183,57 @@
   });
 </script>
 
+{#snippet menuLink(item: Destination)}
+  {@const active = item.match(page.url.pathname)}
+
+  <a
+    href={item.href}
+    aria-current={active ? "page" : undefined}
+    {...item.href === ALERTS_HREF ? bellLink() : {}}
+    title={expanded ? undefined : item.label}
+    class="
+                flex shrink-0 items-center overflow-hidden rounded-xl
+                transition-colors
+                {active
+      ? 'text-accent'
+      : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}
+                ">
+    <span class="relative grid h-10 w-10 shrink-0 place-items-center">
+      <Icon name={item.icon} class="h-5 w-5" />
+      {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
+        <span
+          class="bg-accent ring-surface v2:ring-bg absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2"
+          aria-hidden="true"></span>
+      {/if}
+      {#if waiting(item.href) > 0 && !expanded}
+        <span
+          class="bg-btn text-btn-fg absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold"
+          aria-hidden="true">
+          {cappedCount(waiting(item.href), 9)}
+        </span>
+      {/if}
+    </span>
+
+    <span
+      class="flex flex-1 items-center gap-1.5 text-sm font-semibold whitespace-nowrap transition-opacity
+                  {expanded ? 'opacity-100' : 'opacity-0'}">
+      {item.label}
+      {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
+        <NewBadge />
+      {/if}
+      {#if item.domain && DOMAINS[item.domain].earlyAccess}
+        <EarlyAccessBadge />
+      {/if}
+      {#if waiting(item.href) > 0}
+        <span
+          class="bg-btn text-btn-fg mr-2 ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold">
+          {cappedCount(waiting(item.href), 99)}
+        </span>
+      {/if}
+    </span>
+  </a>
+{/snippet}
+
 {#snippet footerLink(link: {
   href: string;
   label: string;
@@ -204,6 +268,7 @@
 
 <div class="flex min-h-svh">
   <aside
+    data-menu
     class="group/menu border-border bg-surface v2:border-transparent v2:bg-transparent sticky top-0 hidden h-svh shrink-0 flex-col overflow-hidden border-r px-3 py-3 transition-[width] duration-200 md:flex
     {expanded ? 'w-60' : 'w-16'}"
     onmouseenter={() => (hovered = true)}
@@ -415,54 +480,7 @@
                   </span>
                 </div>
               {:else}
-                {@const active = item.match(page.url.pathname)}
-
-                <a
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  title={expanded ? undefined : item.label}
-                  class="
-                flex shrink-0 items-center overflow-hidden rounded-xl
-                transition-colors
-                {active
-                    ? 'text-accent'
-                    : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}
-                ">
-                  <span
-                    class="relative grid h-10 w-10 shrink-0 place-items-center">
-                    <Icon name={item.icon} class="h-5 w-5" />
-                    {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
-                      <span
-                        class="bg-accent ring-surface v2:ring-bg absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2"
-                        aria-hidden="true"></span>
-                    {/if}
-                    {#if item.href === MESSAGES_HREF && chatUnread.count > 0 && !expanded}
-                      <span
-                        class="bg-btn text-btn-fg absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold"
-                        aria-hidden="true">
-                        {cappedCount(chatUnread.count, 9)}
-                      </span>
-                    {/if}
-                  </span>
-
-                  <span
-                    class="flex flex-1 items-center gap-1.5 text-sm font-semibold whitespace-nowrap transition-opacity
-                  {expanded ? 'opacity-100' : 'opacity-0'}">
-                    {item.label}
-                    {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
-                      <NewBadge />
-                    {/if}
-                    {#if item.domain && DOMAINS[item.domain].earlyAccess}
-                      <EarlyAccessBadge />
-                    {/if}
-                    {#if item.href === MESSAGES_HREF && chatUnread.count > 0}
-                      <span
-                        class="bg-btn text-btn-fg mr-2 ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold">
-                        {cappedCount(chatUnread.count, 99)}
-                      </span>
-                    {/if}
-                  </span>
-                </a>
+                {@render menuLink(item)}
               {/if}
             {/each}
           {/each}
@@ -485,7 +503,9 @@
 
     <div
       class="border-border v2:border-transparent mt-2 flex flex-col gap-1 border-t pt-2">
-      {#if isV2 && !inAdmin}
+      {#if isV2 && inAdmin}
+        {@render menuLink(ALERTS_ENTRY)}
+      {:else if isV2}
         {@render footerLink({
           href: "/app/settings",
           label: m.common_settings(),

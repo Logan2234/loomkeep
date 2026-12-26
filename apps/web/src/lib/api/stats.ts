@@ -59,5 +59,8 @@ export const getProfileFigures = (
   });
 
 /** What the viewer was on around `date` (local YYYY-MM-DD) a year ago. */
-export const getOnThisDay = (date: string) =>
-  typedRequest("/stats/on-this-day", { query: { date } });
+/** The same day of the `years` before, the latest first. */
+export const getOnThisDay = (date: string, years = 1) =>
+  typedRequest("/stats/on-this-day", {
+    query: { date, years: String(years) },
+  });

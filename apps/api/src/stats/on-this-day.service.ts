@@ -14,7 +14,7 @@ import { anniversaryWindow, rankByAnniversary } from "./on-this-day.util";
 
 /**
  * The home-page widget that needs its own query: what you were on a year
- * ago ("Il y a un an"). Counting stats, so free — nothing here is premium.
+ * ago ("Il y a un an"), or on the same day of each of the years before. Counting stats, so free — nothing here is premium.
  */
 @Injectable()
 export class OnThisDayService {
@@ -23,12 +23,28 @@ export class OnThisDayService {
     private readonly domainGate: DomainGateService,
   ) {}
 
+  /** The latest year first, then the closest to the day. */
   async onThisDay(
     userId: string,
     date: string,
+    years = 1,
   ): Promise<OnThisDayEntryResponseDto[]> {
     const enabled = await this.domainGate.getEnabledDomains(userId);
-    const { center, from, to } = anniversaryWindow(date);
+    const byYear = await Promise.all(
+      Array.from({ length: years }, (_, i) =>
+        this.yearsBack(userId, enabled, date, i + 1),
+      ),
+    );
+    return byYear.flat();
+  }
+
+  private async yearsBack(
+    userId: string,
+    enabled: Domain[],
+    date: string,
+    back: number,
+  ): Promise<OnThisDayEntryResponseDto[]> {
+    const { center, from, to } = anniversaryWindow(date, back);
     const within = { gte: from, lt: to };
     const entries: OnThisDayEntryResponseDto[] = [];
     const push = (

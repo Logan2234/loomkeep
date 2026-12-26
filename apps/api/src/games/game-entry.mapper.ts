@@ -39,6 +39,7 @@ export function toEntryDto(
     notes: entry.notes,
     favorite: entry.favorite,
     playtimeMinutes: entry.playtimeMinutes,
+    usualPlaytimeMinutes: entry.gameItem.timeToBeatNormallyMin,
     trackedPlaytimeMinutes: entry.trackedPlaytimeMinutes,
     steamPlaytimeMinutes: entry.steamPlaytimeMinutes,
     steamSyncedAt: entry.steamSyncedAt?.toISOString() ?? null,

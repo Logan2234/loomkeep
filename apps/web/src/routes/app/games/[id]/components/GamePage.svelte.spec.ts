@@ -68,6 +68,7 @@ const ENTRY: GameEntryDto = {
   notes: null,
   favorite: false,
   playtimeMinutes: 480,
+  usualPlaytimeMinutes: null,
   trackedPlaytimeMinutes: 480,
   steamPlaytimeMinutes: null,
   steamSyncedAt: null,

@@ -173,5 +173,6 @@
   "newsletter_choose": "Scegli cosa ricevere",
   "cancel_deletion_kept_title": "Il tuo account è conservato",
   "cancel_deletion_kept_body": "Non è stato eliminato nulla. Se non l'hai chiesto tu, cambia la password.",
-  "cancel_deletion_dead": "Potrebbe essere scaduto o già usato. Il tuo account ti dirà a che punto è."
+  "cancel_deletion_dead": "Potrebbe essere scaduto o già usato. Il tuo account ti dirà a che punto è.",
+  "nav_waiting": "{label}, {count} non letti"
 }

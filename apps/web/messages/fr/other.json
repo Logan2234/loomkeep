@@ -173,5 +173,6 @@
   "newsletter_choose": "Choisir ce que je reçois",
   "cancel_deletion_kept_title": "Ton compte est conservé",
   "cancel_deletion_kept_body": "Rien n'a été supprimé. Si tu n'es pas à l'origine de la demande, change ton mot de passe.",
-  "cancel_deletion_dead": "Il a peut-être expiré, ou déjà servi. Ton compte te dira où il en est."
+  "cancel_deletion_dead": "Il a peut-être expiré, ou déjà servi. Ton compte te dira où il en est.",
+  "nav_waiting": "{label}, {count} non lus"
 }

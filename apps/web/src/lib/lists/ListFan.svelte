@@ -6,10 +6,13 @@
   let {
     covers,
     large = false,
+    card,
   }: {
     covers: (string | null)[];
     /** At the top of the list's own page. */
     large?: boolean;
+    /** The width of a cover, where the usual one doesn't fit. */
+    card?: string;
   } = $props();
 
   const SHOWN = 4;
@@ -20,6 +23,7 @@
   class="fan relative isolate block"
   class:large
   style:--count={Math.max(1, shown.length)}
+  style:--card={card}
   aria-hidden="true">
   {#each shown as url, i (`${i}:${url}`)}
     <span

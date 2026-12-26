@@ -245,7 +245,7 @@
         : `v2:min-h-10.5 v2:rounded-[10px] relative inline-flex max-w-[calc(100vw-1rem)] items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1 disabled:pointer-events-none disabled:opacity-40 ${
             multiselect && values.length > 0
               ? "border-accent text-accent"
-              : "v2:border-transparent v2:bg-hover v2:text-fg v2:hover:bg-surface-2 border-border text-dim hover:text-fg"
+              : "v2:border-transparent v2:bg-(--picker,var(--hover)) v2:text-fg v2:hover:bg-(--picker-hover,var(--surface-2)) border-border text-dim hover:text-fg"
           }`}
       aria-haspopup="listbox"
       aria-expanded={open}

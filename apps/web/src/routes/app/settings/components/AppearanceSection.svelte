@@ -146,15 +146,15 @@
       <div
         id="theme"
         use:flashAnchor={{ anchor: "theme", hash: page.url.hash }}
-        class="mb-4">
+        class="mb-3">
         <h2 class="setting-title mb-3">{m.common_theme()}</h2>
-        <div class="flex gap-4">
+        <div class="setting-panel flex gap-4 max-sm:gap-3">
           {#each THEME_DEFINITIONS as theme (theme.mode)}
-            <ThemePreview {theme} />
+            <ThemePreview {theme} class="flex-1" />
           {/each}
         </div>
       </div>
-      {@render language()}
+      <div class="setting-rows">{@render language()}</div>
     </section>
 
     <section>
@@ -167,7 +167,7 @@
         </p>
         {@render navStyles()}
       </div>
-      <div class="mt-3.5">
+      <div class="setting-rows mt-3">
         <SettingRow
           anchor="home-layout"
           label={m.settings_home_layout_title()}
@@ -189,39 +189,41 @@
       id="accessibility"
       use:flashAnchor={{ anchor: "accessibility", hash: page.url.hash }}>
       <h2 class="setting-title mb-3">{m.settings_reading_comfort()}</h2>
-      <SettingRow
-        label={m.settings_accessibility_density_title()}
-        description={m.settings_accessibility_density_description()}>
-        {#snippet control()}
-          <SegmentedControl
-            label={m.settings_accessibility_density_title()}
-            options={DENSITY_OPTIONS}
-            value={accessibility.density}
-            onChange={(value) => accessibility.setDensity(value)} />
-        {/snippet}
-      </SettingRow>
-      <SettingRow
-        label={m.settings_accessibility_contrast_title()}
-        description={m.settings_accessibility_contrast_description()}>
-        {#snippet control()}
-          <SegmentedControl
-            label={m.settings_accessibility_contrast_title()}
-            options={CONTRAST_OPTIONS}
-            value={accessibility.contrast}
-            onChange={(value) => accessibility.setContrast(value)} />
-        {/snippet}
-      </SettingRow>
-      <SettingRow
-        label={m.settings_accessibility_motion_title()}
-        description={m.settings_accessibility_motion_description()}>
-        {#snippet control()}
-          <SegmentedControl
-            label={m.settings_accessibility_motion_title()}
-            options={MOTION_OPTIONS}
-            value={accessibility.motion}
-            onChange={(value) => accessibility.setMotion(value)} />
-        {/snippet}
-      </SettingRow>
+      <div class="setting-rows">
+        <SettingRow
+          label={m.settings_accessibility_density_title()}
+          description={m.settings_accessibility_density_description()}>
+          {#snippet control()}
+            <SegmentedControl
+              label={m.settings_accessibility_density_title()}
+              options={DENSITY_OPTIONS}
+              value={accessibility.density}
+              onChange={(value) => accessibility.setDensity(value)} />
+          {/snippet}
+        </SettingRow>
+        <SettingRow
+          label={m.settings_accessibility_contrast_title()}
+          description={m.settings_accessibility_contrast_description()}>
+          {#snippet control()}
+            <SegmentedControl
+              label={m.settings_accessibility_contrast_title()}
+              options={CONTRAST_OPTIONS}
+              value={accessibility.contrast}
+              onChange={(value) => accessibility.setContrast(value)} />
+          {/snippet}
+        </SettingRow>
+        <SettingRow
+          label={m.settings_accessibility_motion_title()}
+          description={m.settings_accessibility_motion_description()}>
+          {#snippet control()}
+            <SegmentedControl
+              label={m.settings_accessibility_motion_title()}
+              options={MOTION_OPTIONS}
+              value={accessibility.motion}
+              onChange={(value) => accessibility.setMotion(value)} />
+          {/snippet}
+        </SettingRow>
+      </div>
     </section>
   </div>
 {:else}

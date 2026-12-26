@@ -5,6 +5,7 @@
   // it but keeps its padding, which HomeGrid takes back from the page gutters.
   import Icon from "#lib/ui/Icon.svelte";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import type { Snippet } from "svelte";
 
@@ -41,7 +42,15 @@
         </span>
       {/if}
     </h2>
-    {#if href}
+    {#if href && isUiV2()}
+      <a
+        {href}
+        aria-label={linkLabel ?? m.common_see()}
+        title={linkLabel ?? m.common_see()}
+        class="text-dim hover:bg-surface-2 hover:text-fg relative -mr-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-[10px] transition-colors duration-150 after:absolute after:-inset-1.5">
+        <Icon name="chevron-right" class="h-4.5 w-4.5" />
+      </a>
+    {:else if href}
       <a {href} class="btn-text group shrink-0">
         {linkLabel ?? m.common_see()}
         <Icon
