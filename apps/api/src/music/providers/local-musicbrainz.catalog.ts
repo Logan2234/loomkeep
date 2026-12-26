@@ -170,7 +170,6 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
       albumType: album.type,
       releaseDate: toIsoDate(date),
       releaseDatePrecision: datePrecision(date),
-      primaryArtistId: album.credits?.[0]?.id ?? null,
       artistCredits: album.credits ?? [],
       wikidataId: wikidataIdFrom(urlRelations),
       externalIds: [{ source: MusicSource.MUSICBRAINZ, externalId: album.gid }],

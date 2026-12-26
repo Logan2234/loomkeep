@@ -158,7 +158,7 @@ export class MediaItemService {
 
         if (item.type === "MOVIE") {
           try {
-            await this.sagas.sync(item.type as MediaType, sourceId);
+            await this.sagas.sync(sourceId);
           } catch (err) {
             this.logger.warn(`Saga sync failed for media ${item.id}`, err);
           }

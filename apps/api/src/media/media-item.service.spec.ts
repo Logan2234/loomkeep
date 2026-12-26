@@ -124,7 +124,7 @@ describe("MediaItemService.refreshStale", () => {
     const refreshed = await service.refreshStale();
 
     expect(refreshed).toBe(3);
-    expect(sagas.sync.mock.calls).toEqual([["MOVIE", "438631"]]);
+    expect(sagas.sync.mock.calls).toEqual([["438631"]]);
   });
 
   it("sets aside items missing their canonical external id, failing a run that refreshed nothing", async () => {

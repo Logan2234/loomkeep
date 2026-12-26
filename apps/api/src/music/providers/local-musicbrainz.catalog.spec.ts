@@ -104,7 +104,6 @@ describe("LocalMusicBrainzCatalog", () => {
       },
       genres: null,
       releaseDatePrecision: "month",
-      primaryArtistId: DAFT_PUNK,
       artistCredits: [
         { id: DAFT_PUNK, name: "Daft Punk", sortName: "Daft Punk" },
       ],

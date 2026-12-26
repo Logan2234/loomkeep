@@ -5,7 +5,7 @@ import {
 import { BookStatus } from "@loomkeep/shared/enums";
 import type { BookStatus as DbBookStatus, Prisma } from "@prisma/client";
 import { parseEnumList } from "../common/parse-enum-param.util";
-import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
+import { compareTitles } from "../common/sort.util";
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   nullableDateSort,
@@ -32,17 +32,9 @@ const BOOK_STATUS_SORT_ORDER = [
 /** What ranking a book entry reads — a light slice of its DTO. */
 type BookRow = Pick<
   BookEntryResponseDto,
-  | "id"
-  | "status"
-  | "rating"
-  | "currentPage"
-  | "startedAt"
-  | "finishedAt"
-  | "createdAt"
+  "id" | "status" | "rating" | "currentPage"
 > & {
-  book: Pick<BookItemResponseDto, "title" | "authors" | "pageCount"> & {
-    releaseDate: string | null;
-  };
+  book: Pick<BookItemResponseDto, "title" | "authors" | "pageCount">;
 };
 
 export const BOOK_ROW_SELECT = {
@@ -50,23 +42,20 @@ export const BOOK_ROW_SELECT = {
   bookItemId: true,
   status: true,
   currentPage: true,
-  startedAt: true,
-  finishedAt: true,
-  createdAt: true,
   bookItem: {
-    select: { title: true, authors: true, pageCount: true, releaseDate: true },
+    select: { title: true, authors: true, pageCount: true },
   },
 } satisfies Prisma.BookEntrySelect;
 
-// The sorts on a stored column, which Postgres pages itself. Unset dates go
-// last in the natural (newest first) order, where `timeMs` ranks them. Not
-// "pages": an unknown page count ranks as 0, level with a real 0, which
-// NULLS LAST would split.
-export const BOOK_SQL_SORTS: Partial<
-  Record<
-    BookSortKey,
-    (asc: boolean) => Prisma.BookEntryOrderByWithRelationInput[]
-  >
+/** The sorts on a stored column, which Postgres pages itself. */
+type BookSqlSort = "added" | "finished" | "started" | "released";
+
+// Unset dates go last in the natural (newest first) order. Not "pages": an
+// unknown page count ranks as 0, level with a real 0, which NULLS LAST would
+// split.
+export const BOOK_SQL_SORTS: Record<
+  BookSqlSort,
+  (asc: boolean) => Prisma.BookEntryOrderByWithRelationInput[]
 > = {
   added: (asc) => [{ createdAt: asc ? "asc" : "desc" }],
   finished: (asc) => [
@@ -94,7 +83,7 @@ function readPct(e: BookRow): number {
 
 // Base comparator per criterion (its natural order); `order: "asc"` negates it.
 export function compareBookEntries(
-  sort: BookSortKey,
+  sort: Exclude<BookSortKey, BookSqlSort>,
   a: BookRow,
   b: BookRow,
   locale: string | undefined,
@@ -114,19 +103,11 @@ export function compareBookEntries(
       return (b.book.pageCount ?? 0) - (a.book.pageCount ?? 0);
     case "progress":
       return readPct(b) - readPct(a);
-    case "finished":
-      return timeMs(b.finishedAt) - timeMs(a.finishedAt);
-    case "started":
-      return timeMs(b.startedAt) - timeMs(a.startedAt);
-    case "released":
-      return compareReleases(a.book.releaseDate, b.book.releaseDate);
     case "status":
       return (
         BOOK_STATUS_SORT_ORDER.indexOf(a.status) -
         BOOK_STATUS_SORT_ORDER.indexOf(b.status)
       );
-    case "added":
-      return b.createdAt.localeCompare(a.createdAt);
   }
 }
 

@@ -419,7 +419,7 @@ export class WorkSearchService {
       case Domain.MEDIA: {
         const tmdb = await this.media
           .providerFor(CatalogSource.TMDB)
-          .search(text, undefined, 1, lang);
+          .search(text, undefined, lang);
         return keep(tmdb).map((media) => ({
           source: media.source,
           sourceId: media.sourceId,

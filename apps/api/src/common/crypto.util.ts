@@ -1,3 +1,4 @@
+import { OTP_CODE_LENGTH } from "@loomkeep/shared/contracts";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 
 export function sha256Hex(value: string): string {
@@ -11,8 +12,8 @@ export function randomToken(
   return randomBytes(bytes).toString(encoding);
 }
 
-export function randomNumericCode(length: number): string {
-  return randomInt(0, 10 ** length)
+export function randomOtpCode(): string {
+  return randomInt(0, 10 ** OTP_CODE_LENGTH)
     .toString()
-    .padStart(length, "0");
+    .padStart(OTP_CODE_LENGTH, "0");
 }

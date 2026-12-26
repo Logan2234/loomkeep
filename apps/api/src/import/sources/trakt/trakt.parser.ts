@@ -15,7 +15,6 @@ import type {
 interface MutableEpisode {
   season: number;
   episode: number;
-  sourceEpisodeId: string;
   watchedAt: Date | null;
   totalWatches: number;
 }
@@ -89,7 +88,6 @@ export function buildImportShows(
       show.episodes.set(key, {
         season,
         episode,
-        sourceEpisodeId: `${season}x${episode}`,
         watchedAt,
         totalWatches: 1,
       });

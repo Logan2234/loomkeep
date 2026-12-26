@@ -91,10 +91,7 @@ export class MusicController {
   /** Live catalogue search (MusicBrainz). */
   @Get("search")
   @ApiOkResponse({ type: MusicSearchResponseDto })
-  async search(
-    @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-  ): Promise<MusicSearchResponseDto> {
+  async search(@Query("q") q?: string): Promise<MusicSearchResponseDto> {
     const query = q?.trim();
 
     if (!query) {

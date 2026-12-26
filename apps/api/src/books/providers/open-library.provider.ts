@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { BookSource } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
@@ -121,7 +120,6 @@ const EDITIONS_SCAN_LIMIT = 500;
 
 /** A page of `/search.json`. */
 interface OpenLibrarySearchResponse {
-  numFound: number;
   docs?: OpenLibraryDoc[];
 }
 
@@ -148,8 +146,6 @@ const AUTHOR_KEY = /^OL\d+A$/;
  */
 @Injectable()
 export class OpenLibraryProvider implements BookCatalogProvider {
-  readonly source = BookSource.OPEN_LIBRARY;
-
   constructor(http: ProviderHttpService) {
     this.client = http.client({
       provider: "openLibrary",

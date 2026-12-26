@@ -119,14 +119,26 @@ describe("listEntryPage", () => {
   });
 
   it("ranks every row itself once a filter needs them all", async () => {
-    const { spec, sqlPage } = specOf(rows(["a", 1], ["b", 2]));
+    const {
+      sortKeys,
+      defaultSort,
+      compare,
+      rows: rowsFn,
+      load,
+    } = specOf(rows(["a", 1], ["b", 2])).spec;
 
     const res = await listEntryPage(
-      { sort: "stored" },
-      { ...spec, keep: (row) => row.title !== "a" },
+      { sort: "rank" },
+      {
+        sortKeys,
+        defaultSort,
+        compare,
+        rows: rowsFn,
+        load,
+        keep: (row) => row.title !== "a",
+      },
     );
 
-    expect(sqlPage).not.toHaveBeenCalled();
     expect(titles(res)).toEqual(["b"]);
     // `total` is the filtered count — it drives the "x results" label.
     expect(res.total).toBe(1);

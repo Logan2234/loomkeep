@@ -54,7 +54,6 @@ export class TraktImportSource extends MediaImportSource<ParsedImport> {
     const { history, watchlist, favorites, movieRatings, showRatings } =
       extractFiles(Buffer.from(input, "base64"));
     return {
-      source: this.id,
       shows: buildImportShows(history, watchlist, favorites, showRatings),
       movies: buildImportMovies(history, watchlist, favorites, movieRatings),
     };

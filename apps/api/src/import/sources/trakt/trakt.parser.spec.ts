@@ -70,7 +70,6 @@ describe("buildImportShows", () => {
           {
             season: 2,
             episode: 1,
-            sourceEpisodeId: "2x1",
             watchedAt: new Date("2026-07-01T20:49:00.000Z"),
             totalWatches: 2,
             rating: null,
@@ -78,7 +77,6 @@ describe("buildImportShows", () => {
           {
             season: 2,
             episode: 2,
-            sourceEpisodeId: "2x2",
             watchedAt: new Date("2026-07-01T20:50:00.000Z"),
             totalWatches: 1,
             rating: null,

@@ -82,14 +82,10 @@ export class BookBrowseService {
           status: r.status,
           rating: ratings.get(r.bookItemId) ?? null,
           currentPage: r.currentPage,
-          startedAt: r.startedAt?.toISOString() ?? null,
-          finishedAt: r.finishedAt?.toISOString() ?? null,
-          createdAt: r.createdAt.toISOString(),
           book: {
             title: r.bookItem.title,
             authors: r.bookItem.authors,
             pageCount: r.bookItem.pageCount,
-            releaseDate: r.bookItem.releaseDate?.toISOString() ?? null,
           },
         }));
       },

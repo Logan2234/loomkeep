@@ -16,7 +16,6 @@ import type { Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import {
   DEFAULT_PAGE_SIZE,
-  parsePageQuery,
   toPagedResult,
   type ParsedPage,
 } from "../common/pagination.util";
@@ -91,7 +90,7 @@ export class CommentService {
     viewerId: string,
     targetType: WorkTargetType,
     targetId: string,
-    page: ParsedPage = parsePageQuery(undefined, undefined, DEFAULT_PAGE_SIZE),
+    page: ParsedPage,
   ): Promise<PagedResult<CommentResponseDto>> {
     const { skip, take, limit } = page;
     const rows = await this.prisma.comment.findMany({
@@ -185,7 +184,7 @@ export class CommentService {
   async listReplies(
     viewerId: string,
     parentId: string,
-    page: ParsedPage = parsePageQuery(undefined, undefined, DEFAULT_PAGE_SIZE),
+    page: ParsedPage,
   ): Promise<PagedResult<CommentResponseDto>> {
     const { skip, take, limit } = page;
     const rows = await this.prisma.comment.findMany({

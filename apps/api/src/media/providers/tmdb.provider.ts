@@ -4,7 +4,7 @@ import {
   PREMIERE_NETWORKS,
   regionalLocale,
 } from "@loomkeep/shared/catalog";
-import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
+import { MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
@@ -102,7 +102,6 @@ const SEASON_FETCH_CONCURRENCY = 4;
 /** Films and (western) series, from The Movie Database. */
 @Injectable()
 export class TmdbProvider implements CatalogProvider {
-  readonly source = CatalogSource.TMDB;
   private readonly logger = new Logger(TmdbProvider.name);
 
   // Episode and season galleries barely move either, and a panel tends to
@@ -192,10 +191,9 @@ export class TmdbProvider implements CatalogProvider {
   async search(
     query: string,
     type?: MediaType,
-    page = 1,
     lang?: string,
   ): Promise<MediaSummaryResponseDto[]> {
-    return (await this.searchPage(query, type, page, lang)).items;
+    return (await this.searchPage(query, type, 1, lang)).items;
   }
 
   /**

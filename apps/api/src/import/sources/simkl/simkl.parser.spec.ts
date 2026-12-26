@@ -33,14 +33,12 @@ describe("buildImportShows", () => {
           {
             season: 1,
             episode: 2,
-            sourceEpisodeId: "1x2",
             watchedAt: new Date("2026-05-15T00:32:20Z"),
             totalWatches: 1,
           },
           {
             season: 1,
             episode: 3,
-            sourceEpisodeId: "1x3",
             watchedAt: new Date("2026-05-15T00:32:21Z"),
             totalWatches: 1,
           },

@@ -69,17 +69,10 @@ describe("SagaSyncService", () => {
   it("reads a collection once for all of its films", async () => {
     const { service, tmdb } = makeService();
 
-    await service.read("MOVIE", "1");
-    await service.read("MOVIE", "2");
+    await service.read("1");
+    await service.read("2");
 
     expect(tmdb.getSaga).toHaveBeenCalledTimes(1);
-  });
-
-  it("has no saga for a show: TMDB only collects films", async () => {
-    const { service, tmdb } = makeService();
-
-    await expect(service.read("ANIME", "1")).resolves.toBeNull();
-    expect(tmdb.getSaga).not.toHaveBeenCalled();
   });
 
   it("announces a work that joins a saga already saved", async () => {
@@ -88,7 +81,7 @@ describe("SagaSyncService", () => {
       known: ["1", "2"],
     });
 
-    await service.sync("MOVIE", "1");
+    await service.sync("1");
 
     expect(announced(prisma)).toEqual([
       ["1", false],
@@ -103,7 +96,7 @@ describe("SagaSyncService", () => {
   it("announces nothing on a saga's first save, every work being new then", async () => {
     const { service, prisma } = makeService({ known: [] });
 
-    await service.sync("MOVIE", "1");
+    await service.sync("1");
 
     expect(announced(prisma)).toEqual([
       ["1", false],
@@ -114,7 +107,7 @@ describe("SagaSyncService", () => {
   it("saves no saga none of whose works is tracked", async () => {
     const { service, prisma } = makeService({ tracked: 0 });
 
-    await service.sync("MOVIE", "1");
+    await service.sync("1");
 
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });

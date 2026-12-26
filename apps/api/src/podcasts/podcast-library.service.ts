@@ -16,7 +16,7 @@ import type { Prisma } from "@prisma/client";
 import { toDateOrNull } from "../common/date.util";
 import { parseEnumList } from "../common/parse-enum-param.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { compareTitles, timeMs } from "../common/sort.util";
+import { compareTitles } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import { ListItemService } from "../lists/list-item.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -74,10 +74,7 @@ const PODCAST_ROW_SELECT = {
   id: true,
   podcastItemId: true,
   status: true,
-  startedAt: true,
-  finishedAt: true,
-  createdAt: true,
-  podcastItem: { select: { title: true, author: true, latestEpisodeAt: true } },
+  podcastItem: { select: { title: true, author: true } },
 } satisfies Prisma.PodcastEntrySelect;
 
 /** What ranking a podcast entry reads. */
@@ -85,13 +82,13 @@ type PodcastRow = Prisma.PodcastEntryGetPayload<{
   select: typeof PODCAST_ROW_SELECT;
 }> & { rating: number | null };
 
-// The sorts on a stored column, which Postgres pages itself. Unset dates go
-// last in the natural (newest first) order, where `timeMs` ranks them.
-const PODCAST_SQL_SORTS: Partial<
-  Record<
-    PodcastSortKey,
-    (asc: boolean) => Prisma.PodcastEntryOrderByWithRelationInput[]
-  >
+/** The sorts on a stored column, which Postgres pages itself. */
+type PodcastSqlSort = "added" | "finished" | "started" | "latest";
+
+// Unset dates go last in the natural (newest first) order.
+const PODCAST_SQL_SORTS: Record<
+  PodcastSqlSort,
+  (asc: boolean) => Prisma.PodcastEntryOrderByWithRelationInput[]
 > = {
   added: (asc) => [{ createdAt: asc ? "asc" : "desc" }],
   finished: (asc) => [{ finishedAt: nullableDateSort(asc) }],
@@ -103,7 +100,7 @@ const PODCAST_SQL_SORTS: Partial<
 
 // Base comparator per criterion (its natural order); `order: "asc"` negates it.
 function comparePodcastEntries(
-  sort: PodcastSortKey,
+  sort: Exclude<PodcastSortKey, PodcastSqlSort>,
   a: PodcastRow,
   b: PodcastRow,
   locale: string | undefined,
@@ -119,26 +116,13 @@ function comparePodcastEntries(
       );
     case "rating":
       return (b.rating ?? -1) - (a.rating ?? -1);
-    case "finished":
-      return isoMs(b.finishedAt) - isoMs(a.finishedAt);
-    case "started":
-      return isoMs(b.startedAt) - isoMs(a.startedAt);
-    case "latest":
-      return (
-        isoMs(b.podcastItem.latestEpisodeAt) -
-        isoMs(a.podcastItem.latestEpisodeAt)
-      );
     case "status":
       return (
         PODCAST_STATUS_SORT_ORDER.indexOf(a.status) -
         PODCAST_STATUS_SORT_ORDER.indexOf(b.status)
       );
-    case "added":
-      return b.createdAt.getTime() - a.createdAt.getTime();
   }
 }
-
-const isoMs = (date: Date | null) => timeMs(date?.toISOString() ?? null);
 
 @Injectable()
 export class PodcastLibraryService {

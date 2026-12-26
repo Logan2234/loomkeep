@@ -6,7 +6,6 @@ import {
   StudioKind,
   type StudioWorkOrder,
 } from "@loomkeep/shared/contracts";
-import { GameSource } from "@loomkeep/shared/enums";
 import { isReleaseUpcoming } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -178,8 +177,6 @@ interface TwitchToken {
  */
 @Injectable()
 export class IgdbProvider implements GameCatalogProvider {
-  readonly source = GameSource.IGDB;
-
   private token: { value: string; expiresAt: number } | null = null;
   private readonly client: ProviderHttpClient;
 

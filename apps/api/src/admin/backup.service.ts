@@ -541,27 +541,12 @@ export class BackupService {
     return { child, exited };
   }
 
-  private async run(
-    command: string,
-    args: string[],
-    stdin?: Readable,
-  ): Promise<void> {
+  private async run(command: string, args: string[]): Promise<void> {
     const { child, exited } = this.spawnTool(command, args);
     // Drained, never kept: a full stdout pipe would stall psql mid-restore.
     child.stdout.resume();
-
-    if (!stdin) {
-      child.stdin.end();
-      await exited;
-      return;
-    }
-
-    try {
-      await Promise.all([pipeline(stdin, child.stdin), exited]);
-    } catch (error) {
-      child.kill();
-      throw error;
-    }
+    child.stdin.end();
+    await exited;
   }
 }
 

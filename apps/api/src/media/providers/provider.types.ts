@@ -1,8 +1,4 @@
-import type {
-  CatalogSource,
-  MediaSource,
-  MediaType,
-} from "@loomkeep/shared/enums";
+import type { MediaSource, MediaType } from "@loomkeep/shared/enums";
 import type { ProviderExternalId as GenericProviderExternalId } from "../../common/provider-external-id";
 import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
 import type { MediaSummaryResponseDto } from "../dto/media-summary-response.dto";
@@ -73,12 +69,10 @@ export interface ProviderStreamingOffer {
 }
 
 export interface CatalogProvider {
-  readonly source: CatalogSource;
   /** `lang` (ISO 639-1, e.g. "fr"): the signed-in user's locale, when known. */
   search(
     query: string,
     type?: MediaType,
-    page?: number,
     lang?: string,
   ): Promise<MediaSummaryResponseDto[]>;
   /** `lang` (ISO 639-1, e.g. "fr"): the signed-in user's locale, when known. */

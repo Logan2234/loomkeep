@@ -27,7 +27,6 @@ const details: ProviderMusicDetails = {
   trackCount: null,
   releaseDate: null,
   releaseDatePrecision: null,
-  primaryArtistId: "artist-1",
   artistCredits: [{ id: "artist-1", name: "Someone", sortName: "Someone" }],
   wikidataId: "Q42",
   disambiguation: null,

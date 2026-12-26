@@ -9,6 +9,7 @@ import type { ViewerRelation } from "./visibility.util";
 
 const ACTOR = "actor-1";
 const VIEWER = "viewer-1";
+const FIRST_PAGE = parsePageQuery("1", "30", 30);
 
 function relation(over: Partial<ViewerRelation> = {}): ViewerRelation {
   return {
@@ -180,7 +181,7 @@ describe("ActivityService.homeFeed", () => {
   it("returns an empty feed without querying events when nobody is followed", async () => {
     const { service, prisma } = make({ follows: [] });
 
-    const feed = await service.homeFeed(VIEWER);
+    const feed = await service.homeFeed(VIEWER, FIRST_PAGE);
 
     expect(feed).toEqual({ items: [], hasMore: false });
     expect(prisma.activityEvent.findMany).not.toHaveBeenCalled();
@@ -189,7 +190,7 @@ describe("ActivityService.homeFeed", () => {
   it("reads only homeFeed milestones, and only from followed users", async () => {
     const { service, prisma } = make({ follows: [{ followeeId: ACTOR }] });
 
-    await service.homeFeed(VIEWER);
+    await service.homeFeed(VIEWER, FIRST_PAGE);
 
     expect(
       (prisma.activityEvent.findMany as Mock).mock.calls[0][0].where,
@@ -204,7 +205,7 @@ describe("ActivityService.homeFeed", () => {
       enabledDomains: ["MEDIA", "BOOKS"],
     });
 
-    await service.homeFeed(VIEWER);
+    await service.homeFeed(VIEWER, FIRST_PAGE);
 
     expect(feedDomains(prisma)).toEqual({ in: ["MEDIA", "BOOKS", "LISTS"] });
   });
@@ -279,7 +280,7 @@ describe("ActivityService feed building", () => {
       ],
     });
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toHaveLength(1);
     expect(feed.items[0].count).toBe(3);
@@ -305,8 +306,8 @@ describe("ActivityService feed building", () => {
     });
 
     const [was, now] = await Promise.all([
-      before.service.profileTimeline(VIEWER, target),
-      after.service.profileTimeline(VIEWER, target),
+      before.service.profileTimeline(VIEWER, target, FIRST_PAGE),
+      after.service.profileTimeline(VIEWER, target, FIRST_PAGE),
     ]);
 
     for (const feed of [was, now]) {
@@ -328,10 +329,14 @@ describe("ActivityService feed building", () => {
       relation: relation({ isSelf: true }),
     });
 
-    const feed = await service.profileTimeline(VIEWER, {
-      id: VIEWER,
-      profileAccess: ProfileAccess.PUBLIC,
-    });
+    const feed = await service.profileTimeline(
+      VIEWER,
+      {
+        id: VIEWER,
+        profileAccess: ProfileAccess.PUBLIC,
+      },
+      FIRST_PAGE,
+    );
 
     expect(feed.items[0].reactions).toMatchObject({
       canReact: false,
@@ -344,7 +349,7 @@ describe("ActivityService feed building", () => {
       events: [eventRow({ id: "e1" }), eventRow({ id: "e2", targetId: "m2" })],
     });
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toHaveLength(2);
     expect(feed.items.map((i) => i.count)).toEqual([1, 1]);
@@ -363,7 +368,7 @@ describe("ActivityService feed building", () => {
       }),
     });
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toEqual([]);
   });
@@ -373,7 +378,7 @@ describe("ActivityService feed building", () => {
     // domain the viewer closed — their own profile included.
     const { service, prisma } = make({ enabledDomains: ["MEDIA", "BOOKS"] });
 
-    await service.profileTimeline(VIEWER, target);
+    await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feedDomains(prisma)).toEqual({ in: ["MEDIA", "BOOKS", "LISTS"] });
   });
@@ -381,7 +386,7 @@ describe("ActivityService feed building", () => {
   it("hydrates the actor onto each entry", async () => {
     const { service } = make({ events: [eventRow()] });
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items[0].actor).toEqual({
       username: "acteur",
@@ -474,10 +479,14 @@ describe("ActivityService list events", () => {
       OWNER,
     );
 
-    const feed = await service.profileTimeline(VIEWER, {
-      id: OWNER,
-      profileAccess: ProfileAccess.PUBLIC,
-    });
+    const feed = await service.profileTimeline(
+      VIEWER,
+      {
+        id: OWNER,
+        profileAccess: ProfileAccess.PUBLIC,
+      },
+      FIRST_PAGE,
+    );
 
     expect(feed.items).toEqual([]);
   });
@@ -489,10 +498,14 @@ describe("ActivityService list events", () => {
       OWNER,
     );
 
-    const feed = await service.profileTimeline(VIEWER, {
-      id: OWNER,
-      profileAccess: ProfileAccess.PUBLIC,
-    });
+    const feed = await service.profileTimeline(
+      VIEWER,
+      {
+        id: OWNER,
+        profileAccess: ProfileAccess.PUBLIC,
+      },
+      FIRST_PAGE,
+    );
 
     expect(feed.items).toHaveLength(1);
   });
@@ -505,7 +518,7 @@ describe("ActivityService list events", () => {
       { [EDITOR]: relation(), [OWNER]: stranger },
     );
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toEqual([]);
   });
@@ -516,7 +529,7 @@ describe("ActivityService list events", () => {
       { [EDITOR]: relation(), [OWNER]: stranger },
     );
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toEqual([]);
   });
@@ -530,7 +543,7 @@ describe("ActivityService list events", () => {
       },
     );
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toEqual([]);
   });
@@ -541,7 +554,7 @@ describe("ActivityService list events", () => {
       { [EDITOR]: relation(), [OWNER]: relation() },
     );
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toHaveLength(1);
   });
@@ -552,7 +565,7 @@ describe("ActivityService list events", () => {
       { [EDITOR]: relation(), [OWNER]: relation() },
     );
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toHaveLength(1);
   });
@@ -586,7 +599,7 @@ describe("ActivityService review events", () => {
       { id: "r1", visibility: "FRIENDS" },
     ]);
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toEqual([]);
   });
@@ -600,7 +613,7 @@ describe("ActivityService review events", () => {
       { id: "r1", visibility: "PUBLIC" },
     ]);
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toHaveLength(1);
   });
@@ -608,7 +621,7 @@ describe("ActivityService review events", () => {
   it("drops the events of a deleted review", async () => {
     const { service } = make({ events: [reviewEvent()] });
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toEqual([]);
   });
@@ -627,7 +640,7 @@ describe("ActivityService review events", () => {
       },
     ]);
 
-    const feed = await service.profileTimeline(VIEWER, target);
+    const feed = await service.profileTimeline(VIEWER, target, FIRST_PAGE);
 
     expect(feed.items).toEqual([]);
     expect(prisma.review.findMany).toHaveBeenCalledWith(

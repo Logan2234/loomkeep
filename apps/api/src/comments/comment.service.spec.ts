@@ -17,6 +17,8 @@ import { CommentMentionService } from "./comment-mention.service";
 import { CommentNotifierService } from "./comment-notifier.service";
 import { CommentService, REPLY_PREVIEW_LIMIT } from "./comment.service";
 
+const FIRST_PAGE = parsePageQuery("1", "20", 20);
+
 const TARGET_ROW = {
   id: "target-1",
   type: "SERIES",
@@ -225,7 +227,7 @@ describe("CommentService.list — spoiler masking", () => {
         ]),
       },
     });
-    const page = await svc.list("viewer", "EPISODE" as never, "e1");
+    const page = await svc.list("viewer", "EPISODE" as never, "e1", FIRST_PAGE);
     expect(page.items[0].masked).toBe(true);
   });
 
@@ -241,7 +243,7 @@ describe("CommentService.list — spoiler masking", () => {
         ]),
       },
     });
-    const page = await svc.list("viewer", "MEDIA" as never, "m1");
+    const page = await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
     expect(page.items[0].masked).toBe(false);
   });
 
@@ -257,7 +259,7 @@ describe("CommentService.list — spoiler masking", () => {
         ]),
       },
     });
-    const page = await svc.list("viewer", "MUSIC" as never, "al1");
+    const page = await svc.list("viewer", "MUSIC" as never, "al1", FIRST_PAGE);
     expect(page.items[0].masked).toBe(false);
   });
 });
@@ -273,7 +275,7 @@ describe("CommentService.list — Figurant pseudonym", () => {
         ]),
       },
     });
-    const page = await svc.list("viewer", "MEDIA" as never, "m1");
+    const page = await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
     expect(page.items[0].author!.anonymized).toBe(true);
     expect(page.items[0].author!.username).toBe("");
     expect(page.items[0].author!.displayName).toMatch(/^Figurant #\d{6}$/u);
@@ -290,7 +292,7 @@ describe("CommentService.list — Figurant pseudonym", () => {
         ]),
       },
     });
-    const page = await svc.list("ghost1", "MEDIA" as never, "m1");
+    const page = await svc.list("ghost1", "MEDIA" as never, "m1", FIRST_PAGE);
     expect(page.items[0].author!.anonymized).toBeUndefined();
     expect(page.items[0].author!.username).toBe("author");
   });
@@ -360,7 +362,7 @@ describe("CommentService.list — blocking", () => {
       },
       relations: { stranger: relation({ blocking: true }) },
     });
-    const page = await svc.list("viewer", "MEDIA" as never, "m1");
+    const page = await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
     expect(page.items).toHaveLength(0);
   });
 });
@@ -386,7 +388,7 @@ describe("CommentService.list — reply preview", () => {
       },
     });
 
-    const page = await svc.list("viewer", "MEDIA" as never, "m1");
+    const page = await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
 
     expect(page.items[0].replies).toHaveLength(REPLY_PREVIEW_LIMIT);
     expect(page.items[0].replyCount).toBe(250);
@@ -396,7 +398,7 @@ describe("CommentService.list — reply preview", () => {
     const findMany = vi.fn().mockResolvedValue([commentRow()]);
     const { svc } = make({ comment: { findMany } });
 
-    await svc.list("viewer", "MEDIA" as never, "m1");
+    await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
 
     // Replies must share the bounded query so one popular thread cannot
     // decide the response size.
@@ -427,7 +429,7 @@ describe("CommentService.list — reply preview", () => {
       relations: { stranger: relation({ blocking: true }) },
     });
 
-    const page = await svc.list("viewer", "MEDIA" as never, "m1");
+    const page = await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
 
     expect(page.items[0].replies.map((r) => r.id)).toEqual(["r0"]);
     expect(page.items[0].replyCount).toBe(2);
