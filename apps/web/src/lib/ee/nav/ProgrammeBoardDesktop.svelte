@@ -17,7 +17,7 @@
     profileHref as resolveProfileHref,
   } from "#lib/shell/navigation.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { bellLink } from "#lib/notifications/bell.svelte.js";
+  import { bell, bellLink } from "#lib/notifications/bell.svelte.js";
 
   let { children }: { children: Snippet } = $props();
 
