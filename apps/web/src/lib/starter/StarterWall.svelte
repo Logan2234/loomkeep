@@ -555,6 +555,7 @@
               tier={earned}
               frame={FRAME[earned]}
               label={tierLabel(earned)}
+              rank={rankLabel(domain, earned)}
               ondone={() => (crowned = true)} />
           {:else}
             <div

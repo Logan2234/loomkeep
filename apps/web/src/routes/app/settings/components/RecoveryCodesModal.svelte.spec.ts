@@ -1,8 +1,9 @@
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import RecoveryCodesModal from "./RecoveryCodesModal.svelte";
 const { downloadBlob } = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("#lib/ui/download.js", async (importOriginal) => ({
@@ -58,4 +59,61 @@ it("clears copied feedback when a new set of codes is revealed", async () => {
   } finally {
     copy.mockRestore();
   }
+});
+
+describe("in the V2", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  const show = () => {
+    const onclose = vi.fn();
+    render(RecoveryCodesModal, {
+      codes: ["abcdefghij"],
+      accountEmail: "alice@example.test",
+      onclose,
+    });
+    return onclose;
+  };
+
+  const close = () =>
+    userEvent.click(
+      screen.getAllByRole("button", { name: m.common_close() })[0],
+    );
+
+  it("asks before closing on codes nobody kept, and brings them back", async () => {
+    const onclose = show();
+    await close();
+    expect(onclose).not.toHaveBeenCalled();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: m.settings_mfa_recovery_unsaved_back(),
+      }),
+    );
+    expect(await screen.findByText("abcde-fghij")).toBeTruthy();
+
+    await close();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: m.settings_mfa_recovery_unsaved_close(),
+      }),
+    );
+    expect(onclose).toHaveBeenCalledOnce();
+  });
+
+  it("closes at once when they were downloaded, or noted", async () => {
+    const onclose = show();
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: m.settings_mfa_recovery_download_short(),
+      }),
+    );
+    await close();
+    expect(onclose).toHaveBeenCalledOnce();
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: m.settings_mfa_recovery_acknowledge(),
+      }),
+    );
+    expect(onclose).toHaveBeenCalledTimes(2);
+  });
 });

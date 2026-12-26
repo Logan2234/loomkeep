@@ -378,6 +378,25 @@ the first person singular or not at all: there is one developer, never "we".
 **Starter deck** (`lib/starter`): the title is never over the cover, which bears
 its own. Nothing in it is a cinema's: it also deals books and albums.
 
+**Floating bars** (`LibraryBulkBar`, `SearchSelectionBar`): `surface-2`, no
+border, a deep shadow. On a phone every action keeps its name, under its icon,
+on a line of its own.
+
+**Nothing found** (`LibraryCatalogPreview`): what sorts and counts goes with the
+works; what's left says where to look next. Suggestions stay while one of them
+is being added.
+
+**Reacting** (`lib/social/ActivityReaction*`): beside the line's cover, never
+over it. Held on a phone, the line stays lit, its emotes above and the private
+reply right below.
+
+**Moments** (`UnlockBubble`, `StarterTierUp`): the metal itself (gradient and
+halo) carries the reward, with the name in the display face; no label in
+capitals, no outline.
+
+**Missing data** (`InsufficientDataNotice`): how far along, and a link to
+exactly what's left to fill in.
+
 **Lines of a block** (`.ruled-row`): parted by a rule that stops short of the
 edges, so that the line pointed at keeps its rounded corners.
 

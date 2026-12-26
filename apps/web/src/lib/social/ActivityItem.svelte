@@ -9,7 +9,10 @@
   let { event }: { event: ActivityEventDto } = $props();
 </script>
 
-<ActivityReactable {event} class="card flex items-center gap-3 p-3">
+<ActivityReactable
+  {event}
+  barClass={event.imageUrl ? "right-16" : undefined}
+  class="card flex items-center gap-3 p-3">
   {#snippet children(reactions)}
     <a href={profilePath(event.actor.username)} class="shrink-0">
       <Avatar
