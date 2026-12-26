@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import { TAG_V2, type Tone, toneClasses } from "./tone";
+  import { TAG_TEXT_V2, TAG_V2, type Tone, toneClasses } from "./tone";
 
   let {
     tone,
@@ -25,6 +25,6 @@
   {title}
   class="{small
     ? 'rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase'
-    : 'pill'} {toneClasses(tone, outline)} {TAG_V2} {cls}">
+    : 'pill'} {toneClasses(tone, outline)} {TAG_V2} {TAG_TEXT_V2[tone]} {cls}">
   {@render children()}
 </span>
