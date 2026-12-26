@@ -4,6 +4,7 @@ import {
   isAlertEnabled,
 } from "@loomkeep/shared/catalog";
 import {
+  CHAT_SEARCH_LIMIT,
   CHAT_SEARCH_MIN_LENGTH,
   type ChatMessageEvent,
   type MessageWorkKind,
@@ -492,7 +493,7 @@ export class ChatService {
         text: { contains: needle, mode: "insensitive" },
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: MESSAGE_PAGE_SIZE,
+      take: CHAT_SEARCH_LIMIT,
       include: MESSAGE_INCLUDE,
     });
     const cards = await this.cards.cardsFor(viewerId, rows);

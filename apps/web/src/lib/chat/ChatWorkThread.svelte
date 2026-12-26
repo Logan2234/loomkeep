@@ -19,6 +19,7 @@
   import { chat, type WorkThreadRef } from "#lib/chat/chat.svelte.js";
   import CommentThread from "#lib/comments/CommentThread.svelte";
   import Dropdown from "#lib/ui/Dropdown.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -50,6 +51,8 @@
     onback?: () => void;
   } = $props();
 
+  const v2 = isUiV2();
+  const returns = $derived(mode !== "full" && !!onback);
   const queryClient = useQueryClient();
 
   const threadQuery = createApiQuery(() => ({
@@ -197,13 +200,14 @@
      top-right corner: the header leaves it room. -->
 <header
   bind:this={root}
-  class="border-border v2:gap-1.5 v2:border-b-0 v2:py-3.5 flex shrink-0 items-center gap-2.5 border-b py-2.5
-    {mode === 'sheet' ? 'pl-1' : 'pl-4'}
+  class="border-border v2:gap-1.5 v2:border-b-0 v2:py-3 shrink-0 items-center gap-2.5 border-b py-2.5
+    {v2 && searching ? 'hidden' : 'flex'}
+    {returns ? 'pl-1' : 'pl-4'}
     {mode === 'full' ? 'v2:pr-5 pr-20' : 'pr-2.5'}">
-  {#if mode === "sheet"}
+  {#if returns}
     <button
       type="button"
-      class="btn-icon h-11 w-11"
+      class="btn-icon {mode === 'sheet' ? 'h-11 w-11' : 'h-9 w-9'}"
       aria-label={m.common_back()}
       onclick={onback}>
       <Icon name="chevron-left" class="h-5 w-5" />
@@ -344,6 +348,7 @@
 
 {#if searching}
   <ChatSearchBar
+    {mode}
     key={(query) =>
       keys.chat.commentSearch(work.targetType, work.targetId, query)}
     search={(query) =>

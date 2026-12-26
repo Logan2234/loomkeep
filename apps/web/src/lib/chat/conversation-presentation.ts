@@ -2,8 +2,10 @@ import type {
   CommentDto,
   ConversationDto,
   MessageDto,
+  UserSummaryDto,
   WorkThreadDto,
 } from "#lib/api/generated/contracts.js";
+import { auth } from "#lib/auth/auth.svelte.js";
 import { chatPreview } from "#lib/chat/chat-markdown.js";
 import { localDayKey } from "#lib/gamification/xp-history.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -41,14 +43,21 @@ export function matchingWorkThreads(
 export interface SearchHit {
   id: string;
   who: string;
+  /** Whose picture goes beside it; null once the account is gone. */
+  author: Pick<UserSummaryDto, "username" | "avatarUrl"> | null;
   createdAt: string;
   text: string;
 }
 
-export function messageHit(message: MessageDto, peerName: string): SearchHit {
+export function messageHit(
+  message: MessageDto,
+  peer: SearchHit["author"],
+  peerName: string,
+): SearchHit {
   return {
     id: message.id,
     who: message.mine ? m.common_you() : peerName,
+    author: message.mine ? auth.user : peer,
     createdAt: message.createdAt,
     text: message.spoiler
       ? m.chat_spoiler_reveal()
@@ -60,8 +69,30 @@ export function commentHit(comment: CommentDto): SearchHit {
   return {
     id: comment.id,
     who: comment.author?.displayName ?? m.chat_deleted_account(),
+    author: comment.author,
     createdAt: comment.createdAt,
     text: comment.masked ? m.chat_work_spoiler() : (comment.text ?? ""),
+  };
+}
+
+const BEFORE_MATCH = 40;
+
+/**
+ * A result's text around what was searched, cut in three so that the match
+ * stands out. The match is null where the text doesn't hold it: a spoiler, or
+ * words the formatting hid.
+ */
+export function aroundMatch(
+  text: string,
+  query: string,
+): { before: string; match: string | null; after: string } {
+  const at = text.toLowerCase().indexOf(query.toLowerCase());
+  if (!query || at < 0) return { before: text, match: null, after: "" };
+  const from = at > BEFORE_MATCH ? at - BEFORE_MATCH : 0;
+  return {
+    before: (from > 0 ? "…" : "") + text.slice(from, at),
+    match: text.slice(at, at + query.length),
+    after: text.slice(at + query.length),
   };
 }
 

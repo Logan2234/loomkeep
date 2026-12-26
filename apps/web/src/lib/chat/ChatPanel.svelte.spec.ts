@@ -5,6 +5,7 @@ import type {
 import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
@@ -148,5 +149,22 @@ describe("ChatPanel", () => {
     expect(
       await screen.findByText("https://loomkeep.test/register?invite=abc"),
     ).toBeTruthy();
+  });
+
+  it("goes from the list to a conversation and back, in the V2", async () => {
+    applyUiVersion(true);
+    chat.show();
+    const user = userEvent.setup();
+    renderWithQuery(ChatPanel, {});
+
+    await user.click(await screen.findByText("Léa"));
+    await screen.findAllByText("Message m2");
+    expect(chat.activeId).toBe("cv1");
+
+    await user.click(screen.getByRole("button", { name: m.common_back() }));
+
+    expect(chat.activeId).toBeNull();
+    expect(chat.open).toBe(true);
+    applyUiVersion(false);
   });
 });

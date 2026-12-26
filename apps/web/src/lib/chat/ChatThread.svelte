@@ -61,6 +61,8 @@
   } = $props();
 
   const v2 = isUiV2();
+  // The full-screen page keeps its list beside.
+  const returns = $derived(mode !== "full" && !!onback);
 
   const reduced = prefersReducedMotion();
   const queryClient = useQueryClient();
@@ -461,23 +463,37 @@
 
 <svelte:window onkeydown={onwindowkeydown} />
 
+{#snippet sharedWorks(close: () => void)}
+  <button
+    role="menuitem"
+    class="menu-item"
+    onclick={() => {
+      close();
+      showingWorks = true;
+    }}>
+    <Icon name="library" class="h-4 w-4" />
+    {m.chat_shared_works()}
+  </button>
+{/snippet}
+
 <!-- On the full-screen page, the V1 fixes the notification bell in the same
      top-right corner: the header leaves it room. -->
 <header
-  class="border-border v2:gap-1.5 v2:border-b-0 v2:pt-3.5 v2:pb-3 flex shrink-0 items-center gap-2.5 border-b py-2.5
-    {mode === 'sheet' ? 'pl-1' : mode === 'full' ? 'v2:pl-8 pl-4' : 'pl-4'}
+  class="border-border v2:gap-1 v2:border-b-0 v2:pt-3 v2:pb-2.5 shrink-0 items-center gap-2.5 border-b py-2.5
+    {v2 && searching ? 'hidden' : 'flex'}
+    {returns ? 'pl-1' : mode === 'full' ? 'v2:pl-6 pl-4' : 'pl-4'}
     {mode === 'full' ? 'v2:pr-5 pr-20' : 'pr-2.5'}">
-  {#if mode === "sheet"}
+  {#if returns}
     <button
       type="button"
-      class="btn-icon h-11 w-11"
+      class="btn-icon {mode === 'sheet' ? 'h-11 w-11' : 'h-9 w-9'}"
       aria-label={m.common_back()}
       onclick={onback}>
       <Icon name="chevron-left" class="h-5 w-5" />
     </button>
   {/if}
-  {#if v2 || mode !== "panel"}
-    <span class="v2:mr-2 relative flex shrink-0">
+  {#snippet portrait()}
+    <span class="relative flex shrink-0">
       {#if peerLoading}
         <span
           class="bg-surface-2 v2:h-10 v2:w-10 v2:rounded-[10px] h-[38px] w-[38px] animate-pulse rounded-full"
@@ -494,44 +510,86 @@
         ></span>
       {/if}
     </span>
-  {/if}
-  <div class="min-w-0 flex-1">
-    <p
-      class="flex items-center gap-1.5 truncate font-semibold
-        {v2
-        ? 'text-lg leading-tight font-bold'
-        : mode === 'full'
-          ? 'font-display text-xl font-extrabold'
-          : ''}">
-      {#if peerLoading}
+  {/snippet}
+  {#snippet who()}
+    {@render portrait()}
+    <span class="min-w-0 flex-1">
+      <span class="flex items-center gap-1.5 text-lg leading-tight font-bold">
+        {#if peerLoading}
+          <span
+            class="bg-surface-2 my-1 h-4 w-28 animate-pulse rounded"
+            role="status"
+            aria-label={m.common_loading()}></span>
+        {:else}
+          <span class="truncate">{peerName}</span>
+        {/if}
+        {#if conversation?.muted}
+          <Icon name="bell-off" class="text-dim h-3.5 w-3.5 shrink-0" />
+        {/if}
+      </span>
+      {#if conversation?.readOnly === "unfollowed"}
+        <span class="text-dim block text-sm">{m.chat_read_only()}</span>
+      {:else if online}
         <span
-          class="bg-surface-2 my-1 h-4 w-28 animate-pulse rounded"
-          role="status"
-          aria-label={m.common_loading()}></span>
-      {:else if peer}
+          class="text-success block text-sm"
+          transition:fade={{ duration: reduced ? 0 : 150 }}>
+          {m.common_online()}
+        </span>
+      {/if}
+    </span>
+  {/snippet}
+
+  {#if v2}
+    <div class="flex min-w-0 flex-1">
+      {#if peer}
         <a
           href={profilePath(peer.username)}
-          class="truncate underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current"
+          class="hover:bg-surface-2 flex min-w-0 items-center gap-3 rounded-xl py-1 pr-3 pl-1.5 transition-colors duration-150"
           onclick={() => chat.close()}>
-          {peerName}
+          {@render who()}
         </a>
       {:else}
-        <span class="truncate">{peerName}</span>
+        <span class="flex min-w-0 items-center gap-3 py-1 pl-1.5">
+          {@render who()}
+        </span>
       {/if}
-      {#if conversation?.muted}
-        <Icon name="bell-off" class="text-dim h-3.5 w-3.5 shrink-0" />
-      {/if}
-    </p>
-    {#if conversation?.readOnly === "unfollowed"}
-      <p class="text-dim v2:text-sm text-xs">{m.chat_read_only()}</p>
-    {:else if online}
+    </div>
+  {:else}
+    {#if mode !== "panel"}{@render portrait()}{/if}
+    <div class="min-w-0 flex-1">
       <p
-        class="text-success v2:text-sm text-xs"
-        transition:fade={{ duration: reduced ? 0 : 150 }}>
-        {m.common_online()}
+        class="flex items-center gap-1.5 truncate font-semibold
+        {mode === 'full' ? 'font-display text-xl font-extrabold' : ''}">
+        {#if peerLoading}
+          <span
+            class="bg-surface-2 my-1 h-4 w-28 animate-pulse rounded"
+            role="status"
+            aria-label={m.common_loading()}></span>
+        {:else if peer}
+          <a
+            href={profilePath(peer.username)}
+            class="truncate underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current"
+            onclick={() => chat.close()}>
+            {peerName}
+          </a>
+        {:else}
+          <span class="truncate">{peerName}</span>
+        {/if}
+        {#if conversation?.muted}
+          <Icon name="bell-off" class="text-dim h-3.5 w-3.5 shrink-0" />
+        {/if}
       </p>
-    {/if}
-  </div>
+      {#if conversation?.readOnly === "unfollowed"}
+        <p class="text-dim text-xs">{m.chat_read_only()}</p>
+      {:else if online}
+        <p
+          class="text-success text-xs"
+          transition:fade={{ duration: reduced ? 0 : 150 }}>
+          {m.common_online()}
+        </p>
+      {/if}
+    </div>
+  {/if}
 
   {#if !v2 && pins.length > 0}
     <Dropdown placement="bottom-end" class="w-80 max-w-[calc(100vw-2rem)]">
@@ -568,16 +626,6 @@
       onclick={() => (searching = !searching)}>
       <Icon name="search" class="h-5 w-5" />
     </button>
-    {#if mode !== "sheet"}
-      <button
-        type="button"
-        class="btn-icon h-9 w-9"
-        aria-label={m.chat_shared_works()}
-        title={m.chat_shared_works()}
-        onclick={() => (showingWorks = true)}>
-        <Icon name="library" class="h-5 w-5" />
-      </button>
-    {/if}
   {/if}
 
   {#if conversation && conversation.readOnly !== "deleted"}
@@ -605,6 +653,7 @@
             {m.chat_view_profile()}
           </a>
         {/if}
+        {#if v2}{@render sharedWorks(close)}{/if}
         <button
           role="menuitem"
           class="menu-item"
@@ -628,18 +677,7 @@
             <Icon name="search" class="h-4 w-4" />
             {m.chat_search_messages()}
           </button>
-        {/if}
-        {#if !v2 || mode === "sheet"}
-          <button
-            role="menuitem"
-            class="menu-item"
-            onclick={() => {
-              close();
-              showingWorks = true;
-            }}>
-            <Icon name="library" class="h-4 w-4" />
-            {m.chat_shared_works()}
-          </button>
+          {@render sharedWorks(close)}
         {/if}
       {/snippet}
     </Dropdown>
@@ -726,10 +764,11 @@
 
 {#if searching}
   <ChatSearchBar
+    {mode}
     key={(query) => keys.chat.search(conversationId, query)}
     search={(query) =>
       searchMessages(conversationId, query).then((found) =>
-        found.map((message) => messageHit(message, peerName)),
+        found.map((message) => messageHit(message, peer, peerName)),
       )}
     onpick={(messageId) => {
       searching = false;
