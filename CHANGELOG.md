@@ -26,7 +26,8 @@ history from before it was started.
 - The scheduled jobs no longer ping Healthchecks.io: delete the
   `HEALTHCHECKS_*_URL` variables from `.env` and their checks, and set up email
   or push so admins still hear about failures.
-  `HEALTHCHECKS_OFFSITE_BACKUP_URL` stays.
+  `HEALTHCHECKS_OFFSITE_BACKUP_URL` and `HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL`
+  stay.
 - `GET /api/public-stats/summary` and `HOMEPAGE_STATS_API_KEY` are removed:
   a dashboard that read it should use the public API with a personal key.
 

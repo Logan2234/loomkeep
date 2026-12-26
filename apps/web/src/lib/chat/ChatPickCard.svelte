@@ -40,7 +40,7 @@
     class="group bg-surface-2 text-fg block w-84 max-w-full overflow-hidden rounded-[20px] p-4 text-center no-underline"
     onclick={() => chat.close()}>
     <span
-      class="-mx-4 flex items-center justify-center gap-3 overflow-hidden pt-2 pb-6"
+      class="-mx-4 flex items-center justify-center gap-3 overflow-hidden pt-3 pb-6"
       aria-hidden="true">
       {@render back("w-17 opacity-45")}
       {@render back("w-20 opacity-75")}
