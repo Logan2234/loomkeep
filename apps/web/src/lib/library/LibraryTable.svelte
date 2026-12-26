@@ -305,6 +305,8 @@
         </span>
       {/if}
     </div>
+  {:else if item.onHold}
+    {@render onHoldChip(item)}
   {:else}
     <span class="text-dim">—</span>
   {/if}
