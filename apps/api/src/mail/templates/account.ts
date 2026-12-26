@@ -9,7 +9,6 @@ import {
   UMAMI_LINK_SLUG_WELCOME,
   type MailLayout,
 } from "../mail-layout";
-import { MailLayoutV2 } from "../mail-layout-v2";
 import { MAIL_COPY, type SecurityAlertEvent } from "../mail.i18n";
 import type { TemplateBody } from "../mail.types";
 
@@ -81,8 +80,7 @@ export function buildPasswordChanged(
   activeApiKeys = 0,
   occurredAt = new Date(),
 ): TemplateBody {
-  const { passwordChanged: copy, v2 } = MAIL_COPY[resolveCopyLocale(locale)];
-  const warning = layout.v2 ? v2.passwordWarning : copy.warning;
+  const copy = MAIL_COPY[resolveCopyLocale(locale)].passwordChanged;
   const apiKeys = activeApiKeys > 0 ? copy.apiKeys(activeApiKeys) : null;
   // The old password no longer works, so a link into the app (which needs
   // a session) would be a dead end for the "it wasn't me" case — the
@@ -94,7 +92,7 @@ export function buildPasswordChanged(
   return {
     subject: copy.subject,
     text: [
-      `${copy.intro} ${warning}${apiKeys ? `\n\n${apiKeys}` : ""}\n\n${url}`,
+      `${copy.intro} ${copy.warning}${apiKeys ? `\n\n${apiKeys}` : ""}\n\n${url}`,
       layout.eventTime(locale, occurredAt),
     ].join("\n\n"),
     html: layout.wrapEmail(
@@ -102,7 +100,7 @@ export function buildPasswordChanged(
       copy.heading,
       `${layout.note(escapeHtml(layout.eventTime(locale, occurredAt)))}
          <p>${escapeHtml(copy.intro)}</p>
-         ${layout.note(escapeHtml(warning))}
+         ${layout.note(escapeHtml(copy.warning))}
          ${apiKeys ? `${layout.note(escapeHtml(apiKeys))}` : ""}
          ${layout.button(url, copy.button)}`,
       { template: "passwordChanged" },
@@ -121,8 +119,6 @@ export function buildNewDeviceLogin(
   const copy = MAIL_COPY[resolveCopyLocale(locale)].newDevice;
   const deviceLabel =
     deviceLabelValue?.replace(" · ", ` ${copy.on} `) ?? copy.unknownDevice;
-  const ipSuffix = ip ? ` (IP ${ip})` : "";
-  const ipTextSuffix = ip ? ` (IP ${ip})` : "";
   // Unlike password-changed/email-changed, the account likely isn't
   // compromised yet here — just an unrecognized device gained access — so
   // the reader is probably still logged in on their own trusted device and
@@ -131,43 +127,23 @@ export function buildNewDeviceLogin(
     layout.umamiLink(UMAMI_LINK_SLUG_NEW_DEVICE_LOGIN) ??
     `${layout.webOrigin}/app/settings/security`;
 
-  if (layout instanceof MailLayoutV2) {
-    const v2 = MAIL_COPY[resolveCopyLocale(locale)].v2.newDevice;
-    const time = layout.eventTime(locale, occurredAt);
-    const address = ip ? v2.ip(ip) : null;
-    return {
-      subject: copy.subject,
-      text: [
-        v2.intro,
-        [deviceLabel, time, address].filter(Boolean).join("\n"),
-        v2.warning,
-        url,
-      ].join("\n\n"),
-      html: layout.wrapEmail(
-        locale,
-        v2.heading,
-        `<p>${escapeHtml(v2.intro)}</p>
-         ${layout.facts(deviceLabel, [time, address])}
-         <p>${escapeHtml(v2.warning)}</p>
-         ${layout.button(url, v2.button)}`,
-        { template: "newDeviceLogin" },
-      ),
-    };
-  }
-
+  const time = layout.eventTime(locale, occurredAt);
+  const address = ip ? copy.ip(ip) : null;
   return {
     subject: copy.subject,
     text: [
-      `${copy.intro(deviceLabel, ipTextSuffix)} ${copy.warning}\n\n${url}`,
-      layout.eventTime(locale, occurredAt),
+      copy.intro,
+      [deviceLabel, time, address].filter(Boolean).join("\n"),
+      copy.warning,
+      url,
     ].join("\n\n"),
     html: layout.wrapEmail(
       locale,
       copy.heading,
-      `${layout.note(escapeHtml(layout.eventTime(locale, occurredAt)))}
-         <p>${escapeHtml(copy.intro(deviceLabel, ipSuffix))}</p>
-         ${layout.note(escapeHtml(copy.warning))}
-         ${layout.button(url, copy.button)}`,
+      `<p>${escapeHtml(copy.intro)}</p>
+       ${layout.facts(deviceLabel, [time, address])}
+       <p>${escapeHtml(copy.warning)}</p>
+       ${layout.button(url, copy.button)}`,
       { template: "newDeviceLogin" },
     ),
   };
@@ -303,8 +279,7 @@ export function buildEmailChangedOld(
   newEmail: string,
   occurredAt = new Date(),
 ): TemplateBody {
-  const { emailChangedOld: copy, v2 } = MAIL_COPY[resolveCopyLocale(locale)];
-  const warning = layout.v2 ? v2.emailWarning : copy.warning;
+  const copy = MAIL_COPY[resolveCopyLocale(locale)].emailChangedOld;
   // The account's login email has already changed (and possibly the
   // password too, if compromised), so a link into the app or a reset flow
   // tied to either address can't be assumed to reach the real owner —
@@ -313,7 +288,7 @@ export function buildEmailChangedOld(
   return {
     subject: copy.subject,
     text: [
-      `${copy.intro(newEmail)} ${warning} ${url}`,
+      `${copy.intro(newEmail)} ${copy.warning} ${url}`,
       layout.eventTime(locale, occurredAt),
     ].join("\n\n"),
     html: layout.wrapEmail(
@@ -321,7 +296,7 @@ export function buildEmailChangedOld(
       copy.heading,
       `${layout.note(escapeHtml(layout.eventTime(locale, occurredAt)))}
          <p>${escapeHtml(copy.intro(newEmail))}</p>
-         ${layout.note(escapeHtml(warning))}
+         ${layout.note(escapeHtml(copy.warning))}
          ${layout.button(url, copy.button)}`,
       { template: "emailChangedOld" },
     ),
@@ -363,38 +338,19 @@ function codeEmail(
     emailChangeCode,
     mfaCode,
     layout: shared,
-    v2,
   } = MAIL_COPY[resolveCopyLocale(locale)];
   const copy = template === "mfaEmailCode" ? mfaCode : emailChangeCode;
-  const safety = shared.codeSafety;
-
-  if (layout.v2) {
-    const { validity, unexpected } =
-      template === "mfaEmailCode" ? v2.mfaCode : v2.emailChangeCode;
-    return {
-      subject: copy.subject,
-      text: `${copy.intro} ${code}\n\n${validity}\n\n${unexpected} ${v2.codeSafety}`,
-      html: layout.wrapEmail(
-        locale,
-        copy.heading,
-        `<p>${escapeHtml(validity)}</p>
-         ${layout.code(code)}
-         ${layout.note(escapeHtml(`${unexpected} ${v2.codeSafety}`))}`,
-        { template },
-      ),
-    };
-  }
+  const caution = `${copy.unexpected} ${shared.codeSafety}`;
 
   return {
     subject: copy.subject,
-    text: `${copy.intro} ${code}\n\n${copy.expiry}\n\n${safety}`,
+    text: `${copy.intro} ${code}\n\n${copy.validity}\n\n${caution}`,
     html: layout.wrapEmail(
       locale,
       copy.heading,
-      `<p>${escapeHtml(copy.intro)}</p>
+      `<p>${escapeHtml(copy.validity)}</p>
          ${layout.code(code)}
-         ${layout.note(escapeHtml(copy.expiry))}
-         ${layout.note(escapeHtml(safety))}`,
+         ${layout.note(escapeHtml(caution))}`,
       { template },
     ),
   };

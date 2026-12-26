@@ -253,10 +253,4 @@ export class UserResponseDto {
    * @example "2026-11-04T05:15:00.000Z"
    */
   deletionScheduledFor!: string | null;
-
-  /**
-   * The account sees the redesigned interface.
-   * @example false
-   */
-  uiV2!: boolean;
 }

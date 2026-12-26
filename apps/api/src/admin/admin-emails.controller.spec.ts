@@ -1,5 +1,4 @@
 import { vi, type Mock } from "vitest";
-import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
 import type { MailService } from "../mail/mail.service";
 import { AdminEmailsController } from "./admin-emails.controller";
@@ -18,8 +17,6 @@ function makeController() {
   return { controller, mail };
 }
 
-const admin = { email: "admin@example.com" } as JwtPayload;
-
 describe("AdminEmailsController", () => {
   it("lists templates alongside SMTP configuration state", () => {
     const { controller } = makeController();
@@ -34,7 +31,7 @@ describe("AdminEmailsController", () => {
     const { controller, mail } = makeController();
     (mail.renderTemplatePreview as Mock).mockReturnValue(null);
 
-    expect(() => controller.previewEmailTemplate("nope", {}, admin)).toThrow(
+    expect(() => controller.previewEmailTemplate("nope", {})).toThrow(
       AppException,
     );
   });
@@ -47,23 +44,14 @@ describe("AdminEmailsController", () => {
       text: "Welcome",
     });
 
-    controller.previewEmailTemplate(
-      "welcome",
-      {
-        locale: "en",
-        displayName: "Alice",
-      },
-      admin,
-    );
+    controller.previewEmailTemplate("welcome", {
+      locale: "en",
+      displayName: "Alice",
+    });
 
-    expect(mail.renderTemplatePreview).toHaveBeenCalledWith(
-      "welcome",
-      "en",
-      {
-        displayName: "Alice",
-      },
-      "admin@example.com",
-    );
+    expect(mail.renderTemplatePreview).toHaveBeenCalledWith("welcome", "en", {
+      displayName: "Alice",
+    });
   });
 
   it("rejects test-send when SMTP isn't configured", async () => {

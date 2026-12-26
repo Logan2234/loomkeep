@@ -1,16 +1,10 @@
 import type { Locale } from "@loomkeep/shared/catalog";
 import { resolveCopyLocale } from "../../common/copy-locale.util";
-import {
-  COLOR_ACCENT,
-  COLOR_MUTED,
-  COLOR_TEXT,
-  escapeHtml,
-} from "../mail-html";
+import { escapeHtml } from "../mail-html";
 import {
   type MailLayout,
   UMAMI_LINK_SLUG_EPISODE_NOTIFICATIONS,
 } from "../mail-layout";
-import { MailLayoutV2 } from "../mail-layout-v2";
 import { MAIL_COPY } from "../mail.i18n";
 import type {
   DigestMailItem,
@@ -39,7 +33,7 @@ export function buildSagaSequel(
       locale,
       copy.heading,
       `<p>${escapeHtml(copy.intro(title, saga))}</p>
-         ${layout instanceof MailLayoutV2 ? layout.works([{ title, url: path, coverUrl, detail: saga }]) : ""}
+         ${layout.works([{ title, url: path, coverUrl, detail: saga }])}
          ${layout.note(escapeHtml(copy.hint))}
          ${layout.button(url, copy.button)}`,
       { template: "sagaSequel" },
@@ -75,23 +69,15 @@ export function buildPausedReminder(
     };
   });
 
-  const listHtml =
-    layout instanceof MailLayoutV2
-      ? layout.works(
-          lines.map(({ item, detail, released }) => ({
-            title: item.title,
-            url: item.url,
-            coverUrl: item.coverUrl ?? null,
-            detail,
-            highlight: released,
-          })),
-        )
-      : lines
-          .map(
-            ({ item, detail, released }) =>
-              `<p style="margin:0 0 16px;"><a href="${layout.webOrigin}${item.url}" style="color:${COLOR_TEXT};font-weight:600;text-decoration:none;">${escapeHtml(item.title)}</a><br/><span style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(detail)}</span>${released ? `<br/><span style="font-size:13px;font-weight:600;">${escapeHtml(released)}</span>` : ""}</p>`,
-          )
-          .join("");
+  const listHtml = layout.works(
+    lines.map(({ item, detail, released }) => ({
+      title: item.title,
+      url: item.url,
+      coverUrl: item.coverUrl ?? null,
+      detail,
+      highlight: released,
+    })),
+  );
   const listText = lines
     .map(
       ({ item, detail, released }) =>
@@ -117,10 +103,8 @@ export function buildPausedReminder(
 }
 
 /**
- * DRAFT WORDING — needs Logan's sign-off before any real send goes out
- * (see the notification-digest feature plan). Three tiers by item count
- * (1 / 2-4 / 5+) rather than one gabarit per event type, `period` only
- * changes the "aujourd'hui"/"ces 7 derniers jours" framing.
+ * One work names the email, several are counted; `period` says whether they
+ * came out today or over the past week.
  */
 export function buildEpisodeDigest(
   layout: MailLayout,
@@ -129,69 +113,8 @@ export function buildEpisodeDigest(
   items: DigestMailItem[],
   period: "daily" | "weekly",
 ): TemplateBody {
-  if (layout instanceof MailLayoutV2)
-    return episodeDigestV2(layout, locale, items, period);
-
-  const copy = MAIL_COPY[resolveCopyLocale(locale)].episodeDigest;
-  const periodLabel = period === "daily" ? copy.today : copy.thisWeek;
-  const prefsUrl =
-    layout.umamiLink(UMAMI_LINK_SLUG_EPISODE_NOTIFICATIONS) ??
-    `${layout.webOrigin}/app/settings/communications`;
-
-  const listHtml = items
-    .map(
-      (i) =>
-        `<p style="margin:0 0 16px;"><a href="${layout.webOrigin}${i.url}" style="color:${COLOR_TEXT};font-weight:600;text-decoration:none;">${escapeHtml(i.title)}</a>${i.seasonFinale ? ` <span style="color:${COLOR_ACCENT};font-size:12px;font-weight:700;">${escapeHtml(copy.seasonFinale)}</span>` : ""}<br/><span style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(i.body)}</span></p>`,
-    )
-    .join("");
-  const listText = items
-    .map(
-      (i) =>
-        `${i.title}${i.seasonFinale ? ` (${copy.seasonFinale})` : ""} — ${i.body}\n${layout.webOrigin}${i.url}`,
-    )
-    .join("\n\n");
-
-  let subject: string;
-  let intro: string;
-
-  if (items.length === 1) {
-    subject = copy.oneSubject(items[0].title);
-    intro = copy.oneIntro(periodLabel);
-  } else if (items.length <= 4) {
-    subject = copy.severalSubject(items.length, periodLabel);
-    intro = copy.severalIntro(periodLabel);
-  } else {
-    subject = copy.manySubject(items.length, periodLabel);
-    intro = copy.manyIntro(items.length, periodLabel);
-  }
-
-  return {
-    subject,
-    text: `${intro}\n\n${listText}\n\n${MAIL_COPY[resolveCopyLocale(locale)].layout.seriesReason}\n${copy.preferences}: ${prefsUrl}`,
-    html: layout.wrapEmail(
-      locale,
-      subject,
-      `<p>${escapeHtml(intro)}</p>${listHtml}`,
-      {
-        template: "episodeDigest",
-        footer: { type: "communications", preferencesUrl: prefsUrl },
-      },
-    ),
-  };
-}
-
-function episodeDigestV2(
-  layout: MailLayoutV2,
-  locale: Locale,
-  items: DigestMailItem[],
-  period: "daily" | "weekly",
-): TemplateBody {
-  const {
-    v2,
-    episodeDigest,
-    layout: shared,
-  } = MAIL_COPY[resolveCopyLocale(locale)];
-  const copy = v2.digest;
+  const { episodeDigest: copy, layout: shared } =
+    MAIL_COPY[resolveCopyLocale(locale)];
   const prefsUrl =
     layout.umamiLink(UMAMI_LINK_SLUG_EPISODE_NOTIFICATIONS) ??
     `${layout.webOrigin}/app/settings/communications`;
@@ -204,7 +127,7 @@ function episodeDigestV2(
   }));
   const subject =
     items.length === 1
-      ? episodeDigest.oneSubject(items[0].title)
+      ? copy.oneSubject(items[0].title)
       : period === "weekly"
         ? copy.weekly(items.length)
         : copy.daily(items.length);
@@ -228,7 +151,7 @@ function episodeDigestV2(
           `${title}${highlight ? ` (${highlight})` : ""} — ${detail}\n${layout.webOrigin}${url}`,
       ),
       `${button.label}: ${button.url}`,
-      `${shared.seriesReason}\n${episodeDigest.preferences}: ${prefsUrl}`,
+      `${shared.seriesReason}\n${copy.preferences}: ${prefsUrl}`,
     ]
       .filter(Boolean)
       .join("\n\n"),
