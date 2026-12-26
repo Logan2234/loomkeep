@@ -37,6 +37,12 @@ export class MessageWorkResponseDto {
    * composed.
    */
   removed?: boolean;
+
+  /**
+   * The rating its sender gave it, when the viewer may see their review of it.
+   * Null otherwise, absent on a card being composed.
+   */
+  senderRating?: number | null;
 }
 
 /** A work shared in a conversation, for its gallery: the latest card of it. */

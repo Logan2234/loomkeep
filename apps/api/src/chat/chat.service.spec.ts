@@ -233,6 +233,7 @@ function setup(
   } as unknown as EventsGateway;
   const push = { sendToUser: vi.fn() } as unknown as PushService;
   const reviews = {
+    senderRatings: vi.fn().mockResolvedValue(new Map()),
     messageCards: vi.fn().mockResolvedValue(new Map()),
   } as unknown as ReviewService;
   const lists = {
@@ -712,7 +713,12 @@ describe("ChatService", () => {
         }),
       );
       expect(message.works).toEqual([
-        { ...SEVERANCE_SEEN, inLibrary: false, removed: false },
+        {
+          ...SEVERANCE_SEEN,
+          inLibrary: false,
+          removed: false,
+          senderRating: null,
+        },
       ]);
     });
 

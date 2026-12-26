@@ -277,6 +277,48 @@ describe("ReviewService.listForTarget", () => {
   });
 });
 
+describe("ReviewService.senderRatings", () => {
+  const friend = (id: string, profileAccess: string) => ({ id, profileAccess });
+  const sentBy = (userId: string) => ({
+    userId,
+    targetType: "MEDIA",
+    targetId: "m1",
+  });
+  const isFriend = relation({ isFriend: true, following: true });
+
+  it("gives the sender's rating through a review the viewer may see", async () => {
+    const svc = make([review("r1", friend("alice", "PRIVATE"), "FRIENDS")], {
+      alice: isFriend,
+    });
+
+    expect([...(await svc.senderRatings(VIEWER, [sentBy("alice")]))]).toEqual([
+      ["alice:MEDIA:m1", 8],
+    ]);
+  });
+
+  it("keeps quiet about a review reserved to friends, or signed with a pseudonym", async () => {
+    const svc = make(
+      [
+        review("r1", friend("stranger", "PRIVATE"), "FRIENDS"),
+        review("r2", friend("ghost", "GHOST"), "PUBLIC"),
+      ],
+      { stranger: relation({}), ghost: isFriend },
+    );
+
+    const ratings = await svc.senderRatings(VIEWER, [
+      sentBy("stranger"),
+      sentBy("ghost"),
+    ]);
+    expect(ratings.size).toBe(0);
+  });
+
+  it("asks nothing when no work was sent", async () => {
+    const svc = make([], {});
+
+    expect((await svc.senderRatings(VIEWER, [])).size).toBe(0);
+  });
+});
+
 describe("ReviewService.summaryForTarget", () => {
   it("adds up the visible reviews, the viewer's own included", async () => {
     const rows = [

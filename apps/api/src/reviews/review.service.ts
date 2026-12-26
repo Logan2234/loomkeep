@@ -36,6 +36,7 @@ import type { ReviewResponseDto } from "./dto/review-response.dto";
 import type { ReviewRevisionResponseDto } from "./dto/review-revision-response.dto";
 import type { ReviewSummaryResponseDto } from "./dto/review-summary-response.dto";
 import type { UpsertReviewBody } from "./dto/upsert-review.dto";
+import { type RatedWork, ratingKey } from "./rating-key.util";
 import { ReviewPublisherService } from "./review-publisher.service";
 import type { ReviewWriteOptions } from "./review.types";
 
@@ -408,6 +409,55 @@ export class ReviewService {
           target: targets.get(`${r.targetType}:${r.targetId}`) ?? null,
         },
       ]),
+    );
+  }
+
+  /**
+   * What the senders of these works rated them, for the cards of a
+   * conversation: only through a review the viewer may see, by the rules of
+   * `listForTarget`. A Figurant's is left out: their reviews are signed with a
+   * pseudonym, which this would undo.
+   */
+  async senderRatings(
+    viewerId: string,
+    sent: RatedWork[],
+  ): Promise<Map<string, number>> {
+    if (sent.length === 0) return new Map();
+    const rows = await this.prisma.review.findMany({
+      where: {
+        OR: sent.map(({ userId, targetType, targetId }) => ({
+          userId,
+          targetType: targetType as WorkTargetType,
+          targetId,
+        })),
+      },
+      select: {
+        targetType: true,
+        targetId: true,
+        rating: true,
+        visibility: true,
+        user: { select: { id: true, profileAccess: true } },
+      },
+    });
+    const relations = await this.visibility.getRelations(
+      viewerId,
+      rows.flatMap((r) => (r.user && r.user.id !== viewerId ? [r.user] : [])),
+    );
+    return new Map(
+      rows.flatMap(({ user, targetType, targetId, rating, visibility }) => {
+        if (!user) return [];
+        const visible =
+          user.id === viewerId ||
+          (user.profileAccess !== ProfileAccess.GHOST &&
+            resolveReviewVisibility(
+              visibility,
+              user.profileAccess,
+              relations.get(user.id)!,
+            ));
+        return visible
+          ? [[ratingKey({ userId: user.id, targetType, targetId }), rating]]
+          : [];
+      }),
     );
   }
 

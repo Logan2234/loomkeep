@@ -1,5 +1,6 @@
 import { type MessageWorkKind } from "@loomkeep/shared/contracts";
 import { summarizeReactions } from "../comments/reaction-summary.util";
+import { ratingKey } from "../reviews/rating-key.util";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { type MessageRow } from "./chat.queries";
 import type {
@@ -17,6 +18,8 @@ export type MessageCards = {
   /** The works among their cards the viewer already tracks. */
   owned: ReadonlySet<string>;
   reviews: ReadonlyMap<string, MessageReviewResponseDto>;
+  /** The senders' own ratings of the works they sent, by `ratingKey`. */
+  ratings: ReadonlyMap<string, number>;
   /** Only the lists the viewer may see. */
   lists: ReadonlyMap<string, MessageListResponseDto>;
 };
@@ -52,6 +55,12 @@ export function toMessageDto(
           kind: embed.kind as MessageWorkKind,
           inLibrary: cards.owned.has(`${targetType}:${targetId}`),
           removed: targetId === null,
+          senderRating:
+            row.authorId && targetType && targetId
+              ? (cards.ratings.get(
+                  ratingKey({ userId: row.authorId, targetType, targetId }),
+                ) ?? null)
+              : null,
         })),
     review,
     list,
