@@ -64,8 +64,7 @@ through translation catalogs.
 
 Permanent choices for an instance (social features, registration, the
 public API) are [instance settings](/self-hosting/instance-settings/), stored
-in the database, the announcement strip included. Temporary switches, to roll
-a change out, sit in **Admin › Feature flags**, in the same database.
+in the database, the announcement strip included.
 
 ## Open core
 
