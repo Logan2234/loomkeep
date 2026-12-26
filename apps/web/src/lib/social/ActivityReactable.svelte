@@ -21,10 +21,13 @@
   let {
     event,
     class: className = "",
+    barClass = "right-3",
     children,
   }: {
     event: ActivityEventDto;
     class?: string;
+    /** V2: where the hover bar stops, clear of the cover. */
+    barClass?: string;
     /** The card's content; the chips go where it renders `ActivityReactionChips`. */
     children: Snippet<[ActivityReactionState]>;
   } = $props();
@@ -111,7 +114,10 @@
   {@render children(reactions)}
 
   {#if !layout.compact && current.canReact}
-    <ActivityReactionBar {reactions} onreply={canReply ? reply : undefined} />
+    <ActivityReactionBar
+      {reactions}
+      onreply={canReply ? reply : undefined}
+      class={barClass} />
   {/if}
 
   {#key reactions.hearts}

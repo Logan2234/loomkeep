@@ -32,7 +32,12 @@
 
 <ActivityReactable
   {event}
-  class="hover:bg-hover -mx-3 flex items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-150 md:gap-4.5">
+  barClass={!event.imageUrl
+    ? undefined
+    : anonymous
+      ? "right-[4.625rem]"
+      : "right-[5.875rem]"}
+  class="focus-within:bg-hover hover:bg-hover -mx-3 flex items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-150 md:gap-4.5">
   {#snippet children(reactions)}
     {#if !anonymous}
       <a href={profilePath(event.actor.username)} class="shrink-0">

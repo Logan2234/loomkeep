@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { TAG_V2 } from "#lib/ui/tone.js";
   import { BACKUP_JOB_KEY } from "#lib/constants/admin-presentation.js";
   import type { AdminUpdateStatusDto } from "#lib/api/generated/contracts.js";
   import {
@@ -87,7 +88,7 @@
         <div class="flex min-w-0 flex-col gap-1.5">
           <div class="flex flex-wrap items-center gap-2">
             <span
-              class="bg-accent text-accent-fg v2:text-xs v2:tracking-normal v2:normal-case rounded-full px-2 py-0.5 text-[0.6rem] font-bold tracking-wide uppercase">
+              class="bg-accent text-accent-fg v2:text-accent rounded-full px-2 py-0.5 text-[0.6rem] font-bold tracking-wide uppercase {TAG_V2}">
               {m.admin_update_badge()}
             </span>
             <span class="timecode text-sm">

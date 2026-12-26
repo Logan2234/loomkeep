@@ -16,7 +16,10 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import { DomainGateService } from "../users/domain-gate.service";
-import type { WorkSearchResultResponseDto } from "./dto/work-search-response.dto";
+import type {
+  WorkSearchHitResponseDto,
+  WorkSearchResultResponseDto,
+} from "./dto/work-search-response.dto";
 import {
   FOLD_FROM,
   FOLD_TO,
@@ -34,6 +37,8 @@ import {
 const MAX_PER_DOMAIN = 10;
 /** The instance's own works looked at per domain, at most. */
 const LOCAL_PER_DOMAIN = 10;
+/** The member's latest additions returned per domain, at most. */
+const RECENT_PER_DOMAIN = 6;
 /** A catalogue's results kept per source, at most. */
 const CATALOG_PER_SOURCE = 8;
 /**
@@ -60,7 +65,7 @@ interface CatalogWork {
   isAdult: boolean;
 }
 
-interface LocalRow {
+interface WorkRow {
   source: string;
   sourceId: string;
   kind: string;
@@ -69,7 +74,14 @@ interface LocalRow {
   imageUrl: string | null;
   year: number | null;
   isAdult: boolean;
+}
+
+interface LocalRow extends WorkRow {
   trackers: number;
+}
+
+interface RecentRow extends WorkRow {
+  addedAt: Date;
 }
 
 interface StatusRow {
@@ -159,6 +171,40 @@ function workHref(domain: WorkDomain, kind: string, sourceId: string) {
     ? workPath({ domain, type: kind as MediaType, sourceId })
     : workPath({ domain, sourceId });
 }
+
+/** What every query of the instance's own works reads, whatever its order. */
+const workColumns = (t: (typeof TABLES)[WorkDomain]) => Prisma.sql`
+  x.source::text AS source,
+  x."externalId" AS "sourceId",
+  ${t.kind} AS kind,
+  i.title,
+  ${t.by} AS by,
+  ${t.image} AS "imageUrl",
+  ${t.year} AS year,
+  ${t.adult} AS "isAdult"`;
+
+const toCandidate = (
+  domain: WorkDomain,
+  row: WorkRow,
+  index: number,
+  trackers: number,
+): WorkCandidate => ({
+  domain,
+  index,
+  trackers,
+  source: row.source,
+  sourceId: row.sourceId,
+  hit: {
+    kind: row.kind as MessageWorkKind,
+    title: row.title,
+    by: row.by,
+    imageUrl: row.imageUrl,
+    href: workHref(domain, row.kind, row.sourceId),
+    year: row.year,
+    isAdult: row.isAdult,
+    status: null,
+  },
+});
 
 const refKey = (ref: { source: string; sourceId: string; kind: string }) =>
   `${ref.kind}:${ref.source}:${ref.sourceId}`;
@@ -273,6 +319,43 @@ export class WorkSearchService {
     };
   }
 
+  /**
+   * What the member last added to their library, latest first: up to
+   * {@link RECENT_PER_DOMAIN} works of each enabled domain, so that one of them
+   * can be shown alone.
+   */
+  async recent(userId: string): Promise<WorkSearchHitResponseDto[]> {
+    const [enabled, allowAdult] = await Promise.all([
+      this.domainGate.getEnabledDomains(userId),
+      this.ageGate.allowsAdultContent(userId),
+    ]);
+    const rows = await Promise.all(
+      WORK_DOMAINS.filter((domain) => enabled.includes(domain)).map(
+        async (domain) => {
+          const t = TABLES[domain];
+          const works = await this.prisma.$queryRaw<RecentRow[]>`
+            SELECT ${workColumns(t)}, e."createdAt" AS "addedAt"
+            FROM ${t.entries} e
+            JOIN ${t.item} i ON i.id = e.${t.itemKey}
+            JOIN ${t.externals} x
+              ON x.${t.itemKey} = i.id AND x.source::text = i."canonicalSource"::text
+            WHERE e."userId" = ${userId} AND (${allowAdult} OR NOT ${t.adult})
+            ORDER BY e."createdAt" DESC
+            LIMIT ${RECENT_PER_DOMAIN}
+          `;
+          return works.map((row) => ({ domain, row }));
+        },
+      ),
+    );
+
+    const candidates = rows
+      .flat()
+      .sort((a, b) => b.row.addedAt.getTime() - a.row.addedAt.getTime())
+      .map(({ domain, row }, index) => toCandidate(domain, row, index, 1));
+    await this.withStatuses(userId, candidates);
+    return candidates.map(({ hit }) => hit);
+  }
+
   /** The instance's works of one domain whose title holds the query. */
   private async local(
     domain: WorkDomain,
@@ -290,14 +373,7 @@ export class WorkSearchService {
 
     const rows = await this.prisma.$queryRaw<LocalRow[]>`
       SELECT
-        x.source::text AS source,
-        x."externalId" AS "sourceId",
-        ${t.kind} AS kind,
-        i.title,
-        ${t.by} AS by,
-        ${t.image} AS "imageUrl",
-        ${t.year} AS year,
-        ${t.adult} AS "isAdult",
+        ${workColumns(t)},
         (SELECT count(*)::int FROM ${t.entries} e WHERE e.${t.itemKey} = i.id) AS trackers
       FROM ${t.item} i
       JOIN ${t.externals} x
@@ -307,23 +383,9 @@ export class WorkSearchService {
       LIMIT ${LOCAL_PER_DOMAIN}
     `;
 
-    return rows.map((row, index) => ({
-      domain,
-      index,
-      trackers: row.trackers,
-      source: row.source,
-      sourceId: row.sourceId,
-      hit: {
-        kind: row.kind as MessageWorkKind,
-        title: row.title,
-        by: row.by,
-        imageUrl: row.imageUrl,
-        href: workHref(domain, row.kind, row.sourceId),
-        year: row.year,
-        isAdult: row.isAdult,
-        status: null,
-      },
-    }));
+    return rows.map((row, index) =>
+      toCandidate(domain, row, index, row.trackers),
+    );
   }
 
   /**

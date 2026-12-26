@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { TAG_V2 } from "#lib/ui/tone.js";
   import type { ReviewDto } from "#lib/api/generated/contracts.js";
   import { formatRating } from "#lib/ui/format.js";
   import { page } from "$app/state";
@@ -280,7 +281,7 @@
       {/if}
       {#if review.spoilerTag && mine}
         <span
-          class="border-border text-dim rounded border px-1.5 font-mono text-[0.6rem] tracking-[0.08em] uppercase">
+          class="border-border text-dim rounded border px-1.5 font-mono text-[0.6rem] tracking-[0.08em] uppercase {TAG_V2}">
           {m.reviews_spoiler_tag()}
         </span>
       {/if}

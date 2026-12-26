@@ -216,10 +216,6 @@
     );
   }
 
-  // Beside a name, words rather than badges.
-  const TAG =
-    "v2:border-0 v2:bg-transparent v2:p-0 v2:text-sm v2:font-normal v2:normal-case";
-
   const activityLabel = (u: AdminUserDto): string =>
     u.online
       ? m.common_online()
@@ -591,17 +587,17 @@
                             {u.displayName}
                           </span>
                           {#if u.role === "ADMIN"}
-                            <Pill tone="accent" small class={TAG}>
+                            <Pill tone="accent" small>
                               {m.common_admin()}
                             </Pill>
                           {/if}
                           {#if isHostedInstance() && u.plan === "PREMIUM"}
-                            <Pill tone="warning" small class={TAG}>
+                            <Pill tone="warning" small>
                               {m.common_premium()}
                             </Pill>
                           {/if}
                           {#if !u.emailVerified}
-                            <Pill tone="neutral" outline small class={TAG}>
+                            <Pill tone="neutral" outline small>
                               {m.admin_users_unverified()}
                             </Pill>
                           {/if}
@@ -610,7 +606,7 @@
                               tone="danger"
                               outline
                               small
-                              class="{TAG} whitespace-nowrap">
+                              class="whitespace-nowrap">
                               {m.admin_users_suspended_badge({
                                 date: formatDate(u.suspendedUntil, {
                                   day: "2-digit",
@@ -624,7 +620,7 @@
                               tone="danger"
                               outline
                               small
-                              class="{TAG} whitespace-nowrap">
+                              class="whitespace-nowrap">
                               {m.admin_users_deletion_badge({
                                 date: formatDate(u.deletionScheduledFor, {
                                   day: "2-digit",
@@ -634,7 +630,7 @@
                             </Pill>
                           {/if}
                           {#if !u.onboarded}
-                            <Pill tone="warning" outline small class={TAG}>
+                            <Pill tone="warning" outline small>
                               {m.admin_users_onboarding_badge()}
                             </Pill>
                           {/if}
@@ -643,7 +639,7 @@
                               tone="neutral"
                               outline
                               small
-                              class="{TAG} whitespace-nowrap">
+                              class="whitespace-nowrap">
                               {u.invitation.createdByName
                                 ? m.admin_invitations_invited_by({
                                     name: u.invitation.createdByName,

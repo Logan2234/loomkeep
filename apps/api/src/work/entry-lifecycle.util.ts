@@ -9,6 +9,7 @@ import {
 import {
   ActivityType,
   type Domain,
+  OwnershipStatus,
   type WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { HttpStatus } from "@nestjs/common";
@@ -73,6 +74,8 @@ export interface ListEntriesFilters {
   lang?: string;
   /** Only the entries lent out, or borrowed and to give back. */
   loan?: LoanFilter;
+  /** The possession statuses kept, NONE being the unset one; all when empty. */
+  ownership?: OwnershipStatus[];
 }
 
 export function parseListEntriesQuery(
@@ -93,6 +96,9 @@ export function parseListEntriesQuery(
     limit,
     lang: safeLang(query.lang),
     loan: LOAN_FILTERS.find((filter) => filter === query.loan),
+    ownership: Object.values(OwnershipStatus).filter((status) =>
+      query.ownership?.includes(status),
+    ),
   };
 }
 

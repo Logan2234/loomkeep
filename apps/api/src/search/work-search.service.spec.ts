@@ -75,7 +75,7 @@ function setup({
     library as unknown as MediaProgressService,
   );
 
-  return { service, tmdb, music, books, library };
+  return { service, queryRaw, tmdb, music, books, library };
 }
 
 describe("WorkSearchService", () => {
@@ -222,5 +222,39 @@ describe("WorkSearchService", () => {
 
     expect(tmdb.search).not.toHaveBeenCalled();
     expect(books.search).toHaveBeenCalledWith("isbn:9782070360245", undefined);
+  });
+
+  it("lists the member's latest additions, every domain mixed by date", async () => {
+    const row = (title: string, sourceId: string, addedAt: string) => ({
+      source: "TMDB",
+      sourceId,
+      kind: "MOVIE",
+      title,
+      by: null,
+      imageUrl: null,
+      year: 2021,
+      isAdult: false,
+      addedAt: new Date(addedAt),
+    });
+    const { service, queryRaw } = setup({ domains: ["MEDIA", "MUSIC"] });
+    queryRaw.mockImplementation(async (_strings, ...values) => {
+      if (!values.includes("u1")) return [];
+      if (readsTable(values, "MediaItem"))
+        return [
+          row("Dune", "438631", "2026-12-20"),
+          row("Arrival", "329865", "2026-12-01"),
+        ];
+      return readsTable(values, "MusicItem") && values.includes(6)
+        ? [{ ...row("Dummy", "mb-1", "2026-12-10"), kind: "MUSIC" }]
+        : [];
+    });
+
+    const hits = await service.recent("u1");
+
+    expect(hits.map((hit) => hit.href)).toEqual([
+      "/app/media/movie/438631",
+      "/app/music/mb-1",
+      "/app/media/movie/329865",
+    ]);
   });
 });

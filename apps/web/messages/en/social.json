@@ -569,5 +569,11 @@
   "reviews_useful_score": "Useful {score}",
   "lists_create_submit": "Create the list",
   "chat_shared_by": "By {name}, on {date}",
-  "chat_shared_by_me": "By you, on {date}"
+  "chat_shared_by_me": "By you, on {date}",
+  "list_add_work_recent": "Latest additions to your library",
+  "list_add_work_silent_one": "{domains} isn't answering right now.",
+  "list_add_work_silent_many": "{domains} aren't answering right now.",
+  "activity_feed_contents": "Additions, progress, reviews and lists.",
+  "activity_feed_readers": "Feedly, FreshRSS, Thunderbird, or your blog.",
+  "activity_feed_private_short": "This link shows everything, even what your profile hides."
 }

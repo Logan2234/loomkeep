@@ -3,14 +3,14 @@
 
   import Avatar from "#lib/ui/Avatar.svelte";
   import Banner from "#lib/ui/Banner.svelte";
-  import BetaBadge from "#lib/premium/BetaBadge.svelte";
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import Carousel from "#lib/ui/Carousel.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import FieldError from "#lib/ui/FieldError.svelte";
   import Icon from "#lib/ui/Icon.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import AchievementMedallion from "#lib/gamification/AchievementMedallion.svelte";
+  import QrCode from "#lib/ui/QrCode.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import PasswordInput from "#lib/auth/PasswordInput.svelte";
   import Poster from "#lib/work/Poster.svelte";
@@ -33,6 +33,10 @@
   import GenericStatsShowcase from "./GenericStatsShowcase.svelte";
   import StressShowcase from "./StressShowcase.svelte";
   import OverlayShowcase from "./OverlayShowcase.svelte";
+  import InputShowcase from "./InputShowcase.svelte";
+  import StateShowcase from "./StateShowcase.svelte";
+  import SurfaceShowcase from "./SurfaceShowcase.svelte";
+  import TagShowcase from "./TagShowcase.svelte";
 
   type ViewMode = "compact" | "comfortable";
 
@@ -75,6 +79,16 @@
       className: "btn btn-primary",
       disabled: true,
     },
+    {
+      label: "btn-ghost disabled",
+      className: "btn btn-ghost",
+      disabled: true,
+    },
+    {
+      label: "btn-danger disabled",
+      className: "btn btn-danger",
+      disabled: true,
+    },
     { label: "btn-sm", className: "btn btn-primary btn-sm" },
   ];
 
@@ -85,12 +99,16 @@
         "bg",
         "surface",
         "surface-2",
+        "surface-2-hover",
         "border",
+        "field",
         "fg",
+        "soft",
         "dim",
         "accent",
         "accent-fg",
         "btn",
+        "btn-hover",
         "btn-fg",
       ],
     },
@@ -108,81 +126,123 @@
     { label: "Tiers", swatches: ["tier-bronze", "tier-silver", "tier-gold"] },
   ];
 
-  const ICONS: IconName[] = [
-    "home",
-    "library",
-    "search",
-    "calendar",
-    "stats",
-    "user",
-    "users",
-    "activity",
-    "menu",
-    "sun",
-    "moon",
-    "check",
-    "star",
-    "gamepad",
-    "book",
-    "chevron-left",
-    "chevron-right",
-    "chevron-up",
-    "chevron-down",
-    "download",
-    "bell",
-    "monitor",
-    "plus",
-    "trash",
-    "x",
-    "eye",
-    "eye-off",
-    "shield",
-    "mail",
-    "database",
-    "gauge",
-    "archive",
-    "music",
-    "tv",
-    "podcast",
-    "boardgame",
-    "refresh",
-    "gear",
-    "pin",
-    "pin-filled",
-    "menu-expand",
-    "menu-collapse",
-    "message",
-    "flag",
-    "reply",
-    "list",
-    "grip",
-    "edit",
-    "dots-horizontal",
-    "dots-vertical",
-    "share",
-    "qr-code",
-    "camera",
-    "link",
-    "logout",
-    "sparkles",
-    "lock",
-    "warning",
-    "play",
-    "trophy",
-    "question",
-    "flame",
-    "compass",
-    "hourglass",
-    "mask",
-    "footprint",
-    "shooting-star",
-    "circle-arrow",
-    "arrow-right",
-    "pumpkin",
-    "crown",
-    "key",
-    "send",
-  ];
+  // Typed against IconName, so an icon added to the set has to be shown here.
+  const ICONS = Object.keys({
+    home: true,
+    library: true,
+    search: true,
+    calendar: true,
+    stats: true,
+    user: true,
+    users: true,
+    "user-minus": true,
+    activity: true,
+    menu: true,
+    sun: true,
+    moon: true,
+    check: true,
+    star: true,
+    gamepad: true,
+    book: true,
+    "book-open": true,
+    info: true,
+    "chevron-left": true,
+    "chevron-right": true,
+    "chevron-up": true,
+    "chevron-down": true,
+    download: true,
+    bell: true,
+    "bell-off": true,
+    monitor: true,
+    smartphone: true,
+    plus: true,
+    minus: true,
+    trash: true,
+    x: true,
+    eye: true,
+    "eye-off": true,
+    shield: true,
+    mail: true,
+    database: true,
+    gauge: true,
+    archive: true,
+    music: true,
+    tv: true,
+    podcast: true,
+    boardgame: true,
+    manga: true,
+    refresh: true,
+    gear: true,
+    "menu-expand": true,
+    "menu-collapse": true,
+    pin: true,
+    "pin-filled": true,
+    forward: true,
+    "mark-unread": true,
+    message: true,
+    flag: true,
+    reply: true,
+    list: true,
+    grip: true,
+    edit: true,
+    "dots-horizontal": true,
+    "dots-vertical": true,
+    share: true,
+    "qr-code": true,
+    camera: true,
+    globe: true,
+    link: true,
+    logout: true,
+    sparkles: true,
+    lock: true,
+    warning: true,
+    play: true,
+    pause: true,
+    trophy: true,
+    question: true,
+    flame: true,
+    compass: true,
+    layout: true,
+    resize: true,
+    maximize: true,
+    minimize: true,
+    external: true,
+    "divider-horizontal": true,
+    "divider-vertical": true,
+    hourglass: true,
+    volume: true,
+    "volume-off": true,
+    timer: true,
+    mask: true,
+    ghost: true,
+    footprint: true,
+    "shooting-star": true,
+    "circle-arrow": true,
+    "arrow-right": true,
+    pumpkin: true,
+    crown: true,
+    key: true,
+    copy: true,
+    smile: true,
+    keyboard: true,
+    send: true,
+    rss: true,
+    table: true,
+    wall: true,
+    rows: true,
+    grid: true,
+    "circle-check": true,
+    sliders: true,
+    at: true,
+    heart: true,
+    "thumbs-up": true,
+    "user-plus": true,
+    "user-check": true,
+    "list-plus": true,
+    clapperboard: true,
+    ticket: true,
+    "check-check": true,
+  } satisfies Record<IconName, true>) as IconName[];
 
   const BANNERS: { variant: BannerVariant; message: string }[] = [
     { variant: "info", message: m.admin_components_banner_info() },
@@ -287,20 +347,22 @@
   }
   const sectionTerms: Record<string, string> = {
     foundations:
-      "Tokens Bricolage Hanken btn btn-icon btn-icon-bordered chip badges NewBadge BetaBadge Icon " +
+      "Tokens Bricolage Hanken btn btn-icon btn-icon-bordered chip Pill badges KeyCap NewBadge BetaBadge EarlyAccessBadge PremiumLockBadge Icon figure-tile ruled-row " +
       SWATCH_GROUPS.flatMap((group) => group.swatches).join(" ") +
       " " +
       BUTTONS.map((button) => button.className).join(" ") +
       " " +
       ICONS.join(" "),
     forms:
-      "input FieldError PasswordInput Switch SegmentedControl Combobox Wizard stress",
-    feedback: "Banner ProgressBar EmptyState CardRowSkeleton loading",
+      "input FieldError PasswordInput PasswordRequirements Switch SegmentedControl Tabs TabPanels Combobox AnimatedNumberInput Wizard ModalFormActions stress",
+    feedback:
+      "Banner ProgressBar EmptyState EmptyArt CardRowSkeleton KpiStripSkeleton RankBarsSkeleton loading SeeMore ClampedText LoadMoreButton QueryErrorBanner RollingNumber CountFlash",
     overlays:
       "Modal Drawer Dropdown Tooltip Toast FocusOverlay Lightbox SidePanel stress",
     content:
-      "Avatar RelativeTime Poster PosterGrid PosterCard ProviderMark RatingSlider Carousel",
-    statistics: "StatFigure KpiStrip RankBars HistogramBars TrendChart",
+      "Avatar RelativeTime Poster PosterGrid PosterCard ProviderMark RatingSlider AchievementMedallion QrCode Carousel",
+    statistics:
+      "Figure StatFigure KpiStrip RankBars HistogramBars Columns LineChart StackedBar YearHeatmap InsufficientDataNotice TrendChart",
   };
   function sectionMatches(id: string) {
     return matches(
@@ -309,7 +371,7 @@
         SECTIONS.find((section) => section.id === id)?.label,
     );
   }
-  function specimenMatches(name: string, detail: string) {
+  function specimenMatches(name: string, detail: string | null) {
     const extra =
       name === "Icon"
         ? ICONS.join(" ")
@@ -320,20 +382,19 @@
             ? SWATCH_GROUPS.flatMap((group) => group.swatches).join(" ") +
               " Bricolage Hanken"
             : "";
-    return matches(name + " " + detail + " " + extra);
+    return matches(`${name} ${detail ?? ""} ${extra}`);
   }
   const matchCount = $derived(
     SECTIONS.filter((section) => sectionMatches(section.id)).length,
   );
   const sectionNavItems = $derived(
-    SECTIONS.flatMap((section, index) =>
+    SECTIONS.flatMap((section) =>
       sectionMatches(section.id)
         ? [
             {
               id: section.id,
               label: section.navLabel ?? section.label,
               href: `#${section.id}`,
-              prefix: String(index + 1).padStart(2, "0"),
             },
           ]
         : [],
@@ -361,36 +422,30 @@
   const relativeDate = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
 </script>
 
-{#snippet specimen(name: string, detail: string, children: Snippet)}
+{#snippet specimen(name: string, detail: string | null, children: Snippet)}
   {#if specimenMatches(name, detail)}
     <article
       id={specimenId(name)}
-      class="border-border scroll-mt-6 border-t pt-5 first:border-t-0 first:pt-0"
+      class="border-border scroll-mt-6 border-t pt-8 first:border-t-0 first:pt-0"
       data-specimen={name}>
       <div
         class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 class="font-display text-lg font-bold">
           <a class="hover:text-accent" href={"#" + specimenId(name)}>{name}</a>
         </h3>
-        <p class="timecode text-xs">{detail}</p>
+        {#if detail}<p class="text-dim text-sm">{detail}</p>{/if}
       </div>
       {@render children()}
     </article>
   {/if}
 {/snippet}
 
-{#snippet familyHeading(index: number, title: string, description: string)}
-  <div class="mb-6 grid gap-2 md:grid-cols-[7rem_1fr] md:gap-6">
-    <span class="timecode text-xs">
-      {String(index + 1).padStart(2, "0")} / {SECTIONS.length}
-    </span>
-    <div>
-      <h2
-        class="font-display text-2xl font-extrabold tracking-tight md:text-3xl">
-        {title}
-      </h2>
-      <p class="text-dim mt-1 max-w-2xl text-sm">{description}</p>
-    </div>
+{#snippet familyHeading(title: string, description: string)}
+  <div class="mb-7">
+    <h2 class="font-display text-2xl font-extrabold tracking-tight md:text-3xl">
+      {title}
+    </h2>
+    <p class="text-dim mt-1 max-w-2xl">{description}</p>
   </div>
 {/snippet}
 
@@ -409,7 +464,7 @@
     placeholder={m.admin_components_search()}
     class="input mb-6" />
   {#if !matchCount}<EmptyState>{m.admin_no_matches()}</EmptyState>{/if}
-  <div class="lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-10">
+  <div class="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
     <aside class="mb-8 min-w-0 lg:sticky lg:top-8 lg:mb-0 lg:self-start">
       <SectionRail
         label={m.admin_components_section_navigation()}
@@ -419,17 +474,16 @@
           : (sectionNavItems[0]?.id ?? "")} />
     </aside>
 
-    <div class="space-y-14 md:space-y-18">
+    <div class="min-w-0 space-y-16 md:space-y-20">
       <section
         id="foundations"
         hidden={!sectionMatches("foundations")}
         class="scroll-mt-6">
         {@render familyHeading(
-          0,
           m.admin_components_family_foundations(),
           m.admin_components_foundations_desc(),
         )}
-        <div class="card space-y-6 p-5 md:p-6">
+        <div class="space-y-8">
           {@render specimen(
             "Tokens",
             m.admin_components_tokens_detail(),
@@ -442,20 +496,20 @@
           )}
           {@render specimen("Icon", m.admin_components_icons_detail(), icons)}
           {@render specimen(
-            ".chip + badges",
+            ".chip + Pill + badges + KeyCap",
             m.admin_components_badges_detail(),
             badges,
           )}
+          {@render specimen(".figure-tile + .ruled-row", null, surfaces)}
         </div>
       </section>
 
       <section id="forms" hidden={!sectionMatches("forms")} class="scroll-mt-6">
         {@render familyHeading(
-          1,
           m.admin_components_family_forms(),
           m.admin_components_forms_desc(),
         )}
-        <div class="card space-y-7 p-5 md:p-6">
+        <div class="space-y-8">
           {@render specimen(
             ".input + FieldError",
             m.admin_components_inputs_detail(),
@@ -466,16 +520,19 @@
             m.admin_components_password_detail(),
             passwordField,
           )}
+          {@render specimen("PasswordRequirements", null, passwordRules)}
           {@render specimen(
             "Switch + SegmentedControl",
             m.admin_components_controls_detail(),
             controls,
           )}
+          {@render specimen("Tabs + TabPanels + SegmentedControl", null, tabs)}
           {@render specimen(
             "Combobox",
             m.admin_components_combobox_detail(),
             comboboxes,
           )}
+          {@render specimen("AnimatedNumberInput", null, numberInputs)}
           {@render specimen(
             "Stress Combobox Banner EmptyState CardRowSkeleton",
             m.admin_components_stress(),
@@ -486,6 +543,7 @@
             m.admin_components_wizard_detail(),
             wizard,
           )}
+          {@render specimen("ModalFormActions", null, formActions)}
         </div>
       </section>
 
@@ -494,11 +552,10 @@
         hidden={!sectionMatches("feedback")}
         class="scroll-mt-6">
         {@render familyHeading(
-          2,
           m.admin_components_family_feedback(),
           m.admin_components_feedback_desc(),
         )}
-        <div class="card space-y-7 p-5 md:p-6">
+        <div class="space-y-8">
           {@render specimen(
             "Banner",
             m.admin_components_banner_detail(),
@@ -514,11 +571,23 @@
             m.admin_components_empty_detail(),
             emptyState,
           )}
+          {@render specimen("EmptyState + EmptyArt", null, emptyArts)}
           {@render specimen(
             "CardRowSkeleton",
             m.admin_components_loading_detail(),
             loadingState,
           )}
+          {@render specimen(
+            "KpiStripSkeleton + RankBarsSkeleton",
+            null,
+            skeletons,
+          )}
+          {@render specimen(
+            "SeeMore + ClampedText + LoadMoreButton + QueryErrorBanner",
+            null,
+            more,
+          )}
+          {@render specimen("RollingNumber + CountFlash", null, numbers)}
         </div>
       </section>
 
@@ -527,16 +596,15 @@
         hidden={!sectionMatches("overlays")}
         class="scroll-mt-6">
         {@render familyHeading(
-          3,
           m.admin_components_family_overlays(),
           m.admin_components_overlays_desc(),
         )}
-        <div class="card p-5 md:p-6">
+        <div>
           <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
             <h3 class="font-display text-lg font-bold">
-              Modal · Drawer · Dropdown · Tooltip · Toast
+              Modal, Drawer, SidePanel, Dropdown, Tooltip, Toast
             </h3>
-            <p class="timecode text-xs">
+            <p class="text-dim text-sm">
               {m.admin_components_overlays_detail()}
             </p>
           </div>
@@ -549,11 +617,10 @@
         hidden={!sectionMatches("content")}
         class="scroll-mt-6">
         {@render familyHeading(
-          4,
           m.admin_components_family_content(),
           m.admin_components_content_desc(),
         )}
-        <div class="card space-y-7 p-5 md:p-6">
+        <div class="space-y-8">
           {@render specimen(
             "Avatar + RelativeTime",
             m.admin_components_identity_detail(),
@@ -579,6 +646,8 @@
             m.admin_components_rating_detail(),
             ratings,
           )}
+          {@render specimen("AchievementMedallion", null, medallions)}
+          {@render specimen("QrCode", null, qrCode)}
           {@render specimen(
             "Carousel",
             m.admin_components_carousel_detail(),
@@ -596,11 +665,10 @@
         hidden={!sectionMatches("statistics")}
         class="scroll-mt-6">
         {@render familyHeading(
-          5,
           m.admin_components_statistics(),
           m.admin_components_content_desc(),
         )}
-        <div class="card p-5 md:p-6">
+        <div>
           <GenericStatsShowcase query={componentSearch} />
         </div>
       </section>
@@ -609,27 +677,24 @@
 </div>
 
 {#snippet tokens()}
-  <div class="grid gap-6 xl:grid-cols-[15rem_1fr]">
-    <div class="space-y-3">
+  <div class="grid gap-6">
+    <div class="space-y-2">
       <p class="font-display text-2xl font-extrabold">Bricolage Grotesque</p>
       <p class="text-sm">Hanken Grotesk — {m.admin_components_body_sample()}</p>
-      <p class="timecode text-xs tracking-wide">00:42:16 · S02E07 · 18 / 24</p>
+      <p class="timecode text-xs tracking-wide">00:42:16, S02E07, 18 / 24</p>
     </div>
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid gap-5">
       {#each SWATCH_GROUPS.map( (group) => ({ ...group, swatches: group.swatches.filter((swatch) => !componentSearch || matches(swatch) || matches("Tokens")) }) ).filter((group) => group.swatches.length) as group (group.label)}
         <section>
-          <p class="timecode text-micro mb-2">{group.label}</p>
-          <div class="grid grid-cols-5 gap-2">
+          <p class="mb-2 text-sm font-semibold">{group.label}</p>
+          <div class="flex flex-wrap gap-x-4 gap-y-2.5">
             {#each group.swatches as swatch (swatch)}
-              <div>
-                <div
-                  class="border-border aspect-square rounded-lg border"
-                  style:background={`var(--${swatch})`}>
-                </div>
-                <code class="text-dim text-micro mt-1 block truncate">
-                  {swatch}
-                </code>
-              </div>
+              <span class="flex items-center gap-2">
+                <span
+                  class="border-border h-7 w-7 rounded-lg border"
+                  style:background={`var(--${swatch})`}></span>
+                <code class="text-dim text-xs">{swatch}</code>
+              </span>
             {/each}
           </div>
         </section>
@@ -659,25 +724,21 @@
 
 {#snippet icons()}
   <div
-    class="grid grid-cols-3 gap-px overflow-hidden rounded-lg sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10">
+    class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-2 gap-y-1">
     {#each ICONS.filter((icon) => !componentSearch || matches(icon) || matches("Icon")) as icon (icon)}
-      <div
-        class="bg-surface-2 flex min-w-0 flex-col items-center gap-2 px-2 py-3">
-        <Icon name={icon} class="text-accent h-5 w-5" />
-        <code class="text-dim text-micro max-w-full truncate">{icon}</code>
+      <div class="flex min-w-0 items-center gap-2.5 py-1.5">
+        <Icon name={icon} class="h-5 w-5 shrink-0" />
+        <code class="text-dim min-w-0 truncate text-xs" title={icon}>
+          {icon}
+        </code>
       </div>
     {/each}
   </div>
 {/snippet}
 
-{#snippet badges()}
-  <div class="flex flex-wrap items-center gap-3">
-    <button type="button" class="chip">{m.admin_components_chip_idle()}</button>
-    <button type="button" class="chip chip-on">{m.common_active()}</button>
-    <NewBadge />
-    <BetaBadge />
-  </div>
-{/snippet}
+{#snippet badges()}<TagShowcase />{/snippet}
+
+{#snippet surfaces()}<SurfaceShowcase />{/snippet}
 
 {#snippet fields()}
   <div class="grid gap-4 sm:grid-cols-3">
@@ -927,3 +988,30 @@
 {/snippet}
 
 {#snippet stress()}<StressShowcase />{/snippet}
+
+{#snippet passwordRules()}<InputShowcase part="password" />{/snippet}
+{#snippet tabs()}<InputShowcase part="tabs" />{/snippet}
+{#snippet numberInputs()}<InputShowcase part="numbers" />{/snippet}
+{#snippet formActions()}<InputShowcase part="actions" />{/snippet}
+{#snippet emptyArts()}<StateShowcase part="empty" />{/snippet}
+{#snippet skeletons()}<StateShowcase part="skeletons" />{/snippet}
+{#snippet more()}<StateShowcase part="more" />{/snippet}
+{#snippet numbers()}<StateShowcase part="numbers" />{/snippet}
+
+{#snippet medallions()}
+  <div class="flex flex-wrap items-center gap-4">
+    <AchievementMedallion icon="trophy" tier="gold" size="lg" />
+    <AchievementMedallion icon="flame" tier="gold" />
+    <AchievementMedallion icon="compass" tier="silver" />
+    <AchievementMedallion icon="book" tier="bronze" />
+    <AchievementMedallion icon="question" tier={null} />
+    <AchievementMedallion icon="star" tier="bronze" size="sm" />
+  </div>
+{/snippet}
+
+{#snippet qrCode()}
+  <div class="flex flex-wrap gap-4">
+    <QrCode text="https://loomkeep.app" class="h-36 w-36" />
+    <QrCode text="" class="h-36 w-36" />
+  </div>
+{/snippet}

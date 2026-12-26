@@ -632,10 +632,7 @@
   "work_seen_times": "Watched {count} times",
   "work_on_date": "On {date}.",
   "work_last_on_date": "Last on {date}.",
-  "tracking_add_details": "Add a note or how you own it",
-  "tracking_lent_to": "lent to {name}",
-  "tracking_borrowed_from": "borrowed from {name}",
-  "tracking_lent": "lent out",
+  "tracking_lent": "Lent",
   "work_friends_title": "With your friends",
   "media_watch_included": "Included in your services",
   "media_watch_where_title": "Where to watch {title}",
@@ -678,7 +675,6 @@
   "game_language_row_full": "{language}, text and voices",
   "game_language_row_text": "{language}, text only",
   "game_languages_others": "{count} others",
-  "game_on_platform": "on {platform}",
   "game_play_modes_short": "Modes",
   "work_pages_to_read": "{count} pages to read",
   "work_pages_still": "{count} pages to go.",
@@ -783,5 +779,12 @@
   "podcast_listens_marked_many": "{count} episodes marked as listened.",
   "podcast_listens_removed_one": "Episode marked as not listened.",
   "podcast_listens_removed_many": "{count} episodes marked as not listened.",
-  "podcast_alerts_hint": "New episodes will be in your release summary"
+  "podcast_alerts_hint": "New episodes will be in your release summary",
+  "tracking_lent_on": "Lent on {date}",
+  "tracking_borrowed_on": "Borrowed on {date}",
+  "tracking_loan_returned": "Returned",
+  "tracking_add_ownership": "Add how you own it",
+  "tracking_write_note": "Write a note",
+  "tracking_edit_note": "Edit the note",
+  "game_platform_add": "Add a platform"
 }

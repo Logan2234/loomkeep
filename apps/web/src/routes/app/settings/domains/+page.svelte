@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Pill from "#lib/ui/Pill.svelte";
   import SettingsSection from "../components/SettingsSection.svelte";
 
   import { page } from "$app/state";
@@ -157,13 +158,12 @@
               <div class="min-w-0 flex-1">
                 <p class="font-semibold">
                   {d.label}
-                  {#if d.earlyAccess || d.comingSoon}
-                    <span class="text-dim ml-1.5 text-xs font-normal">
-                      {(d.comingSoon
-                        ? m.common_coming_soon()
-                        : m.common_early_access()
-                      ).toLowerCase()}
-                    </span>
+                  {#if d.comingSoon}
+                    <Pill tone="neutral" class="ml-1.5">
+                      {m.common_coming_soon()}
+                    </Pill>
+                  {:else if d.earlyAccess}
+                    <EarlyAccessBadge class="ml-1.5" />
                   {/if}
                 </p>
                 <p class="text-soft text-sm">

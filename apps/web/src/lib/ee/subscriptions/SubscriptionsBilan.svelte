@@ -20,8 +20,10 @@
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import {
+    formatDate,
     formatHours,
     formatPercent,
     formatRegion,
@@ -46,6 +48,7 @@
   // A service unwatched this long is pointed out as one to reconsider.
   const IDLE_DAYS = 60;
 
+  const v2 = isUiV2();
   const locale = getLocale();
   const reduced = prefersReducedMotion();
   const eeLock = useEeLock();
@@ -90,6 +93,14 @@
 
   const priced = $derived(services.filter((s) => s.price));
   const totals = $derived(monthlyTotals(services.map((s) => s.price)));
+  const total = $derived(
+    totals
+      .map((t) => formatMoney(t.amountMinor, t.currency, locale))
+      .join(" + "),
+  );
+  const watchedMinutes = $derived(
+    services.reduce((sum, s) => sum + s.minutesLast30Days, 0),
+  );
   // One figure per hour only when every price shares a currency.
   const overallPerHour = $derived(
     totals.length === 1
@@ -116,8 +127,21 @@
       });
     }
   });
-  const colorOf = (providerId: number) =>
-    colors[providerId] ?? "var(--color-accent)";
+  // A black and white logo has no colour to lend: each gets its own, away from
+  // the accent that says "press me".
+  const PLAIN_LOGO_COLORS = ["#8b6cf0", "#4f8fe8", "#d9689f", "#5fa86b"];
+  const plainLogos = $derived(
+    priced.filter((s) => !colors[s.providerId]).map((s) => s.providerId),
+  );
+  function colorOf(providerId: number): string {
+    const color = colors[providerId];
+    if (color) return color;
+    if (!v2) return "var(--color-accent)";
+    const index = plainLogos.indexOf(providerId);
+    return index < 0
+      ? "var(--soft)"
+      : PLAIN_LOGO_COLORS[index % PLAIN_LOGO_COLORS.length];
+  }
 
   let editing = $state<number | null>(null);
   let draftAmount = $state("");
@@ -186,8 +210,36 @@
     }).format(date);
   }
 
+  function inPile(count: number): string {
+    return count === 1
+      ? m.settings_streaming_bilan_pile_one({ count })
+      : m.settings_streaming_bilan_pile_many({ count });
+  }
+
+  /** "watched yesterday" within the week, then "watched on 16 December". */
+  function lastWatched(iso: string): string {
+    return Date.now() - new Date(iso).getTime() < 7 * DAY_MS
+      ? m.settings_streaming_bilan_last_watched({
+          when: formatRelative(iso, locale),
+        })
+      : m.settings_streaming_bilan_last_watched_on({
+          date: formatDate(iso, { day: "numeric", month: "long" }, locale),
+        });
+  }
+
   function rowMeta(service: SubscribedServiceDto): string {
     const last = service.lastWatchedAt;
+    if (v2) {
+      return [
+        inPile(service.pileTitles),
+        last &&
+          (isIdle(service)
+            ? m.settings_streaming_bilan_idle_since({ month: sinceMonth(last) })
+            : lastWatched(last)),
+      ]
+        .filter(Boolean)
+        .join(", ");
+    }
     return joinMeta(
       m.settings_streaming_bilan_pile({ count: service.pileTitles }),
       last &&
@@ -204,6 +256,15 @@
     const perHour = price
       ? costPerHour(price.amountMinor, service.minutesLast30Days)
       : null;
+    if (v2) {
+      const hours = formatHours(service.minutesLast30Days);
+      return price && perHour !== null
+        ? m.settings_streaming_bilan_hours_cost({
+            hours,
+            price: formatMoney(perHour, price.currency, locale),
+          })
+        : hours;
+    }
     return joinMeta(
       m.settings_streaming_bilan_hours({
         hours: formatHours(service.minutesLast30Days),
@@ -238,9 +299,12 @@
 {#snippet row(service: SubscribedServiceDto, dimmed: boolean)}
   {@const isEditing = editing === service.providerId}
   <li
-    class="border-border -mx-3 grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 rounded-lg border-t px-3 py-3 transition-colors duration-150 md:grid-cols-[2.25rem_minmax(0,1fr)_12rem_9rem] {hovered ===
-    service.providerId
-      ? 'bg-surface-2/60'
+    class="border-border -mx-3 grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 px-3 py-3 transition-colors duration-150 md:grid-cols-[2.25rem_minmax(0,1fr)_12rem_9rem] {v2
+      ? 'ruled-row'
+      : 'rounded-lg border-t'} {hovered === service.providerId
+      ? v2
+        ? 'bg-hover'
+        : 'bg-surface-2/60'
       : ''}"
     onmouseenter={() => (hovered = service.providerId)}
     onmouseleave={() => (hovered = null)}
@@ -248,10 +312,12 @@
     onfocusout={() => (hovered = null)}>
     {@render logo(service.providerId, "h-9 w-9 rounded-lg")}
     <div class="min-w-0">
-      <p class="truncate font-semibold {dimmed ? 'text-dim' : ''}">
+      <p class="truncate font-semibold {dimmed && !v2 ? 'text-dim' : ''}">
         {nameOf(service.providerId)}
       </p>
-      <p class="text-dim text-micro">{rowMeta(service)}</p>
+      <p class="text-dim text-micro v2:text-soft v2:text-sm">
+        {rowMeta(service)}
+      </p>
     </div>
     <div
       class="col-span-2 col-start-2 row-start-2 grid gap-1 md:col-span-1 md:col-start-3 md:row-start-1">
@@ -261,7 +327,9 @@
           style:width="{(service.minutesLast30Days / maxMinutes) * 100}%"
           style:background-color={colorOf(service.providerId)}></span>
       </span>
-      <span class="text-dim text-micro">{hoursLine(service)}</span>
+      <span class="text-dim text-micro v2:text-soft v2:text-sm">
+        {hoursLine(service)}
+      </span>
     </div>
     <div
       class="justify-self-end text-right {isEditing
@@ -323,24 +391,88 @@
           type="button"
           class="rounded-lg border border-transparent px-2 py-1 whitespace-nowrap tabular-nums transition-colors duration-150 {service.price
             ? 'hover:border-border font-semibold'
-            : 'text-dim hover:border-accent hover:text-accent text-sm'}"
+            : 'text-dim hover:border-accent hover:text-accent v2:text-accent v2:font-semibold text-sm'}"
           aria-label={m.settings_streaming_bilan_price_label({
             service: nameOf(service.providerId),
           })}
           onclick={() => startEditing(service)}>
-          {service.price
-            ? m.settings_streaming_bilan_per_month({
-                price: formatMoney(
-                  service.price.amountMinor,
-                  service.price.currency,
-                  locale,
-                ),
-              })
-            : m.settings_streaming_bilan_add_price()}
+          {service.price && v2
+            ? formatMoney(
+                service.price.amountMinor,
+                service.price.currency,
+                locale,
+              )
+            : service.price
+              ? m.settings_streaming_bilan_per_month({
+                  price: formatMoney(
+                    service.price.amountMinor,
+                    service.price.currency,
+                    locale,
+                  ),
+                })
+              : m.settings_streaming_bilan_add_price()}
         </button>
       {/if}
     </div>
   </li>
+{/snippet}
+
+{#snippet shares()}
+  {#if totals.length === 1}
+    <div class="mt-4 flex h-2 gap-0.5" aria-hidden="true">
+      {#each priced as service, index (service.providerId)}
+        {@const isHovered = hovered === service.providerId}
+        {@const amount = service.price?.amountMinor ?? 0}
+        <span
+          role="presentation"
+          class="relative block h-full transition-[flex-grow] duration-200"
+          style:flex-grow={amount}
+          onmouseenter={() => {
+            hovered = service.providerId;
+            hoveredInBar = true;
+          }}
+          onmouseleave={() => {
+            hovered = null;
+            hoveredInBar = false;
+          }}>
+          <span
+            class="block h-full rounded-full transition-[transform,opacity,background-color] duration-200 motion-reduce:transition-none"
+            style:background-color={colorOf(service.providerId)}
+            style:opacity={hovered === null || isHovered ? 1 : 0.35}
+            style:transform={isHovered
+              ? "translateY(-3px) scaleY(1.5)"
+              : "none"}></span>
+          {#if isHovered && hoveredInBar}
+            <span
+              class="bg-surface-2 border-border pointer-events-none absolute top-full z-10 mt-3 rounded-lg border px-2.5 py-1 text-sm font-semibold whitespace-nowrap shadow-lg {index ===
+              0
+                ? 'left-0'
+                : index === priced.length - 1
+                  ? 'right-0'
+                  : 'left-1/2 -translate-x-1/2'}"
+              transition:fade={{ duration: reduced ? 0 : 150 }}>
+              {joinMeta(
+                nameOf(service.providerId),
+                formatMoney(amount, totals[0].currency, locale),
+                formatPercent(
+                  (amount / totals[0].amountMinor) * 100,
+                  { maximumFractionDigits: 0 },
+                  locale,
+                ),
+              )}
+            </span>
+          {/if}
+        </span>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet figure(value: string, label: string)}
+  <div class="figure-tile">
+    <p class="font-display text-2xl leading-tight font-extrabold">{value}</p>
+    <p class="mt-0.5">{label}</p>
+  </div>
 {/snippet}
 
 {#if eeLock.locked && auth.isPremiumLocked}
@@ -357,7 +489,9 @@
       {#if isFeatureNew("subscriptions-bilan")}<NewBadge />{/if}
     </h2>
     <p class="text-dim mt-1 max-w-xl text-sm">
-      {m.settings_streaming_bilan_body()}
+      {v2
+        ? m.settings_streaming_bilan_body_short()
+        : m.settings_streaming_bilan_body()}
     </p>
 
     {#if bilanQuery.error}
@@ -377,80 +511,61 @@
       </p>
     {:else}
       {#if totals.length > 0}
-        <div class="mt-5 flex flex-wrap items-end gap-x-3.5 gap-y-1">
-          <p
-            class="font-display leading-none font-extrabold tracking-tight tabular-nums {totals.length >
-            1
-              ? 'text-2xl md:text-3xl'
-              : 'text-4xl md:text-5xl'}">
-            {totals
-              .map((t) => formatMoney(t.amountMinor, t.currency, locale))
-              .join(" + ")}
-          </p>
-          <p class="text-dim pb-1 text-sm">
-            {joinMeta(
-              m.settings_streaming_bilan_per_month_label(),
-              m.settings_streaming_bilan_priced({
-                priced: priced.length,
-                count: services.length,
-              }),
-            )}
+        {#if v2}
+          <div class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div class="figure-tile col-span-2">
+              <p class="font-display text-2xl leading-tight font-extrabold">
+                {total}
+              </p>
+              <p class="mt-0.5">
+                {m.settings_streaming_bilan_per_month_label()},
+                <span class="text-dim">
+                  {m.settings_streaming_bilan_priced_short({
+                    priced: priced.length,
+                    count: services.length,
+                  })}
+                </span>
+              </p>
+              {@render shares()}
+            </div>
             {#if overallPerHour !== null}
-              ·
-              <span class="text-fg font-semibold">
-                {formatMoney(overallPerHour, totals[0].currency, locale)}
-              </span>
-              {m.settings_streaming_bilan_overall_per_hour()}
+              {@render figure(
+                formatMoney(overallPerHour, totals[0].currency, locale),
+                m.settings_streaming_bilan_overall_per_hour(),
+              )}
             {/if}
-          </p>
-        </div>
-        {#if totals.length === 1}
-          <div class="mt-4 flex h-2 gap-0.5" aria-hidden="true">
-            {#each priced as service, index (service.providerId)}
-              {@const isHovered = hovered === service.providerId}
-              {@const amount = service.price?.amountMinor ?? 0}
-              <span
-                role="presentation"
-                class="relative block h-full transition-[flex-grow] duration-200"
-                style:flex-grow={amount}
-                onmouseenter={() => {
-                  hovered = service.providerId;
-                  hoveredInBar = true;
-                }}
-                onmouseleave={() => {
-                  hovered = null;
-                  hoveredInBar = false;
-                }}>
-                <span
-                  class="block h-full rounded-full transition-[transform,opacity,background-color] duration-200 motion-reduce:transition-none"
-                  style:background-color={colorOf(service.providerId)}
-                  style:opacity={hovered === null || isHovered ? 1 : 0.35}
-                  style:transform={isHovered
-                    ? "translateY(-3px) scaleY(1.5)"
-                    : "none"}></span>
-                {#if isHovered && hoveredInBar}
-                  <span
-                    class="bg-surface-2 border-border pointer-events-none absolute top-full z-10 mt-3 rounded-lg border px-2.5 py-1 text-sm font-semibold whitespace-nowrap shadow-lg {index ===
-                    0
-                      ? 'left-0'
-                      : index === priced.length - 1
-                        ? 'right-0'
-                        : 'left-1/2 -translate-x-1/2'}"
-                    transition:fade={{ duration: reduced ? 0 : 150 }}>
-                    {joinMeta(
-                      nameOf(service.providerId),
-                      formatMoney(amount, totals[0].currency, locale),
-                      formatPercent(
-                        (amount / totals[0].amountMinor) * 100,
-                        { maximumFractionDigits: 0 },
-                        locale,
-                      ),
-                    )}
-                  </span>
-                {/if}
-              </span>
-            {/each}
+            {@render figure(
+              formatHours(watchedMinutes),
+              m.settings_streaming_bilan_watched_label(),
+            )}
           </div>
+        {:else}
+          <div class="mt-5 flex flex-wrap items-end gap-x-3.5 gap-y-1">
+            <p
+              class="font-display leading-none font-extrabold tracking-tight tabular-nums {totals.length >
+              1
+                ? 'text-2xl md:text-3xl'
+                : 'text-4xl md:text-5xl'}">
+              {total}
+            </p>
+            <p class="text-dim pb-1 text-sm">
+              {joinMeta(
+                m.settings_streaming_bilan_per_month_label(),
+                m.settings_streaming_bilan_priced({
+                  priced: priced.length,
+                  count: services.length,
+                }),
+              )}
+              {#if overallPerHour !== null}
+                ·
+                <span class="text-fg font-semibold">
+                  {formatMoney(overallPerHour, totals[0].currency, locale)}
+                </span>
+                {m.settings_streaming_bilan_overall_per_hour()}
+              {/if}
+            </p>
+          </div>
+          {@render shares()}
         {/if}
       {:else}
         <p class="text-dim mt-4 text-sm">
@@ -464,7 +579,23 @@
         {/each}
       </ul>
 
-      {#if asleep.length > 0}
+      {#if asleep.length > 0 && v2}
+        <div class="bg-warning/10 mt-4 rounded-2xl px-4 pt-3.5 pb-1">
+          <p>
+            <span class="font-semibold">
+              {m.settings_streaming_bilan_reconsider()}
+            </span>
+            <span class="text-soft">
+              {m.settings_streaming_bilan_reconsider_sentence()}
+            </span>
+          </p>
+          <ul>
+            {#each asleep as service (service.providerId)}
+              {@render row(service, true)}
+            {/each}
+          </ul>
+        </div>
+      {:else if asleep.length > 0}
         <div class="mt-5 flex items-baseline gap-2">
           <span
             class="bg-warning inline-block h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full"
@@ -486,19 +617,26 @@
       {/if}
 
       {#if others.length > 0}
-        <p class="text-dim mt-6 text-sm font-semibold">
+        <p
+          class="text-dim v2:text-fg v2:mt-7 v2:text-base mt-6 text-sm font-semibold">
           {m.settings_streaming_bilan_others_title()}
         </p>
         <ul class="mt-2 flex flex-wrap gap-2">
           {#each others as other (other.providerId)}
             <li
-              class="bg-surface-2 inline-flex items-center gap-2 rounded-full py-0.5 pr-3 pl-0.5 text-sm">
-              {@render logo(other.providerId, "h-6 w-6 rounded-full")}
+              class="bg-surface-2 v2:bg-surface v2:gap-2.5 v2:rounded-xl v2:p-2 v2:pr-3.5 v2:text-base v2:font-semibold inline-flex items-center gap-2 rounded-full py-0.5 pr-3 pl-0.5 text-sm">
+              {@render logo(
+                other.providerId,
+                v2 ? "h-7.5 w-7.5 rounded-lg" : "h-6 w-6 rounded-full",
+              )}
               {other.name}
-              <span class="text-dim text-micro">
-                {m.settings_streaming_bilan_other_titles({
-                  count: other.pileTitles,
-                })}
+              <span
+                class="text-dim text-micro v2:text-soft v2:text-sm v2:font-normal">
+                {v2
+                  ? inPile(other.pileTitles)
+                  : m.settings_streaming_bilan_other_titles({
+                      count: other.pileTitles,
+                    })}
               </span>
             </li>
           {/each}
@@ -520,7 +658,7 @@
         </p>
       {/if}
 
-      <p class="text-dim text-micro mt-3 max-w-2xl">
+      <p class="text-dim text-micro v2:mt-4 v2:text-sm mt-3 max-w-2xl">
         {m.settings_streaming_bilan_footnote({
           region: formatRegion(bilan.region),
         })}

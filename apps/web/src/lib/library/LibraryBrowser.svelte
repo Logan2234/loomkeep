@@ -99,6 +99,7 @@
     PagedResult,
     SavedViewDomain,
   } from "@loomkeep/shared/contracts";
+  import { OwnershipStatus } from "@loomkeep/shared/enums";
   import { untrack, type Snippet } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
   import { fly, slide } from "svelte/transition";
@@ -215,15 +216,20 @@
   // Result count reported by `catalogPreview`, reset whenever the query
   // changes so a stale count never lingers across searches.
   let previewCount = $state<number | null>(null);
+  // V2: the suggestions stay until the search changes, so adding one of them,
+  // which then matches in the library, doesn't take the others away.
+  let suggesting = $state(false);
 
   function search(text: string) {
     filters.search(text);
     previewCount = null;
+    suggesting = false;
   }
 
   function applyFilters(next: SavedViewFiltersDto) {
     filters.apply(next);
     previewCount = null;
+    suggesting = false;
   }
 
   let mode = $state<LibraryViewMode>(readLibraryViewMode(domain));
@@ -351,6 +357,18 @@
       .filter(Boolean)
       .join(" · "),
   );
+
+  const unmatched = $derived(
+    items.length === 0 &&
+      filters.hasQuery &&
+      filters.statuses.length === 0 &&
+      filters.panelCount === 0 &&
+      !loading &&
+      !error,
+  );
+  $effect.pre(() => {
+    if (v2 && unmatched) suggesting = true;
+  });
 
   let showSkeleton = $state(false);
   $effect(() => {
@@ -491,6 +509,16 @@
     savedViewsQuery.data?.find((view) => view.id === filters.viewId),
   );
 
+  const ownershipFilterOptions = $derived(
+    v2 && bulk
+      ? bulk.ownershipOptions.map((option) =>
+          option.value === OwnershipStatus.NONE
+            ? { value: option.value, label: m.library_ownership_unset() }
+            : option,
+        )
+      : [],
+  );
+
   // What the panel filters on, kept in sight on the toolbar and removable
   // without opening it.
   const tokens = $derived([
@@ -507,7 +535,7 @@
           },
         ]
       : []),
-    ...filterTokens(filters, platformOptions),
+    ...filterTokens(filters, platformOptions, ownershipFilterOptions),
   ]);
 
   // A long press on a phone opens the entry's shortcuts; in selection mode
@@ -528,7 +556,7 @@
     backOnPhoneOnly
     {icon}
     {title}
-    subtitle={headerSubtitle}
+    subtitle={suggesting ? undefined : headerSubtitle}
     beside={v2 ? headerActions : undefined}
     actions={v2 ? pageActionsV2 : pageActions}
     class="mb-4 md:mb-6" />
@@ -541,7 +569,9 @@
     </div>
   {/if}
 
-  {#if v2}
+  {#if v2 && suggesting}
+    <!-- Nothing here to sort, count or narrow: the search field is the way on. -->
+  {:else if v2}
     {@render savedViews()}
     <LibraryToolbar
       alwaysShown={alwaysShownOptions}
@@ -586,7 +616,7 @@
         <Banner variant="error">{error}</Banner>
       {:else if showSkeleton}
         <LibrarySkeleton {mode} count={10} {posterSize} />
-      {:else if items.length === 0 && filters.hasQuery && filters.statuses.length === 0 && filters.panelCount === 0 && !loading}
+      {:else if unmatched || suggesting}
         <LibraryCatalogPreview
           {domain}
           {noun}
@@ -661,7 +691,7 @@
         {/if}
       {/if}
     </div>
-    {#if filtersOpen && filtersBeside}
+    {#if filtersOpen && filtersBeside && !suggesting}
       <div
         class="inset-y-0 right-0 w-72 shrink-0 self-stretch"
         in:panelIn
@@ -682,7 +712,7 @@
     onStop={bulkRunner.stop} />
 {/if}
 
-{#if bulk && selection.active && (v2 || selection.count > 0)}
+{#if bulk && selection.active && !suggesting && (v2 || selection.count > 0)}
   <!-- A fixed child of a flex row keeps its place in it: centred on the page,
        not on the window. -->
   <div class="flex justify-center">
@@ -714,6 +744,9 @@
     {total}
     savedViews={v2 ? undefined : savedViews}
     {...extraFilter(filters, domain, platformOptions) ?? {}}
+    ownershipOptions={ownershipFilterOptions}
+    ownership={filters.ownership}
+    onOwnership={(values) => (filters.ownership = values as OwnershipStatus[])}
     bind:favoritesOnly={filters.favoritesOnly}
     switches={filterSwitches(
       filters,
@@ -768,11 +801,13 @@
       onclick={toggleSearch}>
       <Icon name="search" class="h-5.5 w-5.5" />
     </button>
-    <LibraryFiltersButton
-      iconOnly
-      count={filters.panelCount}
-      expanded={filtersOpen}
-      onclick={() => (filtersOpen = true)} />
+    {#if !suggesting}
+      <LibraryFiltersButton
+        iconOnly
+        count={filters.panelCount}
+        expanded={filtersOpen}
+        onclick={() => (filtersOpen = true)} />
+    {/if}
   {:else}
     <!-- Clear of the floating bell until the margins are wide enough. -->
     <div class="-mt-1.5 flex min-w-44 flex-1 justify-end max-2xl:mr-10">

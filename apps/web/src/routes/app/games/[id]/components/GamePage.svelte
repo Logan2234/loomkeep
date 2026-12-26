@@ -24,8 +24,6 @@
   import CreatorNames from "#lib/creators/CreatorNames.svelte";
   import { GAME_SESSIONS } from "#lib/games/game-sessions.js";
   import GameLanguagePill from "#lib/games/GameLanguagePill.svelte";
-  import NoteField from "#lib/library/NoteField.svelte";
-  import OwnershipField from "#lib/library/OwnershipField.svelte";
   import { cycleAwareStatusCorrections } from "#lib/library/status-corrections.js";
   import { m } from "#lib/paraglide/messages.js";
   import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
@@ -58,8 +56,9 @@
   import ServiceBlock from "#lib/work/stage/ServiceBlock.svelte";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import StatusPill from "#lib/work/stage/StatusPill.svelte";
+  import LoanRow from "#lib/work/stage/LoanRow.svelte";
+  import OwnershipRow from "#lib/work/stage/OwnershipRow.svelte";
   import TrackingBlock from "#lib/work/stage/TrackingBlock.svelte";
-  import { trackingFacts } from "#lib/work/stage/tracking-facts.js";
   import type { WorkAction } from "#lib/work/stage/work-action.js";
   import { friendsOnBar, gameScale } from "#lib/work/stage/work-progress.js";
   import WorkActions from "#lib/work/stage/WorkActions.svelte";
@@ -72,7 +71,7 @@
   import { gameProgress } from "./game-progress";
   import GameAddonsSection from "./GameAddonsSection.svelte";
   import GameFranchiseCarousel from "./GameFranchiseCarousel.svelte";
-  import GamePlatformField from "./GamePlatformField.svelte";
+  import GamePlatformRow from "./GamePlatformRow.svelte";
   import GameSagaSection from "./GameSagaSection.svelte";
   import GameVersionsSection from "./GameVersionsSection.svelte";
 
@@ -506,39 +505,35 @@
 
 {#snippet tracking()}
   {#if entry && !upcoming}
-    <TrackingBlock
-      facts={trackingFacts(
-        entry,
-        GAME_OWNERSHIP_STATUS_OPTIONS,
-        entry.platform && m.game_on_platform({ platform: entry.platform }),
-      )}
-      note={entry.notes}
-      onNoteChange={(notes) => onPatch({ notes })}>
-      <OwnershipField
-        status={entry.ownershipStatus}
-        source={entry.ownershipSource}
-        statusOptions={GAME_OWNERSHIP_STATUS_OPTIONS}
-        sourceOptionsByStatus={GAME_OWNERSHIP_SOURCES}
-        loan={entry}
-        onLoanChange={onPatch}
-        onChange={(status, ownershipSource) =>
-          onPatch({
-            ownershipStatus: status as GameEntryDto["ownershipStatus"],
-            ownershipSource,
-          })} />
-      {#if detail.platforms.length > 0}
-        <GamePlatformField
-          platform={entry.platform}
-          platforms={detail.platforms}
-          onChange={(platform) => onPatch({ platform })} />
-      {/if}
-      {#key entry.id}
-        <NoteField
-          value={entry.notes}
-          placeholder={m.game_note_placeholder()}
-          onChange={(notes) => onPatch({ notes })} />
-      {/key}
-    </TrackingBlock>
+    {#key entry.id}
+      <TrackingBlock
+        note={entry.notes}
+        placeholder={m.game_note_placeholder()}
+        onNoteChange={(notes) => onPatch({ notes })}>
+        {#snippet rows()}
+          <OwnershipRow
+            status={entry.ownershipStatus}
+            source={entry.ownershipSource}
+            options={GAME_OWNERSHIP_STATUS_OPTIONS}
+            sourcesByStatus={GAME_OWNERSHIP_SOURCES}
+            onChange={(status, ownershipSource) =>
+              onPatch({
+                ownershipStatus: status as GameEntryDto["ownershipStatus"],
+                ownershipSource,
+              })} />
+          <LoanRow
+            status={entry.ownershipStatus}
+            loan={entry}
+            onChange={onPatch} />
+          {#if detail.platforms.length > 0}
+            <GamePlatformRow
+              platform={entry.platform}
+              platforms={detail.platforms}
+              onChange={(platform) => onPatch({ platform })} />
+          {/if}
+        {/snippet}
+      </TrackingBlock>
+    {/key}
   {/if}
 {/snippet}
 

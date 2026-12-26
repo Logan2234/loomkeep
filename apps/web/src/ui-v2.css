@@ -126,7 +126,9 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       @apply p-1.5;
     }
 
-    .menu-panel > .menu-item {
+    /* The second: what opens a submenu. */
+    .menu-panel > .menu-item,
+    .menu-panel > [role="none"] > .menu-item {
       @apply min-h-10 rounded-[9px] font-semibold;
     }
 
@@ -243,6 +245,18 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       @apply bg-surface min-w-0 rounded-[14px] p-4;
     }
 
+    /* One line of a block, parted from the next by a rule that stops short of
+       the edges: a border would follow the rounding of the row pointed at. */
+    .ruled-row {
+      @apply relative rounded-xl;
+
+      &:not(:last-child)::after {
+        @apply bg-border absolute inset-x-3 bottom-0 h-px;
+
+        content: "";
+      }
+    }
+
     /* A row of covers: their light is tighter, to end within the room kept for
        it. That room lies over what surrounds the row, which stays clickable. */
     .carousel-strip {
@@ -326,5 +340,61 @@ html[data-ui="v2"] .legal-document {
 
   h3 {
     @apply mb-2 text-base;
+  }
+
+  .legal-table-wrap {
+    @apply bg-surface mb-4 rounded-2xl border-0 px-4.5;
+  }
+
+  table {
+    @apply text-base;
+  }
+
+  th {
+    @apply text-soft bg-transparent pt-3.5 pb-2.5 pl-0 text-sm font-normal;
+  }
+
+  td {
+    @apply text-soft pr-5 pl-0;
+
+    &:first-child {
+      @apply text-fg font-semibold;
+    }
+
+    &:last-child {
+      @apply pr-0;
+    }
+  }
+
+  /* Three columns don't fit a phone: each row becomes a short entry. */
+  @media (width < 40rem) {
+    .legal-table-wrap:has(td:nth-child(3)) {
+      thead {
+        @apply sr-only;
+      }
+
+      table,
+      tbody,
+      tr,
+      td {
+        @apply block;
+      }
+
+      tr {
+        @apply border-border py-3.5 not-first:border-t;
+      }
+
+      td {
+        @apply border-0 p-0;
+
+        &::first-letter {
+          text-transform: uppercase;
+        }
+
+        &:last-child {
+          @apply text-dim mt-0.5 text-sm;
+        }
+      }
+    }
   }
 }

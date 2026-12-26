@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { TAG_V2 } from "#lib/ui/tone.js";
   import type { ProfileDomainStatDto } from "#lib/api/generated/contracts.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
@@ -91,7 +92,7 @@
         </p>
         {#if !stat}
           <span
-            class="bg-surface-2 text-dim ml-auto rounded-full px-2 py-0.5 text-[0.6rem] font-bold whitespace-nowrap">
+            class="bg-surface-2 text-dim ml-auto rounded-full px-2 py-0.5 text-[0.6rem] font-bold whitespace-nowrap {TAG_V2}">
             {m.common_coming_soon()}
           </span>
         {:else if stat.visible}

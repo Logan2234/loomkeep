@@ -1,5 +1,6 @@
 <script lang="ts">
   import Pill from "#lib/ui/Pill.svelte";
+  import type { Tone } from "#lib/ui/tone.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import type { AdminUserDetailDto } from "#lib/api/generated/contracts.js";
@@ -23,17 +24,22 @@
   const queryClient = useQueryClient();
   const v2 = isUiV2();
 
-  /** What the badges say, in words. */
   const roles = $derived([
     ...(user.role === "ADMIN" ? [m.admin_users_administrator()] : []),
     ...(isHostedInstance() && user.plan === "PREMIUM"
       ? [m.common_premium()]
       : []),
   ]);
-  const states = $derived([
-    ...(user.secondFactors.length ? [m.admin_user_state_two_factor()] : []),
-    ...(user.emailVerified ? [] : [m.admin_user_state_unverified()]),
-    ...(user.onboarded ? [] : [m.admin_user_state_onboarding()]),
+  const states = $derived<{ tone: Tone; label: string }[]>([
+    ...(user.secondFactors.length
+      ? [{ tone: "success" as const, label: m.admin_user_state_two_factor() }]
+      : []),
+    ...(user.emailVerified
+      ? []
+      : [{ tone: "neutral" as const, label: m.admin_user_state_unverified() }]),
+    ...(user.onboarded
+      ? []
+      : [{ tone: "warning" as const, label: m.admin_user_state_onboarding() }]),
   ]);
 
   let avatarLightbox = $state(false);
@@ -86,12 +92,13 @@
         @{user.username}, {user.email}
       </p>
       {#if roles.length || states.length}
-        <p class="text-soft">
-          {#if roles.length}<span class="text-accent font-semibold">
-              {roles.join(", ")}
-            </span>{roles.length && states.length ? ", " : ""}{/if}{states.join(
-            ", ",
-          )}
+        <p class="my-1.5 flex flex-wrap gap-1.5">
+          {#each roles as role (role)}
+            <Pill tone="accent">{role}</Pill>
+          {/each}
+          {#each states as state (state.label)}
+            <Pill tone={state.tone}>{state.label}</Pill>
+          {/each}
         </p>
       {/if}
       <a href={profilePath(user.username)} class="link-accent font-semibold">

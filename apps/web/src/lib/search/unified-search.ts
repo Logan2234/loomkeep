@@ -42,6 +42,7 @@ export function shelves(
   order: Domain[],
   answer: WorkSearchResultDto | undefined,
   settled: boolean,
+  size = SHELF_SIZE,
 ): Shelf[] {
   return order
     .filter((domain) => SEARCHABLE.includes(domain))
@@ -51,7 +52,7 @@ export function shelves(
       );
 
       if (hits.length > 0) {
-        return [{ domain, state: "results", hits: hits.slice(0, SHELF_SIZE) }];
+        return [{ domain, state: "results", hits: hits.slice(0, size) }];
       }
 
       if (!settled) return [{ domain, state: "loading" }];

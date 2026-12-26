@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { TAG_V2 } from "#lib/ui/tone.js";
   import type { MyReviewDto } from "#lib/api/generated/contracts.js";
   import Poster from "#lib/work/Poster.svelte";
   import { REVIEW_TARGET_LABEL } from "#lib/constants/review-targets.js";
@@ -503,7 +504,7 @@
               </div>
               {#if review.spoilerTag}
                 <span
-                  class="text-warning bg-warning/12 mt-1 inline-flex rounded-full px-2 text-[0.6rem] font-bold tracking-wide uppercase">
+                  class="text-warning bg-warning/12 mt-1 inline-flex rounded-full px-2 text-[0.6rem] font-bold tracking-wide uppercase {TAG_V2}">
                   {m.reviews_spoiler_tag()}
                 </span>
               {/if}

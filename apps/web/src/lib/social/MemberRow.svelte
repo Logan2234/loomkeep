@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { TAG_V2 } from "#lib/ui/tone.js";
   import { profilePath } from "@loomkeep/shared/rules";
   import type { MemberDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -59,7 +60,7 @@
         </span>
         {#if member.isFriend}
           <span
-            class="border-accent/45 bg-accent/10 text-accent v2:border-0 v2:bg-transparent v2:px-0 v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case shrink-0 rounded-full border px-1.5 text-[0.6rem] font-bold tracking-wide uppercase">
+            class="border-accent/45 bg-accent/10 text-accent shrink-0 rounded-full border px-1.5 text-[0.6rem] font-bold tracking-wide uppercase {TAG_V2}">
             {m.profile_connections_friend()}
           </span>
         {/if}

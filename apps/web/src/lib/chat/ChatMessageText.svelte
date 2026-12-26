@@ -92,13 +92,15 @@
           : 'my-0.5'}">
         {@render render(node.children)}
       </blockquote>{:else if node.type === "list"}<ul
-        class="list-disc pl-5 {note ? 'my-2' : 'my-0.5'}">
+        class="list-disc pl-5 {note ? 'my-2 first:mt-0 last:mb-0' : 'my-0.5'}">
         {#each node.items as item, j (j)}<li>{@render render(item)}</li>{/each}
-      </ul>{:else if node.type === "ordered"}<ol class="my-2 list-decimal pl-6">
+      </ul>{:else if node.type === "ordered"}<ol
+        class="my-2 list-decimal pl-6 first:mt-0 last:mb-0">
         {#each node.items as item, j (j)}<li value={item.number}>
             {@render render(item.children)}
           </li>{/each}
-      </ol>{:else if node.type === "tasks"}<ul class="my-2 list-none">
+      </ol>{:else if node.type === "tasks"}<ul
+        class="my-2 list-none first:mt-0 last:mb-0">
         {#each node.items as item (item.line)}<li>
             <label class="flex items-start gap-2.5 py-0.5">
               <input

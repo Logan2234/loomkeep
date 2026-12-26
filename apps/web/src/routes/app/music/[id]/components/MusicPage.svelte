@@ -19,8 +19,6 @@
   } from "#lib/constants/status-labels.js";
   import { STATUS_LOOKS } from "#lib/constants/status-looks.js";
   import CreatorNames from "#lib/creators/CreatorNames.svelte";
-  import NoteField from "#lib/library/NoteField.svelte";
-  import OwnershipField from "#lib/library/OwnershipField.svelte";
   import { getStatusCorrections } from "#lib/library/status-corrections.js";
   import { m } from "#lib/paraglide/messages.js";
   import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
@@ -48,8 +46,9 @@
   import ServiceBlock from "#lib/work/stage/ServiceBlock.svelte";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import StatusPill from "#lib/work/stage/StatusPill.svelte";
+  import LoanRow from "#lib/work/stage/LoanRow.svelte";
+  import OwnershipRow from "#lib/work/stage/OwnershipRow.svelte";
   import TrackingBlock from "#lib/work/stage/TrackingBlock.svelte";
-  import { trackingFacts } from "#lib/work/stage/tracking-facts.js";
   import type { WorkAction } from "#lib/work/stage/work-action.js";
   import WorkActions from "#lib/work/stage/WorkActions.svelte";
   import WorkProgress from "#lib/work/stage/WorkProgress.svelte";
@@ -425,29 +424,29 @@
 
 {#snippet tracking()}
   {#if entry}
-    <TrackingBlock
-      facts={trackingFacts(entry, MUSIC_OWNERSHIP_STATUS_OPTIONS)}
-      note={entry.notes}
-      onNoteChange={(notes) => onPatch({ notes })}>
-      <OwnershipField
-        status={entry.ownershipStatus}
-        source={entry.ownershipSource}
-        statusOptions={MUSIC_OWNERSHIP_STATUS_OPTIONS}
-        sourceOptionsByStatus={MUSIC_OWNERSHIP_SOURCES}
-        loan={entry}
-        onLoanChange={onPatch}
-        onChange={(status, ownershipSource) =>
-          onPatch({
-            ownershipStatus: status as MusicEntryDto["ownershipStatus"],
-            ownershipSource,
-          })} />
-      {#key entry.id}
-        <NoteField
-          value={entry.notes}
-          placeholder={m.music_note_placeholder()}
-          onChange={(notes) => onPatch({ notes })} />
-      {/key}
-    </TrackingBlock>
+    {#key entry.id}
+      <TrackingBlock
+        note={entry.notes}
+        placeholder={m.music_note_placeholder()}
+        onNoteChange={(notes) => onPatch({ notes })}>
+        {#snippet rows()}
+          <OwnershipRow
+            status={entry.ownershipStatus}
+            source={entry.ownershipSource}
+            options={MUSIC_OWNERSHIP_STATUS_OPTIONS}
+            sourcesByStatus={MUSIC_OWNERSHIP_SOURCES}
+            onChange={(status, ownershipSource) =>
+              onPatch({
+                ownershipStatus: status as MusicEntryDto["ownershipStatus"],
+                ownershipSource,
+              })} />
+          <LoanRow
+            status={entry.ownershipStatus}
+            loan={entry}
+            onChange={onPatch} />
+        {/snippet}
+      </TrackingBlock>
+    {/key}
   {/if}
 {/snippet}
 

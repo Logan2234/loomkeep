@@ -333,5 +333,9 @@
   "accessibility_form_email": "Your email (optional)",
   "accessibility_form_email_hint": "Only to reply to you. Without an address, the report stays anonymous.",
   "accessibility_form_sent": "Thank you, your report is sent. If it includes your address, you'll get a reply by email.",
-  "landing_import_done_opml_what": "Podcast subscriptions"
+  "landing_import_done_opml_what": "Podcast subscriptions",
+  "transparency_reports_figure": "reports received",
+  "transparency_median_figure": "median delay",
+  "transparency_by_category": "By reason",
+  "transparency_by_basis": "By basis"
 }

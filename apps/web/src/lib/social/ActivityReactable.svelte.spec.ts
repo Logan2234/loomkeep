@@ -206,4 +206,18 @@ describe("activity reactions", () => {
       screen.getByRole("group", { name: m.activity_reactors_title() }),
     ).toBeTruthy();
   });
+
+  it("opens the wheel with no emote looking picked", async () => {
+    layout.compact = true;
+    const { container } = show(activity());
+    const line = container.ownerDocument.querySelector("li")!;
+    await fireEvent.pointerDown(line, {
+      pointerType: "touch",
+      isPrimary: true,
+      button: 0,
+    });
+    const wheel = await screen.findByRole("group", { name: m.common_react() });
+
+    expect(document.activeElement).toBe(wheel);
+  });
 });

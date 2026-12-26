@@ -1,6 +1,8 @@
 <script lang="ts">
   import { successFeedback } from "#lib/native/haptics.js";
   import { playChime } from "#lib/ui/deck-sound.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import { m } from "#lib/paraglide/messages.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import type { StarterTier } from "./starter-deck";
 
@@ -9,6 +11,7 @@
     tier,
     frame,
     label,
+    rank,
     ondone,
   }: {
     cover: string | null;
@@ -16,11 +19,15 @@
     /** The frame's classes on the cards: its colour, or the platinum foil. */
     frame: string;
     label: string;
+    /** V2: what the frame makes of its owner, "Connoisseur". */
+    rank: string;
     ondone: () => void;
   } = $props();
 
+  const v2 = isUiV2();
   const TRACE_MS = 800;
-  const HOLD_MS = 1300;
+  // Long enough to read what the frame is.
+  const HOLD_MS = v2 ? 2400 : 1300;
 
   // The stroke's metal, light to dark to light, as the cards' frames read.
   const METAL: Record<StarterTier, string[]> = {
@@ -64,10 +71,18 @@
 <!-- A spark of light draws the new frame around the lot's last poster. -->
 <button
   type="button"
-  class="grid h-full w-full place-items-center"
-  aria-label={label}
+  class="grid h-full w-full {v2
+    ? 'content-center justify-items-center'
+    : 'place-items-center'}"
+  aria-label={v2 ? rank : label}
   onclick={ondone}>
-  <span class="relative block h-60 w-40">
+  <span class="relative block {v2 ? 'h-66 w-44 md:h-72 md:w-48' : 'h-60 w-40'}">
+    {#if v2}
+      <span
+        aria-hidden="true"
+        class="halo absolute -inset-16 rounded-full"
+        style:--metal={METAL[tier][2]}></span>
+    {/if}
     <span
       class="poster bg-surface-2 absolute inset-0 overflow-hidden rounded-2xl shadow-xl">
       {#if cover}
@@ -100,14 +115,39 @@
         style:--dx={`${spark.dx}px`}
         style:--dy={`${spark.dy}px`}></span>
     {/each}
-    <span
-      class="pill timecode absolute -bottom-3 left-1/2 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wider text-black uppercase {frame}">
-      {label}
-    </span>
+    {#if !v2}
+      <span
+        class="pill timecode absolute -bottom-3 left-1/2 rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wider text-black uppercase {frame}">
+        {label}
+      </span>
+    {/if}
   </span>
+  {#if v2}
+    <span class="rank relative mt-7 block px-4 text-center">
+      <span class="font-display block text-3xl font-extrabold">{rank}</span>
+      <span class="text-soft mt-1 block text-balance">
+        {m.starter_tier_up_lead({ tier: label.toLowerCase() })}
+      </span>
+    </span>
+  {/if}
 </button>
 
 <style>
+  .halo {
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--metal) 65%, transparent),
+      transparent
+    );
+    opacity: 0;
+    animation: appear 600ms 800ms ease-out forwards;
+  }
+
+  .rank {
+    opacity: 0;
+    animation: rise 420ms 1000ms cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+  }
+
   .trace-layer {
     inset: -10px;
     width: calc(100% + 20px);
@@ -190,6 +230,15 @@
     animation:
       pop 450ms 1050ms cubic-bezier(0.2, 0.9, 0.3, 1.6) forwards,
       starter-iris 9s linear infinite;
+  }
+
+  @keyframes rise {
+    from {
+      translate: 0 0.75rem;
+    }
+    to {
+      opacity: 1;
+    }
   }
 
   @keyframes draw {

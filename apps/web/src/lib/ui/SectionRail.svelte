@@ -4,7 +4,6 @@
     id: string;
     label: string;
     href: string;
-    prefix?: string;
     markers?: Marker[];
   };
 
@@ -30,11 +29,6 @@
       class="relative flex shrink-0 items-center gap-2 rounded-lg py-1.5 pr-2 pl-3 text-sm transition-colors lg:shrink {active
         ? 'text-fg bg-accent/10 before:bg-accent font-semibold before:absolute before:inset-y-0 before:left-0 before:hidden before:w-0.5 lg:before:block'
         : 'text-dim hover:text-fg hover:bg-surface-2'}">
-      {#if item.prefix}<span
-          class="timecode shrink-0 text-xs"
-          aria-hidden="true">
-          {item.prefix}
-        </span>{/if}
       <span class="min-w-0 flex-1 truncate" title={item.label}>
         {item.label}
       </span>

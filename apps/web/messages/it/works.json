@@ -632,10 +632,7 @@
   "work_seen_times": "Visto {count} volte",
   "work_on_date": "Il {date}.",
   "work_last_on_date": "L'ultima il {date}.",
-  "tracking_add_details": "Aggiungi una nota o come lo possiedi",
-  "tracking_lent_to": "prestato a {name}",
-  "tracking_borrowed_from": "preso in prestito da {name}",
-  "tracking_lent": "prestato",
+  "tracking_lent": "Prestato",
   "work_friends_title": "Con i tuoi amici",
   "media_watch_included": "Incluso nei tuoi servizi",
   "media_watch_where_title": "Dove guardare {title}",
@@ -678,7 +675,6 @@
   "game_language_row_full": "{language}, testi e voci",
   "game_language_row_text": "{language}, solo testi",
   "game_languages_others": "altre {count}",
-  "game_on_platform": "su {platform}",
   "game_play_modes_short": "Modalità",
   "work_pages_to_read": "{count} pagine da leggere",
   "work_pages_still": "Ancora {count} pagine.",
@@ -783,5 +779,12 @@
   "podcast_listens_marked_many": "{count} episodi segnati come ascoltati.",
   "podcast_listens_removed_one": "Episodio segnato come non ascoltato.",
   "podcast_listens_removed_many": "{count} episodi segnati come non ascoltati.",
-  "podcast_alerts_hint": "I nuovi episodi saranno nel tuo riepilogo delle uscite"
+  "podcast_alerts_hint": "I nuovi episodi saranno nel tuo riepilogo delle uscite",
+  "tracking_lent_on": "Prestato il {date}",
+  "tracking_borrowed_on": "Preso in prestito il {date}",
+  "tracking_loan_returned": "Restituito",
+  "tracking_add_ownership": "Aggiungi come lo possiedi",
+  "tracking_write_note": "Scrivi una nota",
+  "tracking_edit_note": "Modifica la nota",
+  "game_platform_add": "Aggiungi una piattaforma"
 }

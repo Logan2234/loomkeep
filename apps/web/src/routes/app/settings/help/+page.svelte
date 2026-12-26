@@ -19,8 +19,10 @@
   import Icon from "#lib/ui/Icon.svelte";
   import Switch from "#lib/ui/Switch.svelte";
   import { page } from "$app/state";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import SettingRow from "../components/SettingRow.svelte";
   import SettingsSection from "../components/SettingsSection.svelte";
+  import HelpBlocks from "./components/HelpBlocks.svelte";
 
   const LINKS = $derived([
     {
@@ -92,92 +94,96 @@
 </script>
 
 <SettingsSection slug="help">
-  <div class="space-y-3">
-    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-      {#each LINKS as link (link.href)}
-        <a
-          id={link.anchor}
-          use:flashAnchor={{ anchor: link.anchor, hash: page.url.hash }}
-          href={link.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inset-card hover:border-accent hover:bg-surface-2 flex items-center gap-2.5 p-4 text-sm font-semibold transition-[border-color,background-color]">
-          <Icon name={link.icon} class="text-accent h-4 w-4 shrink-0" />
-          {link.label}
-        </a>
-      {/each}
-    </div>
-
-    {#if feedbackBoardUrl && auth.user}
-      {@const user = auth.user}
-      <div class="inset-card v2:bg-transparent v2:p-0 v2:pt-7 p-4 md:p-5">
-        <SettingRow
-          anchor="feedback-widget"
-          label={m.settings_feedback_widget()}
-          description={m.settings_feedback_widget_desc()}
-          mutation={feedbackWidgetMut}>
-          {#snippet control()}
-            <Switch
-              label={m.settings_feedback_widget()}
-              checked={user.feedbackWidget}
-              onChange={(value) => feedbackWidgetMut.mutate(value)} />
-          {/snippet}
-        </SettingRow>
+  {#if isUiV2()}
+    <HelpBlocks />
+  {:else}
+    <div class="space-y-3">
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {#each LINKS as link (link.href)}
+          <a
+            id={link.anchor}
+            use:flashAnchor={{ anchor: link.anchor, hash: page.url.hash }}
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inset-card hover:border-accent hover:bg-surface-2 flex items-center gap-2.5 p-4 text-sm font-semibold transition-[border-color,background-color]">
+            <Icon name={link.icon} class="text-accent h-4 w-4 shrink-0" />
+            {link.label}
+          </a>
+        {/each}
       </div>
-    {/if}
 
-    <!-- The chat is the feedback board's: nothing to open without one. -->
-    {#if feedbackBoardUrl}
-      <section
-        id="help-chat"
-        use:flashAnchor={{ anchor: "help-chat", hash: page.url.hash }}
-        class="setting-block v2:py-6">
-        <h2 class="setting-title flex items-center gap-2">
-          <Icon name="message" class="text-accent h-4 w-4" />
-          {m.settings_help_chat_title()}
-        </h2>
-        <p class="text-dim mb-3 text-sm">
-          {m.settings_help_chat_body()}
-        </p>
-        <button class="btn btn-ghost" onclick={openChat}>
-          {m.settings_help_chat_title()}
-        </button>
-      </section>
-    {/if}
+      {#if feedbackBoardUrl && auth.user}
+        {@const user = auth.user}
+        <div class="inset-card p-4 md:p-5">
+          <SettingRow
+            anchor="feedback-widget"
+            label={m.settings_feedback_widget()}
+            description={m.settings_feedback_widget_desc()}
+            mutation={feedbackWidgetMut}>
+            {#snippet control()}
+              <Switch
+                label={m.settings_feedback_widget()}
+                checked={user.feedbackWidget}
+                onChange={(value) => feedbackWidgetMut.mutate(value)} />
+            {/snippet}
+          </SettingRow>
+        </div>
+      {/if}
 
-    <button
-      type="button"
-      id="help-onboarding"
-      use:flashAnchor={{ anchor: "help-onboarding", hash: page.url.hash }}
-      class="inset-card hover:border-accent hover:bg-surface-2 flex w-full items-center gap-3 p-4 text-left transition-[border-color,background-color]"
-      onclick={() => (onboardingReplay.active = true)}>
-      <Icon name="play" class="text-accent h-4 w-4 shrink-0" />
-      <span class="min-w-0 flex-1">
-        <span class="text-sm font-semibold">
-          {m.settings_help_onboarding_title()}
-        </span>
-        <span class="text-dim v2:text-sm block text-xs">
-          {m.settings_help_onboarding_hint()}
-        </span>
-      </span>
-      <Icon name="chevron-right" class="text-dim h-4 w-4 shrink-0" />
-    </button>
+      <!-- The chat is the feedback board's: nothing to open without one. -->
+      {#if feedbackBoardUrl}
+        <section
+          id="help-chat"
+          use:flashAnchor={{ anchor: "help-chat", hash: page.url.hash }}
+          class="setting-block">
+          <h2 class="setting-title flex items-center gap-2">
+            <Icon name="message" class="text-accent h-4 w-4" />
+            {m.settings_help_chat_title()}
+          </h2>
+          <p class="text-dim mb-3 text-sm">
+            {m.settings_help_chat_body()}
+          </p>
+          <button class="btn btn-ghost" onclick={openChat}>
+            {m.settings_help_chat_title()}
+          </button>
+        </section>
+      {/if}
 
-    <a
-      id="help-shortcuts"
-      use:flashAnchor={{ anchor: "help-shortcuts", hash: page.url.hash }}
-      href="/app/settings/help/shortcuts"
-      class="inset-card hover:border-accent hover:bg-surface-2 hidden items-center gap-3 p-4 transition-[border-color,background-color] md:flex">
-      <Icon name="keyboard" class="text-accent h-4 w-4 shrink-0" />
-      <span class="min-w-0 flex-1">
-        <span class="block text-sm font-semibold">
-          {m.settings_shortcuts_title()}
+      <button
+        type="button"
+        id="help-onboarding"
+        use:flashAnchor={{ anchor: "help-onboarding", hash: page.url.hash }}
+        class="inset-card hover:border-accent hover:bg-surface-2 flex w-full items-center gap-3 p-4 text-left transition-[border-color,background-color]"
+        onclick={() => (onboardingReplay.active = true)}>
+        <Icon name="play" class="text-accent h-4 w-4 shrink-0" />
+        <span class="min-w-0 flex-1">
+          <span class="text-sm font-semibold">
+            {m.settings_help_onboarding_title()}
+          </span>
+          <span class="text-dim block text-xs">
+            {m.settings_help_onboarding_hint()}
+          </span>
         </span>
-        <span class="text-dim v2:text-sm block text-xs">
-          {m.settings_shortcuts_link_hint()}
+        <Icon name="chevron-right" class="text-dim h-4 w-4 shrink-0" />
+      </button>
+
+      <a
+        id="help-shortcuts"
+        use:flashAnchor={{ anchor: "help-shortcuts", hash: page.url.hash }}
+        href="/app/settings/help/shortcuts"
+        class="inset-card hover:border-accent hover:bg-surface-2 hidden items-center gap-3 p-4 transition-[border-color,background-color] md:flex">
+        <Icon name="keyboard" class="text-accent h-4 w-4 shrink-0" />
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-semibold">
+            {m.settings_shortcuts_title()}
+          </span>
+          <span class="text-dim block text-xs">
+            {m.settings_shortcuts_link_hint()}
+          </span>
         </span>
-      </span>
-      <Icon name="chevron-right" class="text-dim h-4 w-4 shrink-0" />
-    </a>
-  </div>
+        <Icon name="chevron-right" class="text-dim h-4 w-4 shrink-0" />
+      </a>
+    </div>
+  {/if}
 </SettingsSection>

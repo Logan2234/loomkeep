@@ -1,6 +1,9 @@
 <script lang="ts">
   import { profilePath } from "@loomkeep/shared/rules";
-  import type { ActivityReactionsDto } from "#lib/api/generated/contracts.js";
+  import type {
+    ActivityReactionsDto,
+    ActivityReactorDto,
+  } from "#lib/api/generated/contracts.js";
   import type { Emote } from "@loomkeep/shared/enums";
   import { getActivityReactors } from "#lib/api/activity.js";
   import { keys } from "#lib/api/keys.js";
@@ -8,6 +11,7 @@
   import { EMOTE_GLYPHS } from "@loomkeep/shared/catalog";
   import { m } from "#lib/paraglide/messages.js";
   import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Drawer from "#lib/ui/Drawer.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -24,6 +28,7 @@
     onclose: () => void;
   } = $props();
 
+  const v2 = isUiV2();
   const titleId = $props.id();
   let tab = $state<Emote | "ALL">("ALL");
 
@@ -43,24 +48,82 @@
     type="button"
     role="tab"
     aria-selected={tab === value}
-    class="rounded-full border px-2.5 py-0.5 text-xs font-bold transition-colors duration-150
-      {tab === value
-      ? 'bg-accent/15 text-accent border-transparent'
-      : 'border-border text-dim hover:text-fg'}"
+    class={v2
+      ? `rounded-[11px] px-3.5 py-2 text-[15px] font-semibold tabular-nums transition-[background-color,color,transform] duration-150 active:scale-95 ${
+          tab === value
+            ? "bg-fg text-bg"
+            : "bg-surface-2 hover:bg-(--surface-2-hover)"
+        }`
+      : `rounded-full border px-2.5 py-0.5 text-xs font-bold transition-colors duration-150 ${
+          tab === value
+            ? "bg-accent/15 text-accent border-transparent"
+            : "border-border text-dim hover:text-fg"
+        }`}
     onclick={() => (tab = value)}>
     {label}
   </button>
 {/snippet}
 
-{#snippet body()}
-  <div class="flex flex-col gap-2 px-3.5 pb-4">
-    {#if layout.compact}
-      <h2 id={titleId} class="sr-only">{m.activity_reactors_title()}</h2>
+{#snippet count()}
+  <span
+    class="text-dim ml-1 font-sans text-base font-normal tracking-normal tabular-nums">
+    {formatNumber(total)}
+  </span>
+{/snippet}
+
+{#snippet person(user: ActivityReactorDto["user"], emote: Emote)}
+  <!-- A Figurant is a pseudonym, with no profile to open. -->
+  <svelte:element
+    this={user.username ? "a" : "div"}
+    href={user.username ? profilePath(user.username) : undefined}
+    class="group/reactor flex items-center gap-4 rounded-xl px-2.5 py-2 transition-colors duration-150 {user.username
+      ? 'hover:bg-hover'
+      : ''}"
+    onclick={user.username ? onclose : undefined}>
+    <span class="relative shrink-0">
+      <Avatar
+        seed={user.username ?? user.displayName}
+        url={user.avatarUrl}
+        size={44} />
+      <span
+        class="bg-surface absolute -right-2 -bottom-1.5 grid h-6 w-6 place-items-center rounded-full text-[15px]"
+        aria-hidden="true">
+        {EMOTE_GLYPHS[emote]}
+      </span>
+    </span>
+    <span class="flex min-w-0 flex-1 flex-col leading-snug">
+      <span class="truncate font-semibold">{user.displayName}</span>
+      {#if user.username}
+        <span class="text-soft truncate text-sm">@{user.username}</span>
+      {/if}
+    </span>
+    {#if user.username}
+      <Icon
+        name="chevron-right"
+        class="text-dim h-4 w-4 transition-transform duration-150 group-hover/reactor:translate-x-0.5" />
     {/if}
-    <div class="flex flex-wrap gap-1.5" role="tablist">
+  </svelte:element>
+{/snippet}
+
+{#snippet body()}
+  <div
+    class={v2
+      ? "flex flex-col gap-3 max-md:px-5 max-md:pt-1 max-md:pb-6"
+      : "flex flex-col gap-2 px-3.5 pb-4"}>
+    {#if layout.compact}
+      <h2
+        id={titleId}
+        class={v2 ? "font-display text-[1.375rem] font-bold" : "sr-only"}>
+        {m.activity_reactors_title()}
+        {#if v2}{@render count()}{/if}
+      </h2>
+    {/if}
+    <div class="v2:gap-2 flex flex-wrap gap-1.5" role="tablist">
       {@render tabButton(
         "ALL",
-        `${m.activity_reactors_all()} · ${formatNumber(total)}`,
+        v2
+          ? m.activity_reactors_all()
+          : `${m.activity_reactors_all()} · ${formatNumber(total)}`,
       )}
       {#each counts as { emote, count } (emote)}
         {@render tabButton(
@@ -71,7 +134,7 @@
     </div>
 
     <div role="tabpanel">
-      <ul class="flex flex-col">
+      <ul class="v2:-mx-2.5 flex flex-col">
         {#if reactors.loading}
           {#each counts.slice(0, 3) as { emote } (emote)}
             <li class="flex items-center gap-2.5 py-2">
@@ -81,8 +144,10 @@
           {/each}
         {/if}
         {#each shown as { user, emote } (user.id)}
-          <li class="border-border border-t first:border-t-0">
-            {#if user.username}
+          <li class={v2 ? "" : "border-border border-t first:border-t-0"}>
+            {#if v2}
+              {@render person(user, emote)}
+            {:else if user.username}
               <a
                 href={profilePath(user.username)}
                 class="group/reactor flex items-center gap-2.5 py-2"
@@ -128,7 +193,10 @@
     {@render body()}
   </Drawer>
 {:else}
-  <Modal title={m.activity_reactors_title()} {onclose}>
+  <Modal
+    title={m.activity_reactors_title()}
+    badge={v2 ? count : undefined}
+    {onclose}>
     {@render body()}
   </Modal>
 {/if}

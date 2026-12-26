@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { TAG_V2 } from "#lib/ui/tone.js";
   import { goto } from "$app/navigation";
   import Icon from "#lib/ui/Icon.svelte";
   import SeeMore from "#lib/ui/SeeMore.svelte";
@@ -166,7 +167,7 @@
         {#if here}
           {member.title}
           <span
-            class="border-accent/45 bg-accent/10 text-accent ml-1 rounded-full border px-1.5 align-middle text-[0.6rem] font-bold tracking-wider uppercase">
+            class="border-accent/45 bg-accent/10 text-accent ml-1 rounded-full border px-1.5 align-middle text-[0.6rem] font-bold tracking-wider uppercase {TAG_V2}">
             {m.media_saga_here()}
           </span>
         {:else}

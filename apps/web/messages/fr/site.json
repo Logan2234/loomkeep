@@ -333,5 +333,9 @@
   "accessibility_form_email": "Ton e-mail (facultatif)",
   "accessibility_form_email_hint": "Seulement pour te répondre. Sans adresse, le signalement reste anonyme.",
   "accessibility_form_sent": "Merci, ton signalement est envoyé. S'il comporte ton adresse, tu recevras une réponse par e-mail.",
-  "landing_import_done_opml_what": "Abonnements aux podcasts"
+  "landing_import_done_opml_what": "Abonnements aux podcasts",
+  "transparency_reports_figure": "signalements reçus",
+  "transparency_median_figure": "délai médian",
+  "transparency_by_category": "Par motif",
+  "transparency_by_basis": "Par fondement"
 }

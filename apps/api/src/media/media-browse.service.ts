@@ -29,7 +29,7 @@ import {
   RECENTLY_UPDATED_FIRST,
   searchTerm,
 } from "../work/entry-lifecycle.util";
-import { loanWhere } from "../work/entry-loan.util";
+import { possessionWhere } from "../work/entry-loan.util";
 import { summarizePile } from "../work/pile.util";
 import { airedWhere } from "./airing-status.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
@@ -299,7 +299,7 @@ export class MediaBrowseService {
     const where: Prisma.MediaEntryWhereInput = {
       userId,
       favorite: filters.favorite ? true : undefined,
-      ...loanWhere(filters.loan),
+      ...possessionWhere(filters),
       mediaItem: byType || offered ? { ...byType, ...offered } : undefined,
     };
     const statuses = parseEnumList(

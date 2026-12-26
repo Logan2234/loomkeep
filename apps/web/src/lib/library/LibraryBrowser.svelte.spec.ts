@@ -652,6 +652,7 @@ describe("LibraryBrowser", () => {
       statuses: ["READING"],
       favoritesOnly: true,
       loan: null,
+      ownership: [],
       onMyServices: false,
       // BOOKS' extra filter: "free to read online", off here.
       extra: false,
@@ -1089,6 +1090,97 @@ describe("LibraryBrowser", () => {
         }),
       );
       await waitFor(() => expect(panel.isConnected).toBe(false));
+    });
+
+    const catalogPreview = createRawSnippet(
+      (_query: () => string, onResults: () => (n: number) => void) => ({
+        render: () => `<button>Report</button>`,
+        setup: (button) => {
+          button.addEventListener("click", () => onResults()(3));
+        },
+      }),
+    );
+
+    it("sets its toolbar aside for the catalogue's suggestions, until the search changes", async () => {
+      const user = userEvent.setup();
+      visit("/app/books?q=dune");
+      let found: Entry[] = [];
+      const load = vi.fn(async () => pageOf(found));
+      const { client } = renderBrowser(load, undefined, undefined, undefined, {
+        catalogPreview,
+      });
+
+      await user.click(await screen.findByRole("button", { name: "Report" }));
+      expect(screen.getByText(m.library_catalog_title())).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Reading" })).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: m.common_filters() }),
+      ).toBeNull();
+
+      // One of them added: it now matches, and the others stay.
+      found = [DUNE];
+      await client.invalidateQueries();
+      await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+      expect(screen.getByText(m.library_catalog_title())).toBeTruthy();
+
+      await user.click(screen.getByRole("button", { name: m.common_clear() }));
+      expect(await screen.findByRole("link", { name: "Dune" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Reading" })).toBeTruthy();
+    });
+
+    it("offers to search every domain when the catalogue has nothing either", async () => {
+      const user = userEvent.setup();
+      visit("/app/books?q=zzqx");
+      renderBrowser(
+        vi.fn(async () => pageOf([])),
+        undefined,
+        undefined,
+        undefined,
+        {
+          catalogPreview: createRawSnippet(
+            (_query: () => string, onResults: () => (n: number) => void) => ({
+              render: () => `<button>Report</button>`,
+              setup: (button) => {
+                button.addEventListener("click", () => onResults()(0));
+              },
+            }),
+          ),
+        },
+      );
+
+      await user.click(await screen.findByRole("button", { name: "Report" }));
+      expect(
+        screen
+          .getByRole("link", { name: m.library_nowhere_search() })
+          .getAttribute("href"),
+      ).toBe("/app/search?query=zzqx");
+    });
+
+    it("keeps to a way of holding the works, the unset one named", async () => {
+      const user = userEvent.setup();
+      const load = vi.fn(async () => pageOf([DUNE]));
+      renderBrowser(load, undefined, {
+        ...bulkActions(),
+        ownershipOptions: [
+          { label: "None", value: "NONE" },
+          { label: "Physical", value: "PHYSICAL" },
+        ],
+      });
+      await screen.findByRole("link", { name: "Dune" });
+
+      await user.click(
+        screen.getByRole("button", { name: m.common_filters() }),
+      );
+      const panel = screen.getByRole("complementary", {
+        name: m.library_filters_title(),
+      });
+      await user.click(
+        within(panel).getByRole("button", {
+          name: m.library_ownership_unset(),
+        }),
+      );
+
+      await waitFor(() => expect(lastLoad(load).ownership).toEqual(["NONE"]));
     });
 
     it("sizes the posters of the wall too", async () => {

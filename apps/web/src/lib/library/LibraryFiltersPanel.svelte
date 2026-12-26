@@ -28,6 +28,9 @@
     extraOptions = [],
     extra = [],
     onExtra,
+    ownershipOptions = [],
+    ownership = [],
+    onOwnership,
     favorites = true,
     favoritesOnly = $bindable(false),
     switches = [],
@@ -52,6 +55,10 @@
     extraOptions?: SelectOption[];
     extra?: string[];
     onExtra?: (values: string[]) => void;
+    /** How the works are held; none where it isn't kept. */
+    ownershipOptions?: SelectOption[];
+    ownership?: string[];
+    onOwnership?: (values: string[]) => void;
     /** Whether the "favorites only" switch applies (not to a saga). */
     favorites?: boolean;
     favoritesOnly?: boolean;
@@ -101,14 +108,6 @@
     if (drawer) drawer.close();
     else onclose();
   }
-
-  function toggleExtra(value: string) {
-    onExtra?.(
-      extra.includes(value)
-        ? extra.filter((v) => v !== value)
-        : [...extra, value],
-    );
-  }
 </script>
 
 {#snippet heading(label: string)}
@@ -143,6 +142,35 @@
   </button>
 {/snippet}
 
+{#snippet choices(
+  label: string,
+  options: SelectOption[],
+  values: string[],
+  onChange: (values: string[]) => void,
+)}
+  {@render heading(label)}
+  <div class="flex flex-wrap gap-2" role="group" aria-label={label}>
+    {#each options as option (option.value)}
+      {@const on = values.includes(option.value)}
+      <button
+        type="button"
+        class="chip {v2
+          ? `min-h-9 ${beside ? 'bg-hover' : 'bg-surface-2'}`
+          : ''}"
+        class:chip-on={on}
+        aria-pressed={on}
+        onclick={() =>
+          onChange(
+            on
+              ? values.filter((value) => value !== option.value)
+              : [...values, option.value],
+          )}>
+        {option.label}
+      </button>
+    {/each}
+  </div>
+{/snippet}
+
 {#snippet body()}
   <div
     class="flex shrink-0 items-center justify-between gap-3 px-5 pb-2 md:pt-5">
@@ -164,22 +192,18 @@
     {@render savedViews?.()}
 
     {#if extraLabel && (extraOptions.length > 0 || extra.length > 0)}
-      {@render heading(extraLabel)}
-      <div class="flex flex-wrap gap-2" role="group" aria-label={extraLabel}>
-        {#each extraOptions as option (option.value)}
-          {@const on = extra.includes(option.value)}
-          <button
-            type="button"
-            class="chip {v2
-              ? `min-h-9 ${beside ? 'bg-hover' : 'bg-surface-2'}`
-              : ''}"
-            class:chip-on={on}
-            aria-pressed={on}
-            onclick={() => toggleExtra(option.value)}>
-            {option.label}
-          </button>
-        {/each}
-      </div>
+      {@render choices(extraLabel, extraOptions, extra, (next) =>
+        onExtra?.(next),
+      )}
+    {/if}
+
+    {#if ownershipOptions.length > 0}
+      {@render choices(
+        m.ownership_title(),
+        ownershipOptions,
+        ownership,
+        (next) => onOwnership?.(next),
+      )}
     {/if}
 
     {#if v2 && (favorites || switches.length > 0)}

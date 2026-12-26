@@ -187,12 +187,23 @@ export function loanFields(entry: Pick<LoanState, "loans">) {
   };
 }
 
-/** The library list's « Lent » / « To give back » filters. */
-export function loanWhere(loan: LoanFilter | undefined) {
-  if (loan === "LENT")
-    return {
+/**
+ * The library list's « Lent » / « To give back » filters, and the possession
+ * statuses kept: both can narrow the same column.
+ */
+export function possessionWhere(filters: {
+  loan?: LoanFilter;
+  ownership?: OwnershipStatus[];
+}) {
+  const kept = filters.ownership?.length ? filters.ownership : undefined;
+  const statuses =
+    filters.loan === "BORROWED"
+      ? [OwnershipStatus.BORROWED].filter((s) => !kept || kept.includes(s))
+      : kept;
+  return {
+    ...(filters.loan === "LENT" && {
       loans: { some: { returnedAt: null, direction: "LENT" as const } },
-    };
-  if (loan === "BORROWED") return { ownershipStatus: OwnershipStatus.BORROWED };
-  return {};
+    }),
+    ...(statuses && { ownershipStatus: { in: statuses } }),
+  };
 }

@@ -229,6 +229,10 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
 - Right column: rating, where to watch, friends, tracking, details. A block with
   nothing to say isn't drawn. A phone gets one column, what the page is opened
   for first and the details last.
+- "My tracking" (`TrackingBlock`): one block, a line per thing kept (how it is
+  owned, who has it, the platform, the note). Each line is changed where it
+  stands, with no edit mode; "Returned" takes one press. An empty line invites
+  in the same place its fact will take.
 - Rating: the wave (`RatingWave`), twenty bars for half points. It is a slider:
   arrows, drag or tap.
 - Sessions (`lib/sessions/stage/`): a week of bars (time for a game, pages for a
@@ -359,6 +363,46 @@ floating window and the phone's sheet:
   still does.
 - "Seen at" takes the place of the time. Days and the unread line are plain
   words.
+
+**Tags** (`TAG_V2`: `Pill`, `NewBadge`, `EarlyAccessBadge`, `BetaBadge`): one
+shape wherever a word qualifies what it sits beside, a feature or a state. 13px,
+in lower case, on a tint of its own colour, never outlined.
+
+**Pages of links** (help, support, data sources): sorted by what one comes for,
+never one grid of equal tiles. What matters most is a tile, the rest are
+`BlockRow`s, whose closing icon says whether another site opens. Copy speaks in
+the first person singular or not at all: there is one developer, never "we".
+
+**Keys** (`KeyCap`): one cap per key, lit when a shortcut is being shown.
+
+**Starter deck** (`lib/starter`): the title is never over the cover, which bears
+its own. Nothing in it is a cinema's: it also deals books and albums.
+
+**Floating bars** (`LibraryBulkBar`, `SearchSelectionBar`): `surface-2`, no
+border, a deep shadow. On a phone every action keeps its name, under its icon,
+on a line of its own.
+
+**Nothing found** (`LibraryCatalogPreview`): what sorts and counts goes with the
+works; what's left says where to look next. Suggestions stay while one of them
+is being added.
+
+**Reacting** (`lib/social/ActivityReaction*`): beside the line's cover, never
+over it. Held on a phone, the line stays lit, its emotes above and the private
+reply right below.
+
+**Moments** (`UnlockBubble`, `StarterTierUp`): the metal itself (gradient and
+halo) carries the reward, with the name in the display face; no label in
+capitals, no outline.
+
+**Missing data** (`InsufficientDataNotice`): how far along, and a link to
+exactly what's left to fill in.
+
+**Lines of a block** (`.ruled-row`): parted by a rule that stops short of the
+edges, so that the line pointed at keeps its rounded corners.
+
+**Personal links** (`lib/ee/feeds`): pick the app, then two or three numbered
+steps, one thing to press in each. The address isn't shown, unless the browser
+refuses to copy it.
 
 **Statistics** (`routes/app/stats`, `lib/stats`):
 

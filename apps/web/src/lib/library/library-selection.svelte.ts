@@ -3,7 +3,6 @@ import type {
   SavedViewFiltersDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import type { IconName } from "#lib/types/icon-name.js";
 import { formatNumber } from "#lib/ui/format.js";
 import { SvelteSet } from "svelte/reactivity";
 import type { LibrarySelection } from "./library-view";
@@ -124,11 +123,10 @@ export class LibrarySelectionState<T> implements LibrarySelection<T> {
    * One button for the three steps: what's loaded, everything the filters
    * match, nothing.
    */
-  get selectAll(): { label: string; icon: IconName; onclick: () => void } {
+  get selectAll(): { label: string; onclick: () => void } {
     if (this.allMatching || (this.#everyLoaded && !this.moreMatching)) {
       return {
         label: m.library_clear_selection(),
-        icon: "minus",
         onclick: () => this.clear(),
       };
     }
@@ -138,14 +136,12 @@ export class LibrarySelectionState<T> implements LibrarySelection<T> {
         label: m.library_select_all_matching({
           count: formatNumber(this.#total()),
         }),
-        icon: "check-check",
         onclick: () => (this.allMatching = true),
       };
     }
 
     return {
       label: m.common_select_all(),
-      icon: "check-check",
       onclick: () => this.selectLoaded(),
     };
   }

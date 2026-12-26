@@ -1,6 +1,14 @@
 <script lang="ts">
   import { page } from "$app/state";
   import { m } from "#lib/paraglide/messages.js";
+  import {
+    FEEDBACK_BUG_REPORTS_URL,
+    GITHUB_REPO_URL,
+  } from "#lib/constants/external-links.js";
+  import { canShareLink, shareLink } from "#lib/share/share.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
+  import BlockRow from "../components/BlockRow.svelte";
   import SettingsSection from "../components/SettingsSection.svelte";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
 
@@ -53,6 +61,20 @@
       recommended: false,
     },
   ] as const;
+
+  const KOFI = TILES[0];
+  const LOOMKEEP_URL = "https://loomkeep.app";
+  const BLOCK = "bg-surface rounded-2xl p-1";
+  const TITLE = "font-display mt-9 mb-3 text-xl font-bold";
+
+  const v2 = isUiV2();
+  const copied = new CopyFeedback();
+  $effect(() => () => copied.reset());
+
+  const share = () =>
+    canShareLink()
+      ? shareLink({ title: "Loomkeep", url: LOOMKEEP_URL })
+      : copied.copy(LOOMKEEP_URL, true);
 </script>
 
 {#snippet accountBadge(accountRequired: boolean)}
@@ -64,42 +86,147 @@
 {/snippet}
 
 <SettingsSection slug="support">
-  <section class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-    {#each TILES as tile (tile.key)}
-      <a
-        id={`support-${tile.key}`}
-        use:flashAnchor={{ anchor: `support-${tile.key}`, hash: page.url.hash }}
-        href={tile.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inset-card hover:border-accent hover:bg-surface-2 flex items-start gap-2.5 p-4 text-left text-sm font-semibold transition-[border-color,background-color]">
-        <svg
-          viewBox="0 0 24 24"
-          class="mt-0.5 h-4 w-4 shrink-0"
-          fill={BRAND_ICONS[tile.key].color}
-          aria-hidden="true">
-          <path d={BRAND_ICONS[tile.key].path} />
-        </svg>
-        <span class="flex w-full flex-wrap items-center justify-between gap-4">
-          <span class="flex flex-row items-center gap-1.5">
-            {tile.name}
-            {#if tile.recommended}
-              <svg
-                viewBox="0 0 24 24"
-                class="text-accent h-3.5 w-3.5 shrink-0"
-                fill="currentColor"
-                role="img">
-                <title>
-                  {m.settings_support_recommended()} — {m.settings_support_recommended_reason()}
-                </title>
-                <path
-                  d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
-              </svg>
-            {/if}
-          </span>
-          {@render accountBadge(tile.accountRequired)}
+  {#if v2}
+    <a
+      id="support-kofi"
+      use:flashAnchor={{ anchor: "support-kofi", hash: page.url.hash }}
+      href={KOFI.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="group/kofi bg-surface relative flex items-center gap-6 overflow-hidden rounded-[20px] p-5 md:px-7 md:py-6.5">
+      <span
+        aria-hidden="true"
+        class="kofi-glow absolute inset-0 transition-opacity duration-300 group-hover/kofi:opacity-100 md:opacity-75"
+      ></span>
+      <span class="relative min-w-0 flex-1">
+        <span class="font-display block text-[1.4rem] leading-tight font-bold">
+          {m.settings_support_coffee_title()}
         </span>
-      </a>
-    {/each}
-  </section>
+        <span class="text-soft mt-1.5 mb-4 block">
+          {m.settings_support_coffee_body()}
+        </span>
+        <span class="btn btn-primary">{m.settings_support_coffee_give()}</span>
+      </span>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        class="relative hidden h-26 w-26 shrink-0 transition-transform duration-300 ease-out group-hover/kofi:scale-105 group-hover/kofi:-rotate-8 motion-reduce:transition-none sm:block"
+        fill={BRAND_ICONS.kofi.color}>
+        <path d={BRAND_ICONS.kofi.path} />
+      </svg>
+    </a>
+
+    <h2 class={TITLE}>{m.settings_support_elsewhere()}</h2>
+    <div class={BLOCK}>
+      {#each TILES.filter((tile) => tile !== KOFI) as tile (tile.key)}
+        <BlockRow
+          anchor="support-{tile.key}"
+          title={tile.name}
+          detail={tile.accountRequired
+            ? m.settings_support_account_required()
+            : m.settings_support_no_account()}
+          href={tile.href}>
+          {#snippet mark()}
+            <svg
+              viewBox="0 0 24 24"
+              class="h-6 w-6"
+              fill={BRAND_ICONS[tile.key].color}
+              aria-hidden="true">
+              <path d={BRAND_ICONS[tile.key].path} />
+            </svg>
+          {/snippet}
+        </BlockRow>
+      {/each}
+    </div>
+
+    <h2 class={TITLE}>{m.settings_support_free_title()}</h2>
+    <div class={BLOCK}>
+      <BlockRow
+        icon="share"
+        title={m.settings_support_free_share()}
+        detail={m.settings_support_free_share_hint()}
+        onclick={share}>
+        {#snippet aside()}
+          <span class="link-accent shrink-0">
+            {copied.value
+              ? m.common_link_copied()
+              : canShareLink()
+                ? m.common_share()
+                : m.common_copy()}
+          </span>
+        {/snippet}
+      </BlockRow>
+      <BlockRow
+        icon="flag"
+        title={m.common_report_bug()}
+        href={FEEDBACK_BUG_REPORTS_URL} />
+      <BlockRow
+        icon="star"
+        title={m.settings_support_free_star()}
+        href={GITHUB_REPO_URL} />
+    </div>
+  {:else}
+    <section class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {#each TILES as tile (tile.key)}
+        <a
+          id={`support-${tile.key}`}
+          use:flashAnchor={{
+            anchor: `support-${tile.key}`,
+            hash: page.url.hash,
+          }}
+          href={tile.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inset-card hover:border-accent hover:bg-surface-2 flex items-start gap-2.5 p-4 text-left text-sm font-semibold transition-[border-color,background-color]">
+          <svg
+            viewBox="0 0 24 24"
+            class="mt-0.5 h-4 w-4 shrink-0"
+            fill={BRAND_ICONS[tile.key].color}
+            aria-hidden="true">
+            <path d={BRAND_ICONS[tile.key].path} />
+          </svg>
+          <span
+            class="flex w-full flex-wrap items-center justify-between gap-4">
+            <span class="flex flex-row items-center gap-1.5">
+              {tile.name}
+              {#if tile.recommended}
+                <svg
+                  viewBox="0 0 24 24"
+                  class="text-accent h-3.5 w-3.5 shrink-0"
+                  fill="currentColor"
+                  role="img">
+                  <title>
+                    {m.settings_support_recommended()} — {m.settings_support_recommended_reason()}
+                  </title>
+                  <path
+                    d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 17l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
+                </svg>
+              {/if}
+            </span>
+            {@render accountBadge(tile.accountRequired)}
+          </span>
+        </a>
+      {/each}
+    </section>
+  {/if}
 </SettingsSection>
+
+<style>
+  .kofi-glow {
+    background: radial-gradient(
+      circle at 88% 50%,
+      color-mix(in srgb, #ff6433 26%, transparent),
+      transparent 58%
+    );
+  }
+
+  @media (width < 40rem) {
+    .kofi-glow {
+      background: radial-gradient(
+        circle at 50% 0,
+        color-mix(in srgb, #ff6433 24%, transparent),
+        transparent 62%
+      );
+    }
+  }
+</style>

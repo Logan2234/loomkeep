@@ -21,6 +21,8 @@ export function filtersToSearchParams(
     params.set("status", filters.statuses.join(","));
   if (filters.favorite) params.set("fav", "1");
   if (filters.loan) params.set("loan", filters.loan);
+  if (filters.ownership?.length)
+    params.set("ownership", filters.ownership.join(","));
   if (filters.types?.length) params.set("type", filters.types.join(","));
   if (filters.platforms?.length)
     params.set("platform", filters.platforms.join(","));
@@ -58,6 +60,7 @@ export function sameFilters(
       {
         ...f,
         statuses: [...(f.statuses ?? [])].sort(),
+        ownership: [...(f.ownership ?? [])].sort(),
         types: [...(f.types ?? [])].sort(),
         platforms: [...(f.platforms ?? [])].sort(),
         albumTypes: [...(f.albumTypes ?? [])].sort(),

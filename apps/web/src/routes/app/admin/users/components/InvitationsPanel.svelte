@@ -271,7 +271,7 @@
         in:fade|global={{ duration: reduced ? 0 : 140 }}
         class="flex items-start gap-3 px-4 py-3.5 transition-opacity {invitation.status ===
           'revoked' || invitation.status === 'expired'
-          ? 'opacity-75'
+          ? 'v2:opacity-100 opacity-75'
           : ''}">
         <span
           class="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full {status.dot}">
