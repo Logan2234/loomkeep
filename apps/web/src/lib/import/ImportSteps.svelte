@@ -3,19 +3,22 @@
   import Icon from "#lib/ui/Icon.svelte";
 
   // Where an import stands: nothing is written before the last step.
-  let { current }: { current: 0 | 1 | 2 } = $props();
+  let {
+    current,
+    first = m.import_step_input(),
+  }: {
+    current: 0 | 1 | 2;
+    /** What the first step asks for, when it isn't a file. */
+    first?: string;
+  } = $props();
 
-  const STEPS = [
-    m.import_step_input(),
-    m.import_step_review(),
-    m.import_step_done(),
-  ];
+  const steps = $derived([first, m.import_step_review(), m.import_step_done()]);
 </script>
 
 <ol
   aria-label={m.import_steps_label()}
   class="mb-7 flex items-center gap-2 text-[15px] font-semibold md:gap-3">
-  {#each STEPS as step, i (step)}
+  {#each steps as step, i (step)}
     {@const here = i === current}
     <li
       aria-current={here ? "step" : undefined}
