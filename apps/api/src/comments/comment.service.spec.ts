@@ -10,7 +10,6 @@ import { notificationCopy } from "../notifications/notification-copy";
 import type { NotificationService } from "../notifications/notification.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { BlockService } from "../social/block.service";
-import type { VisibilityService } from "../social/visibility.service";
 import type { ViewerRelation } from "../social/visibility.util";
 import { stubAchievements, stubXp } from "../test-utils/stubs";
 import { CommentMentionService } from "./comment-mention.service";
@@ -84,6 +83,10 @@ function commentRow(over: Partial<Record<string, unknown>> = {}) {
   };
 }
 
+/** Whose blocks a query asks for: the first side of `blockedEitherWayIds`. */
+const actorOf = (where: Prisma.BlockWhereInput | undefined) =>
+  (where?.OR as Prisma.BlockWhereInput[])[0].blockerId;
+
 function make(
   overrides: Partial<{
     comment: Partial<Record<string, Mock>>;
@@ -141,12 +144,14 @@ function make(
     block: {
       findMany: vi
         .fn()
-        .mockImplementation(() =>
+        .mockImplementation(({ where }: Prisma.BlockFindManyArgs) =>
           Promise.resolve(
             Object.entries(overrides.relations ?? {}).flatMap(([id, rel]) => [
-              ...(rel.blocking ? [{ blockerId: "viewer", blockedId: id }] : []),
+              ...(rel.blocking
+                ? [{ blockerId: actorOf(where), blockedId: id }]
+                : []),
               ...(rel.blockedByTarget
-                ? [{ blockerId: id, blockedId: "viewer" }]
+                ? [{ blockerId: id, blockedId: actorOf(where) }]
                 : []),
             ]),
           ),
@@ -174,12 +179,6 @@ function make(
     commentThreadRead: { upsert: vi.fn() },
   } as unknown as PrismaService;
 
-  const visibility = {
-    getRelation: vi.fn((_v: string, target: { id: string }) =>
-      Promise.resolve(overrides.relations?.[target.id] ?? relation()),
-    ),
-  } as unknown as VisibilityService;
-
   const notifications = {
     create: vi.fn(),
     copyFor: () => notificationCopy("fr"),
@@ -192,7 +191,7 @@ function make(
     emitToUser: vi.fn(),
   } as unknown as EventsGateway;
 
-  const mentions = new CommentMentionService(prisma, visibility);
+  const mentions = new CommentMentionService(prisma, blocks);
 
   return {
     svc: new CommentService(

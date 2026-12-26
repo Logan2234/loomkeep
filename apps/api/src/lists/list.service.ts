@@ -8,7 +8,7 @@ import { AppException } from "../common/app.exception";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 import { resolveTargetSummaries } from "../reviews/review-target.mapper";
-import { userSummaryOf } from "../users/user-summary.queries";
+import { userSummariesOf, userSummaryOf } from "../users/user-summary.queries";
 
 import { ACHIEVEMENT_KEYS_ON_LIST_CREATED } from "../gamification/achievements/triggers";
 import { XpService } from "../gamification/xp.service";
@@ -221,23 +221,7 @@ export class ListService {
       },
     });
 
-    const authorIds = [...new Set(rows.map((r) => r.userId))];
-    const authors = await Promise.all(
-      authorIds.map((id) => userSummaryOf(this.prisma, id)),
-    );
-    const authorById = new Map(authorIds.map((id, i) => [id, authors[i]]));
-    const previews = await this.buildPreviews(rows);
-
-    return rows.map((r) => {
-      const author = authorById.get(r.userId);
-      assert(author, "Every list owner must have a resolved author");
-      return {
-        ...toListDto(r, author),
-        itemCount: r._count.items,
-        previewImageUrls: previews.get(r.id) ?? [],
-        role: r.userId === userId ? ("OWNER" as const) : ("EDITOR" as const),
-      };
-    });
+    return this.toSummaries(rows, userId);
   }
 
   /**
@@ -369,21 +353,32 @@ export class ListService {
       (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime(),
     );
 
-    const authorIds = [...new Set(rows.map((r) => r.userId))];
+    return this.toSummaries(rows, user.id);
+  }
+
+  /** The lists as cards, with the role `memberId` has on each. */
+  private async toSummaries(
+    rows: Prisma.ListGetPayload<{
+      include: { items: true; _count: { select: { items: true } } };
+    }>[],
+    memberId: string,
+  ): Promise<MyListResponseDto[]> {
     const [authors, previews] = await Promise.all([
-      Promise.all(authorIds.map((id) => userSummaryOf(this.prisma, id))),
+      userSummariesOf(
+        this.prisma,
+        rows.map((r) => r.userId),
+      ),
       this.buildPreviews(rows),
     ]);
-    const authorById = new Map(authorIds.map((id, i) => [id, authors[i]]));
 
     return rows.map((r) => {
-      const author = authorById.get(r.userId);
+      const author = authors.get(r.userId);
       assert(author, "Every list owner must have a resolved author");
       return {
         ...toListDto(r, author),
         itemCount: r._count.items,
         previewImageUrls: previews.get(r.id) ?? [],
-        role: r.userId === user.id ? ("OWNER" as const) : ("EDITOR" as const),
+        role: r.userId === memberId ? "OWNER" : "EDITOR",
       };
     });
   }

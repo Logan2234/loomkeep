@@ -1,7 +1,7 @@
 /**
  * The few instance counters the admin *dashboard* (/admin) and
  * /admin/communications need for their status strips, not a statistics
- * payload. Everything analytical lives on /admin/stats (dto/admin-stats.ts).
+ * payload. Everything analytical lives on /admin/stats (the admin-*-section DTOs).
  */
 export class AdminOverviewResponseDto {
   accounts!: number;

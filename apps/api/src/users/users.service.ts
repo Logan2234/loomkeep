@@ -59,7 +59,7 @@ import type { UsernameAvailabilityResponseDto } from "./dto/username-availabilit
 import type { WidgetTokenResponseDto } from "./dto/widget-token-response.dto";
 import { toHomeLayoutJson } from "./home-layout.util";
 import { preferencesOf, upsertPreferences } from "./preferences.util";
-import { signWidgetToken } from "./widget-token.util";
+import { signFeedbackSsoToken } from "./widget-token.util";
 
 const FULL_EXPORT_INTERVAL_MS = HOUR_MS;
 
@@ -143,7 +143,7 @@ export class UsersService {
       select: { displayName: true },
     });
 
-    const ssoToken = signWidgetToken(
+    const ssoToken = signFeedbackSsoToken(
       {
         sub: userId,
         email,

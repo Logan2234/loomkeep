@@ -54,7 +54,6 @@ export class BlockService {
     return block !== null;
   }
 
-  /** The block rows between two users, so a caller can tell who blocked whom. */
   /** The blocks between `viewerId` and any of `ids`, in either direction. */
   async findBlocksWith(viewerId: string, ids: string[]) {
     return this.prisma.block.findMany({
@@ -67,6 +66,7 @@ export class BlockService {
     });
   }
 
+  /** The block rows between two users, so a caller can tell who blocked whom. */
   async findBlocksBetween(a: string, b: string) {
     return this.prisma.block.findMany({
       where: {

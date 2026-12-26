@@ -37,7 +37,7 @@ model MediaItem {
   // 18+ title (TMDB `adult` movies). Restricted per-account.
   isAdult           Boolean        @default(false)
   // The saga it belongs to (a TMDB collection, e.g. "TMDB:10194"), set when
-  // its saga is first read (see SagaService).
+  // its saga is first read (see SagaSyncService).
   sagaKey           String?
   metadata          Json           @default("{}")
   lastSyncedAt      DateTime       @default(now())
