@@ -114,7 +114,7 @@
           close();
         }}
         <div class="overflow-y-auto p-3" role="dialog" aria-label={label}>
-          <Calendar from={value} {min} {max} onpick={pick} />
+          <Calendar autofocus from={value} {min} {max} onpick={pick} />
           {#if recent}
             <div class="mt-2 grid grid-cols-2 gap-2">
               <button

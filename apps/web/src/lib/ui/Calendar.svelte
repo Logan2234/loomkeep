@@ -27,6 +27,7 @@
     min,
     max,
     range = false,
+    autofocus = false,
     onpick,
   }: {
     /** The day picked, or the first of the period. */
@@ -36,6 +37,8 @@
     max?: Day;
     /** The days up to the pointer light up until the second end is picked. */
     range?: boolean;
+    /** For a calendar that opens: the arrow keys work at once. */
+    autofocus?: boolean;
     onpick: (day: Day) => void;
   } = $props();
 
@@ -135,6 +138,7 @@
 
   // Its panel is placed, hence visible, a frame after it opens.
   onMount(() => {
+    if (!autofocus) return;
     const frame = requestAnimationFrame(() => {
       if (stop) void focusDay(stop);
     });

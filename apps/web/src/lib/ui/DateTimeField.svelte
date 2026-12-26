@@ -72,7 +72,7 @@
     {/snippet}
     {#snippet children({ close })}
       <div class="overflow-y-auto p-3" role="dialog" aria-label={label}>
-        <Calendar from={day} onpick={write} />
+        <Calendar autofocus from={day} onpick={write} />
         <div class="mt-2 flex items-center gap-1.5">
           <DigitBoxes
             boxes={[

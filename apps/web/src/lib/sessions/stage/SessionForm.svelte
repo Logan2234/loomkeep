@@ -144,7 +144,6 @@
 {#snippet dayField()}
   <DateField
     class="w-full"
-    recent
     label={m.session_date()}
     max={today}
     bind:value={occurredOn}

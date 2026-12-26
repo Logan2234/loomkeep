@@ -60,7 +60,7 @@
   {#snippet trigger({ open, toggle })}
     <button
       type="button"
-      class="btn btn-ghost min-h-10.5 px-3.5 text-sm"
+      class="btn btn-ghost min-h-10.5 px-3.5 text-sm whitespace-nowrap"
       aria-haspopup="dialog"
       aria-expanded={open}
       onclick={(event) => {
@@ -74,6 +74,7 @@
   {#snippet children({ close })}
     <div class="overflow-y-auto p-3" role="dialog" aria-label={emptyLabel}>
       <Calendar
+        autofocus
         range
         from={start ?? from}
         to={start ? "" : to}

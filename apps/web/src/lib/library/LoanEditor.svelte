@@ -97,6 +97,7 @@
   </label>
   <DateField
     id={sinceId}
+    recent
     label={m.ownership_loan_since()}
     max={today}
     value={loan.loanSince ?? ""}

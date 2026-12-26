@@ -55,7 +55,9 @@
 {/snippet}
 
 {#if v2}
-  <span bind:this={box} class="relative inline-block overflow-hidden">
+  <!-- `clip`, not `hidden`, which would sit the box on its bottom edge rather
+       than on the baseline of its word. -->
+  <span bind:this={box} class="relative inline-flex overflow-clip">
     {#key text}
       <span
         class="inline-flex items-center gap-2 whitespace-nowrap"
