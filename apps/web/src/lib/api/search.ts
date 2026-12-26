@@ -11,6 +11,9 @@ export const searchWorks = (query: string, scope: "local" | "all") =>
     query: { q: query, scope, lang: getLocale() },
   });
 
+/** The member's latest additions, latest first: a few of each domain. */
+export const getRecentWorks = () => typedRequest("/search/works/recent");
+
 /**
  * People, studios and franchises whose name matches, strong matches first.
  * `people`: only people, more of each.

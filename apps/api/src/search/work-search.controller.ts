@@ -11,7 +11,10 @@ import { CreatorSearchService } from "./creator-search.service";
 import { CreatorSearchQueryDto } from "./dto/creator-search-query.dto";
 import { CreatorSearchResultResponseDto } from "./dto/creator-search-response.dto";
 import { WorkSearchQueryDto } from "./dto/work-search-query.dto";
-import { WorkSearchResultResponseDto } from "./dto/work-search-response.dto";
+import {
+  WorkSearchHitResponseDto,
+  WorkSearchResultResponseDto,
+} from "./dto/work-search-response.dto";
 import { WorkSearchService } from "./work-search.service";
 
 @Controller("search")
@@ -33,6 +36,13 @@ export class WorkSearchController {
       catalogs: query.scope !== "local",
       lang: safeLang(query.lang),
     });
+  }
+
+  /** The member's latest additions to their library, latest first. */
+  @Get("works/recent")
+  @ApiOkResponse({ type: WorkSearchHitResponseDto, isArray: true })
+  recent(@CurrentUser() user: JwtPayload): Promise<WorkSearchHitResponseDto[]> {
+    return this.works.recent(user.sub);
   }
 
   /** People, studios and franchises whose name matches, strong matches first. */

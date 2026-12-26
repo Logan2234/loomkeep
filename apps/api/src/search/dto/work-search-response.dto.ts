@@ -1,7 +1,10 @@
 import type { MessageWorkKind } from "@loomkeep/shared/contracts";
 import type { Domain } from "@loomkeep/shared/enums";
 
-/** A work `GET /search/works` found, on the instance or in a catalogue. */
+/**
+ * A work `GET /search/works` found, on the instance or in a catalogue, or that
+ * the member added lately.
+ */
 export class WorkSearchHitResponseDto {
   kind!: MessageWorkKind;
   title!: string;

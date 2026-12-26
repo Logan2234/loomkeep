@@ -569,5 +569,8 @@
   "reviews_useful_score": "Utile {score}",
   "lists_create_submit": "Crea la lista",
   "chat_shared_by": "Da {name}, il {date}",
-  "chat_shared_by_me": "Da te, il {date}"
+  "chat_shared_by_me": "Da te, il {date}",
+  "list_add_work_recent": "Ultime aggiunte alla tua libreria",
+  "list_add_work_silent_one": "{domains} non risponde al momento.",
+  "list_add_work_silent_many": "{domains} non rispondono al momento."
 }
