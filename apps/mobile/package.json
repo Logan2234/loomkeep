@@ -35,6 +35,6 @@
     "@capacitor/share": "^8.0.4"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.7.1"
+    "@capacitor/cli": "^8.7.2"
   }
 }
