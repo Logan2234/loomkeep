@@ -36,7 +36,7 @@
       {tabs}
       current={tab}
       onSelect={(value) => (tab = value)}
-      label="Tabs"
+      label={m.common_details()}
       idPrefix="catalogue-tabs"
       swipe={false} />
     <TabPanels current={tab} idPrefix="catalogue-tabs">
@@ -46,11 +46,11 @@
       {tabs}
       current={filter}
       onSelect={(value) => (filter = value)}
-      label="Tabs pills"
+      label={m.common_filters()}
       pills
       swipe={false} />
     <SegmentedControl
-      label="SegmentedControl"
+      label={m.admin_components_segment_compact()}
       options={[
         {
           value: "grid",

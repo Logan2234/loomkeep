@@ -31,8 +31,8 @@
     {/each}
   </div>
   <div class="flex flex-wrap items-center gap-2">
-    <KeyCap label="Ctrl" />
-    <KeyCap label="K" />
-    <KeyCap label="?" lit />
+    {#each ["Ctrl", "K", "?"] as key (key)}
+      <KeyCap label={key} lit={key === "?"} />
+    {/each}
   </div>
 </div>

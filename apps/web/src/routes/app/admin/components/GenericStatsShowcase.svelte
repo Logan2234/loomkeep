@@ -144,7 +144,7 @@
 
 {#snippet columns()}
   {#if empty}{@render noData()}{:else}
-    <Columns points={months} label="Columns" onSelect={() => {}} />
+    <Columns points={months} label={m.common_stats()} onSelect={() => {}} />
   {/if}
 {/snippet}
 
