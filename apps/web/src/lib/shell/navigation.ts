@@ -263,7 +263,8 @@ export const ALERTS_ENTRY = DESTINATIONS.alerts;
 
 // The desktop rail's sections, and what the board and dock skins flatten.
 const NAVIGATION: { label?: string; ids: NavId[] }[] = [
-  { ids: ["home", "search"] },
+  // What waits for an answer comes before the works.
+  { ids: ["home", "search", "messages", "alerts"] },
   {
     get label() {
       return isUiV2() ? m.common_library() : m.nav_section_library();
@@ -274,7 +275,7 @@ const NAVIGATION: { label?: string; ids: NavId[] }[] = [
     get label() {
       return m.nav_section_tracking();
     },
-    ids: ["calendar", "stats", "leaderboard", "feed", "messages", "alerts"],
+    ids: ["calendar", "stats", "leaderboard", "feed"],
   },
 ];
 
