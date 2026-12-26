@@ -217,7 +217,8 @@
 
     <!-- Directory board overlay -->
     <div
-      class="v2:border-transparent v2:bg-surface v2:text-fg v2:overflow-y-auto fixed top-0 left-16 z-30 flex h-svh w-64 flex-col border-r border-black/20 bg-[#0c0d10] px-4 py-5 text-[#ececea] shadow-2xl transition-transform duration-200 ease-out {open
+      class="v2:border-transparent v2:bg-surface v2:text-fg v2:overflow-y-auto fixed top-0 left-16 z-30 flex h-svh w-64 flex-col border-r border-black/20 bg-[#0c0d10] px-4 py-5 text-[#ececea] shadow-2xl transition-transform duration-200 ease-out {open &&
+      !bell.open
         ? 'translate-x-0 opacity-100'
         : 'pointer-events-none -translate-x-4 opacity-0'}">
       <p
