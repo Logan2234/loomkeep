@@ -505,5 +505,15 @@
   "calendar_feed_readers": "Les 30 derniers jours, dans Feedly, FreshRSS, Thunderbird…",
   "calendar_dates_follow": "Les nouvelles dates s'y ajoutent toutes seules.",
   "starter_progress": "{count} sur {total}",
-  "starter_hint_flip_v2": "Retourner la carte"
+  "starter_hint_flip_v2": "Retourner la carte",
+  "library_ownership_unset": "Non renseignée",
+  "library_catalog_title": "Pas encore dans ta bibliothèque",
+  "library_catalog_lead": "Mais le catalogue a ces titres. Un + suffit pour les ajouter.",
+  "library_catalog_all": "Tout le catalogue",
+  "library_nowhere_title": "Rien pour « {query} »",
+  "library_nowhere_body": "Ni dans ta bibliothèque, ni au catalogue. Vérifie l'orthographe, ou cherche dans tous les domaines à la fois.",
+  "library_nowhere_search": "Chercher partout",
+  "library_bulk_list": "Liste",
+  "starter_tier_up_lead": "Cadre {tier} débloqué. Tes prochaines cartes le portent.",
+  "library_ownership_unset_token": "Possession non renseignée"
 }

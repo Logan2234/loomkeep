@@ -306,6 +306,7 @@
                     .sort((a, b) => b.value - a.value)} />
               {:else}
                 <InsufficientDataNotice
+                  domain={selected === "ALL" ? undefined : selected}
                   renseignedRatio={overview.possession.renseignedRatio} />
               {/if}
             </SideBlock>

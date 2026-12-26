@@ -47,6 +47,11 @@ export class ListEntriesQueryDto {
   @IsOptional()
   @IsString()
   loan?: string;
+
+  @IsOptional()
+  @ToQueryArray()
+  @IsString({ each: true })
+  ownership?: string[];
 }
 
 /** What a total over the filtered entries, the pile, has no use for. */

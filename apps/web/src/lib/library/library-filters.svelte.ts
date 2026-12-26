@@ -8,7 +8,7 @@ import {
   type SavedViewDomain,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
-import type { MediaType } from "@loomkeep/shared/enums";
+import type { MediaType, OwnershipStatus } from "@loomkeep/shared/enums";
 import { filtersToSearchParams } from "./saved-views";
 
 /** Each domain's extra filter: media's types, games' platforms… */
@@ -31,6 +31,8 @@ export interface LibraryLoadParams<
   favoritesOnly: boolean;
   /** Only the entries lent out, or borrowed and to give back. */
   loan: LoanFilter | null;
+  /** The possession statuses kept, NONE being the unset one. */
+  ownership: OwnershipStatus[];
   /** MEDIA only: the titles one of the user's streaming services includes. */
   onMyServices: boolean;
   extra: ExtraFilter[D];
@@ -72,6 +74,7 @@ export class LibraryFilters {
   statuses = $state<string[]>([]);
   favoritesOnly = $state(false);
   loan = $state<LoanFilter | null>(null);
+  ownership = $state<OwnershipStatus[]>([]);
   /** MEDIA only. */
   types = $state<MediaType[]>([]);
   /** GAMES only: the platforms played on. */
@@ -99,6 +102,7 @@ export class LibraryFilters {
     this.favoritesOnly = params.get("fav") === "1";
     this.loan =
       LOAN_FILTERS.find((value) => value === params.get("loan")) ?? null;
+    this.ownership = listParam(params, "ownership") as OwnershipStatus[];
     this.types = listParam(params, "type") as MediaType[];
     this.platforms = listParam(params, "platform");
     this.albumTypes = listParam(params, "release") as MusicAlbumType[];
@@ -115,6 +119,7 @@ export class LibraryFilters {
     statuses: this.statuses,
     favorite: this.favoritesOnly,
     loan: this.loan ?? undefined,
+    ownership: this.ownership,
     types: this.types,
     platforms: this.platforms,
     albumTypes: this.albumTypes,
@@ -148,6 +153,7 @@ export class LibraryFilters {
     statuses: this.shownStatuses,
     favoritesOnly: this.favoritesOnly,
     loan: this.loan,
+    ownership: this.ownership,
     onMyServices: this.onMyServices,
     extra: this.#extra,
   }));
@@ -165,6 +171,7 @@ export class LibraryFilters {
       this.types.length +
       this.platforms.length +
       this.albumTypes.length +
+      this.ownership.length +
       (this.favoritesOnly ? 1 : 0) +
       (this.freeToRead ? 1 : 0) +
       (this.onMyServices ? 1 : 0) +
@@ -208,6 +215,7 @@ export class LibraryFilters {
     this.statuses = filters.statuses ?? [];
     this.favoritesOnly = filters.favorite ?? false;
     this.loan = filters.loan ?? null;
+    this.ownership = filters.ownership ?? [];
     this.types = filters.types ?? [];
     this.platforms = filters.platforms ?? [];
     this.albumTypes = filters.albumTypes ?? [];
@@ -227,6 +235,7 @@ export class LibraryFilters {
     this.freeToRead = false;
     this.onMyServices = false;
     this.loan = null;
+    this.ownership = [];
     this.types = [];
     this.platforms = [];
     this.albumTypes = [];

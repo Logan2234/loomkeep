@@ -812,5 +812,11 @@
   "settings_import_simkl_cancelled_v2": "Connexion annulée. Rien n'a été importé.",
   "settings_import_simkl_off_title": "Pas encore disponible ici",
   "settings_import_simkl_off_body": "Cette instance n'est pas reliée à Simkl : son administrateur doit ajouter une clé Simkl (SIMKL_CLIENT_ID). En attendant, tu peux importer depuis un autre service.",
-  "settings_import_simkl_others": "Voir les autres imports"
+  "settings_import_simkl_others": "Voir les autres imports",
+  "settings_mfa_recovery_download_short": "Télécharger",
+  "settings_mfa_recovery_reveal_lead": "Note-les dans un endroit sûr : un seul suffit pour te connecter, et ils ne seront plus jamais affichés.",
+  "settings_mfa_recovery_unsaved_title": "Tu n'as pas noté tes codes",
+  "settings_mfa_recovery_unsaved_body": "Ni copiés, ni téléchargés. Une fois cette fenêtre fermée, il faudra en régénérer pour en revoir.",
+  "settings_mfa_recovery_unsaved_close": "Fermer quand même",
+  "settings_mfa_recovery_unsaved_back": "Revenir aux codes"
 }

@@ -24,6 +24,7 @@ const labelOf = (options: SelectOption[], value: string) =>
 export function filterTokens(
   filters: LibraryFilters,
   platformOptions: SelectOption[],
+  ownershipOptions: SelectOption[] = [],
 ): FilterToken[] {
   const tokens: FilterToken[] = [
     ...filters.types.map((type) => ({
@@ -65,6 +66,18 @@ export function filterTokens(
       remove: () => (filters.loan = null),
     });
   }
+
+  tokens.push(
+    ...filters.ownership.map((status) => ({
+      key: `ownership-${status}`,
+      label:
+        status === "NONE"
+          ? m.library_ownership_unset_token()
+          : labelOf(ownershipOptions, status),
+      remove: () =>
+        (filters.ownership = filters.ownership.filter((s) => s !== status)),
+    })),
+  );
 
   if (filters.freeToRead) {
     tokens.push({

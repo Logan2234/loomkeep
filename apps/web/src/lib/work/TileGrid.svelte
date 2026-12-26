@@ -16,7 +16,7 @@
 </script>
 
 <div
-  class="grid grid-cols-3 gap-x-3.5 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] sm:gap-x-4.5 sm:gap-y-7"
+  class="grid grid-cols-3 gap-x-3.5 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(var(--tile-min,7rem),1fr))] sm:gap-x-4.5 sm:gap-y-7"
   aria-busy={loading > 0}>
   {@render children?.()}
   {#if loading > 0}

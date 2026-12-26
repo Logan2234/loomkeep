@@ -309,6 +309,7 @@ export const keys = {
         statuses: string[];
         favoritesOnly: boolean;
         loan: string | null;
+        ownership: string[];
         onMyServices: boolean;
         extra: unknown;
         sort: string;
@@ -324,6 +325,7 @@ export const keys = {
         statuses: string[];
         favoritesOnly: boolean;
         loan: string | null;
+        ownership: string[];
         onMyServices: boolean;
         extra: unknown;
       },
@@ -334,6 +336,7 @@ export const keys = {
         query: string;
         favoritesOnly: boolean;
         loan: string | null;
+        ownership: string[];
         onMyServices: boolean;
         extra: unknown;
       },

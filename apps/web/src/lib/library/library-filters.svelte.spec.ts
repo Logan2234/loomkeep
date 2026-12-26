@@ -25,7 +25,7 @@ describe("LibraryFilters", () => {
 
   it("writes back the address it was read from", () => {
     const address =
-      "q=dune&status=PLANNED%2CWATCHING&fav=1&loan=LENT&type=MOVIE&services=mine&sort=title&order=asc&view=v1";
+      "q=dune&status=PLANNED%2CWATCHING&fav=1&loan=LENT&ownership=NONE%2CDIGITAL&type=MOVIE&services=mine&sort=title&order=asc&view=v1";
     expect(filtersAt(address).searchParams.toString()).toBe(address);
     expect(filtersAt("").searchParams.toString()).toBe("");
   });
@@ -80,16 +80,26 @@ describe("LibraryFilters", () => {
   });
 
   it("gives each of the panel's filters a token that removes it alone", () => {
-    const filters = filtersAt("type=MOVIE,TV&fav=1&loan=LENT");
-    const tokens = filterTokens(filters, []);
+    const filters = filtersAt(
+      "type=MOVIE,TV&fav=1&loan=LENT&ownership=PHYSICAL",
+    );
+    const tokens = filterTokens(
+      filters,
+      [],
+      [{ value: "PHYSICAL", label: "Physical" }],
+    );
     expect(tokens.map((token) => token.key)).toEqual([
       "type-MOVIE",
       "type-TV",
       "favorites",
       "loan",
+      "ownership-PHYSICAL",
     ]);
+    expect(tokens.at(-1)?.label).toBe("Physical");
     expect(filters.panelCount).toBe(tokens.length);
     tokens[0].remove();
-    expect(filters.searchParams.toString()).toBe("fav=1&loan=LENT&type=TV");
+    expect(filters.searchParams.toString()).toBe(
+      "fav=1&loan=LENT&ownership=PHYSICAL&type=TV",
+    );
   });
 });

@@ -8,7 +8,7 @@ import {
   type SavedViewDomain,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
-import { MediaType } from "@loomkeep/shared/enums";
+import { MediaType, OwnershipStatus } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
@@ -77,6 +77,17 @@ export class SavedViewFiltersResponseDto {
    */
   @ApiProperty({ enum: LOAN_FILTERS, required: false })
   loan?: LoanFilter;
+
+  /**
+   * The possession statuses kept, NONE being the unset one.
+   * @example ["PHYSICAL"]
+   */
+  @ApiProperty({
+    enum: Object.values(OwnershipStatus),
+    isArray: true,
+    required: false,
+  })
+  ownership?: OwnershipStatus[];
 
   /**
    * Video types kept.

@@ -496,5 +496,12 @@
   "home_widget_podcasts_description": "The shows with new episodes waiting, and how many.",
   "home_podcasts_up_to_date": "You're up to date with your podcasts.",
   "first_steps_fill": "Fill your library",
-  "first_steps_all": "All the steps"
+  "first_steps_all": "All the steps",
+  "stats_insufficient_title": "A little more to go on",
+  "stats_insufficient_body": "Say how you have your works (physical, digital, subscription…) to see this chart.",
+  "stats_insufficient_percent": "{percent}% filled in",
+  "stats_fill_media": "Complete my videos",
+  "stats_fill_games": "Complete my games",
+  "stats_fill_books": "Complete my books",
+  "stats_fill_music": "Complete my albums"
 }

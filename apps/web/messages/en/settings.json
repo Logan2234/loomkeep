@@ -812,5 +812,11 @@
   "settings_import_simkl_cancelled_v2": "Sign-in cancelled. Nothing was imported.",
   "settings_import_simkl_off_title": "Not available here yet",
   "settings_import_simkl_off_body": "This instance isn't linked to Simkl: its administrator has to add a Simkl key (SIMKL_CLIENT_ID). In the meantime, you can import from another service.",
-  "settings_import_simkl_others": "See the other imports"
+  "settings_import_simkl_others": "See the other imports",
+  "settings_mfa_recovery_download_short": "Download",
+  "settings_mfa_recovery_reveal_lead": "Keep them somewhere safe: a single one is enough to sign in, and they will never be shown again.",
+  "settings_mfa_recovery_unsaved_title": "You haven't kept your codes",
+  "settings_mfa_recovery_unsaved_body": "Neither copied nor downloaded. Once this window is closed, you'll have to generate new ones to see any again.",
+  "settings_mfa_recovery_unsaved_close": "Close anyway",
+  "settings_mfa_recovery_unsaved_back": "Back to the codes"
 }

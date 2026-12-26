@@ -2,8 +2,8 @@ import {
   isLoanActive,
   loanFields,
   loanUpdate,
-  loanWhere,
   ownershipSourceUpdate,
+  possessionWhere,
 } from "./entry-loan.util";
 
 const NOW = new Date("2026-11-24T12:00:00Z");
@@ -176,15 +176,30 @@ describe("loanFields and isLoanActive", () => {
   });
 });
 
-describe("loanWhere", () => {
+describe("possessionWhere", () => {
   it("filters lent copies on their open LENT loan", () => {
-    expect(loanWhere("LENT")).toEqual({
+    expect(possessionWhere({ loan: "LENT" })).toEqual({
       loans: { some: { returnedAt: null, direction: "LENT" } },
     });
   });
 
   it("filters borrowed ones on their status", () => {
-    expect(loanWhere("BORROWED")).toEqual({ ownershipStatus: "BORROWED" });
+    expect(possessionWhere({ loan: "BORROWED" })).toEqual({
+      ownershipStatus: { in: ["BORROWED"] },
+    });
+  });
+
+  it("keeps the possession statuses asked for, the unset one included", () => {
+    expect(possessionWhere({ ownership: ["NONE", "DIGITAL"] })).toEqual({
+      ownershipStatus: { in: ["NONE", "DIGITAL"] },
+    });
+    expect(possessionWhere({ ownership: [] })).toEqual({});
+  });
+
+  it("matches nothing when the two filters contradict each other", () => {
+    expect(
+      possessionWhere({ loan: "BORROWED", ownership: ["PHYSICAL"] }),
+    ).toEqual({ ownershipStatus: { in: [] } });
   });
 });
 

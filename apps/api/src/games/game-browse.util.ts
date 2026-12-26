@@ -13,7 +13,7 @@ import {
   searchTerm,
   titleContains,
 } from "../work/entry-lifecycle.util";
-import { loanWhere } from "../work/entry-loan.util";
+import { possessionWhere } from "../work/entry-loan.util";
 import type { GameEntryResponseDto } from "./dto/game-entry-response.dto";
 import type { GameItemResponseDto } from "./dto/game-item-response.dto";
 
@@ -141,7 +141,7 @@ export function gameEntryWhere(
     userId,
     AND: statusFilters.length > 0 ? [{ OR: statusFilters }] : undefined,
     favorite: filters.favorite ? true : undefined,
-    ...loanWhere(filters.loan),
+    ...possessionWhere(filters),
     platform: filters.platforms?.length ? { in: filters.platforms } : undefined,
     gameItem: q ? { title: titleContains(q) } : undefined,
   };

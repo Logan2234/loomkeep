@@ -3,6 +3,7 @@
   // views: beside the view switch on a wide screen, under the header on a
   // phone (where the "/" shortcut has no keyboard to come from).
   import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import Icon from "../ui/Icon.svelte";
 
@@ -21,6 +22,13 @@
     /** False where "/" isn't bound to it. */
     shortcut?: boolean;
   } = $props();
+
+  const v2 = isUiV2();
+
+  function clear() {
+    oninput("");
+    input?.focus();
+  }
 </script>
 
 <div
@@ -39,8 +47,19 @@
     {value}
     oninput={(e) => oninput(e.currentTarget.value)}
     class="input v2:border-transparent v2:bg-hover pl-10 text-ellipsis {layout.compact
-      ? ''
+      ? v2 && value
+        ? 'pr-10'
+        : ''
       : 'pr-9'}" />
+  {#if v2 && value}
+    <button
+      type="button"
+      class="text-dim hover:text-fg absolute inset-y-0 right-0 grid w-10 place-items-center transition-[color,transform] active:scale-90"
+      aria-label={m.common_clear()}
+      onclick={clear}>
+      <Icon name="x" class="h-4 w-4" />
+    </button>
+  {/if}
   {#if shortcut && !layout.compact && !value}
     <kbd
       class="border-border text-dim pointer-events-none absolute inset-y-0 right-3 my-auto h-fit rounded border px-1.5 font-mono text-[0.68rem]"

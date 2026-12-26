@@ -9,7 +9,7 @@ import {
   searchTerm,
   titleContains,
 } from "../work/entry-lifecycle.util";
-import { loanWhere } from "../work/entry-loan.util";
+import { possessionWhere } from "../work/entry-loan.util";
 import type { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
 import type { MusicItemResponseDto } from "./dto/music-item-response.dto";
 
@@ -128,7 +128,7 @@ export function musicEntryWhere(
         }
       : undefined,
     favorite: filters.favorite ? true : undefined,
-    ...loanWhere(filters.loan),
+    ...possessionWhere(filters),
     musicItem:
       q || filters.albumTypes?.length
         ? { ...(q ? { title: titleContains(q) } : {}), ...albumTypes }

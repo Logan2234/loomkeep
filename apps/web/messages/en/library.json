@@ -505,5 +505,15 @@
   "calendar_feed_readers": "The last 30 days, in Feedly, FreshRSS, Thunderbird…",
   "calendar_dates_follow": "New dates show up there on their own.",
   "starter_progress": "{count} of {total}",
-  "starter_hint_flip_v2": "Turn the card over"
+  "starter_hint_flip_v2": "Turn the card over",
+  "library_ownership_unset": "Not filled in",
+  "library_catalog_title": "Not in your library yet",
+  "library_catalog_lead": "But the catalog has these. One + adds them.",
+  "library_catalog_all": "The whole catalog",
+  "library_nowhere_title": "Nothing for “{query}”",
+  "library_nowhere_body": "Not in your library, nor in the catalog. Check the spelling, or search every domain at once.",
+  "library_nowhere_search": "Search everywhere",
+  "library_bulk_list": "List",
+  "starter_tier_up_lead": "You unlocked the {tier} frame. Your next cards wear it.",
+  "library_ownership_unset_token": "Possession not filled in"
 }

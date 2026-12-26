@@ -9,6 +9,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
@@ -23,6 +24,7 @@
   let { selection }: { selection: SearchSelection } = $props();
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
 
   const listsQuery = createApiQuery(() => ({
     key: keys.lists.editable(),
@@ -84,18 +86,22 @@
   <div
     role="toolbar"
     aria-label={m.search_selection_toolbar()}
-    class="border-border bg-surface text-fg pointer-events-auto flex w-full items-center gap-1 rounded-2xl border p-1.5 shadow-2xl shadow-black/25 sm:w-auto sm:pl-4"
+    class="border-border bg-surface text-fg v2:rounded-[18px] v2:border-transparent v2:bg-surface-2 v2:shadow-black/45 pointer-events-auto flex w-full items-center gap-1 rounded-2xl border p-1.5 shadow-2xl shadow-black/25 sm:w-auto sm:pl-4"
     in:fly|global={{ y: 24, duration: reduced ? 0 : 260 }}
     out:fly={{ y: 24, duration: reduced ? 0 : 180 }}>
-    <span aria-live="polite" class="mr-auto sm:mr-2">
+    <span aria-live="polite" class="v2:max-sm:pl-2.5 mr-auto sm:mr-2">
       <!-- Phones: the count alone, as a badge, so the bar fits one row. -->
       <span
         aria-hidden="true"
-        class="bg-accent text-accent-fg ml-1 grid h-7 min-w-7 place-items-center rounded-full px-2 font-mono text-sm font-bold tabular-nums sm:hidden">
+        class="bg-accent text-accent-fg ml-1 grid h-7 min-w-7 place-items-center rounded-full px-2 font-mono text-sm font-bold tabular-nums sm:hidden {v2
+          ? 'hidden'
+          : ''}">
         {count}
       </span>
       <span
-        class="sr-only font-mono text-sm font-bold tabular-nums sm:not-sr-only">
+        class={v2
+          ? "font-semibold whitespace-nowrap tabular-nums"
+          : "sr-only font-mono text-sm font-bold tabular-nums sm:not-sr-only"}>
         {count === 1
           ? m.library_bulk_count_one({ count })
           : m.library_bulk_count_many({ count })}
@@ -103,7 +109,7 @@
     </span>
     <button
       type="button"
-      class="bg-accent text-accent-fg inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-transform active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+      class="bg-accent text-accent-fg v2:bg-btn v2:text-btn-fg inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-transform active:scale-95 disabled:pointer-events-none disabled:opacity-40"
       disabled={busy || count === 0}
       onclick={() => addMut.mutate()}>
       <Icon name="plus" class="h-4 w-4" />
@@ -113,7 +119,7 @@
       {#snippet trigger({ open, toggle, onkeydown })}
         <button
           type="button"
-          class="hover:bg-surface-2 inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-[background-color,transform] active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+          class="hover:bg-surface-2 v2:hover:bg-(--surface-2-hover) inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-[background-color,transform] active:scale-95 disabled:pointer-events-none disabled:opacity-40"
           aria-haspopup="menu"
           aria-expanded={open}
           disabled={busy || count === 0}
@@ -146,7 +152,7 @@
     </Dropdown>
     <button
       type="button"
-      class="text-dim hover:bg-surface-2 hover:text-fg grid h-10 w-10 place-items-center rounded-xl transition-[background-color,color,transform] active:scale-95 sm:ml-1 sm:h-9 sm:w-9"
+      class="text-dim hover:bg-surface-2 v2:hover:bg-(--surface-2-hover) hover:text-fg grid h-10 w-10 place-items-center rounded-xl transition-[background-color,color,transform] active:scale-95 sm:ml-1 sm:h-9 sm:w-9"
       aria-label={m.library_bulk_exit()}
       onclick={() => selection.exit()}>
       <Icon name="x" class="h-4 w-4" />

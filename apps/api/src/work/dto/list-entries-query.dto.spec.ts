@@ -33,6 +33,7 @@ describe("library list query", () => {
       limit: "10",
       lang: "fr",
       loan: "LENT",
+      ownership: ["NONE"],
       platform: ["PC"],
     };
 
@@ -42,8 +43,17 @@ describe("library list query", () => {
       favorite: "true",
       lang: "fr",
       loan: "LENT",
+      ownership: ["NONE"],
       platform: ["PC"],
     });
+  });
+
+  it("keeps the possession statuses it knows", async () => {
+    const query = (await parse(GameEntriesQueryDto, {
+      ownership: ["NONE", "BOGUS"],
+    })) as GameEntriesQueryDto;
+
+    expect(parseListEntriesQuery(query).ownership).toEqual(["NONE"]);
   });
 
   it("falls back on the defaults for an empty query", async () => {

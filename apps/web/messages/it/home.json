@@ -496,5 +496,12 @@
   "home_widget_podcasts_description": "I programmi con episodi in attesa, e quanti.",
   "home_podcasts_up_to_date": "Sei in pari con i tuoi podcast.",
   "first_steps_fill": "Riempi la tua libreria",
-  "first_steps_all": "Tutti i passi"
+  "first_steps_all": "Tutti i passi",
+  "stats_insufficient_title": "Serve ancora qualche dato",
+  "stats_insufficient_body": "Indica come possiedi le tue opere (fisico, digitale, abbonamento…) per vedere questo grafico.",
+  "stats_insufficient_percent": "{percent}% indicato",
+  "stats_fill_media": "Completa la mia videoteca",
+  "stats_fill_games": "Completa i miei giochi",
+  "stats_fill_books": "Completa i miei libri",
+  "stats_fill_music": "Completa i miei album"
 }

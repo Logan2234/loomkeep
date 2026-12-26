@@ -8,7 +8,7 @@ import {
   type MusicAlbumType,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
-import { MediaType } from "@loomkeep/shared/enums";
+import { MediaType, OwnershipStatus } from "@loomkeep/shared/enums";
 import {
   ArrayMaxSize,
   IsArray,
@@ -47,6 +47,13 @@ export class SavedViewFiltersBody {
   @IsOptional()
   @IsIn(LOAN_FILTERS)
   loan?: LoanFilter;
+
+  /** The possession statuses kept, NONE being the unset one. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(Object.values(OwnershipStatus).length)
+  @IsIn(Object.values(OwnershipStatus), { each: true })
+  ownership?: OwnershipStatus[];
 
   /** MEDIA only. */
   @IsOptional()

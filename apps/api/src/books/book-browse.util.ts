@@ -13,7 +13,7 @@ import {
   searchTerm,
   titleContains,
 } from "../work/entry-lifecycle.util";
-import { loanWhere } from "../work/entry-loan.util";
+import { possessionWhere } from "../work/entry-loan.util";
 import type { BookEntryResponseDto } from "./dto/book-entry-response.dto";
 import type { BookItemResponseDto } from "./dto/book-item-response.dto";
 
@@ -158,7 +158,7 @@ export function bookEntryWhere(
     userId,
     AND: statusFilters.length > 0 ? [{ OR: statusFilters }] : undefined,
     favorite: filters.favorite ? true : undefined,
-    ...loanWhere(filters.loan),
+    ...possessionWhere(filters),
     bookItem:
       q || filters.freeToRead
         ? {
