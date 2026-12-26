@@ -129,6 +129,8 @@ export interface MailCopy {
     subject: string;
     heading: string;
     unknownDevice: string;
+    /** Between the browser and the system: "Chrome on Windows". */
+    on: string;
     intro: (device: string, ip: string) => string;
     warning: string;
     button: string;

@@ -818,5 +818,6 @@
   "settings_mfa_recovery_unsaved_title": "Non hai salvato i tuoi codici",
   "settings_mfa_recovery_unsaved_body": "Né copiati né scaricati. Una volta chiusa questa finestra, dovrai rigenerarli per rivederli.",
   "settings_mfa_recovery_unsaved_close": "Chiudi comunque",
-  "settings_mfa_recovery_unsaved_back": "Torna ai codici"
+  "settings_mfa_recovery_unsaved_back": "Torna ai codici",
+  "settings_sessions_device": "{browser} su {os}"
 }

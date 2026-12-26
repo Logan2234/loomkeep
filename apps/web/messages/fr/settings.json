@@ -818,5 +818,6 @@
   "settings_mfa_recovery_unsaved_title": "Tu n'as pas noté tes codes",
   "settings_mfa_recovery_unsaved_body": "Ni copiés, ni téléchargés. Une fois cette fenêtre fermée, il faudra en régénérer pour en revoir.",
   "settings_mfa_recovery_unsaved_close": "Fermer quand même",
-  "settings_mfa_recovery_unsaved_back": "Revenir aux codes"
+  "settings_mfa_recovery_unsaved_back": "Revenir aux codes",
+  "settings_sessions_device": "{browser} sur {os}"
 }
