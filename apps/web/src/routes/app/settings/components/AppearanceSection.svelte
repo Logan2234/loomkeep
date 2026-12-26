@@ -15,6 +15,8 @@
   import Icon from "#lib/ui/Icon.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import PremiumLockBadge from "#lib/premium/PremiumLockBadge.svelte";
+  import NavStylePreview from "#lib/shell/NavStylePreview.svelte";
+  import PickedTick from "#lib/ui/PickedTick.svelte";
   import ThemePreview from "#lib/shell/ThemePreview.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
@@ -101,15 +103,21 @@
           type="button"
           disabled={locked}
           onclick={() => navStyle.set(id as NavStyle)}
-          class="v2:border-2 v2:border-transparent v2:bg-surface v2:h-full v2:rounded-[14px] v2:px-4 v2:py-3.5 relative w-full rounded-xl border p-3 text-left transition-colors disabled:pointer-events-none disabled:opacity-50 {navStyle.choice ===
+          class="v2:border-2 v2:border-transparent v2:bg-surface v2:h-full v2:rounded-[14px] v2:pt-3 v2:pb-3.5 v2:px-3 v2:transition-[background-color,border-color,translate,scale] v2:duration-200 v2:ease-out v2:hover:-translate-y-0.75 v2:hover:bg-surface-2 v2:active:scale-[0.97] group relative w-full rounded-xl border p-3 text-left transition-colors disabled:pointer-events-none disabled:opacity-50 {navStyle.choice ===
           id
             ? 'v2:border-btn! border-accent bg-accent/10 text-fg'
             : 'text-dim hover:bg-surface-2 border-border'}">
-          <span class="text-fg v2:text-base text-sm font-semibold">
+          {#if isUiV2()}
+            <NavStylePreview style={id as NavStyle} />
+            {#if navStyle.choice === id}
+              <PickedTick class="absolute top-5 right-5" />
+            {/if}
+          {/if}
+          <span class="text-fg v2:text-base v2:px-1 text-sm font-semibold">
             {meta.label}
           </span>
           <span
-            class="text-dim v2:text-soft v2:mt-0.5 v2:text-[15px] v2:leading-snug mt-1 block text-xs">
+            class="text-dim v2:text-soft v2:mt-0.5 v2:px-1 v2:text-[15px] v2:leading-snug mt-1 block text-xs">
             {meta.blurb}
           </span>
         </button>

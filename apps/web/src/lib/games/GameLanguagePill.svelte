@@ -31,7 +31,7 @@
   {@const others = rows.filter((row) => !isMine(row)).length}
   <button
     type="button"
-    class="decoration-dim/50 hover:text-accent text-left underline underline-offset-4 transition-colors first-letter:uppercase hover:decoration-current"
+    class="ink-link decoration-dim/50 hover:text-accent text-left underline underline-offset-4 transition-colors first-letter:uppercase hover:decoration-current"
     onclick={() => (open = true)}>
     {[
       level === "full"

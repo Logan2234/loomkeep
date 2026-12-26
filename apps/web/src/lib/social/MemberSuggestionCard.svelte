@@ -30,13 +30,13 @@
   <a
     href={profilePath(member.username)}
     class="flex min-w-0 flex-col items-center gap-1.5">
-    <span
-      class="transition-[scale] duration-200 group-hover/card:scale-105 motion-reduce:transition-none">
-      <Avatar
-        seed={member.username}
-        url={member.avatarUrl}
-        size={v2 ? 52 : 44} />
-    </span>
+    <Avatar
+      seed={member.username}
+      url={member.avatarUrl}
+      size={v2 ? 52 : 44}
+      class={v2
+        ? ""
+        : "transition-[scale] duration-200 group-hover/card:scale-105 motion-reduce:transition-none"} />
     <span
       class="max-w-full truncate text-sm font-semibold underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 group-hover/card:decoration-current">
       {member.displayName}

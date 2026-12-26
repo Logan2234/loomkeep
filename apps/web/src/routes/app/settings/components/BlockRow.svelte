@@ -52,7 +52,7 @@
     type={tag === "button" ? "button" : undefined}
     target={external ? "_blank" : undefined}
     rel={external ? "noopener noreferrer" : undefined}
-    class="setting-link group/row flex items-center gap-4 text-left transition-colors duration-150">
+    class="setting-link group/row flex items-center gap-4 text-left">
     {#if mark}
       <span class="setting-mark">{@render mark()}</span>
     {:else if icon}
@@ -73,9 +73,7 @@
         name="external"
         class="text-dim h-4 w-4 shrink-0 transition-transform duration-150 group-hover/row:translate-x-0.5 group-hover/row:-translate-y-0.5 motion-reduce:transition-none" />
     {:else if tag !== "div" && !aside}
-      <Icon
-        name="chevron-right"
-        class="text-dim h-4 w-4 shrink-0 transition-transform duration-150 group-hover/row:translate-x-0.5 motion-reduce:transition-none" />
+      <Icon name="chevron-right" class="go-chevron text-dim h-4 w-4 shrink-0" />
     {/if}
   </svelte:element>
 </div>

@@ -13,6 +13,7 @@
   import { formatNumber } from "#lib/ui/format.js";
   import NewBadge from "../premium/NewBadge.svelte";
   import Icon from "./Icon.svelte";
+  import { createSlidingMark } from "./sliding-mark.svelte.js";
 
   let {
     tabs,
@@ -96,41 +97,14 @@
     }
   });
 
-  // One underline that slides to the active tab, rather than one per tab.
-  let indicator = $state<{ left: number; width: number } | null>(null);
-  // Off until the first placement has painted, so the underline doesn't
-  // sweep in from the left edge when the page loads.
-  let animate = $state(false);
+  const mark = createSlidingMark(
+    () => (pills ? null : list),
+    () => (tabs.length > 0 ? buttons[current] : null),
+  );
 
-  function place() {
-    const button = buttons[current];
-    if (button) {
-      indicator = { left: button.offsetLeft, width: button.offsetWidth };
-    }
-  }
-
-  $effect(() => {
-    void tabs.length;
-    place();
-  });
-
-  $effect(() => {
-    if (!indicator || animate || reduced) return;
-    const frame = requestAnimationFrame(() => (animate = true));
-    return () => cancelAnimationFrame(frame);
-  });
-
-  // Tab widths change once web fonts load and when labels change language.
-  $effect(() => {
-    void tabs.length;
-    const observer = new ResizeObserver(place);
-    for (const button of Object.values<HTMLButtonElement | undefined>(
-      buttons,
-    )) {
-      if (button) observer.observe(button);
-    }
-    return () => observer.disconnect();
-  });
+  // Where the underline would go, under the tab being pointed at.
+  const HINT =
+    "v2:hover:text-fg v2:relative v2:after:absolute v2:after:inset-x-0 v2:after:-bottom-0.5 v2:after:h-0.5 v2:after:scale-x-0 v2:after:bg-(--surface-2-hover) v2:after:transition-[scale] v2:after:duration-200 v2:hover:after:scale-x-100";
 </script>
 
 <div
@@ -158,7 +132,7 @@
           ? 'chip chip-on'
           : 'chip'
         : `border-b-2 border-transparent pb-2.5 text-sm font-bold whitespace-nowrap transition-colors duration-200 ${
-            current === tab.value ? 'text-fg' : 'text-dim'
+            current === tab.value ? 'text-fg' : `text-dim ${HINT}`
           }`}"
       onclick={() => onSelect(tab.value)}>
       {#if v2 && tab.icon}<Icon name={tab.icon} class="h-4.5 w-4.5" />{/if}
@@ -174,13 +148,13 @@
     </button>
   {/each}
 
-  {#if indicator && !pills}
+  {#if mark.place}
     <span
       aria-hidden="true"
-      class="bg-accent pointer-events-none absolute bottom-0 left-0 h-0.5 {animate
+      class="bg-accent pointer-events-none absolute bottom-0 left-0 h-0.5 {mark.animate
         ? 'transition-[transform,width] duration-300 ease-out'
         : ''}"
-      style:width={`${indicator.width}px`}
-      style:transform={`translateX(${indicator.left}px)`}></span>
+      style:width={`${mark.place.width}px`}
+      style:transform={`translateX(${mark.place.left}px)`}></span>
   {/if}
 </div>

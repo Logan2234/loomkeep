@@ -86,13 +86,15 @@
         {#each equipped as entry (entry.key)}
           <button
             type="button"
-            class="flex w-22 flex-col items-center gap-2 text-center text-sm leading-tight font-semibold transition-transform active:scale-[0.96]"
+            class="flex w-22 flex-col items-center gap-2 text-center text-sm leading-tight font-semibold transition-[color,scale] active:scale-[0.96]"
             aria-haspopup="dialog"
             onclick={() => (openId = groupOf(entry))}>
-            <Medal
-              icon={entryIcon(entry)}
-              tier={entry.tier ?? "gold"}
-              size={72} />
+            <span class="face face-bare">
+              <Medal
+                icon={entryIcon(entry)}
+                tier={entry.tier ?? "gold"}
+                size={72} />
+            </span>
             {achievementName(entry)}
           </button>
         {/each}

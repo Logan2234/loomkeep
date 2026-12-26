@@ -46,17 +46,21 @@
 
 {#snippet column(point: ChartDatum, i: number)}
   <span
-    class="text-fg block h-5 text-sm font-semibold whitespace-nowrap tabular-nums transition-opacity duration-150 {shown ===
+    class="text-fg block h-5 text-sm font-semibold whitespace-nowrap tabular-nums transition-[opacity,translate] duration-150 {shown ===
     i
       ? ''
-      : 'opacity-0'}">
+      : 'v2:translate-y-1 opacity-0'}">
     {format(point.value)}
   </span>
   <span
-    class="mx-auto block w-full max-w-6.5 rounded-t transition-[height,filter] duration-300 ease-out motion-reduce:transition-none {point.value ===
+    class="mx-auto block w-full max-w-6.5 rounded-t transition-[height,filter,opacity,scale] duration-300 ease-out motion-reduce:transition-none {point.value ===
     0
       ? 'bg-surface-2'
-      : 'bg-accent'} {shown === null || shown === i ? '' : 'brightness-75'}"
+      : 'bg-accent'} {shown === null
+      ? ''
+      : shown === i
+        ? 'v2:scale-x-108'
+        : 'v2:brightness-100 v2:opacity-40 brightness-75'}"
     style:height={`${barHeight(point.value)}px`}></span>
   <span class="text-dim mt-1.5 block h-4 text-xs whitespace-nowrap">
     {i % labelEvery === 0 ? point.label : ""}

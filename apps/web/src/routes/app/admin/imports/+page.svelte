@@ -454,7 +454,7 @@
             {#if run.userId && run.identifier}
               <a
                 href="/app/admin/users?q={encodeURIComponent(run.identifier)}"
-                class="text-dim hover:text-fg text-sm underline decoration-dotted underline-offset-4"
+                class="ink-link text-dim hover:text-fg text-sm underline decoration-dotted underline-offset-4"
                 title={m.admin_view_account()}>
                 {run.identifier}
               </a>

@@ -300,7 +300,7 @@
             {/if}
             <button
               type="button"
-              class="text-dim decoration-dim/50 cursor-pointer underline decoration-dotted underline-offset-4"
+              class="ink-link text-dim decoration-dim/50 cursor-pointer underline decoration-dotted underline-offset-4"
               onclick={() => (showModesModal = true)}>
               {m.common_learn_more()}
             </button>

@@ -1,4 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -105,5 +106,31 @@ describe("SegmentedControl", () => {
 
     await user.click(table);
     expect(props.onChange).not.toHaveBeenCalled();
+  });
+
+  it("slides one mark to the chosen segment in the V2", async () => {
+    applyUiVersion(true);
+    // happy-dom lays nothing out: each segment is 80 wide, one after the other.
+    const width = vi
+      .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+      .mockReturnValue(80);
+    const left = vi
+      .spyOn(HTMLElement.prototype, "offsetLeft", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.textContent?.trim() === "List" ? 80 : 0;
+      });
+    const { user } = renderControl();
+    const mark = () =>
+      screen
+        .getByRole("group")
+        .querySelector<HTMLElement>(":scope > [aria-hidden]")!;
+
+    await waitFor(() => expect(mark().style.translate).toBe("0px"));
+    await user.click(segment("List"));
+    await waitFor(() => expect(mark().style.translate).toBe("80px"));
+
+    width.mockRestore();
+    left.mockRestore();
+    applyUiVersion(false);
   });
 });

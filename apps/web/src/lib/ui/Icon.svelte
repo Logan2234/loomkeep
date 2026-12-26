@@ -103,8 +103,9 @@
   {:else if name === "chevron-down"}
     <path d="M6 9l6 6 6-6" />
   {:else if name === "download"}
-    <path
-      d="M12 3.5V15M7.5 10.5 12 15l4.5-4.5M4 16.5v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1" />
+    <!-- Two strokes: over a file to drop, the arrow falls into the tray. -->
+    <path d="M12 3.5V15M7.5 10.5 12 15l4.5-4.5" />
+    <path d="M4 16.5v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1" />
   {:else if name === "bell"}
     <path
       d="M6 9.5a6 6 0 0 1 12 0c0 3 .7 4.6 1.6 5.7.6.8.1 1.8-.9 1.8H5.3c-1 0-1.5-1-.9-1.8.9-1.1 1.6-2.7 1.6-5.7Z" />

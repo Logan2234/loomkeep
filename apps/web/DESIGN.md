@@ -73,6 +73,21 @@ around its own, and a bare link gets 6px corners.
 **Motion**: what the V1 section says under "Motion", plus: a control shrinks to
 0.96 when pressed, the main button glows when hovered. An animation explains a
 change (progress, XP, a season finished) and never plays under reduced motion.
+What can be pressed always answers the pointer, the same way for the same thing;
+the classes are at the end of `ui-v2.css`:
+
+- What leads somewhere (`.setting-link`, `.go-row`) lights up, its mark
+  (`.go-mark`) leans and its chevron (`.go-chevron`) moves on. A line that
+  unfolds (`.fold-row`, `.fold-chevron`) lights up and slides open.
+- What is chosen among several has one mark that slides to it
+  (`createSlidingMark`: `SegmentedControl`, `Tabs`). A picture to choose
+  (`ThemePreview`, `NavStylePreview`) rises and plays what it stands for; its
+  tick (`PickedTick`) pops in.
+- A face or a medal that opens a page grows within a ring (`.face`; any avatar
+  directly in a link to a profile has it). A link in a text (`.ink-link`)
+  fills its line from the left.
+- A file to drop: the arrow falls into the tray (`.drop-zone`).
+
 A cover pointed at (`CoverFrame`, everywhere) glows in its own colours and comes
 closer inside its frame: the frame, and what lies over it, don't move.
 A container that would cut that light keeps room for it (`Carousel`), and a bar

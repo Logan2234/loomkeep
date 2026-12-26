@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { slide } from "svelte/transition";
   import { type Tone, toneClasses } from "#lib/ui/tone.js";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { ServiceStatusItemDto } from "#lib/api/generated/contracts.js";
@@ -384,7 +386,9 @@
         <span class="text-dim font-normal">{unset.length}</span>
       </button>
       {#if unsetOpen}
-        <ul class="mt-1">
+        <ul
+          class="mt-1"
+          transition:slide={{ duration: prefersReducedMotion() ? 0 : 220 }}>
           {#each unset as service (service.key)}<ServiceRow {service} />{/each}
         </ul>
       {/if}

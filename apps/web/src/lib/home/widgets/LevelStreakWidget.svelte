@@ -94,9 +94,9 @@
   <a
     href="/app/profile"
     title={def.title()}
-    class="group flex h-full items-center gap-4.5 {layout.compact
-      ? ''
-      : 'px-4.25 py-3'}">
+    class="go-row group flex items-center gap-4.5 rounded-[14px] {layout.compact
+      ? 'h-full'
+      : 'm-1.5 h-[calc(100%-0.75rem)] px-2.75 py-1.5'}">
     {@render medal(Math.min(84, size.height - 28))}
     <span class="min-w-0 flex-1">
       <span class="mb-2.5 flex items-baseline justify-between gap-2">

@@ -368,10 +368,11 @@
 
     {#if isFileInput}
       <label
-        class="v2:rounded-[20px] v2:border-solid v2:py-14 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-colors {dragOver ||
+        class:drop-over={dragOver}
+        class="drop-zone v2:rounded-[20px] v2:py-14 v2:duration-180 v2:transition-[background-color,border-color,scale] v2:active:scale-[0.985] flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-colors {dragOver ||
         inputValue
-          ? 'border-accent bg-surface-2'
-          : 'v2:border-surface-2 v2:bg-surface border-border hover:border-accent hover:bg-surface-2'}"
+          ? `border-accent bg-surface-2 v2:border-solid ${dragOver ? 'v2:bg-btn/18 v2:scale-[1.02]' : ''}`
+          : 'v2:border-(--surface-2-hover) v2:hover:border-btn v2:hover:bg-btn/6 v2:bg-surface border-border hover:border-accent hover:bg-surface-2'}"
         ondragover={(e) => {
           e.preventDefault();
           dragOver = true;
@@ -388,7 +389,7 @@
         {#if v2}
           <Icon
             name={inputValue ? "archive" : "download"}
-            class="text-accent mb-2 h-8.5 w-8.5" />
+            class="drop-icon text-accent mb-2 h-8.5 w-8.5" />
         {/if}
         {#if inputValue}
           <span class="font-semibold">{v2 ? "" : "📦 "}{fileName}</span>

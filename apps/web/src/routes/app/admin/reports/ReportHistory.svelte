@@ -98,7 +98,7 @@
             aria-expanded={open}
             aria-controls="report-{report.id}"
             onclick={() => (openId = open ? null : report.id)}
-            class="flex min-h-14 w-full items-center gap-4 py-2 text-left">
+            class="fold-row flex min-h-14 w-full items-center gap-4 py-2 text-left">
             <span
               class="grid min-w-0 flex-1 items-center gap-x-4 md:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_7rem]">
               <span class="flex items-center gap-3 font-semibold">
@@ -132,7 +132,7 @@
             </span>
             <Icon
               name="chevron-down"
-              class="text-dim h-4 w-4 shrink-0 transition-transform duration-200 {open
+              class="fold-chevron text-dim h-4 w-4 shrink-0 {open
                 ? 'rotate-180'
                 : ''}" />
           </button>

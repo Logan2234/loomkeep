@@ -241,7 +241,7 @@
       type="button"
       role={searchable ? undefined : "combobox"}
       class={inline
-        ? "decoration-dim/50 hover:text-accent inline-flex max-w-full items-center gap-1 text-left underline underline-offset-4 transition-colors hover:decoration-current"
+        ? "ink-link decoration-dim/50 hover:text-accent inline-flex max-w-full items-center gap-1 text-left underline underline-offset-4 transition-colors hover:decoration-current"
         : `v2:min-h-10.5 v2:rounded-[10px] relative inline-flex max-w-[calc(100vw-1rem)] items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1 disabled:pointer-events-none disabled:opacity-40 ${
             multiselect && values.length > 0
               ? "border-accent text-accent"
