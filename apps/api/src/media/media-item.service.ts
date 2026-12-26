@@ -14,6 +14,7 @@ import {
 } from "../common/catalog-sync.util";
 import { mapWithConcurrency } from "../common/concurrency.util";
 import { DAY_MS } from "../common/date.util";
+import { canonicalExternalId } from "../common/external-id.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
@@ -31,7 +32,6 @@ import {
 import type { MediaDetails } from "./media-details.types";
 import { MediaTranslationService } from "./media-translation.service";
 import type {
-  CatalogProvider,
   ProviderMediaDetails,
   ProviderSeason,
   ProviderStreamingOffer,
@@ -134,9 +134,7 @@ export class MediaItemService {
       items,
       REFRESH_CONCURRENCY,
       async (item): Promise<boolean> => {
-        const sourceId = item.externalIds.find(
-          (ext) => ext.source === item.canonicalSource,
-        )?.externalId;
+        const sourceId = canonicalExternalId(item, item.externalIds);
 
         if (!sourceId) {
           this.logger.error(
@@ -190,32 +188,18 @@ export class MediaItemService {
       where: { id: mediaItemId },
       include: { externalIds: true },
     });
-    const sourceId = item.externalIds.find(
-      (ext) => ext.source === item.canonicalSource,
-    )?.externalId;
+    const sourceId = canonicalExternalId(item, item.externalIds);
 
     if (!sourceId) {
       throw new Error(`Media ${mediaItemId} has no ${item.canonicalSource} id`);
     }
 
-    const source = item.canonicalSource as CatalogSource;
     // No `lang` here either — see the note in upsertFromSource().
-    const details = await this.providerFor(source).getDetails(
+    const details = await this.tmdbProvider.getDetails(
       sourceId,
       item.type as MediaType,
     );
-    return this.refresh(
-      source,
-      sourceId,
-      mediaItemId,
-      item.type as MediaType,
-      details,
-    );
-  }
-
-  // TMDB is the only media catalogue; callers still name the source they read.
-  providerFor(_source: CatalogSource): CatalogProvider {
-    return this.tmdbProvider;
+    return this.refresh(sourceId, mediaItemId, item.type as MediaType, details);
   }
 
   /**
@@ -223,16 +207,11 @@ export class MediaItemService {
    * `lang`: the signed-in user's locale, when known.
    */
   async getLiveDetails(
-    source: CatalogSource,
     sourceId: string,
     type: MediaType,
     lang?: string,
   ): Promise<MediaDetails> {
-    const details = await this.providerFor(source).getDetails(
-      sourceId,
-      type,
-      lang,
-    );
+    const details = await this.tmdbProvider.getDetails(sourceId, type, lang);
     return {
       ...details.summary,
       overview: details.overview,
@@ -300,7 +279,7 @@ export class MediaItemService {
     let details: ProviderMediaDetails;
 
     try {
-      details = await this.providerFor(source).getDetails(sourceId, type);
+      details = await this.tmdbProvider.getDetails(sourceId, type);
     } catch (err) {
       // A provider outage or rate limit mustn't block tracking a work the
       // cache already holds: the stale copy serves until the next refresh.
@@ -322,7 +301,6 @@ export class MediaItemService {
       }
 
       return this.refresh(
-        source,
         sourceId,
         existingRef.mediaItemId,
         storedType,
@@ -407,7 +385,6 @@ export class MediaItemService {
   }
 
   private async refresh(
-    source: CatalogSource,
     sourceId: string,
     mediaItemId: string,
     type: MediaType,

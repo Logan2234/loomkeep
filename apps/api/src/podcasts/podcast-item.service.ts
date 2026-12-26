@@ -13,7 +13,9 @@ import {
 } from "../common/catalog-sync.util";
 import { DAY_MS } from "../common/date.util";
 import { ExpiringCache } from "../common/expiring-cache.util";
+import { canonicalExternalId } from "../common/external-id.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
+import { searchKey } from "../common/search-key.util";
 import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
 import {
@@ -122,7 +124,7 @@ export class PodcastItemService {
 
   /** Throws when the provider fails: an outage must not read as "no result". */
   async search(query: string): Promise<PodcastSummaryResponseDto[]> {
-    const key = query.trim().toLowerCase().replace(/\s+/g, " ");
+    const key = searchKey(query);
     const cached = this.searches.get(key);
     if (cached) return cached;
 
@@ -294,9 +296,7 @@ export class PodcastItemService {
       where: { id: podcastItemId },
       include: { externalIds: true },
     });
-    const sourceId = item.externalIds.find(
-      (ext) => ext.source === item.canonicalSource,
-    )?.externalId;
+    const sourceId = canonicalExternalId(item, item.externalIds);
 
     if (!sourceId) {
       throw new Error(

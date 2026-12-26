@@ -47,7 +47,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-74 pistes : 0 en P0, 9 en P1, 38 en P2, 27 en P3.
+71 pistes : 0 en P0, 9 en P1, 35 en P2, 27 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
@@ -79,7 +79,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | HL-05 | 2   | 🐛 Pluriels choisis à la main, avec deux règles opposées                      | moyen  | M      | faible | P2       | L15 |
 | HL-06 | 2   | 🐛 `reduced ? 0 : N` répété 342 fois, et oublié à 6 endroits                  | moyen  | M      | faible | P2       | L24 |
 | HL-07 | 2   | 🐛 Trois lectures d'une plage de dates côté API                               | moyen  | S      | faible | P2       | L14 |
-| HL-10 | 2   | Jeton signé HMAC écrit deux fois                                              | moyen  | S      | moyen  | P2       | L20 |
 | HL-12 | 2   | 🐛 Archives d'import : quatre boucles, et deux sources sans message d'erreur  | moyen  | S      | faible | P2       | L06 |
 | CT-05 | 3   | « Anime » et auteur supprimé nommés de deux façons                            | moyen  | S      | faible | P2       | L24 |
 | TY-04 | 4   | `toUpperCase() as MediaType` sans contrôle                                    | moyen  | S      | faible | P2       | L10 |
@@ -94,8 +93,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | RB-08 | 5   | Relations demandées une par une                                               | moyen  | M      | moyen  | P2       | L17 |
 | RB-12 | 5   | Vérification de jeton : HTTP et temps réel                                    | moyen  | S      | moyen  | P2       | L18 |
 | RB-17 | 5   | Découper `auth.service.ts` (1470 l.)                                          | fort   | L      | moyen  | P2       | L31 |
-| RB-25 | 5   | Paramètre `source` jamais lu                                                  | faible | S      | faible | P2       | L23 |
-| RB-28 | 5   | `canonicalExternalId` réécrit dans les trois catalogues                       | faible | S      | faible | P2       | L36 |
 | RB-29 | 5   | « Profil visible ou 404 » réécrit à chaque lecture                            | moyen  | S      | faible | P2       | L36 |
 | RB-30 | 5   | Garde de domaine appelée à la main, 20 fois                                   | moyen  | M      | moyen  | P2       | L36 |
 | BG-29 | 5   | 🐛 403 au lieu de 404 pour la ressource d'un autre                            | faible | S      | faible | P3       | L19 |
@@ -202,7 +199,7 @@ _P3 · impact faible · effort S · risque faible · lot L37_
 - **Bénéfice** : `packages/shared` ne garde que ce que les deux apps lisent (ADR 0005).
 - **Risques** : Mettre à jour les documents qui citent son emplacement.
 
-### Axe 2 — Helpers et utilitaires (8 pistes)
+### Axe 2 — Helpers et utilitaires (7 pistes)
 
 #### HL-01 · 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis
 
@@ -277,15 +274,6 @@ _P2 · impact moyen · effort S · risque faible · lot L14_
 - **Bénéfice** : Même réponse partout.
 - **Risques** : Un lien admin enregistré avec une date fausse recevra un 400.
 
-#### HL-10 · Jeton signé HMAC écrit deux fois
-
-_P2 · impact moyen · effort S · risque moyen · lot L20_
-
-- **Constat** : `A/home-screen-widgets/widget-token.ts:11-49` et `A/notifications/notification-action.ts:46-91` ont le même algorithme (charge, signature, comparaison à temps constant, expiration). Une troisième fonction porte le même nom, `signWidgetToken`, pour autre chose (`A/users/widget-token.util.ts:18`).
-- **Proposition** : `apps/api/src/common/signed-token.util.ts` → `signToken(payload, secret)`, `readToken(token, secret)`. Renommer l'homonyme.
-- **Bénéfice** : Un seul code sensible à relire.
-- **Risques** : Format figé : des jetons déjà émis circulent dans des widgets et des notifications. Écrire d'abord un test sur un jeton existant.
-
 #### HL-12 · 🐛 Archives d'import : quatre boucles, et deux sources sans message d'erreur
 
 _P2 · impact moyen · effort S · risque faible · lot L06_
@@ -326,7 +314,7 @@ _P2 · impact moyen · effort S · risque faible · lot L10_
 - **Bénéfice** : Une adresse fausse mène à la page introuvable, pas à une erreur.
 - **Risques** : Aucun.
 
-### Axe 5 — Autres refactorings (55 pistes)
+### Axe 5 — Autres refactorings (53 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
 
@@ -757,24 +745,6 @@ _P2 · impact fort · effort L · risque moyen · lot L31_
 - **Bénéfice** : Chaque parcours se relit seul.
 - **Risques** : Après RB-05.
 
-#### RB-25 · Paramètre `source` jamais lu
-
-_P2 · impact faible · effort S · risque faible · lot L23_
-
-- **Constat** : Paramètre `source` jamais lu dans `A/games/game-item.service.ts`, `A/books/book-item.service.ts` et `A/music/music-item.service.ts`.
-- **Proposition** : Trancher : un commentaire de `game-item.service.ts` le présente comme un emplacement réservé à une seconde source.
-- **Bénéfice** : Moins de fausses pistes.
-- **Risques** : Vérifier chaque appelant : Knip ne voit pas ces cas.
-
-#### RB-28 · `canonicalExternalId` réécrit dans les trois catalogues
-
-_P2 · impact faible · effort S · risque faible · lot L36_
-
-- **Constat** : `forceRefresh` cherche à la main l'identifiant de la source principale dans `A/games/game-item.service.ts`, `A/books/book-item.service.ts` et `A/music/music-item.service.ts`, alors que `A/common/external-id.util.ts` le fournit.
-- **Proposition** : Appeler `canonicalExternalId`.
-- **Bénéfice** : Une seule règle de choix de l'identifiant.
-- **Risques** : Vérifier le comportement quand l'identifiant manque.
-
 #### RB-29 · « Profil visible ou 404 » réécrit à chaque lecture
 
 _P2 · impact moyen · effort S · risque faible · lot L36_
@@ -859,9 +829,9 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L17 | Visibilité et appartenance                       | BG-35, RB-08                             | L10 conseillé |
 | L18 | Sessions et appareils (≥ 2 PR)                   | SH-13, BG-32, RB-05, RB-12               | D6 pour SH-13 |
 | L19 | Bibliothèques côté API (≥ 2 PR)                  | BG-23, BG-29, BG-30                      | —             |
-| L20 | Jetons et flux                                   | HL-10, BG-33                             | —             |
+| L20 | Jetons et flux                                   | BG-33                                    | —             |
 | L22 | Contenu de `packages/shared`                     | SH-09, SH-16                             | L12           |
-| L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04                             | —             |
+| L23 | Documentation, configuration, code mort (≥ 2 PR) | RT-04                                    | —             |
 | L24 | Briques communes du web (≥ 2 PR)                 | HL-06, CT-05                             | L15           |
 | L26 | Fiches d'œuvre (≥ 2 PR)                          | RF-07, RF-08, RF-09                      | —             |
 | L27 | Listes admin                                     | BG-22, RF-16                             | —             |
@@ -873,7 +843,7 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L33 | Notifications et e-mails                         | BG-34, BG-36                             | —             |
 | L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37               | D2, D3        |
 | L35 | Page d'accueil publique                          | RF-15                                    | D8            |
-| L36 | Restes de l'audit d'octobre : API (≥ 2 PR)       | RB-28, RB-29, RB-30                      | D9 pour RB-30 |
+| L36 | Restes de l'audit d'octobre : API (≥ 2 PR)       | RB-29, RB-30                             | D9 pour RB-30 |
 | L37 | Restes de l'audit d'octobre : petits nettoyages  | SH-17, SH-18, CT-12, RF-32, RT-08, RT-09 | —             |
 | L38 | Service des comptes                              | RB-31                                    | L18           |
 

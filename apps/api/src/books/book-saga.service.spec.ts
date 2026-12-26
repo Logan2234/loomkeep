@@ -1,8 +1,8 @@
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
-import type { BookItemService } from "./book-item.service";
 import { BookSagaService } from "./book-saga.service";
 import type { ProviderBookSeries } from "./providers/book-provider.types";
+import type { OpenLibraryProvider } from "./providers/open-library.provider";
 
 const volume = (sourceId: string, position: number) => ({
   source: "OPEN_LIBRARY" as const,
@@ -81,7 +81,7 @@ function makeService(
   };
   const service = new BookSagaService(
     prisma as unknown as PrismaService,
-    { providerFor: () => ({ getSeries }) } as unknown as BookItemService,
+    { getSeries } as unknown as OpenLibraryProvider,
   );
   return { service, prisma, getSeries };
 }

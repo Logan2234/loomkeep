@@ -13,9 +13,6 @@ export class GamePlaythroughResponseDto {
   finishedAt!: string | null;
   sessionCount!: number;
   trackedMinutes!: number;
-
-  /** True when migrated history only supplied a completion date. */
-  legacyIncomplete!: boolean;
 }
 
 export class GameEntryResponseDto {

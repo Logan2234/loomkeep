@@ -10,11 +10,10 @@ import { EventsGateway } from "../events/events.gateway";
 import { RatingService } from "../reviews/rating.service";
 import {
   addToList,
-  afterCursor,
   applyBulkUpdate,
-  applyToEntries,
-  assertBulkTarget,
   assertBulkUpdate,
+  bulkDeleteEntries,
+  bulkTargetWhere,
   filterBatchQuery,
   splitBatch,
 } from "../work/bulk-entries.util";
@@ -224,27 +223,23 @@ export class BookLibraryService {
     userId: string,
     target: BulkEntriesTargetBody,
   ): Promise<BulkEntriesResultResponseDto> {
-    assertBulkTarget(target);
-    const rows = await this.prisma.bookEntry.findMany({
-      where: this.bulkWhere(userId, target),
-      ...filterBatchQuery(target),
-      select: { id: true },
-    });
-    const { batch, next } = splitBatch(rows, target);
-    const result = await applyToEntries(batch, async (e) => {
-      await this.deleteEntry(userId, e.id);
-      return true;
-    });
-    return { ...result, next };
+    return bulkDeleteEntries(
+      target,
+      (batch) =>
+        this.prisma.bookEntry.findMany({
+          where: this.bulkWhere(userId, target),
+          ...batch,
+          select: { id: true },
+        }),
+      (entryId) => this.deleteEntry(userId, entryId),
+    );
   }
 
   private bulkWhere(
     userId: string,
     target: BulkEntriesTargetBody,
   ): Prisma.BookEntryWhereInput {
-    return target.filters
-      ? { AND: [bookEntryWhere(userId, target.filters), afterCursor(target)] }
-      : { userId, id: { in: target.ids ?? [] } };
+    return bulkTargetWhere(userId, target, bookEntryWhere);
   }
 
   async updateEntry(

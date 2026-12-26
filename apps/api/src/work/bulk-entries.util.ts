@@ -8,6 +8,7 @@ import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "./dto/bulk-entries.dto";
+import type { ListEntriesFilters } from "./entry-lifecycle.util";
 
 /** An entry as a bulk update needs it, whatever its domain. */
 export interface BulkEntryRow {
@@ -47,8 +48,19 @@ export function filterBatchQuery(target: BulkEntriesTargetBody) {
 }
 
 /** The `where` that resumes a filter-wide target after its previous batch. */
-export function afterCursor(target: BulkEntriesTargetBody) {
+function afterCursor(target: BulkEntriesTargetBody) {
   return target.filters && target.after ? { id: { gt: target.after } } : {};
+}
+
+/** The `where` of a bulk target: the ids named, or the next batch the filters match. */
+export function bulkTargetWhere<Where>(
+  userId: string,
+  target: BulkEntriesTargetBody,
+  entryWhere: (userId: string, filters: ListEntriesFilters) => Where,
+) {
+  return target.filters
+    ? { AND: [entryWhere(userId, target.filters), afterCursor(target)] }
+    : { userId, id: { in: target.ids ?? [] } };
 }
 
 /** Cuts a filter-wide target's rows to one batch, and says where the next starts. */
@@ -108,6 +120,26 @@ export async function applyToEntries<T>(
   }
 
   return { updated, skipped: entries.length - updated };
+}
+
+/** Removes every targeted entry, each through the domain's own `remove`. */
+export async function bulkDeleteEntries(
+  target: BulkEntriesTargetBody,
+  find: (
+    batch: ReturnType<typeof filterBatchQuery>,
+  ) => Promise<{ id: string }[]>,
+  remove: (entryId: string) => Promise<unknown>,
+): Promise<BulkEntriesResultResponseDto> {
+  assertBulkTarget(target);
+  const { batch, next } = splitBatch(
+    await find(filterBatchQuery(target)),
+    target,
+  );
+  const result = await applyToEntries(batch, async (entry) => {
+    await remove(entry.id);
+    return true;
+  });
+  return { ...result, next };
 }
 
 /**

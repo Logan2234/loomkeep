@@ -3,6 +3,7 @@ import { type PagedResult, RealtimeEvent } from "@loomkeep/shared/contracts";
 import { NotificationType, ProfileAccess } from "@loomkeep/shared/enums";
 import { profilePath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
+import type { User } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
@@ -27,6 +28,8 @@ import type { FollowRequestResponseDto } from "./dto/follow-request-response.dto
 import type { RelationshipResponseDto } from "./dto/relationship-response.dto";
 import { VisibilityService } from "./visibility.service";
 import { computeIsFriend } from "./visibility.util";
+
+type Account = Pick<User, "id" | "profileAccess">;
 
 @Injectable()
 export class FollowService {
@@ -183,7 +186,7 @@ export class FollowService {
       this.events.emitToUser(target.id, RealtimeEvent.FOLLOW_REQUEST_CHANGED);
     }
 
-    return this.relationship(viewerId, username);
+    return this.relationshipWith(viewerId, target);
   }
 
   /**
@@ -233,7 +236,7 @@ export class FollowService {
       this.events.emitToUser(target.id, RealtimeEvent.FOLLOW_REQUEST_CHANGED);
     }
 
-    return this.relationship(viewerId, username);
+    return this.relationshipWith(viewerId, target);
   }
 
   async acceptRequest(userId: string, followId: string): Promise<void> {
@@ -347,12 +350,7 @@ export class FollowService {
     viewerId: string,
     username: string,
   ): Promise<RelationshipResponseDto> {
-    const target = await this.prisma.user.findUnique({
-      where: { username: username.toLowerCase() },
-      select: { id: true },
-    });
-    if (!target)
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+    const target = await this.accountOf(username);
 
     if (target.id === viewerId) {
       throw new AppException(
@@ -400,35 +398,35 @@ export class FollowService {
     await this.notifications.settleFollowRequest(viewerId, target.id);
     await this.notifications.settleFollowRequest(target.id, viewerId);
 
-    return this.relationship(viewerId, username);
+    return this.relationshipWith(viewerId, target);
   }
 
   async unblock(
     viewerId: string,
     username: string,
   ): Promise<RelationshipResponseDto> {
-    const target = await this.prisma.user.findUnique({
-      where: { username: username.toLowerCase() },
-      select: { id: true },
-    });
-    if (!target)
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+    const target = await this.accountOf(username);
     await this.prisma.block.deleteMany({
       where: { blockerId: viewerId, blockedId: target.id },
     });
-    return this.relationship(viewerId, username);
+    return this.relationshipWith(viewerId, target);
   }
 
-  async relationship(
-    viewerId: string,
-    username: string,
-  ): Promise<RelationshipResponseDto> {
-    const target = await this.prisma.user.findUnique({
+  /** An account by its name, even one the viewer can't see: they may block it. */
+  private async accountOf(username: string): Promise<Account> {
+    const account = await this.prisma.user.findUnique({
       where: { username: username.toLowerCase() },
       select: { id: true, profileAccess: true },
     });
-    if (!target)
+    if (!account)
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+    return account;
+  }
+
+  private async relationshipWith(
+    viewerId: string,
+    target: Account,
+  ): Promise<RelationshipResponseDto> {
     const relation = await this.visibility.getRelation(viewerId, target);
     return this.visibility.toRelationshipDto(relation);
   }
@@ -479,12 +477,7 @@ export class FollowService {
     viewerId: string,
     username: string,
   ): Promise<RelationshipResponseDto> {
-    const follower = await this.prisma.user.findUnique({
-      where: { username: username.toLowerCase() },
-      select: { id: true },
-    });
-    if (!follower)
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+    const follower = await this.accountOf(username);
 
     const existing = await this.prisma.follow.findUnique({
       where: {
@@ -505,7 +498,7 @@ export class FollowService {
       this.events.emitToUser(viewerId, RealtimeEvent.FOLLOW_REQUEST_CHANGED);
     }
 
-    return this.relationship(viewerId, username);
+    return this.relationshipWith(viewerId, follower);
   }
 
   /** Tags listed accounts with where the viewer stands with each of them. */

@@ -53,7 +53,7 @@ function setup(
     resolveByIsbns:
       overrides.resolveByIsbns ??
       vi.fn().mockResolvedValue({ matches: new Map(), failedIsbns: [] }),
-    providerFor: vi.fn().mockReturnValue({ getStoredDetails }),
+    getStoredDetails,
     persistDetails: vi.fn().mockResolvedValue({ id: "item-1" }),
   };
   const upsert = vi.fn().mockResolvedValue({ id: "entry-1" });
@@ -297,7 +297,7 @@ describe("BookCsvSource (via StoryGraphImportSource)", () => {
     const job = await runToEnd(service, "user-1", committed.id);
 
     expect(job.status).toBe("completed");
-    expect(bookItemService.providerFor).toHaveBeenCalled();
+    expect(bookItemService.getStoredDetails).toHaveBeenCalled();
     const data = upsert.mock.calls[0][0].create;
     expect(data).toMatchObject({
       status: "READ",

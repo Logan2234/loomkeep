@@ -14,9 +14,8 @@ export interface AchievementCheckResult {
 
 /**
  * One declarative registry entry: what unlocks it and what it grants.
- * Mirrors XP_RULES/XP_RULE_LIST's
- * shape (see xp-rules.ts) — a single lookup-by-key registry, plus an array
- * for iteration.
+ * Like XP_RULES (see xp-rules.ts), a single lookup-by-key registry, plus an
+ * array for iteration.
  */
 export interface AchievementDefinition {
   key: string;

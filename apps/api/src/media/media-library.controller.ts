@@ -32,7 +32,6 @@ import { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { AddMovieReplayDto } from "./dto/add-movie-replay.dto";
 import { BulkUpdateEntriesBody } from "./dto/bulk-update-entries.dto";
-import { EntryEpisodesResponseResponseDto } from "./dto/entry-episodes-response.dto";
 import { EpisodeWatchResponseDto } from "./dto/episode-watch-response.dto";
 import {
   EpisodeWatchBatchResponseDto,
@@ -232,15 +231,6 @@ export class MediaLibraryController {
     @Param("id") replayId: string,
   ): Promise<void> {
     await this.libraryService.deleteReplay(user.sub, replayId);
-  }
-
-  @Get("entries/:id/episodes")
-  @ApiOkResponse({ type: EntryEpisodesResponseResponseDto })
-  getEntryEpisodes(
-    @CurrentUser() user: JwtPayload,
-    @Param("id") entryId: string,
-  ): Promise<EntryEpisodesResponseResponseDto> {
-    return this.episodes.getEntryEpisodes(user.sub, entryId);
   }
 
   @HttpCode(HttpStatus.OK)

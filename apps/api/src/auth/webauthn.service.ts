@@ -272,11 +272,7 @@ export class WebauthnService {
     return { credential: toCredentialDto(row), recoveryCodes };
   }
 
-  async removeCredential(
-    userId: string,
-    credentialId: string,
-    currentSessionId?: string,
-  ): Promise<RemoveWebauthnCredentialResultDto> {
+  private async ownedCredential(userId: string, credentialId: string) {
     const row = await this.prisma.webauthnCredential.findUnique({
       where: { id: credentialId },
     });
@@ -287,6 +283,16 @@ export class WebauthnService {
         ErrorCode.AuthWebauthnCredentialNotFound,
       );
     }
+
+    return row;
+  }
+
+  async removeCredential(
+    userId: string,
+    credentialId: string,
+    currentSessionId?: string,
+  ): Promise<RemoveWebauthnCredentialResultDto> {
+    const row = await this.ownedCredential(userId, credentialId);
 
     await this.prisma.webauthnCredential.delete({ where: { id: row.id } });
     await this.security.record({
@@ -334,16 +340,7 @@ export class WebauthnService {
     credentialId: string,
     name: string,
   ): Promise<RenameWebauthnCredentialResultDto> {
-    const row = await this.prisma.webauthnCredential.findUnique({
-      where: { id: credentialId },
-    });
-
-    if (!row || row.userId !== userId) {
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.AuthWebauthnCredentialNotFound,
-      );
-    }
+    const row = await this.ownedCredential(userId, credentialId);
 
     const trimmed = name.trim();
     const updated = await this.prisma.webauthnCredential.update({

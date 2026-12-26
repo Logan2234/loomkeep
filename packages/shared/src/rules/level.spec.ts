@@ -1,20 +1,16 @@
 import { describe, expect, it } from "vitest";
-import {
-  LEVEL_BASE,
-  LEVEL_CAP_COST,
-  LEVEL_CAP_LEVEL,
-  LEVEL_STEP,
-  levelForXp,
-  levelProgress,
-  xpForLevel,
-} from "./level";
+import { levelForXp, levelProgress, xpForLevel } from "./level";
+
+// The curve: level N costs 100 + 12 × N XP to leave, 1000 at most, from 75 on.
+const CAP_COST = 1000;
+const CAP_LEVEL = 75;
 
 /** The curve's definition, evaluated the slow way, as an oracle for the closed forms. */
 function xpForLevelBySummation(level: number): number {
   let total = 0;
 
   for (let n = 1; n < level; n++) {
-    total += Math.min(LEVEL_BASE + LEVEL_STEP * n, LEVEL_CAP_COST);
+    total += Math.min(100 + 12 * n, CAP_COST);
   }
 
   return total;
@@ -33,15 +29,11 @@ describe("xpForLevel", () => {
 
   it("joins its two branches without a seam at the cap", () => {
     // The uncapped quadratic and the flat branch have to agree exactly at
-    // LEVEL_CAP_LEVEL + 1 — an invariant of the two formulas, not of any
+    // CAP_LEVEL + 1 — an invariant of the two formulas, not of any
     // particular constant, so it needs holding onto if either changes.
-    const boundary = LEVEL_CAP_LEVEL + 1;
-    expect(xpForLevel(boundary + 1) - xpForLevel(boundary)).toBe(
-      LEVEL_CAP_COST,
-    );
-    expect(xpForLevel(boundary) - xpForLevel(boundary - 1)).toBe(
-      LEVEL_CAP_COST,
-    );
+    const boundary = CAP_LEVEL + 1;
+    expect(xpForLevel(boundary + 1) - xpForLevel(boundary)).toBe(CAP_COST);
+    expect(xpForLevel(boundary) - xpForLevel(boundary - 1)).toBe(CAP_COST);
   });
 
   it("keeps the first milestone from being a level-up on its own", () => {
@@ -115,8 +107,8 @@ describe("xpForLevel calibrated values", () => {
     expect(xpForLevel(20)).toBe(4180);
     expect(xpForLevel(40)).toBe(13_260);
     expect(xpForLevel(60)).toBe(27_140);
-    expect(xpForLevel(LEVEL_CAP_LEVEL)).toBe(40_700);
-    expect(xpForLevel(LEVEL_CAP_LEVEL + 1)).toBe(41_700);
+    expect(xpForLevel(CAP_LEVEL)).toBe(40_700);
+    expect(xpForLevel(CAP_LEVEL + 1)).toBe(41_700);
     expect(xpForLevel(100)).toBe(65_700);
     expect(xpForLevel(430)).toBe(395_700);
   });
@@ -142,14 +134,14 @@ describe("levelForXp calibrated values", () => {
     expect(levelForXp(112)).toBe(2);
     expect(levelForXp(111)).toBe(1);
     expect(levelForXp(1440)).toBe(10);
-    expect(levelForXp(40_700)).toBe(LEVEL_CAP_LEVEL);
-    expect(levelForXp(41_700)).toBe(LEVEL_CAP_LEVEL + 1);
-    expect(levelForXp(42_700)).toBe(LEVEL_CAP_LEVEL + 2);
+    expect(levelForXp(40_700)).toBe(CAP_LEVEL);
+    expect(levelForXp(41_700)).toBe(CAP_LEVEL + 1);
+    expect(levelForXp(42_700)).toBe(CAP_LEVEL + 2);
     expect(levelForXp(395_700)).toBe(430);
   });
 
   it("handles a very large XP total past the cap", () => {
-    expect(levelForXp(10_000_000)).toBeGreaterThan(LEVEL_CAP_LEVEL);
+    expect(levelForXp(10_000_000)).toBeGreaterThan(CAP_LEVEL);
   });
 });
 
@@ -173,7 +165,7 @@ describe("levelProgress calibrated values", () => {
 
   it("is consistent across the cap boundary", () => {
     const progress = levelProgress(40_700 + 500);
-    expect(progress.level).toBe(LEVEL_CAP_LEVEL);
+    expect(progress.level).toBe(CAP_LEVEL);
     expect(progress.xpInLevel).toBe(500);
     expect(progress.xpToNext).toBe(500);
   });

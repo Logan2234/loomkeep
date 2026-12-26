@@ -12,7 +12,6 @@ import type {
   GameVersionResponseDto,
 } from "../dto/game-related-response.dto";
 import type { GameSagaMemberResponseDto } from "../dto/game-saga-response.dto";
-import type { GameSearchResultResponseDto } from "../dto/game-search-response.dto";
 import type { GameSummaryResponseDto } from "../dto/game-summary-response.dto";
 import type { GameTimeToBeatResponseDto } from "../dto/game-time-to-beat-response.dto";
 
@@ -62,9 +61,4 @@ export interface ProviderGameSaga {
   key: string;
   title: string;
   members: Omit<GameSagaMemberResponseDto, "status">[];
-}
-
-export interface GameCatalogProvider {
-  search(query: string): Promise<GameSearchResultResponseDto[]>;
-  getDetails(sourceId: string): Promise<ProviderGameDetails>;
 }

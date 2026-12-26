@@ -33,6 +33,10 @@ history from before it was started.
 - A malformed `SMTP_FROM` is now refused instead of repaired, and no email
   leaves: check that yours is `noreply@example.com` or
   `Loomkeep <noreply@example.com>`, without quotes around the whole value.
+- `GET /api/media/entries/{id}/episodes`, which the app stopped using, is
+  removed: read `GET /api/media/{type}/{sourceId}` instead, which has the same
+  seasons and watch counts. The `legacyIncomplete` field of readings and
+  playthroughs, which nothing showed, is dropped with its columns.
 
 ### Other changes
 

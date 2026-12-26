@@ -286,7 +286,7 @@ describe("MediaItemService refresh", () => {
     ).refresh.bind(service);
 
     await expect(
-      refresh("TMDB", "42", "media-1", "SERIES", {
+      refresh("42", "media-1", "SERIES", {
         summary: { title: "Severance", coverUrl: null, isAdult: false },
         externalIds: [],
         seasons: [{ number: 1, episodes: [] }],

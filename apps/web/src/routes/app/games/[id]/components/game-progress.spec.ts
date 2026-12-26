@@ -27,7 +27,6 @@ const run = (number: number, over: Partial<Run> = {}): Run => ({
   finishedAt: null,
   sessionCount: 1,
   trackedMinutes: 60,
-  legacyIncomplete: false,
   ...over,
 });
 const entry = (over: Partial<Entry> = {}): Entry => ({

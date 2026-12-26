@@ -17,9 +17,6 @@ export class BookReadingResponseDto {
   sessionCount!: number;
   trackedMinutes!: number;
   pagesRead!: number;
-
-  /** True when migrated history only supplied a completion date. */
-  legacyIncomplete!: boolean;
 }
 
 export class BookEntryResponseDto {

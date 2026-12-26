@@ -252,7 +252,6 @@ export abstract class BookCsvSource<
     // import (no free quota spent, the same analysis can be run again)
     // instead of dropping the book while the run counts as a success.
     const details = await this.bookItemService
-      .providerFor()
       .getStoredDetails(sourceId)
       .catch((err: unknown) => {
         if (
@@ -333,7 +332,6 @@ export abstract class BookCsvSource<
             isLatest(index) && status === "READ" && row.finishedAt
               ? new Date(row.finishedAt)
               : null,
-          legacyIncomplete: count > 1,
         })),
       );
     }

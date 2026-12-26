@@ -418,7 +418,6 @@ export class BookSessionService {
               finishedAt: true,
               trackedMinutes: true,
               pagesRead: true,
-              legacyIncomplete: true,
               _count: { select: { sessions: true } },
             },
           },

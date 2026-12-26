@@ -318,11 +318,8 @@ export class BooksController {
     @Param("sourceId") sourceId: string,
     @Query("lang") lang?: string,
   ): Promise<BookEditionResponseDto[]> {
-    return this.bookItemService.getEditions(
-      parseBookSource(sourceParam),
-      sourceId,
-      safeLang(lang),
-    );
+    parseBookSource(sourceParam);
+    return this.bookItemService.getEditions(sourceId, safeLang(lang));
   }
 
   /** The page's first paint, from the stored book alone (no Open Library call). */
@@ -366,6 +363,7 @@ export class BooksController {
   }
 }
 
+/** Refuses an unknown source: also called for that alone. */
 function parseBookSource(value: string): BookSource {
   return parseEnumParam(value, [BookSource.OPEN_LIBRARY], "book source");
 }

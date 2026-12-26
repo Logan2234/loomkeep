@@ -36,7 +36,6 @@ export class BookDetailService {
     editionKey?: string,
   ): Promise<BookDetailResponseDto> {
     const details = await this.bookItemService.getLiveDetails(
-      source,
       sourceId,
       lang,
       editionKey,
