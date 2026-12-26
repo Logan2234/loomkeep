@@ -819,7 +819,7 @@
   "admin_accounts_departures_title": "Raisons de départ",
   "admin_accounts_departures_desc": "{answers} réponses sur {departures} suppressions demandées ces 12 derniers mois.",
   "admin_accounts_departures_empty": "Aucune raison donnée pour l'instant.",
-  "admin_accounts_acquisition_title": "Comment ils nous ont connus",
+  "admin_accounts_acquisition_title": "Comment ils ont connu Loomkeep",
   "admin_accounts_acquisition_desc": "{answers} réponses à la question facultative de fin d'accueil.",
   "admin_accounts_acquisition_empty": "Aucune réponse pour l'instant.",
   "admin_accounts_acquisition_other_title": "Dernières réponses « Autre »",

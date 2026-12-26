@@ -992,7 +992,7 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
         get label() {
           return m.settings_section_support();
         },
-        icon: "sparkles",
+        icon: "heart",
         get description() {
           return isHostedInstance()
             ? m.settings_support_body()

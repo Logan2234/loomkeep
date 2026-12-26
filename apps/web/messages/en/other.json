@@ -8,7 +8,7 @@
   "nav_feed": "Feed",
   "nav_profile": "My profile",
   "terms_reacceptance_title": "Terms of service update",
-  "terms_reacceptance_body": "Our terms of service have been updated. Please review and accept them to keep using Loomkeep.",
+  "terms_reacceptance_body": "The terms of service have been updated. Please review and accept them to keep using Loomkeep.",
   "notifications_push_unsupported": "Not available on this device or browser.",
   "notifications_push_error": "Notifications were denied or aren't available on this device.",
   "datasource_tmdb_notice": "This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.",
