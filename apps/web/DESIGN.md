@@ -424,8 +424,9 @@ nothing out of season. Screens never name a season.
   in the "…" of the hover. The level beside a name is grey (`LevelBadge quiet`).
 - A comment is written on one line that grows, with a send icon. The count only
   shows near the limit.
-- Filters by domain carry the domain's icon everywhere, as chips (`Tabs pills`)
-  over a list, as underlined tabs over sections.
+- Choosing a domain on a page of one's own (feed, statistics) is underlined tabs
+  with the domain's icon, whatever is under them. `Tabs pills` is for a filter
+  that isn't a domain (unread notifications).
 
 **Messages** (`lib/chat`, `routes/app/messages`), one markup for the page, the
 floating window and the phone's sheet:
