@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { reportAccessibility } from "#lib/api/contact.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
@@ -111,7 +112,9 @@
       disabled={reportMut.loading ||
         message.trim().length < MESSAGE_MIN ||
         (!!turnstileSiteKey && !turnstileToken)}>
-      {reportMut.loading ? m.common_sending() : m.common_send()}
+      <BusyLabel busy={reportMut.loading} busyLabel={m.common_sending()}>
+        {m.common_send()}
+      </BusyLabel>
     </button>
   </form>
 {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import AuthTitle from "#lib/auth/AuthTitle.svelte";
   import AuthField from "#lib/auth/AuthField.svelte";
   import { goto } from "$app/navigation";
@@ -351,7 +352,11 @@
           type="submit"
           class="btn btn-primary"
           disabled={loginMut.loading}>
-          {loginMut.loading ? m.auth_login_action_loading() : m.common_login()}
+          <BusyLabel
+            busy={loginMut.loading}
+            busyLabel={m.auth_login_action_loading()}>
+            {m.common_login()}
+          </BusyLabel>
         </button>
         <!-- A security key is offered once it knows whose account to open. -->
         <button
@@ -521,7 +526,9 @@
             (selectedMethod === "recovery"
               ? !codeInput
               : codeInput.length < OTP_CODE_LENGTH)}>
-          {verifyMut.loading ? m.common_verifying() : m.common_verify()}
+          <BusyLabel busy={verifyMut.loading} busyLabel={m.common_verifying()}>
+            {m.common_verify()}
+          </BusyLabel>
         </button>
 
         <div class="flex items-center justify-between text-sm">

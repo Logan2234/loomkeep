@@ -145,7 +145,7 @@
       id="{id}-details"
       transition:slide={{ duration: prefersReducedMotion() ? 0 : 200 }}>
       <div
-        class="bg-surface text-soft mb-4 flex flex-col items-start gap-1.5 rounded-2xl p-4.5">
+        class="bg-bg text-soft mb-4 flex flex-col items-start gap-1.5 rounded-2xl p-4.5">
         {#if service.required}<p>{m.common_required()}</p>{/if}
         {#if detail}<p class="wrap-anywhere">{detail}</p>{/if}
         {#if quota || service.today || service.thisMonth}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CountUp from "#lib/ui/CountUp.svelte";
+
   // Built from the same payload as the content below to prevent mismatched totals.
   let {
     tiles,
@@ -17,7 +19,8 @@
       <div
         class="font-display v2:text-[1.75rem] text-2xl leading-none font-extrabold tracking-tight break-words tabular-nums"
         class:text-danger={tile.alert}>
-        {tile.value}{#if tile.unit}<small class="text-dim text-xs font-bold">
+        <CountUp text={tile.value} />{#if tile.unit}<small
+            class="text-dim text-xs font-bold">
             {tile.unit}
           </small>{/if}
       </div>

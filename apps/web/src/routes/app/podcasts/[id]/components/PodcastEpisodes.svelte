@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AlertBell from "#lib/ui/AlertBell.svelte";
   import type {
     EpisodeListensDto,
     PodcastDetailDto,
@@ -189,7 +190,7 @@
     title={digestOff ? undefined : m.podcast_alerts_hint()}
     disabled={digestOff || alertsMut.loading}
     onclick={() => alertsMut.mutate(!on)}>
-    <Icon name={on ? "bell" : "bell-off"} class="h-4 w-4" />
+    <AlertBell {on} />
     {on ? m.work_alerts_on() : m.work_notify_me()}
   </button>
 {/snippet}

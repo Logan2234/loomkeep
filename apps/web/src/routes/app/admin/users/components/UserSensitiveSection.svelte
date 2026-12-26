@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CopyLabel from "#lib/ui/CopyLabel.svelte";
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import type { AdminUserDetailDto } from "#lib/api/generated/contracts.js";
   import {
     deleteAdminUser,
@@ -91,7 +93,12 @@
       class="btn btn-ghost shrink-0"
       disabled={resetMut.loading}
       onclick={() => resetMut.mutate()}>
-      {resetMut.loading ? m.common_sending() : m.admin_user_reset_action()}
+      <BusyLabel
+        busy={resetMut.loading}
+        done={!resetMut.error}
+        busyLabel={m.common_sending()}>
+        {m.admin_user_reset_action()}
+      </BusyLabel>
     </button>
   {:else}
     <button
@@ -110,7 +117,12 @@
     class="btn btn-ghost shrink-0"
     disabled={verifyMut.loading || user.emailVerified}
     onclick={() => verifyMut.mutate()}>
-    {verifyMut.loading ? m.common_sending() : m.admin_user_verify_action()}
+    <BusyLabel
+      busy={verifyMut.loading}
+      done={!verifyMut.error}
+      busyLabel={m.common_sending()}>
+      {m.admin_user_verify_action()}
+    </BusyLabel>
   </button>
 {/snippet}
 
@@ -155,16 +167,24 @@
       onclick={() => verifyMut.mutate()}
       disabled={verifyMut.loading || user.emailVerified}
       class="btn btn-ghost btn-sm">
-      {verifyMut.loading
-        ? m.common_sending()
-        : m.settings_resend_verification_email()}
+      <BusyLabel
+        busy={verifyMut.loading}
+        done={!verifyMut.error}
+        busyLabel={m.common_sending()}>
+        {m.settings_resend_verification_email()}
+      </BusyLabel>
     </button>
     {#if appConfig.mailConfigured}
       <button
         onclick={() => resetMut.mutate()}
         disabled={resetMut.loading}
         class="btn btn-ghost btn-sm">
-        {resetMut.loading ? m.common_sending() : m.admin_users_send_reset()}
+        <BusyLabel
+          busy={resetMut.loading}
+          done={!resetMut.error}
+          busyLabel={m.common_sending()}>
+          {m.admin_users_send_reset()}
+        </BusyLabel>
       </button>
     {:else}
       <button
@@ -208,7 +228,10 @@
         type="button"
         class="btn btn-primary"
         onclick={() => resetCopied.copy(resetUrl, true)}>
-        {resetCopied.value ? m.common_link_copied() : m.common_copy_link()}
+        <CopyLabel
+          copied={!!resetCopied.value}
+          label={m.common_copy_link()}
+          copiedLabel={m.common_link_copied()} />
       </button>
     </div>
   </Modal>

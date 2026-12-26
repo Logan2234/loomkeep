@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { page } from "$app/state";
   import { resendVerificationEmail, verifyEmail } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -89,11 +90,14 @@
             class="btn btn-primary"
             disabled={resendMut.loading || cooldown.remaining > 0}
             onclick={() => resendMut.mutate()}>
-            {resendMut.loading
-              ? m.common_sending()
-              : cooldown.remaining > 0
+            <BusyLabel
+              busy={resendMut.loading}
+              done={!resendMut.error}
+              busyLabel={m.common_sending()}>
+              {cooldown.remaining > 0
                 ? m.common_resend_cooldown({ seconds: cooldown.remaining })
                 : m.auth_verify_email_resend()}
+            </BusyLabel>
           </button>
           {#if resendMut.error}
             <p class="text-danger text-sm">{resendMut.error}</p>

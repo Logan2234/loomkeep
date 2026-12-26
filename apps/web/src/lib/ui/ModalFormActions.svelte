@@ -1,5 +1,6 @@
 <script lang="ts">
   // The two buttons closing a form in a modal: back out, or submit it.
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { m } from "#lib/paraglide/messages.js";
 
   let {
@@ -31,6 +32,6 @@
     type="submit"
     class="btn {danger ? 'btn-danger' : 'btn-primary'}"
     disabled={busy || disabled}>
-    {busy ? busyLabel : label}
+    <BusyLabel {busy} {busyLabel}>{label}</BusyLabel>
   </button>
 </div>

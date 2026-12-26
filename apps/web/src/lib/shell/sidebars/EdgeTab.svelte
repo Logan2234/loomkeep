@@ -5,6 +5,7 @@
   // A long press lifts it, to drop it anywhere along either edge — the place
   // is remembered on this phone. It tucks itself away while the page
   // scrolls down, and comes back when it scrolls up or stops.
+  import { popOnRise } from "#lib/ui/pop.js";
   import { cappedCount } from "#lib/ui/format.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -231,6 +232,7 @@
     class="absolute h-3.5 w-3.5 {lifted ? '' : right ? 'left-1' : 'right-1'}" />
   {#if unread > 0 && !open}
     <span
+      use:popOnRise={unread}
       class="bg-accent text-accent-fg ring-bg absolute -top-1.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full px-1 text-[0.6rem] font-bold ring-2 {right
         ? '-left-2.5'
         : '-right-2.5'}"

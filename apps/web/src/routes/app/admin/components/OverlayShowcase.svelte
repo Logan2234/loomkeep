@@ -2,6 +2,7 @@
   import SidePanel from "#lib/ui/SidePanel.svelte";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import Drawer from "#lib/ui/Drawer.svelte";
+  import DropdownSubmenu from "#lib/ui/DropdownSubmenu.svelte";
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import FocusOverlay from "#lib/ui/FocusOverlay.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -91,6 +92,12 @@
         <Icon name="edit" class="h-4 w-4" />
         {m.common_edit()}
       </button>
+      <DropdownSubmenu label={m.common_more()}>
+        <button type="button" role="menuitem" class="menu-item" onclick={close}>
+          <Icon name="copy" class="h-4 w-4" />
+          {m.common_copy()}
+        </button>
+      </DropdownSubmenu>
       <button
         type="button"
         role="menuitem"

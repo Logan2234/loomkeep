@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmoteCount from "#lib/ui/EmoteCount.svelte";
   import type { CommentDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
@@ -61,14 +62,13 @@
       comment.reactions.find((r) => r.emote === emote)?.count ?? 0}
     {#if count > 0 || comment.myReaction === emote}
       <button
-        class="v2:h-7 v2:rounded-[9px] v2:px-2.5 v2:text-sm v2:font-semibold rounded-full px-2 py-0.5 text-xs transition-[transform,background-color,color,box-shadow] hover:-translate-y-px hover:scale-[1.035] active:scale-95 {comment.myReaction ===
+        class="v2:h-7 v2:rounded-[9px] v2:px-2.5 v2:text-sm v2:font-semibold v2:inline-flex v2:items-center v2:gap-1.5 rounded-full px-2 py-0.5 text-xs transition-[transform,background-color,color,box-shadow] hover:-translate-y-px hover:scale-[1.035] active:scale-95 {comment.myReaction ===
         emote
           ? 'bg-accent/20 text-accent hover:bg-accent/30 hover:ring-accent/30 hover:ring-1'
           : 'bg-surface-2 text-dim hover:bg-surface hover:text-fg hover:shadow-sm'}"
         disabled={!canParticipate}
         onclick={() => onreact(emote as Emote)}>
-        {glyph}
-        {count > 0 ? count : ""}
+        <EmoteCount {glyph} {count} mine={comment.myReaction === emote} />
       </button>
     {/if}
   {/each}

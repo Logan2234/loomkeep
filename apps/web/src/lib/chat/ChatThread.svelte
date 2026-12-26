@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { bubble } from "#lib/ui/entrances.js";
   import { profilePath } from "@loomkeep/shared/rules";
   import type {
     ConversationDto,
@@ -75,6 +76,8 @@
     fetch: (page) => getMessages(conversationId, page),
   }));
   const messages = $derived(chronological(messagesQuery.pages));
+  // What comes after is new: it rises from the field.
+  const openedAt = new Date().toISOString();
 
   const pinsQuery = createApiQuery(() => ({
     key: keys.chat.pins(conversationId),
@@ -785,6 +788,10 @@
             </div>
           {/if}
           <div
+            in:bubble|global={{
+              fresh: entry.message.createdAt > openedAt,
+              mine: entry.message.mine,
+            }}
             class="-mx-2 flex flex-col rounded-xl px-2 transition-colors duration-500
           {entry.gap ? 'mt-2' : ''}
           {highlightedId === entry.message.id ? 'bg-accent/10' : ''}">

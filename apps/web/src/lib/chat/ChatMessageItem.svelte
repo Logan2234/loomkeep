@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmoteCount from "#lib/ui/EmoteCount.svelte";
   import type { MessageDto } from "#lib/api/generated/contracts.js";
   import { doubletap } from "#lib/actions/doubletap.js";
   import { longpress } from "#lib/actions/longpress.js";
@@ -583,10 +584,10 @@
             : 'v2:bg-surface-2 border-border bg-surface'}"
           aria-pressed={message.myReaction === reaction.emote}
           onclick={() => react(reaction.emote)}>
-          {EMOTE_GLYPHS[reaction.emote]}
-          <span class="v2:font-sans v2:font-semibold font-mono font-bold">
-            {reaction.count}
-          </span>
+          <EmoteCount
+            glyph={EMOTE_GLYPHS[reaction.emote]}
+            count={reaction.count}
+            mine={message.myReaction === reaction.emote} />
         </button>
       {/each}
     </div>

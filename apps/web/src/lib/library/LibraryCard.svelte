@@ -3,12 +3,11 @@
   // one line that says the most useful thing about it (see card-line.ts). A
   // pointer toggles the favorite from the poster, a finger through the
   // long-press sheet. While selecting, the whole card picks the entry.
+  import FavoriteStar from "#lib/ui/FavoriteStar.svelte";
   import { cardBar, cardLine } from "#lib/library/card-line.js";
   import type { LibraryItemView } from "#lib/library/library-view.js";
   import { m } from "#lib/paraglide/messages.js";
   import { formatRating } from "#lib/ui/format.js";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { scale } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
   import Poster from "../work/Poster.svelte";
   import CoverFrame from "../work/CoverFrame.svelte";
@@ -29,7 +28,6 @@
     onSelect: (range: boolean) => void;
   } = $props();
 
-  const reduced = prefersReducedMotion();
   const line = $derived(cardLine(item));
   const bar = $derived(cardBar(item));
 </script>
@@ -51,8 +49,8 @@
       <CoverFrame
         src={item.imageUrl}
         glow={!selecting}
-        class="group-has-focus-visible:ring-accent ring-offset-bg rounded-[10px] ring-offset-3 transition-shadow duration-150 group-has-focus-visible:ring-2 {selected
-          ? 'ring-btn ring-3'
+        class="group-has-focus-visible:ring-accent ring-offset-bg pickable-cover rounded-[10px] ring-offset-3 group-has-focus-visible:ring-2 {selected
+          ? 'picked-cover'
           : ''}">
         <Poster
           src={item.imageUrl}
@@ -116,13 +114,7 @@
       class="absolute top-2 right-2 hidden h-8 w-8 place-items-center rounded-full bg-black/70 transition-[opacity,transform] duration-150 group-hover:opacity-100 focus-visible:opacity-100 active:scale-90 md:grid {item.favorite
         ? 'text-btn'
         : 'text-white opacity-0'}">
-      {#key item.favorite}
-        <span in:scale|global={{ duration: reduced ? 0 : 200, start: 0.5 }}>
-          <Icon
-            name="star"
-            class="h-4 w-4 {item.favorite ? 'fill-current' : ''}" />
-        </span>
-      {/key}
+      <FavoriteStar on={item.favorite} class="h-4 w-4" />
     </button>
   {/if}
 </div>

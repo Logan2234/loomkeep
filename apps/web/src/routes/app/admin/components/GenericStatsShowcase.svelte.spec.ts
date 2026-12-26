@@ -6,7 +6,9 @@ import GenericStatsShowcase from "./GenericStatsShowcase.svelte";
 
 it("offers a reversible empty state without showing unavailable counts", async () => {
   const { container } = render(GenericStatsShowcase);
-  const toggle = screen.getByRole("button", { pressed: false });
+  const toggle = screen.getByRole("button", {
+    name: m.admin_components_show_empty(),
+  });
   const initialLabel = toggle.textContent;
   const user = userEvent.setup();
   await user.click(toggle);

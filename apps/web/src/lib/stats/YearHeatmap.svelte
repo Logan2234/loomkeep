@@ -94,7 +94,8 @@
         {@const day = week[row]}
         <span
           data-date={day?.date}
-          class="aspect-square rounded-[3px]"
+          class="year-day aspect-square rounded-[3px]"
+          style:--w={i}
           style:background={day ? color(day.count) : undefined}
           onpointerenter={() => (hovered = day ?? null)}></span>
       {/each}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CountUp from "#lib/ui/CountUp.svelte";
   import Icon from "#lib/ui/Icon.svelte";
 
   // An admin figure with its context below, leading to the page that explains it
@@ -38,7 +39,7 @@
     class="font-display block leading-tight font-extrabold tracking-tight {compact
       ? 'text-[1.375rem]'
       : 'text-[1.75rem]'} {TONE[tone]}">
-    {value}
+    <CountUp text={String(value)} />
   </span>
   <span class="mt-0.5 block">{label}</span>
   {#if hint}<span class="text-dim block text-sm">{hint}</span>{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SwapText from "#lib/ui/SwapText.svelte";
   import type {
     RelationshipDto,
     SocialProfileDto,
@@ -199,7 +200,9 @@
           : 'btn-primary'}"
         disabled={busy}
         onclick={onToggleFollow}>
-        {followLabel}
+        <SwapText
+          text={followLabel}
+          icon={rel.following ? "check" : undefined} />
       </button>
     {/if}
   {/if}

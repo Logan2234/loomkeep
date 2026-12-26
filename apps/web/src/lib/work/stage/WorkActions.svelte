@@ -1,14 +1,13 @@
 <script lang="ts">
+  import FavoriteStar from "#lib/ui/FavoriteStar.svelte";
   import AddToListButton from "#lib/lists/AddToListButton.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import Icon from "#lib/ui/Icon.svelte";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import type { ListItemTargetType } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
-  import { scale } from "svelte/transition";
   import type { WorkAction } from "./work-action";
 
   // Everything a work's page lets one do, in one row: the next step in amber,
@@ -46,7 +45,6 @@
     menu?: WorkAction[];
   } = $props();
 
-  const reduced = prefersReducedMotion();
   const phone = $derived(layout.compact);
   // The bar of a phone has room for the essential only: the rest joins "…".
   const tight = $derived(bar && phone);
@@ -102,11 +100,7 @@
       title={label}
       disabled={saving}
       onclick={onToggleFavorite}>
-      {#key favorite}
-        <span in:scale|global={{ duration: reduced ? 0 : 200, start: 0.5 }}>
-          <Icon name="star" class="h-5 w-5 {favorite ? 'fill-accent' : ''}" />
-        </span>
-      {/key}
+      <FavoriteStar on={favorite} class="h-5 w-5" fill="fill-accent" />
     </button>
   {/if}
   {@render discussion?.()}

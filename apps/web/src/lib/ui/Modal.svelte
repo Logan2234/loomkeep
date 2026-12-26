@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { windowIn, windowOut } from "#lib/ui/entrances.js";
   import { dialogFocus } from "#lib/actions/dialog-focus.js";
   import { portal } from "#lib/actions/portal.js";
   import { scrollLock } from "#lib/actions/scroll-lock.js";
@@ -6,7 +7,7 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { Snippet } from "svelte";
-  import { fade, scale } from "svelte/transition";
+  import { fade } from "svelte/transition";
   import Drawer from "./Drawer.svelte";
   import Icon from "./Icon.svelte";
   import { MODAL_Z_INDEX } from "./overlay-layers";
@@ -159,7 +160,8 @@
       aria-modal="true"
       aria-labelledby="modal-title"
       tabindex="-1"
-      transition:scale|global={{ duration: reduced ? 0 : 180, start: 0.9 }}
+      in:windowIn|global
+      out:windowOut|global
       class="card relative z-10 flex max-h-[85svh] w-full flex-col {wide
         ? 'max-w-2xl'
         : 'max-w-md'} rounded-2xl {overflowVisible ? 'overflow-visible' : ''}">

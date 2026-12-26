@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
@@ -58,7 +59,9 @@
           class="btn btn-primary"
           disabled={retrying}
           onclick={retry}>
-          {retrying ? m.common_loading() : m.common_retry()}
+          <BusyLabel busy={retrying} busyLabel={m.common_loading()}>
+            {m.common_retry()}
+          </BusyLabel>
         </button>
       {/if}
       <a href={backHref} onclick={goBack} class="btn btn-ghost">

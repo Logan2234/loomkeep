@@ -48,6 +48,18 @@
    OS preference — the preference is resolved to a class in JS at boot. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* What is disabled answers neither the pointer nor the press. Said here once,
+   so that `hover:` and `active:` need no `enabled:` anywhere. A rule written by
+   hand says it itself (disabled-hover.spec.ts). `:where` adds no weight. */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover:not(:where(:disabled, [aria-disabled="true"])) {
+      @slot;
+    }
+  }
+}
+@custom-variant active (&:active:not(:where(:disabled, [aria-disabled="true"])));
+
 :root {
   --font-data: "Space Mono", ui-monospace, monospace;
   /* Light — "le programme" (warm manila paper). Cards are pure white so they
@@ -182,7 +194,7 @@ body {
     pointer-events: none;
   }
   @media (hover: hover) {
-    .btn-ghost:hover::before {
+    .btn-ghost:hover:not(:where(:disabled, [aria-disabled="true"]))::before {
       opacity: 0.12;
     }
   }

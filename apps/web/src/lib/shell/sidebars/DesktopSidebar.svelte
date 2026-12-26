@@ -1,29 +1,24 @@
 <script lang="ts">
+  import { ringWhen } from "#lib/ui/pop.js";
+  import { type MenuEntry, useMenu } from "#lib/shell/menu.svelte.js";
+  import MenuCount from "#lib/shell/MenuCount.svelte";
   import { TAG_V2 } from "#lib/ui/tone.js";
-  import { cappedCount } from "#lib/ui/format.js";
   import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
-  import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
   import { signOutAndRedirect } from "#lib/api/auth.js";
   import { auth } from "#lib/auth/auth.svelte.js";
-  import { useChatUnreadCount } from "#lib/chat/chat-unread.svelte.js";
-  import { VISIBLE_ADMIN_NAV_GROUPS } from "#lib/constants/admin-nav.js";
   import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
   import { useMyLevel } from "#lib/gamification/my-level.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { bell, bellLink } from "#lib/notifications/bell.svelte.js";
+  import { bellLink } from "#lib/notifications/bell.svelte.js";
   import { DOMAINS } from "#lib/constants/domains.js";
   import EarlyAccessBadge from "#lib/premium/EarlyAccessBadge.svelte";
   import NewBadge from "#lib/premium/NewBadge.svelte";
-  import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import {
     ALERTS_ENTRY,
-    type Destination,
     ALERTS_HREF,
-    MESSAGES_HREF,
     profileHref as resolveProfileHref,
-    visibleNavSections,
   } from "#lib/shell/navigation.js";
   import NewsBanner from "#lib/shell/NewsBanner.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
@@ -33,11 +28,10 @@
   import Icon from "#lib/ui/Icon.svelte";
   import { readStorage, writeStorage } from "#lib/ui/local-storage.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { browser } from "$app/env";
   import { navigating, page } from "$app/state";
   import { tick, type Snippet } from "svelte";
-  import { fade, scale } from "svelte/transition";
+  import { fade } from "svelte/transition";
 
   const reduced = prefersReducedMotion();
 
@@ -77,30 +71,9 @@
 
   let { children }: { children: Snippet } = $props();
 
-  const chatUnread = useChatUnreadCount();
-
-  /** What waits behind an entry of the menu. */
-  const waiting = (href: string): number =>
-    href === MESSAGES_HREF
-      ? chatUnread.count
-      : href === ALERTS_HREF
-        ? bell.badge
-        : 0;
+  // The admin's bell sits at the foot of this one, above the way back.
+  const menu = useMenu({ includeComingSoon: true, alertsInAdmin: false });
   const myLevel = useMyLevel();
-  const reportsPending = useReportsPendingCount();
-  const adminUpdate = useAdminUpdateAvailable();
-
-  const inAdmin = $derived(page.url.pathname.startsWith("/app/admin"));
-  const visibleSections = $derived(
-    visibleNavSections({
-      isDomainEnabled,
-      socialEnabled: appConfig.socialEnabled,
-      gamificationEnabled: appConfig.gamificationEnabled,
-      messages: isV2 && appConfig.chatEnabled,
-      alerts: isV2,
-    }),
-  );
-
   // "Mon profil" only exists when social is enabled — self-host without it
   // still needs a way to the account settings from the sidebar footer.
   const profileHref = $derived(resolveProfileHref());
@@ -176,14 +149,14 @@
   // app navigation) or the active route changes.
   $effect(() => {
     void expanded;
-    void inAdmin;
+    void menu.inAdmin;
     void page.url.pathname;
     updateScroll();
     positionIndicator();
   });
 </script>
 
-{#snippet menuLink(item: Destination)}
+{#snippet menuLink(item: MenuEntry)}
   {@const active = item.match(page.url.pathname)}
 
   <a
@@ -192,30 +165,31 @@
     {...item.href === ALERTS_HREF ? bellLink() : {}}
     title={expanded ? undefined : item.label}
     class="
-                flex shrink-0 items-center overflow-hidden rounded-xl
+                nav-link flex shrink-0 items-center overflow-hidden rounded-xl
                 transition-colors
                 {active
       ? 'text-accent'
       : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}
                 ">
-    <span class="relative grid h-10 w-10 shrink-0 place-items-center">
+    <span
+      class="relative grid h-10 w-10 shrink-0 place-items-center"
+      use:ringWhen={item.href === ALERTS_HREF ? menu.waiting(item.href) : 0}>
       <Icon name={item.icon} class="h-5 w-5" />
       {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
         <span
           class="bg-accent ring-surface v2:ring-bg absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2"
           aria-hidden="true"></span>
       {/if}
-      {#if waiting(item.href) > 0 && !expanded}
-        <span
+      {#if menu.hasUpdate(item.href)}{@render updateDot()}{/if}
+      {#if !expanded}<MenuCount
+          count={menu.waiting(item.href)}
+          max={9}
           class="bg-btn text-btn-fg absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold"
-          aria-hidden="true">
-          {cappedCount(waiting(item.href), 9)}
-        </span>
-      {/if}
+          aria-hidden="true" />{/if}
     </span>
 
     <span
-      class="flex flex-1 items-center gap-1.5 text-sm font-semibold whitespace-nowrap transition-opacity
+      class="nav-label flex flex-1 items-center gap-1.5 text-sm font-semibold whitespace-nowrap
                   {expanded ? 'opacity-100' : 'opacity-0'}">
       {item.label}
       {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
@@ -224,41 +198,36 @@
       {#if item.domain && DOMAINS[item.domain].earlyAccess}
         <EarlyAccessBadge />
       {/if}
-      {#if waiting(item.href) > 0}
-        <span
-          class="bg-btn text-btn-fg mr-2 ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold">
-          {cappedCount(waiting(item.href), 99)}
-        </span>
-      {/if}
+      <MenuCount
+        count={menu.waiting(item.href)}
+        max={99}
+        class="bg-btn text-btn-fg mr-2 ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold" />
     </span>
   </a>
 {/snippet}
 
-{#snippet footerLink(link: {
-  href: string;
-  label: string;
-  icon: IconName;
-  marked: boolean;
-})}
+{#snippet updateDot()}
+  <span
+    class="bg-accent ring-surface v2:ring-bg absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2"
+    aria-hidden="true"></span
+  ><span class="sr-only">{m.admin_update_badge()}</span>
+{/snippet}
+
+{#snippet footerLink(link: { href: string; label: string; icon: IconName })}
   {@const active = page.url.pathname.startsWith(link.href)}
   <a
     href={link.href}
     title={expanded ? undefined : link.label}
     aria-current={active ? "page" : undefined}
-    class="flex w-full items-center overflow-hidden rounded-xl transition-colors {active
+    class="nav-link flex w-full items-center overflow-hidden rounded-xl transition-colors {active
       ? 'bg-accent/15 text-accent'
       : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}">
     <span class="relative grid h-10 w-10 shrink-0 place-items-center">
       <Icon name={link.icon} class="h-5 w-5" />
-      {#if link.marked}
-        <span
-          class="bg-accent ring-surface v2:ring-bg absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2"
-          aria-hidden="true"></span
-        ><span class="sr-only">{m.admin_update_badge()}</span>
-      {/if}
+      {#if menu.hasUpdate(link.href)}{@render updateDot()}{/if}
     </span>
     <span
-      class="text-sm font-semibold whitespace-nowrap transition-opacity duration-150 {expanded
+      class="nav-label text-sm font-semibold whitespace-nowrap {expanded
         ? 'opacity-100'
         : 'opacity-0'}">
       {link.label}
@@ -367,124 +336,47 @@
           aria-hidden="true">
         </div>
 
-        {#if inAdmin}
-          <a
-            href="/app/admin"
-            aria-current={page.url.pathname === "/app/admin"
-              ? "page"
-              : undefined}
-            title={expanded ? undefined : m.common_overview()}
-            class="flex w-full shrink-0 items-center overflow-hidden rounded-xl transition-colors {page
-              .url.pathname === '/app/admin'
-              ? 'text-accent'
-              : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}">
-            <span class="grid h-10 w-10 shrink-0 place-items-center">
-              <Icon name="home" class="h-5 w-5" />
-            </span>
-            <span
-              class="text-sm font-semibold whitespace-nowrap transition-opacity duration-150 {expanded
-                ? 'opacity-100'
-                : 'opacity-0'}">
-              {m.common_overview()}
-            </span>
-          </a>
+        {#each menu.sections as section (section.label)}
+          {#if section.label && expanded}
+            <div
+              class="text-dim text-micro v2:font-medium v2:tracking-normal v2:normal-case px-3 pt-3 pb-2 font-bold tracking-widest whitespace-nowrap uppercase">
+              {section.label}
+            </div>
+          {:else if section.label}
+            <div
+              class="border-border v2:border-transparent mx-3 mt-4.75 mb-4 border-t"
+              aria-hidden="true">
+            </div>
+          {/if}
 
-          {#each VISIBLE_ADMIN_NAV_GROUPS as group (group.label)}
-            {#if expanded}
+          {#each section.items as item (item.href)}
+            {#if item.comingSoon}
+              <!-- Planned domain: non-clickable, with a "Bientôt" badge. -->
               <div
-                class="text-dim text-micro v2:font-medium v2:tracking-normal v2:normal-case px-3 pt-3 pb-2 font-bold tracking-[0.13em] whitespace-nowrap uppercase">
-                {group.label}
-              </div>
-            {:else}
-              <div
-                class="border-border v2:border-transparent mx-3 mt-4.75 mb-4 border-t"
-                aria-hidden="true">
-              </div>
-            {/if}
-
-            {#each group.items as item (item.href)}
-              {@const active = item.match(page.url.pathname)}
-              <a
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                title={expanded ? undefined : item.label}
-                class="flex w-full shrink-0 items-center overflow-hidden rounded-xl transition-colors {active
-                  ? 'text-accent'
-                  : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}">
-                <span
-                  class="relative grid h-10 w-10 shrink-0 place-items-center">
+                title={expanded
+                  ? undefined
+                  : m.nav_coming_soon_title({ label: item.label })}
+                class="text-dim/70 flex shrink-0 cursor-default items-center overflow-hidden rounded-xl">
+                <span class="grid h-10 w-10 shrink-0 place-items-center">
                   <Icon name={item.icon} class="h-5 w-5" />
-                  {#if item.href === "/app/admin/services" && adminUpdate.available}
-                    <span
-                      class="bg-accent ring-surface v2:ring-bg absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2"
-                      aria-hidden="true"></span
-                    ><span class="sr-only">{m.admin_update_badge()}</span>
-                  {/if}
-                  {#if item.href === "/app/admin/reports" && reportsPending.count > 0}
-                    {#key reportsPending.count}
-                      <span
-                        in:scale|global={{
-                          duration: reduced ? 0 : 200,
-                          start: 0.5,
-                        }}
-                        class="bg-accent text-accent-fg absolute top-1.5 right-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.55rem] font-bold">
-                        {cappedCount(reportsPending.count, 9)}
-                      </span>
-                    {/key}
-                  {/if}
                 </span>
                 <span
-                  class="text-sm font-semibold whitespace-nowrap transition-opacity duration-150 {expanded
-                    ? 'opacity-100'
-                    : 'opacity-0'}">
-                  {item.label}
-                </span>
-              </a>
-            {/each}
-          {/each}
-        {:else}
-          {#each visibleSections as section (section.label)}
-            {#if section.label && expanded}
-              <div
-                class="text-dim text-micro v2:font-medium v2:tracking-normal v2:normal-case px-3 pt-3 pb-2 font-bold tracking-widest whitespace-nowrap uppercase">
-                {section.label}
-              </div>
-            {:else if section.label}
-              <div
-                class="border-border v2:border-transparent mx-3 mt-4.75 mb-4 border-t"
-                aria-hidden="true">
-              </div>
-            {/if}
-
-            {#each section.items as item (item.href)}
-              {#if item.comingSoon}
-                <!-- Planned domain: non-clickable, with a "Bientôt" badge. -->
-                <div
-                  title={expanded
-                    ? undefined
-                    : m.nav_coming_soon_title({ label: item.label })}
-                  class="text-dim/70 flex shrink-0 cursor-default items-center overflow-hidden rounded-xl">
-                  <span class="grid h-10 w-10 shrink-0 place-items-center">
-                    <Icon name={item.icon} class="h-5 w-5" />
+                  class="flex flex-1 items-center gap-2 pr-2 transition-opacity
+                  {expanded ? 'opacity-100' : 'opacity-0'}">
+                  <span class="text-sm font-semibold whitespace-nowrap">
+                    {item.label}
                   </span>
                   <span
-                    class="flex flex-1 items-center gap-2 pr-2 transition-opacity
-                  {expanded ? 'opacity-100' : 'opacity-0'}">
-                    <span class="text-sm font-semibold whitespace-nowrap">
-                      {item.label}
-                    </span>
-                    <span
-                      class="bg-surface-2 text-dim ml-auto rounded-full px-2 py-0.5 text-[0.6rem] font-bold whitespace-nowrap {TAG_V2}">
-                      {m.common_coming_soon()}
-                    </span>
+                    class="bg-surface-2 text-dim ml-auto rounded-full px-2 py-0.5 text-[0.6rem] font-bold whitespace-nowrap {TAG_V2}">
+                    {m.common_coming_soon()}
                   </span>
-                </div>
-              {:else}
-                {@render menuLink(item)}
-              {/if}
-            {/each}
+                </span>
+              </div>
+            {:else}
+              {@render menuLink(item)}
+            {/if}
           {/each}
-        {/if}
+        {/each}
       </nav>
 
       <div
@@ -503,26 +395,24 @@
 
     <div
       class="border-border v2:border-transparent mt-2 flex flex-col gap-1 border-t pt-2">
-      {#if isV2 && inAdmin}
+      {#if isV2 && menu.inAdmin}
         {@render menuLink(ALERTS_ENTRY)}
       {:else if isV2}
         {@render footerLink({
           href: "/app/settings",
           label: m.common_settings(),
           icon: "gear",
-          marked: false,
         })}
       {/if}
-      {#if auth.isAdmin && !inAdmin}
+      {#if auth.isAdmin && !menu.inAdmin}
         {@render footerLink({
           href: "/app/admin",
           label: m.common_admin(),
           icon: "shield",
-          marked: adminUpdate.available,
         })}
       {/if}
 
-      {#if !inAdmin}
+      {#if !menu.inAdmin}
         <div
           class="my-1 flex w-full gap-1 overflow-hidden {isV2 && !expanded
             ? 'flex-col'
@@ -576,7 +466,7 @@
             <Icon name="chevron-left" class="h-5 w-5" />
           </span>
           <span
-            class="text-sm font-semibold whitespace-nowrap transition-opacity duration-150 {expanded
+            class="nav-label text-sm font-semibold whitespace-nowrap {expanded
               ? 'opacity-100'
               : 'opacity-0'}">
             {m.nav_app_label()}

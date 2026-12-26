@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FavoriteStar from "#lib/ui/FavoriteStar.svelte";
   import type {
     MusicDetailDto,
     MusicTrackCreditsDto,
@@ -8,7 +9,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { SvelteSet } from "svelte/reactivity";
-  import { scale, slide } from "svelte/transition";
+  import { slide } from "svelte/transition";
 
   let {
     tracks,
@@ -71,18 +72,7 @@
             aria-pressed={starred}
             aria-label={m.music_star_track({ title: track.title })}
             onclick={() => onToggleStar(recordingId, track.title)}>
-            {#key starred}
-              <span
-                class="grid place-items-center"
-                in:scale={{
-                  duration: reduced ? 0 : 200,
-                  start: 0.5,
-                }}>
-                <Icon
-                  name="star"
-                  class="h-4 w-4 {starred ? 'fill-accent' : ''}" />
-              </span>
-            {/key}
+            <FavoriteStar on={starred} class="h-4 w-4" fill="fill-accent" />
           </button>
         {/if}
         {#if credits && track.recordingId}

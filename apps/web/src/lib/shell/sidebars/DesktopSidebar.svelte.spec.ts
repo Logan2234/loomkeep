@@ -93,6 +93,32 @@ it("holds the bell under Messages in the V2, in the admin too", async () => {
   bell.badge = 0;
 });
 
+it("draws the admin's entries as the app's, with what waits behind them", async () => {
+  applyUiVersion(true);
+  auth.user = { ...auth.user, role: "ADMIN" } as UserDto;
+  server.use(
+    http.get(apiUrl("/admin/reports/pending-count"), () =>
+      HttpResponse.json({ count: 2 }),
+    ),
+    http.get(apiUrl("/admin/update"), () =>
+      HttpResponse.json({ enabled: true, updateAvailable: true }),
+    ),
+  );
+  visit("/app/admin");
+  renderWithQuery(DesktopSidebar, { children });
+
+  const reports = await screen.findByRole("link", {
+    name: `${m.admin_social_reports_title()} 2`,
+  });
+  const services = await screen.findByRole("link", {
+    name: new RegExp(`^${m.admin_update_badge()} ${m.admin_services_title()}`),
+  });
+
+  for (const link of [reports, services]) {
+    expect(link.classList).toContain("nav-link");
+  }
+});
+
 it("keeps settings and the account, with its level, apart from the V2's list", async () => {
   applyUiVersion(true);
   renderWithQuery(DesktopSidebar, { children });

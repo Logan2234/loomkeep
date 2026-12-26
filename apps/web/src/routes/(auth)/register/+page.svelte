@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import AuthTitle from "#lib/auth/AuthTitle.svelte";
   import AuthField from "#lib/auth/AuthField.svelte";
   import { goto } from "$app/navigation";
@@ -267,9 +268,11 @@
         (asksTerms && !acceptedTerms) ||
         !certifiedAge ||
         (!!turnstileSiteKey && !turnstileToken)}>
-      {registerMut.loading
-        ? m.auth_register_action_loading()
-        : m.auth_register_action()}
+      <BusyLabel
+        busy={registerMut.loading}
+        busyLabel={m.auth_register_action_loading()}>
+        {m.auth_register_action()}
+      </BusyLabel>
     </button>
     <p class="text-dim text-center text-sm">
       {m.auth_already_registered()}

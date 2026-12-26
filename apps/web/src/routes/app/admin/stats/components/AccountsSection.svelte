@@ -2,6 +2,8 @@
   // "Comptes & engagement": who is on the instance and how alive they are.
   // Everything activity-related comes from refresh-token usage (see the API
   // service) — ActivityEvent only exists since P4 and would bury old accounts.
+  import Columns from "#lib/stats/Columns.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import StatsCard from "./StatsCard.svelte";
   import type { AdminAccountsSectionDto } from "#lib/api/generated/contracts.js";
   import { getAdminNewAccountsTrend } from "#lib/api/client.js";
@@ -183,7 +185,11 @@
   <StatsCard
     title={m.admin_accounts_age_title()}
     description={m.admin_accounts_age_desc()}>
-    <HistogramBars bars={ageBars} />
+    {#if isUiV2()}
+      <Columns points={ageBars} label={m.admin_accounts_age_title()} />
+    {:else}
+      <HistogramBars bars={ageBars} />
+    {/if}
     <div
       class="border-border v2:border-t-0 v2:pt-0 mt-3.5 grid grid-cols-2 gap-3 border-t pt-3.5">
       <StatFigure

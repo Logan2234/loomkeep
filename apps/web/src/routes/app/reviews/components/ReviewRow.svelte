@@ -49,7 +49,7 @@
   <div class="relative">
     <CoverFrame
       src={imageUrl}
-      class="rounded-xl {selected ? 'ring-btn ring-3' : ''}">
+      class="pickable-cover rounded-xl {selected ? 'picked-cover' : ''}">
       <Poster
         src={imageUrl}
         {title}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateField from "#lib/ui/DateField.svelte";
   import type { Plan, Role } from "@loomkeep/shared/enums";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import type { AdminUserDetailDto } from "#lib/api/generated/contracts.js";
@@ -142,15 +143,18 @@
               onChange={(v) => planMut.mutate({ plan: v[0] as Plan })} />
           </div>
           {#if user.plan === "PREMIUM"}
-            <label class="mt-2 flex items-center justify-between gap-2 text-sm">
-              <span class="text-dim">{m.admin_users_plan_until()}</span>
-              <input
-                class="input"
-                type="date"
+            <div class="mt-2 flex items-center justify-between gap-2 text-sm">
+              <label class="text-dim" for="user-plan-until">
+                {m.admin_users_plan_until()}
+              </label>
+              <DateField
+                id="user-plan-until"
+                class="v2:w-44"
+                label={m.admin_users_plan_until()}
                 value={user.planExpiresAt?.slice(0, 10) ?? ""}
                 disabled={planMut.loading}
-                onchange={(event) => setPlanEnd(event.currentTarget.value)} />
-            </label>
+                onchange={setPlanEnd} />
+            </div>
             <p class="text-dim v2:text-soft v2:text-sm mt-1 text-xs">
               {m.admin_users_plan_until_hint()}
             </p>

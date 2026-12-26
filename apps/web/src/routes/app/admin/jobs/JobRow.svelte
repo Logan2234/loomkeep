@@ -117,7 +117,7 @@
     <div
       id="{id}-details"
       transition:slide={{ duration: prefersReducedMotion() ? 0 : 200 }}>
-      <div class="bg-surface mb-4 rounded-2xl p-4.5 md:p-5">
+      <div class="bg-bg mb-4 rounded-2xl p-4.5 md:p-5">
         <p class="text-soft">{adminJobDescription(job.key)}</p>
         <p class="text-dim mt-1 text-sm">
           {adminJobSchedule(job.key)}{#if job.nextRunAt}. {m.admin_jobs_next_run(

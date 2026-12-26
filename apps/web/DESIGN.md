@@ -84,9 +84,24 @@ the classes are at the end of `ui-v2.css`:
   (`ThemePreview`, `NavStylePreview`) rises and plays what it stands for; its
   tick (`PickedTick`) pops in.
 - A face or a medal that opens a page grows within a ring (`.face`; any avatar
-  directly in a link to a profile has it). A link in a text (`.ink-link`)
-  fills its line from the left.
+  directly in a link to a profile has it). A link (`.ink-link` in a text,
+  `.link-accent`, `.btn-text`) fills its line from the left.
 - A file to drop: the arrow falls into the tray (`.drop-zone`).
+- The icon of a button makes the gesture of what it does: a plus turns, a lid
+  lifts, an arrow goes down (by its `data-icon`, nothing to add in the markup).
+- A password that shows comes from the left as a bar crosses the eye.
+- What waits keeps its size: `BusyLabel` in a button, `.skeleton` for content.
+
+What can't be used stays still under the pointer: `hover:` and `active:` skip
+what is disabled (`app.css`), and a hover written by hand says it itself.
+
+What moves by itself says that a value changed, once, and never when it first
+shows (`lib/ui/pop.ts`): a star bursts (`FavoriteStar`), a bell rings
+(`AlertBell`), a count pops when it grows (`MenuCount`), a word rolls
+(`SwapText`, `CopyLabel`, `EmoteCount`). A large figure is the exception: it
+counts up when it comes on screen (`CountUp`). Windows, toasts and messages
+come with a little momentum and leave faster (`lib/ui/entrances.ts`). Going
+from one page to another on a wide screen isn't animated.
 
 A cover pointed at (`CoverFrame`, everywhere) glows in its own colours and comes
 closer inside its frame: the frame, and what lies over it, don't move.
@@ -324,6 +339,16 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
 - Alerts: a table on a wide screen, each channel under its icon and its name; on
   a phone a tile per alert, with a button per channel.
 
+**Dates** (`lib/ui/Calendar.svelte` and the fields around it):
+
+- A day (`DateField`) is typed, its slashes put in, or picked; a period
+  (`DateRangeField`) takes two clicks in one calendar; an hour is typed under it
+  (`DateTimeField`). The month's name opens the years, then the months.
+- A phone keeps its own wheel: these fields are the browser's there.
+- A date of birth is three boxes (`BirthDateField`): a full one moves on to the
+  next, erasing in an empty one goes back.
+- Order, week and letters follow the reader's language.
+
 **Person, studio and franchise pages** (`lib/creators/`, on `WorkStage`):
 
 - Same header as a work, in the colours of the portrait, or of the best known
@@ -539,8 +564,9 @@ accounts that have the V2.
 
 **Administration**: the settings' quietness, for tables. Figures on their tiles
 (as in Statistics), one line per thing with a colored dot for its state, details
-opened under the line when there are any, no cards around lists. Repeated failures fold into one
-line that keeps every attempt. The search field is on the overview only; Ctrl K
+opened under the line when there are any. A list is a `.data-list`: the settings'
+blocks, one on a wide screen, a tile per line on a phone. Repeated failures fold
+into one line that keeps every attempt. The search field is on the overview only; Ctrl K
 brings it on the other pages.
 
 An account's page has a part per tab, kept in the address, under its figures; its
