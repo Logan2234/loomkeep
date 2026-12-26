@@ -48,6 +48,7 @@
   } from "@loomkeep/shared/enums";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
+  import PrivacyModesModal from "./PrivacyModesModal.svelte";
   import SettingRow from "./SettingRow.svelte";
 
   const PREVIEW_LABEL: Record<ProfilePreviewAudience, () => string> = {
@@ -508,7 +509,11 @@
   </li>
 </ul>
 
-{#if showModesModal}
+{#if showModesModal && v2}
+  <PrivacyModesModal
+    current={settings?.profileAccess ?? ProfileAccess.PUBLIC}
+    onclose={() => (showModesModal = false)} />
+{:else if showModesModal}
   <Modal
     title={m.settings_privacy_modes_title()}
     wide
