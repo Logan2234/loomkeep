@@ -7,8 +7,11 @@
   // clipped by the scroll container. Pair it with TabPanels for the content.
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { adjacentTab, listenTabSwipe } from "#lib/ui/tab-swipe.js";
+  import {
+    adjacentTab,
+    listenTabSwipe,
+    slideInFrom,
+  } from "#lib/ui/tab-swipe.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import { formatNumber } from "#lib/ui/format.js";
   import NewBadge from "../premium/NewBadge.svelte";
@@ -49,11 +52,16 @@
   } = $props();
 
   const v2 = isUiV2();
-  const reduced = prefersReducedMotion();
   const buttons: Partial<Record<T, HTMLButtonElement>> = {};
   let list = $state<HTMLDivElement>();
   /** What the content comes after: the strip, or the bar it shares. */
   const strip = $derived(list?.closest("[data-tabs-bar]") ?? list);
+
+  function* content() {
+    for (let el = strip?.nextElementSibling; el; el = el.nextElementSibling) {
+      yield el;
+    }
+  }
 
   $effect(() => {
     if (!swipe || !layout.compact) return;
@@ -64,15 +72,7 @@
         if (next !== null) onSelect(next);
       },
       {
-        targets: function* () {
-          for (
-            let el = strip?.nextElementSibling;
-            el;
-            el = el.nextElementSibling
-          ) {
-            yield el;
-          }
-        },
+        targets: content,
         canStep: (step) => adjacentTab(tabs, current, step) !== null,
       },
     );
@@ -85,16 +85,7 @@
     const index = (value: T) => tabs.findIndex((tab) => tab.value === value);
     const side = index(current) > index(shown) ? 1 : -1;
     shown = current;
-    if (reduced || !layout.compact) return;
-    for (let el = strip?.nextElementSibling; el; el = el.nextElementSibling) {
-      el.animate(
-        [
-          { opacity: 0, transform: `translateX(${side * 16}px)` },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" },
-      );
-    }
+    if (layout.compact) slideInFrom(side, content());
   });
 
   const mark = createSlidingMark(
