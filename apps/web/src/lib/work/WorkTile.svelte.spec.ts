@@ -14,7 +14,7 @@ function renderTile(tracked: boolean, selecting: boolean) {
     href: "/app/games/1",
     title: "Hades",
     coverUrl: null,
-    status: tracked ? { domain: "GAMES" as const, status: "TO_PLAY" } : null,
+    status: tracked ? { domain: "GAMES" as const, status: "BACKLOG" } : null,
     selection,
   }).container;
 }
