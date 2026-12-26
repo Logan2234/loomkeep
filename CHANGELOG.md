@@ -40,6 +40,7 @@ history from before it was started.
   interface.
 - Emails and notifications no longer say "we": they read right whoever hosts the
   instance.
+- A disabled button, chip or tab no longer lights up under the pointer.
 - Figures in statistics and administration sit on their own tiles, with a
   chevron on those that open a page. A service only unfolds when it has more to
   say, and the home page's glow no longer spills over the announcement.

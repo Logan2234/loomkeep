@@ -80,10 +80,10 @@
 <div
   data-search-work={selection ? href : undefined}
   data-tracked={status ? "" : undefined}
-  class="group relative isolate min-w-0 transition-opacity duration-150 {selection?.active &&
+  class="relative isolate min-w-0 transition-opacity duration-150 {selection?.active &&
   status
     ? 'opacity-40'
-    : ''} {cls}"
+    : 'group'} {cls}"
   in:arrive|global>
   <div class="relative" bind:this={cover}>
     <CoverFrame

@@ -92,6 +92,9 @@ the classes are at the end of `ui-v2.css`:
 - What waits keeps its size: `BusyLabel` in a button, `.skeleton` for content.
   What arrives together comes up one after the other (`in:arrive`).
 
+What can't be used stays still under the pointer: `hover:` and `active:` skip
+what is disabled (`app.css`), and a hover written by hand says it itself.
+
 What moves by itself says that a value changed, once, and never when it first
 shows (`lib/ui/pop.ts`): a star bursts (`FavoriteStar`), a bell rings
 (`AlertBell`), a count pops when it grows (`MenuCount`), a word rolls

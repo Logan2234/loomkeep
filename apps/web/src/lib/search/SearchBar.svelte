@@ -412,7 +412,7 @@
   }
 
   @media (hover: hover) {
-    .guichet-scan-btn:hover {
+    .guichet-scan-btn:not(:disabled):hover {
       color: var(--fg);
       border-color: var(--domain-accent);
     }

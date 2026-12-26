@@ -104,17 +104,17 @@ html[data-ui="v2"] :is(code, kbd, pre) {
     }
 
     @media (hover: hover) {
-      .btn-primary:hover {
+      .btn-primary:hover:not(:where(:disabled, [aria-disabled="true"])) {
         background: var(--btn-hover);
         box-shadow: 0 8px 34px -8px
           color-mix(in srgb, var(--btn) 65%, transparent);
       }
 
-      .btn-ghost:hover {
+      .btn-ghost:hover:not(:where(:disabled, [aria-disabled="true"])) {
         background: var(--surface-2-hover);
       }
 
-      .btn-danger:hover {
+      .btn-danger:hover:not(:where(:disabled, [aria-disabled="true"])) {
         background: var(--danger);
         color: var(--bg);
       }
@@ -143,8 +143,10 @@ html[data-ui="v2"] :is(code, kbd, pre) {
     }
 
     @media (hover: hover) {
-      .input:not(:disabled, :read-only):hover,
-      select.input:not(:disabled):hover {
+      .input:not(:read-only):hover:not(
+          :where(:disabled, [aria-disabled="true"])
+        ),
+      select.input:hover:not(:where(:disabled, [aria-disabled="true"])) {
         border-color: var(--soft);
       }
     }
@@ -186,7 +188,7 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       }
 
       @media (hover: hover) {
-        &:not(:disabled, :checked):hover {
+        &:not(:checked):hover:not(:where(:disabled, [aria-disabled="true"])) {
           background: var(--hover);
           border-color: var(--soft);
         }
@@ -247,7 +249,7 @@ html[data-ui="v2"] :is(code, kbd, pre) {
     }
 
     @media (hover: hover) {
-      .chip:not(.chip-on):hover {
+      .chip:not(.chip-on):hover:not(:where(:disabled, [aria-disabled="true"])) {
         background: var(--hover);
       }
     }
@@ -326,16 +328,16 @@ html[data-ui="v2"] :is(code, kbd, pre) {
     }
 
     @media (hover: hover) {
-      .stage-icon:hover {
+      .stage-icon:hover:not(:where(:disabled, [aria-disabled="true"])) {
         @apply bg-surface-2 text-fg;
       }
 
-      .stage-button:hover {
+      .stage-button:hover:not(:where(:disabled, [aria-disabled="true"])) {
         background: #2a2d37;
       }
 
       a.stage-chip:hover,
-      button.stage-chip:hover {
+      button.stage-chip:hover:not(:where(:disabled, [aria-disabled="true"])) {
         background: #3a3e4b;
         transform: translateY(-2px);
       }
@@ -390,7 +392,9 @@ html[data-ui="v2"] :is(.setting-rows, .setting-list):not(.setting-plain) {
   }
 
   @media (hover: hover) {
-    :is(a, button).setting-link:hover {
+    :is(a, button).setting-link:hover:not(
+        :where(:disabled, [aria-disabled="true"])
+      ) {
       background: var(--surface-2);
 
       .setting-mark {
@@ -648,11 +652,13 @@ html[data-ui="v2"] {
 
   @media (hover: hover) {
     a.go-row:hover,
-    button.go-row:hover {
+    button.go-row:hover:not(:where(:disabled, [aria-disabled="true"])) {
       background-color: var(--surface-2);
     }
 
-    :is(a, button):is(.setting-link, .go-row):hover {
+    :is(a, button):is(.setting-link, .go-row):hover:not(
+        :where(:disabled, [aria-disabled="true"])
+      ) {
       :is(.setting-mark, .go-mark) {
         rotate: -7deg;
         scale: 1.07;
@@ -668,7 +674,7 @@ html[data-ui="v2"] {
       }
     }
 
-    .fold-row:hover {
+    .fold-row:hover:not(:where(:disabled, [aria-disabled="true"])) {
       &::before {
         opacity: 1;
       }
@@ -678,26 +684,27 @@ html[data-ui="v2"] {
       }
     }
 
-    :is(a, button):hover > .face,
+    :is(a, button):hover:not(:where(:disabled, [aria-disabled="true"])) > .face,
     a[href^="/app/u/"]:hover > [role="img"] {
       scale: 1.07;
     }
 
-    :is(a, button):hover > .face:not(.face-bare),
+    :is(a, button):hover:not(:where(:disabled, [aria-disabled="true"]))
+      > .face:not(.face-bare),
     a[href^="/app/u/"]:hover > [role="img"] {
       box-shadow:
         0 0 0 3px var(--bg),
         0 0 0 5px var(--btn);
     }
 
-    .ink-link:hover {
+    .ink-link:hover:not(:where(:disabled, [aria-disabled="true"])) {
       color: var(--accent);
       background-size:
         100% 2px,
         100% 1px;
     }
 
-    .btn-text:not(:disabled):hover {
+    .btn-text:hover:not(:where(:disabled, [aria-disabled="true"])) {
       background-size: 100% 2px;
 
       &:not(.text-danger) {
@@ -705,7 +712,7 @@ html[data-ui="v2"] {
       }
     }
 
-    .switch:not(:disabled):hover {
+    .switch:hover:not(:where(:disabled, [aria-disabled="true"])) {
       box-shadow: 0 0 0 5px color-mix(in srgb, var(--fg) 8%, transparent);
     }
   }
@@ -760,7 +767,9 @@ html[data-ui="v2"] .drop-zone {
   }
 
   @media (hover: hover) {
-    &:hover .drop-icon > :first-child {
+    &:hover:not(:where(:disabled, [aria-disabled="true"]))
+      .drop-icon
+      > :first-child {
       animation: drop-in 480ms ease-out;
     }
   }
@@ -990,7 +999,7 @@ html[data-ui="v2"] {
   @media (hover: hover) {
     :is(.btn, .btn-icon, .btn-icon-bordered, .stage-icon, .stage-button):not(
         :disabled
-      ):hover {
+      ):hover:not(:where(:disabled, [aria-disabled="true"])) {
       > :is([data-icon="plus"], [data-icon="x"]) {
         rotate: 90deg;
       }
