@@ -798,5 +798,19 @@
   "settings_datasources_musicbrainz_brings": "Albums, artists and tracks.",
   "settings_datasources_coverart_brings": "Album covers, each under its own rights.",
   "settings_datasources_podcastindex_brings": "Shows and episodes.",
-  "settings_datasources_justwatch_brings": "Where to watch a title, through TMDB."
+  "settings_datasources_justwatch_brings": "Where to watch a title, through TMDB.",
+  "settings_shortcuts_try": "Press a shortcut to see what it does.",
+  "settings_shortcuts_everywhere": "Everywhere",
+  "settings_shortcuts_viewer_move": "Previous or next image",
+  "settings_shortcuts_mentions_move": "Previous or next suggestion",
+  "settings_import_simkl_step": "Sign in",
+  "settings_import_simkl_connect_title": "Connect your account, nothing to export",
+  "settings_import_simkl_connect_body": "Simkl asks for your agreement, then you come back here. You check everything before anything is written.",
+  "settings_import_simkl_brings_seen": "Movies, series and anime you watched",
+  "settings_import_simkl_brings_wanted": "What you want to watch",
+  "settings_import_simkl_brings_ratings": "Your ratings and memos",
+  "settings_import_simkl_cancelled_v2": "Sign-in cancelled. Nothing was imported.",
+  "settings_import_simkl_off_title": "Not available here yet",
+  "settings_import_simkl_off_body": "This instance isn't linked to Simkl: its administrator has to add a Simkl key (SIMKL_CLIENT_ID). In the meantime, you can import from another service.",
+  "settings_import_simkl_others": "See the other imports"
 }

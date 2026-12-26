@@ -798,5 +798,19 @@
   "settings_datasources_musicbrainz_brings": "Album, artisti e tracce.",
   "settings_datasources_coverart_brings": "Copertine degli album, ciascuna con i propri diritti.",
   "settings_datasources_podcastindex_brings": "Programmi ed episodi.",
-  "settings_datasources_justwatch_brings": "Dove guardare un titolo, tramite TMDB."
+  "settings_datasources_justwatch_brings": "Dove guardare un titolo, tramite TMDB.",
+  "settings_shortcuts_try": "Premi una scorciatoia per vedere cosa fa.",
+  "settings_shortcuts_everywhere": "Ovunque",
+  "settings_shortcuts_viewer_move": "Immagine precedente o successiva",
+  "settings_shortcuts_mentions_move": "Suggerimento precedente o successivo",
+  "settings_import_simkl_step": "Accesso",
+  "settings_import_simkl_connect_title": "Collega il tuo account, niente da esportare",
+  "settings_import_simkl_connect_body": "Simkl ti chiede il consenso, poi torni qui. Verifichi tutto prima che venga scritto qualcosa.",
+  "settings_import_simkl_brings_seen": "Film, serie e anime visti",
+  "settings_import_simkl_brings_wanted": "Quello che vuoi vedere",
+  "settings_import_simkl_brings_ratings": "I tuoi voti e i tuoi memo",
+  "settings_import_simkl_cancelled_v2": "Accesso annullato. Non è stato importato nulla.",
+  "settings_import_simkl_off_title": "Non ancora disponibile qui",
+  "settings_import_simkl_off_body": "Questa istanza non è collegata a Simkl: il suo amministratore deve aggiungere una chiave Simkl (SIMKL_CLIENT_ID). Nel frattempo puoi importare da un altro servizio.",
+  "settings_import_simkl_others": "Vedi le altre importazioni"
 }

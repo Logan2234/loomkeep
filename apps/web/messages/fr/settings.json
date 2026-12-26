@@ -798,5 +798,19 @@
   "settings_datasources_musicbrainz_brings": "Albums, artistes et pistes.",
   "settings_datasources_coverart_brings": "Pochettes, chacune sous ses propres droits.",
   "settings_datasources_podcastindex_brings": "Émissions et épisodes.",
-  "settings_datasources_justwatch_brings": "Où regarder un titre, par TMDB."
+  "settings_datasources_justwatch_brings": "Où regarder un titre, par TMDB.",
+  "settings_shortcuts_try": "Appuie sur un raccourci pour voir ce qu'il fait.",
+  "settings_shortcuts_everywhere": "Partout",
+  "settings_shortcuts_viewer_move": "Image précédente ou suivante",
+  "settings_shortcuts_mentions_move": "Suggestion précédente ou suivante",
+  "settings_import_simkl_step": "Connexion",
+  "settings_import_simkl_connect_title": "Connecte ton compte, rien à exporter",
+  "settings_import_simkl_connect_body": "Simkl te demande ton accord, puis tu reviens ici. Tu vérifies tout avant que quoi que ce soit soit écrit.",
+  "settings_import_simkl_brings_seen": "Films, séries et animés vus",
+  "settings_import_simkl_brings_wanted": "Ce que tu veux voir",
+  "settings_import_simkl_brings_ratings": "Tes notes et tes mémos",
+  "settings_import_simkl_cancelled_v2": "Connexion annulée. Rien n'a été importé.",
+  "settings_import_simkl_off_title": "Pas encore disponible ici",
+  "settings_import_simkl_off_body": "Cette instance n'est pas reliée à Simkl : son administrateur doit ajouter une clé Simkl (SIMKL_CLIENT_ID). En attendant, tu peux importer depuis un autre service.",
+  "settings_import_simkl_others": "Voir les autres imports"
 }

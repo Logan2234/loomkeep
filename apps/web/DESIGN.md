@@ -368,6 +368,16 @@ floating window and the phone's sheet:
 shape wherever a word qualifies what it sits beside, a feature or a state. 13px,
 in lower case, on a tint of its own colour, never outlined.
 
+**Pages of links** (help, support, data sources): sorted by what one comes for,
+never one grid of equal tiles. What matters most is a tile, the rest are
+`BlockRow`s, whose closing icon says whether another site opens. Copy speaks in
+the first person singular or not at all: there is one developer, never "we".
+
+**Keys** (`KeyCap`): one cap per key, lit when a shortcut is being shown.
+
+**Starter deck** (`lib/starter`): the title is never over the cover, which bears
+its own. Nothing in it is a cinema's: it also deals books and albums.
+
 **Lines of a block** (`.ruled-row`): parted by a rule that stops short of the
 edges, so that the line pointed at keeps its rounded corners.
 
