@@ -13,6 +13,7 @@ const gate = (domains: Domain[]): HomeGate => ({
   isDomainEnabled: (d) => domains.includes(d),
   socialEnabled: true,
   gamificationEnabled: true,
+  chatEnabled: true,
   isAdmin: false,
 });
 const ALL = [Domain.MEDIA, Domain.GAMES, Domain.BOOKS, Domain.MUSIC];
