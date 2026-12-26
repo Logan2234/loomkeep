@@ -64,7 +64,7 @@
       {m.admin_reports_reported_by()}
       <a
         href="/app/admin/users?q={report.reporter.username}"
-        class="text-fg decoration-dim underline underline-offset-4">
+        class="ink-link text-fg decoration-dim underline underline-offset-4">
         @{report.reporter.username}
       </a>
     {:else}

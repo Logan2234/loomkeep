@@ -16,6 +16,7 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-2-hover: var(--surface-2-hover, var(--surface-2));
   --color-hover: var(--hover);
   --color-border: var(--border);
   --color-fg: var(--fg);
@@ -24,6 +25,7 @@
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-btn: var(--btn);
+  --color-btn-hover: var(--btn-hover, var(--btn));
   --color-btn-fg: var(--btn-fg);
   --color-success: var(--success);
   --color-danger: var(--danger);

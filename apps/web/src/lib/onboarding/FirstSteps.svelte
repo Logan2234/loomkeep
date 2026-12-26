@@ -145,9 +145,7 @@
         {m.first_steps_all()}
         <Icon
           name="chevron-down"
-          class="h-4 w-4 transition-transform duration-200 {checklist.open
-            ? 'rotate-180'
-            : ''}" />
+          class="fold-chevron h-4 w-4 {checklist.open ? 'rotate-180' : ''}" />
       </button>
       {#if checklist.open}
         <ul

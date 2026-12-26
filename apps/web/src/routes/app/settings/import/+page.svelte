@@ -200,7 +200,7 @@
         hash: page.url.hash,
       }}
       href={source.href}
-      class="border-border bg-bg hover:border-accent hover:bg-surface-2 v2:border-transparent v2:bg-surface v2:gap-3.5 v2:rounded-[14px] v2:p-3.5 flex items-center gap-3 rounded-lg border p-4 transition-colors">
+      class="go-row border-border bg-bg hover:border-accent hover:bg-surface-2 v2:border-transparent v2:bg-surface v2:gap-3.5 v2:rounded-[14px] v2:p-3.5 flex items-center gap-3 rounded-lg border p-4 transition-colors">
       {@render sourceMark(source.type, domain, "text-accent")}
       <span class="flex-1">
         <span class="flex items-center gap-2 font-semibold">
@@ -213,7 +213,9 @@
           {source.description}
         </span>
       </span>
-      <Icon name="chevron-right" class="text-dim v2:h-4 v2:w-4 h-5 w-5" />
+      <Icon
+        name="chevron-right"
+        class="go-chevron text-dim v2:h-4 v2:w-4 h-5 w-5" />
     </a>
   {:else}
     <div
@@ -246,10 +248,13 @@
 {#snippet sourceMark(type: ImportSource, domain: Domain | null, tone: string)}
   {@const brand = IMPORT_SOURCE_BRANDS[type]}
   {#if brand}
-    <ProviderMark {brand} decorative class="v2:h-8 v2:w-8 h-6 w-6 shrink-0" />
+    <ProviderMark
+      {brand}
+      decorative
+      class="go-mark v2:h-8 v2:w-8 h-6 w-6 shrink-0" />
   {:else}
     <Icon
       name={domain ? DOMAINS[domain].icon : "table"}
-      class="{tone} v2:mx-0.5 v2:h-7 v2:w-7 h-6 w-6" />
+      class="go-mark {tone} v2:mx-0.5 v2:h-7 v2:w-7 h-6 w-6" />
   {/if}
 {/snippet}

@@ -116,11 +116,11 @@
       aria-expanded={open}
       aria-controls="{id}-details"
       onclick={() => (open = !open)}
-      class="flex min-h-14.5 w-full items-center gap-4 py-2 text-left">
+      class="fold-row flex min-h-14.5 w-full items-center gap-4 py-2 text-left">
       {@render summary()}
       <Icon
         name="chevron-down"
-        class="text-dim h-4 w-4 shrink-0 transition-transform duration-200 {open
+        class="fold-chevron text-dim h-4 w-4 shrink-0 {open
           ? 'rotate-180'
           : ''}" />
     </button>

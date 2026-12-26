@@ -7,7 +7,7 @@
     icon,
     children,
     iconClass = "text-accent v2:text-soft h-5 w-5 shrink-0",
-    chevronClass = "text-dim h-5 w-5 shrink-0",
+    chevronClass = "go-chevron text-dim h-5 w-5 shrink-0",
     class:
       className = "hover:bg-surface-2 flex items-center gap-3 px-4 py-3.5 transition-colors",
     ...link

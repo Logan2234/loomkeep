@@ -108,7 +108,7 @@
   }
 
   const linkClass =
-    "decoration-dim/50 hover:text-accent underline underline-offset-4 transition-colors hover:decoration-current";
+    "ink-link decoration-dim/50 hover:text-accent underline underline-offset-4 transition-colors hover:decoration-current";
 </script>
 
 <WorkStage

@@ -77,7 +77,7 @@
 </script>
 
 <li {id} use:scrollToAdminAnchor class="border-border scroll-mt-6 border-b">
-  <div class="flex min-h-14 items-center gap-3 py-2">
+  <div class="fold-row flex min-h-14 items-center gap-3 py-2">
     <button
       type="button"
       aria-expanded={open}
@@ -109,7 +109,7 @@
     {/if}
     <Icon
       name="chevron-down"
-      class="text-dim h-4 w-4 shrink-0 transition-transform duration-200 {open
+      class="fold-chevron text-dim h-4 w-4 shrink-0 {open
         ? 'rotate-180'
         : ''}" />
   </div>

@@ -530,3 +530,238 @@ html[data-ui="v2"] .legal-document {
     }
   }
 }
+
+/* What answers the pointer. One place, so that the same thing always moves the
+   same way: what leads somewhere lights up and its chevron moves on, what gets
+   chosen rises, everything gives a little when pressed. */
+html[data-ui="v2"] {
+  --ease-pop: cubic-bezier(0.3, 1.6, 0.5, 1);
+
+  /* A line or a tile that opens something. */
+  :is(a, button):is(.setting-link, .go-row) {
+    transition:
+      background-color 160ms,
+      color 160ms,
+      scale 120ms;
+
+    &:active {
+      scale: 0.985;
+    }
+  }
+
+  .setting-mark,
+  .go-mark {
+    transition:
+      rotate 260ms var(--ease-pop),
+      scale 260ms var(--ease-pop),
+      background-color 160ms;
+  }
+
+  .go-chevron {
+    transition:
+      translate 200ms ease-out,
+      color 160ms;
+  }
+
+  /* A line that unfolds: its ground runs a little past its text. */
+  .fold-row {
+    position: relative;
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 2px -0.75rem;
+      border-radius: 14px;
+      background: var(--surface);
+      opacity: 0;
+      transition: opacity 160ms;
+    }
+  }
+
+  .fold-chevron {
+    transition:
+      rotate 260ms ease-out,
+      translate 180ms ease-out;
+  }
+
+  /* A face, a medal: something small that opens a page. */
+  .face,
+  a[href^="/app/u/"] > [role="img"] {
+    transition:
+      scale 240ms var(--ease-pop),
+      box-shadow 180ms;
+  }
+
+  /* A link within a text: its line fills from the left. */
+  .ink-link {
+    padding-bottom: 1px;
+    background-image:
+      linear-gradient(currentcolor, currentcolor),
+      linear-gradient(
+        color-mix(in srgb, var(--dim) 45%, transparent),
+        color-mix(in srgb, var(--dim) 45%, transparent)
+      );
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size:
+      0 2px,
+      100% 1px;
+    text-decoration: none;
+    transition:
+      color 150ms,
+      background-size 240ms ease-out;
+  }
+
+  .btn-text {
+    background: linear-gradient(currentcolor, currentcolor) 0 100% / 0 2px
+      no-repeat;
+    transition:
+      color 150ms,
+      background-size 240ms ease-out;
+  }
+
+  /* The knob stretches under the finger, then lands with a small bounce. */
+  .switch {
+    transition:
+      background-color 180ms,
+      border-color 180ms,
+      box-shadow 160ms;
+  }
+
+  .switch-thumb {
+    transition:
+      translate 260ms var(--ease-pop),
+      width 140ms;
+  }
+
+  .switch:active {
+    .switch-thumb {
+      width: 1.25rem;
+    }
+
+    &.switch-on .switch-thumb {
+      translate: 0.875rem 0;
+    }
+  }
+
+  @media (hover: hover) {
+    a.go-row:hover,
+    button.go-row:hover {
+      background-color: var(--surface-2);
+    }
+
+    :is(a, button):is(.setting-link, .go-row):hover {
+      :is(.setting-mark, .go-mark) {
+        rotate: -7deg;
+        scale: 1.07;
+      }
+
+      .go-chevron {
+        translate: 5px 0;
+        color: var(--accent);
+      }
+
+      .streak-day {
+        translate: 0 -3px;
+      }
+    }
+
+    .fold-row:hover {
+      &::before {
+        opacity: 1;
+      }
+
+      .fold-chevron {
+        translate: 0 2px;
+      }
+    }
+
+    :is(a, button):hover > .face,
+    a[href^="/app/u/"]:hover > [role="img"] {
+      scale: 1.07;
+    }
+
+    :is(a, button):hover > .face:not(.face-bare),
+    a[href^="/app/u/"]:hover > [role="img"] {
+      box-shadow:
+        0 0 0 3px var(--bg),
+        0 0 0 5px var(--btn);
+    }
+
+    .ink-link:hover {
+      color: var(--accent);
+      background-size:
+        100% 2px,
+        100% 1px;
+    }
+
+    .btn-text:not(:disabled):hover {
+      background-size: 100% 2px;
+
+      &:not(.text-danger) {
+        color: var(--accent);
+      }
+    }
+
+    .switch:not(:disabled):hover {
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--fg) 8%, transparent);
+    }
+  }
+
+  .streak-day {
+    transition: translate 260ms var(--ease-pop) calc(var(--i) * 40ms);
+  }
+}
+
+/* A mouse gets the touch screen's answer too (app.css, base layer): what draws
+   no pressed state of its own dims while pressed. */
+@layer base {
+  @media (hover: hover) {
+    html[data-ui="v2"]
+      :where(
+        a[href],
+        button:not(:disabled),
+        [role="button"]:not([aria-disabled="true"]),
+        [role="tab"],
+        summary
+      ):not(
+        .btn,
+        .btn-icon,
+        .btn-icon-bordered,
+        .setting-link,
+        .go-row,
+        .switch,
+        [class*="active:"]
+      ):active {
+      opacity: 0.7;
+    }
+  }
+}
+
+/* A file to drop: the arrow falls into the tray, and the zone fills while one
+   is held over it. */
+@keyframes drop-in {
+  0% {
+    translate: 0 -30%;
+    opacity: 0;
+  }
+
+  60% {
+    translate: 0 8%;
+    opacity: 1;
+  }
+}
+
+html[data-ui="v2"] .drop-zone {
+  &.drop-over .drop-icon > :first-child {
+    animation: drop-in 480ms ease-out;
+  }
+
+  @media (hover: hover) {
+    &:hover .drop-icon > :first-child {
+      animation: drop-in 480ms ease-out;
+    }
+  }
+}

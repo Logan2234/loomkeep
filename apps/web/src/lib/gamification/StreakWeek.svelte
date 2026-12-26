@@ -35,11 +35,12 @@
   {#each week as active, i (i)}
     <span class="flex min-w-0 flex-1 flex-col items-center gap-1">
       <span
-        class="grid aspect-square w-full max-w-6.5 place-items-center rounded-full transition-colors duration-300 {active
-          ? 'bg-btn text-btn-fg'
+        style:--i={i}
+        class="grid aspect-square w-full max-w-6.5 place-items-center rounded-full {active
+          ? 'streak-day bg-btn text-btn-fg'
           : i === today
             ? 'shadow-[inset_0_0_0_2px_var(--btn)]'
-            : 'bg-surface-2'}">
+            : 'bg-surface-2 in-[.go-row:hover]:bg-(--surface-2-hover)'}">
         {#if active}<Icon name="flame" class="h-3/5 w-3/5" />{/if}
       </span>
       <span

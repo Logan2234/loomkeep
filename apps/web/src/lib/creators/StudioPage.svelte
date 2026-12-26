@@ -189,7 +189,7 @@
               href={studio.homepage}
               target="_blank"
               rel="noopener noreferrer"
-              class="decoration-dim/50 hover:text-accent underline underline-offset-4 transition-colors hover:decoration-current">
+              class="ink-link decoration-dim/50 hover:text-accent underline underline-offset-4 transition-colors hover:decoration-current">
               {m.media_official_site()}
             </a>
           </DetailRow>
@@ -343,7 +343,7 @@
                         ref: studio.parent,
                         studio: "COMPANY",
                       }}
-                      class="decoration-dim/50 hover:text-accent underline underline-offset-4 transition-colors hover:decoration-current">
+                      class="ink-link decoration-dim/50 hover:text-accent underline underline-offset-4 transition-colors hover:decoration-current">
                       {studio.parent.name}
                     </a>
                   {:else}

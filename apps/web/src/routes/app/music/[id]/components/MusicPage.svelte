@@ -479,7 +479,7 @@
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="decoration-dim/50 hover:text-accent underline underline-offset-4 transition-colors hover:decoration-current">
+                    class="ink-link decoration-dim/50 hover:text-accent underline underline-offset-4 transition-colors hover:decoration-current">
                     {link.label} ↗
                   </a>
                 </li>
