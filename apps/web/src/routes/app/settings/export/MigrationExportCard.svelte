@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import type { MigrationExportDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import { exportForGoodreads, exportForLetterboxd } from "#lib/api/client.js";
@@ -127,9 +128,12 @@
           disabled={exportMut.loading}
           onclick={() => exportMut.mutate(service.id)}>
           <Icon name="download" class="mr-1.5 inline h-4 w-4" />
-          {exportMut.loading && exportMut.variables === service.id
-            ? m.settings_export_action_loading()
-            : service.action}
+          <BusyLabel
+            busy={exportMut.loading && exportMut.variables === service.id}
+            done={!exportMut.error}
+            busyLabel={m.settings_export_action_loading()}>
+            {service.action}
+          </BusyLabel>
         </button>
       </div>
     {/each}

@@ -309,6 +309,12 @@
                 : formatDate(advanced[key], DATE_MEDIUM_OPTIONS),
       })),
   );
+
+  // The name is the row's one link; a click anywhere else follows it too.
+  function onRowClick(e: MouseEvent, id: string) {
+    if ((e.target as HTMLElement).closest("a")) return;
+    void goto(`/app/admin/users/${id}`);
+  }
 </script>
 
 <div>
@@ -569,11 +575,12 @@
                   animate:flip={{ duration: reduced ? 0 : 160 }}
                   in:fade|global={{ duration: reduced ? 0 : 140 }}
                   out:fade={{ duration: reduced ? 0 : 100 }}
-                  class="border-border hover:bg-surface-2/60 border-b transition-colors last:border-b-0">
+                  class="border-border hover:bg-surface-2/60 v2:hover:bg-hover cursor-pointer border-b transition-colors last:border-b-0"
+                  onclick={(e) => onRowClick(e, u.id)}>
                   <td class="v2:px-0 px-4 py-3">
                     <a
                       href="/app/admin/users/{u.id}"
-                      class="hover:bg-surface-2 -m-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg p-2 text-left transition-colors">
+                      class="-m-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg p-2 text-left">
                       <span class="relative shrink-0">
                         <Avatar seed={u.username} url={u.avatarUrl} size={36} />
                         {#if u.online}

@@ -87,6 +87,9 @@
     csvExportMut.mutate({ domain, slug });
   }
 
+  const exportingCsv = (domain: Domain) =>
+    csvExportMut.loading && csvExportMut.variables?.domain === domain;
+
   const exportableDomains = CSV_DOMAINS.filter((d) => !d.comingSoon);
   const plannedDomains = CSV_DOMAINS.filter((d) => d.comingSoon)
     .map((d) => d.label)
@@ -133,10 +136,11 @@
               disabled={csvExportMut.loading}
               onclick={() => downloadCsv(d.domain, d.slug)}>
               <Icon name="download" class="mr-1.5 inline h-4 w-4" />
-              {csvExportMut.loading &&
-              csvExportMut.variables?.domain === d.domain
-                ? m.settings_export_action_loading()
-                : `${d.label} (CSV)`}
+              <BusyLabel
+                busy={exportingCsv(d.domain)}
+                busyLabel={m.settings_export_action_loading()}>
+                {`${d.label} (CSV)`}
+              </BusyLabel>
             </button>
           {/each}
         </div>
@@ -231,9 +235,12 @@
             disabled={csvExportMut.loading}
             onclick={() => downloadCsv(d.domain, d.slug)}>
             <Icon name="download" class="h-4 w-4" />
-            {csvExportMut.loading && csvExportMut.variables?.domain === d.domain
-              ? m.settings_export_action_loading()
-              : "CSV"}
+            <BusyLabel
+              busy={exportingCsv(d.domain)}
+              done={!csvExportMut.error}
+              busyLabel={m.settings_export_action_loading()}>
+              CSV
+            </BusyLabel>
           </button>
         </li>
       {/each}

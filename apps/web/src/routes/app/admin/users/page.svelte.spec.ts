@@ -4,7 +4,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, page, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen, waitFor } from "@testing-library/svelte";
+import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -53,6 +53,17 @@ beforeEach(() => {
 });
 
 describe("Admin users table", () => {
+  it("opens the account from anywhere on its row", async () => {
+    renderWithQuery(Page, {});
+    const row = (await screen.findByRole("link", { name: /Camille/ })).closest(
+      "tr",
+    )!;
+
+    await userEvent.click(within(row).getByText("03/14/26"));
+
+    expect(goto).toHaveBeenCalledWith("/app/admin/users/u1");
+  });
+
   it("links each account to its own page and shows its new facts", async () => {
     renderWithQuery(Page, {});
 
