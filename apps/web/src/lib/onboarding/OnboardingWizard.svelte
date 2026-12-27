@@ -72,6 +72,7 @@
   import Avatar from "../ui/Avatar.svelte";
   import BrandMark from "../ui/BrandMark.svelte";
   import EditAvatarModal from "../profile/EditAvatarModal.svelte";
+  import ProfileEditor from "../profile/ProfileEditor.svelte";
   import GhostSwitchModal from "../profile/GhostSwitchModal.svelte";
   import EarlyAccessBadge from "../premium/EarlyAccessBadge.svelte";
   import Icon from "../ui/Icon.svelte";
@@ -1120,7 +1121,16 @@
   </div>
 {/snippet}
 
-{#if avatarModalOpen && auth.user}
+{#if avatarModalOpen && auth.user && isUiV2()}
+  <ProfileEditor
+    user={auth.user}
+    view="photo"
+    photoOnly
+    onSaved={({ avatarUrl }) => {
+      if (auth.user) auth.user.avatarUrl = avatarUrl;
+    }}
+    onclose={() => (avatarModalOpen = false)} />
+{:else if avatarModalOpen && auth.user}
   <EditAvatarModal
     seed={auth.user.username}
     avatarUrl={auth.user.avatarUrl}

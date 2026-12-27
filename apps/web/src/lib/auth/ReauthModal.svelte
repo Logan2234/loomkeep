@@ -28,6 +28,7 @@
   import { platformAuthenticatorIsAvailable } from "@simplewebauthn/browser";
   import { fly, scale } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
+  import OtpInput from "./OtpInput.svelte";
   import Modal from "../ui/Modal.svelte";
   import PasswordInput from "./PasswordInput.svelte";
 
@@ -182,28 +183,39 @@
             {m.reauth_webauthn_use()}
           </button>
         {:else if method === "totp"}
-          <label class="block">
-            <span class="mb-1.5 block text-sm font-semibold">
-              {m.common_code()}
-            </span>
-            <!-- svelte-ignore a11y_autofocus -->
-            <input
-              type="text"
-              name="code"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              enterkeyhint="done"
-              autofocus
-              class="input font-mono text-lg tracking-[0.3em]"
-              placeholder="000000"
-              aria-describedby="reauth-code-hint"
-              disabled={confirmMut.loading}
-              value={code}
-              oninput={(e) => {
-                code = normalizeCodeInput(e.currentTarget, OTP_CODE_LENGTH);
-                if (code.length === OTP_CODE_LENGTH) submit("totp");
-              }} />
-          </label>
+          {#if isUiV2()}
+            <!-- A refused code empties the boxes. -->
+            {#key confirmMut.error}
+              <OtpInput
+                length={OTP_CODE_LENGTH}
+                label={m.common_code()}
+                oninput={(typed) => (code = typed)}
+                oncomplete={() => submit("totp")} />
+            {/key}
+          {:else}
+            <label class="block">
+              <span class="mb-1.5 block text-sm font-semibold">
+                {m.common_code()}
+              </span>
+              <!-- svelte-ignore a11y_autofocus -->
+              <input
+                type="text"
+                name="code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                enterkeyhint="done"
+                autofocus
+                class="input font-mono text-lg tracking-[0.3em]"
+                placeholder="000000"
+                aria-describedby="reauth-code-hint"
+                disabled={confirmMut.loading}
+                value={code}
+                oninput={(e) => {
+                  code = normalizeCodeInput(e.currentTarget, OTP_CODE_LENGTH);
+                  if (code.length === OTP_CODE_LENGTH) submit("totp");
+                }} />
+            </label>
+          {/if}
           <p id="reauth-code-hint" class="text-dim text-sm">
             {m.auth_mfa_code_totp_hint()}
           </p>

@@ -838,5 +838,14 @@
   "settings_export_csv_hint": "Un tableau à ouvrir ou à importer ailleurs.",
   "settings_sessions_others": "Les autres",
   "settings_sessions_others_hint": "Un appareil que tu ne reconnais pas ? Déconnecte-le et change ton mot de passe.",
-  "settings_privacy_others_see": "Ce que les autres voient"
+  "settings_privacy_others_see": "Ce que les autres voient",
+  "settings_ghost_now_one": "Trouvable, suivi par 1 personne",
+  "settings_ghost_now_many": "Trouvable, suivi par {count} personnes",
+  "settings_ghost_now_none": "Trouvable, on peut te suivre",
+  "settings_ghost_after_title": "Un pseudonyme",
+  "settings_ghost_after": "Introuvable, sans abonnés",
+  "settings_ghost_followers": "Abonnés retirés",
+  "settings_ghost_requests": "Abonnements annulés",
+  "settings_ghost_lists": "Listes qui deviennent privées",
+  "settings_ghost_back": "Si tu reviens un jour en Public ou en Privé, tes critiques et commentaires reprendront ton nom."
 }

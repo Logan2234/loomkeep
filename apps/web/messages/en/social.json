@@ -629,5 +629,12 @@
   "chat_list_ranked_by": "Ranked by {name}, {works}",
   "chat_list_ranked_by_you": "Ranked by you, {works}",
   "chat_pick_said": "Drawn at random, among {works}",
-  "chat_pick_said_shared": "Drawn at random, among {works} in common"
+  "chat_pick_said_shared": "Drawn at random, among {works} in common",
+  "profile_photo_pick": "Choose a photo",
+  "profile_photo_pick_other": "Choose another",
+  "profile_photo_remove": "Remove",
+  "profile_photo_keep": "Keep this framing",
+  "profile_photo_zoom": "Zoom",
+  "profile_photo_frame": "Framing. Drag the photo, or use the arrow keys.",
+  "profile_photo_unreadable": "This photo can't be read. Try another one."
 }

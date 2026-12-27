@@ -1,12 +1,13 @@
 import type { MfaStatusDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MfaSection from "./MfaSection.svelte";
 import SecuritySection from "./SecuritySection.svelte";
 
@@ -27,6 +28,8 @@ const MFA_STATUS: MfaStatusDto = {
 };
 
 let sentCode: unknown;
+
+afterEach(() => applyUiVersion(false));
 
 beforeEach(() => {
   sentCode = undefined;
@@ -128,6 +131,28 @@ describe("email change confirmation code", () => {
     await user.click(
       within(dialog).getByRole("button", { name: m.common_confirm() }),
     );
+
+    await waitFor(() => expect(sentCode).toBe("123456"));
+  });
+
+  it("sends a pasted code by itself from the six boxes of the V2", async () => {
+    applyUiVersion(true);
+    const user = userEvent.setup();
+    renderWithQuery(SecuritySection, {});
+
+    await user.click(
+      screen.getAllByRole("button", { name: m.common_edit() })[1],
+    );
+    await user.type(
+      await screen.findByLabelText(
+        new RegExp(`^${m.settings_new_email_label()}`),
+      ),
+      "new@example.com{Enter}",
+    );
+    const boxes = await screen.findAllByRole("textbox");
+    expect(boxes).toHaveLength(6);
+    await user.click(boxes[0]);
+    await user.paste("123 456");
 
     await waitFor(() => expect(sentCode).toBe("123456"));
   });

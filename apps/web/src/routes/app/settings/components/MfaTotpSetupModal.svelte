@@ -1,6 +1,8 @@
 <script lang="ts">
   import ModalFormActions from "#lib/ui/ModalFormActions.svelte";
   import QrCode from "#lib/ui/QrCode.svelte";
+  import OtpInput from "#lib/auth/OtpInput.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { normalizeCodeInput } from "#lib/auth/one-time-code.js";
@@ -59,24 +61,34 @@
         onconfirm();
       }}>
       <p class="text-sm">{m.settings_mfa_totp_confirm_hint()}</p>
-      <label class="block">
-        <span class="mb-1.5 block text-sm font-semibold">
-          {m.common_code()}
-        </span>
-        <input
-          type="text"
-          name="code"
-          inputmode="numeric"
-          autocomplete="one-time-code"
-          minlength={OTP_CODE_LENGTH}
-          required
-          enterkeyhint="done"
-          class="input font-mono text-lg tracking-[0.3em]"
-          placeholder="000000"
-          value={code}
-          oninput={(e) =>
-            (code = normalizeCodeInput(e.currentTarget, OTP_CODE_LENGTH))} />
-      </label>
+      {#if isUiV2()}
+        {#key invalid}
+          <OtpInput
+            length={OTP_CODE_LENGTH}
+            label={m.common_code()}
+            oninput={(typed) => (code = typed)}
+            oncomplete={() => busy || onconfirm()} />
+        {/key}
+      {:else}
+        <label class="block">
+          <span class="mb-1.5 block text-sm font-semibold">
+            {m.common_code()}
+          </span>
+          <input
+            type="text"
+            name="code"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            minlength={OTP_CODE_LENGTH}
+            required
+            enterkeyhint="done"
+            class="input font-mono text-lg tracking-[0.3em]"
+            placeholder="000000"
+            value={code}
+            oninput={(e) =>
+              (code = normalizeCodeInput(e.currentTarget, OTP_CODE_LENGTH))} />
+        </label>
+      {/if}
       {#if invalid}
         <p class="text-danger text-sm">
           {m.settings_mfa_totp_invalid_code()}
