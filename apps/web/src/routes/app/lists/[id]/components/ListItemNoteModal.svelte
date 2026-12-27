@@ -66,12 +66,12 @@
     }}>
     {#if v2}
       <div
-        class="paper focus-within:ring-accent rounded-2xl px-4.5 pt-4 pb-3 focus-within:ring-2">
+        class="bg-surface-2 focus-within:ring-accent rounded-2xl px-4.5 pt-4 pb-3 focus-within:ring-2">
         <textarea
           id="list-item-note"
           name="note"
           aria-label={m.list_item_note_label()}
-          class="field-sizing-content min-h-20 w-full resize-none bg-transparent leading-relaxed font-medium placeholder:text-(--dim) focus-visible:outline-none!"
+          class="field-sizing-content min-h-20 w-full resize-none bg-transparent leading-relaxed focus-visible:outline-none!"
           maxlength={LIST_LIMITS.itemNote}
           placeholder={m.list_item_note_placeholder()}
           bind:value={draft}></textarea>

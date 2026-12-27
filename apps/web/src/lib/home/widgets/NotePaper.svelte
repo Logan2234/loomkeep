@@ -97,3 +97,20 @@
     {/snippet}
   </Modal>
 {/if}
+
+<style>
+  /* The same paper in both themes, so its ink is its own too. */
+  .paper {
+    --fg: #2b1f08;
+    --soft: #43330f;
+    --dim: #5a4617;
+    --accent: #6a3d00;
+    --surface: #f7d489;
+    --surface-2: rgb(43 31 8 / 0.12);
+    --border: rgb(43 31 8 / 0.28);
+    --field: #5a4617;
+
+    background: linear-gradient(160deg, #f7d489, #efbd58);
+    color: var(--fg);
+  }
+</style>

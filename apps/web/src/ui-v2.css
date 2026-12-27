@@ -295,22 +295,6 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       }
     }
 
-    /* What someone wrote for themselves. The same paper in both themes, so its
-       ink is its own too. */
-    .paper {
-      --fg: #2b1f08;
-      --soft: #43330f;
-      --dim: #5a4617;
-      --accent: #6a3d00;
-      --surface: #f7d489;
-      --surface-2: rgb(43 31 8 / 0.12);
-      --border: rgb(43 31 8 / 0.28);
-      --field: #5a4617;
-
-      background: linear-gradient(160deg, #f7d489, #efbd58);
-      color: var(--fg);
-    }
-
     /* The number typed between a minus and a plus. */
     .number-big {
       @apply font-display w-36 min-w-0 appearance-none rounded-2xl bg-transparent text-center text-5xl font-extrabold tabular-nums;

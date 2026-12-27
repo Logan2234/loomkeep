@@ -174,8 +174,8 @@ than with an empty field.
   about: the work, the person, else an icon. No cross: its two buttons answer it.
 - A choice that opens another folds the rest: the tile picked in a report stays
   alone, with "Change", above what it asks next.
-- What someone wrote for themselves sits on `.paper`: the home's note, a work's
-  note in a list.
+- Paper is the home's Note widget only: a work's note in a list is a quiet filled
+  field, next to an amber button.
 - Who may do something is one list to tick, the search above it, never a tab for
   those who can and a tab for the others.
 - Large images: thumbnails instead of dots, the place in the set at the top.
