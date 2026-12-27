@@ -12,6 +12,7 @@
   import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import PageError from "#lib/ui/PageError.svelte";
+  import { landing } from "#lib/share/shared-poster.svelte.js";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import { buildGallery } from "#lib/ui/gallery.js";
   import Lightbox from "#lib/ui/Lightbox.svelte";
@@ -71,7 +72,7 @@
     backHref="/app/podcasts" />
 {/if}
 
-{#if detail}
+{#if detail && !landing.held}
   <PodcastPage
     {detail}
     {entry}

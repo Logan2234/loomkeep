@@ -22,6 +22,7 @@
   import PageError from "#lib/ui/PageError.svelte";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import { mediaWork } from "#lib/chat/work-search.js";
+  import { landing } from "#lib/share/shared-poster.svelte.js";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import { mediaCompletionEstimate } from "#lib/media/media-completion-estimate.js";
@@ -209,7 +210,7 @@
   <PageError message={error} stale={!!detail} icon="tv" backHref="/app/media" />
 {/if}
 
-{#if detail}
+{#if detail && !landing.held}
   <MediaPage
     {detail}
     extras={extras ?? undefined}

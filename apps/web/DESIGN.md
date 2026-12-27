@@ -344,7 +344,9 @@ than with an empty field.
   menu. Only a picture gives it a minimum height: without one, it is as tall
   as what it says. The status is the only solid pill and opens a small menu to change it;
   the other pills, the ratings and the back button are dark glass, in both
-  themes. On a phone, no poster over a picture; a cover alone is centred.
+  themes. On a phone, over a picture, the poster is small, right of the
+  title: a tapped card flies to it, and it opens the pictures. A cover alone is
+  centred.
 - One yellow button per page: the next step ("S3 E1 watched", "Reading
   session"). Done, it turns quiet ("Rewatch"). Not tracked, "Add to my library"
   stands with lists, the discussion and sharing only (listing a work doesn't

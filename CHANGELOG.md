@@ -50,6 +50,8 @@ history from before it was started.
 - Episodes are written the same way across the app: "S1 E3" where room is
   short, instead of three different forms.
 - Framing a profile photo: zoom buttons, and a line that says to drag it.
+- On a phone, a film's, a series' or a game's page shows its poster again, beside
+  the title: a tapped card flies to it, and it opens the pictures.
 - When a catalog is down, the page of a game, a book, an album or a podcast
   already known to the instance no longer says that it won't open above its own
   content: one line says the catalog is unavailable.

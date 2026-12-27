@@ -4,7 +4,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import PageError from "#lib/ui/PageError.svelte";
-  import { pendingPortrait } from "#lib/share/shared-poster.svelte.js";
+  import { landing, pendingPortrait } from "#lib/share/shared-poster.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { CreatorSource } from "@loomkeep/shared/contracts";
   import PersonPage from "./components/PersonPage.svelte";
@@ -49,7 +49,7 @@
 
 {#if personQuery.error}
   <PageError message={personQuery.error} icon="user" backHref={home} />
-{:else if person}
+{:else if person && !landing.held}
   <PersonPage
     {person}
     {credits}

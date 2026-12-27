@@ -98,8 +98,8 @@ describe("formatRuntime", () => {
     overwriteGetLocale(() => "fr");
     expect(formatRuntime(45)).toBe("45 min");
     expect(formatRuntime(120)).toBe("2 h");
-    expect(formatRuntime(125)).toBe("2 h 05");
-    expect(formatRuntime(169)).toBe("2 h 49");
+    expect(formatRuntime(125)).toBe("2 h 05");
+    expect(formatRuntime(169)).toBe("2 h 49");
   });
 });
 
