@@ -29,7 +29,7 @@
   <a href="https://github.com/Logan2234/loomkeep/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/Logan2234/loomkeep"></a>
 </p>
 
-![A title's page in Loomkeep: progress, rating and what's next](.github/assets/screenshot.webp)
+![Loomkeep's home: the show in progress, this week's releases, games and books](.github/assets/screenshot.webp)
 
 ## What it does
 

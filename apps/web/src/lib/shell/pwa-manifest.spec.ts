@@ -43,4 +43,21 @@ describe("PWA manifest images", () => {
       expect([...bytes.subarray(0, signature.length)]).toEqual(signature);
     },
   );
+
+  it.each(screenshots.map(({ src, sizes }) => [src, sizes]))(
+    "%s is %s",
+    (src, sizes) => {
+      const bytes = readFileSync(
+        new URL(`../../../static${src}`, import.meta.url),
+      );
+      // The frame header (SOF0 or SOF2) holds the height, then the width.
+      const frame = bytes.findIndex(
+        (byte, i) => byte === 0xff && [0xc0, 0xc2].includes(bytes[i + 1]),
+      );
+      const height = bytes.readUInt16BE(frame + 5);
+      const width = bytes.readUInt16BE(frame + 7);
+
+      expect(`${width}x${height}`).toBe(sizes);
+    },
+  );
 });
