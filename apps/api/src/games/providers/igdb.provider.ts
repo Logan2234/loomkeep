@@ -30,7 +30,6 @@ import type {
 import type { GameSummaryResponseDto } from "../dto/game-summary-response.dto";
 import type { GameTimeToBeatResponseDto } from "../dto/game-time-to-beat-response.dto";
 import type {
-  GameCatalogProvider,
   ProviderGameDetails,
   ProviderGameSaga,
 } from "./game-provider.types";
@@ -176,7 +175,7 @@ interface TwitchToken {
  * expiry.
  */
 @Injectable()
-export class IgdbProvider implements GameCatalogProvider {
+export class IgdbProvider {
   private token: { value: string; expiresAt: number } | null = null;
   private readonly client: ProviderHttpClient;
 

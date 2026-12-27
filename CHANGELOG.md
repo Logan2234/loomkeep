@@ -33,12 +33,19 @@ history from before it was started.
 - A malformed `SMTP_FROM` is now refused instead of repaired, and no email
   leaves: check that yours is `noreply@example.com` or
   `Loomkeep <noreply@example.com>`, without quotes around the whole value.
+- `GET /api/media/entries/{id}/episodes`, which the app stopped using, is
+  removed: read `GET /api/media/{type}/{sourceId}` instead, which has the same
+  seasons and watch counts. The `legacyIncomplete` field of readings and
+  playthroughs, which nothing showed, is dropped with its columns.
 
 ### Other changes
 
 - When a catalog is down, the page of a game, a book, an album or a podcast
   already known to the instance no longer says that it won't open above its own
   content: one line says the catalog is unavailable.
+- An import tells the titles the catalogue didn't answer for from the ones it
+  doesn't have, and offers to analyze again instead of matching them by hand.
+- Admin › Users › Invitations says when each invitation was last emailed.
 - In the administration, an account's page says how many reviews, comments,
   follows, lists and reports it has before you open them, and names its devices
   ("Chrome on Linux"). The newsletter page no longer filters by date.

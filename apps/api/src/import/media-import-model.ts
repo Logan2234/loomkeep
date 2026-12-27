@@ -42,6 +42,11 @@ export interface ImportShow {
    * search second-guesses an exact id. Absent: resolved by the plan.
    */
   match?: ImportMatchResponseDto | null;
+  /**
+   * With a `null` match: the catalogue didn't answer, so the title may well
+   * exist, and the plan says so.
+   */
+  lookupFailed?: boolean;
   /** Distinct watched episodes; empty means the show is only on the watchlist. */
   episodes: ImportWatchedEpisode[];
   /** The source's own 1-10 rating, when it has one. */
@@ -100,6 +105,8 @@ export interface ImportMovie {
   externalIds: ExternalIdMap;
   /** Same contract as {@link ImportShow.match}. */
   match?: ImportMatchResponseDto | null;
+  /** Same contract as {@link ImportShow.lookupFailed}. */
+  lookupFailed?: boolean;
 }
 
 /**
@@ -120,6 +127,8 @@ export interface ImportListFilm {
   note?: string | null;
   /** Same contract as {@link ImportShow.match}. */
   match?: ImportMatchResponseDto | null;
+  /** Same contract as {@link ImportShow.lookupFailed}. */
+  lookupFailed?: boolean;
 }
 
 /**
@@ -143,4 +152,6 @@ export interface ParsedImport {
    * counted as unresolved in the plan since there is no item to show them on.
    */
   unplaced?: number;
+  /** How many of `unplaced` are down to the catalogue not answering. */
+  unplacedByOutage?: number;
 }

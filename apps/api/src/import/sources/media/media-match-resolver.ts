@@ -1,11 +1,17 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { Injectable } from "@nestjs/common";
+import { AppException } from "../../../common/app.exception";
 import type { MediaSummaryResponseDto } from "../../../media/dto/media-summary-response.dto";
 import { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import { hasTitle } from "../../import-values.util";
 import type { ImportMovie, ImportShow } from "../../media-import-model";
 
-/** Catalogue resolution contract shared by media import sources. */
+/**
+ * Catalogue resolution contract shared by media import sources. `null` is a
+ * title the catalogue doesn't know; a catalogue that doesn't answer throws,
+ * so the plan never passes an outage off as a missing title.
+ */
 export interface MediaImportMatchResolver {
   resolveShow(show: ImportShow): Promise<ImportMatchResponseDto | null>;
   resolveMovie(movie: ImportMovie): Promise<ImportMatchResponseDto | null>;
@@ -25,73 +31,63 @@ export class MediaMatchResolver implements MediaImportMatchResolver {
    * Resolve a show to a catalogue match: a TMDB id (when the source has one)
    * settles it in a single call; otherwise fall back to TVDB, then IMDb.
    */
-  async resolveShow(show: ImportShow): Promise<ImportMatchResponseDto | null> {
-    const { tmdb, tvdb, imdb } = show.externalIds;
-
-    if (tmdb) {
-      try {
-        return toMatch(await this.tmdb.getSeriesSummaryByTmdbId(tmdb));
-      } catch {
-        // Stale/removed id — fall through to the next external id.
-      }
-    }
-
-    if (tvdb) {
-      try {
-        const summary = await this.tmdb.findSeriesSummaryByTvdbId(tvdb);
-        if (summary) return toMatch(summary);
-      } catch {
-        // Fall through.
-      }
-    }
-
-    if (imdb) {
-      try {
-        const summary = await this.tmdb.findSeriesSummaryByImdbId(imdb);
-        if (summary) return toMatch(summary);
-      } catch {
-        // Fall through.
-      }
-    }
-
-    return null;
+  resolveShow({
+    externalIds: { tmdb, tvdb, imdb },
+  }: ImportShow): Promise<ImportMatchResponseDto | null> {
+    return firstMatch([
+      tmdb && (() => this.tmdb.getSeriesSummaryByTmdbId(tmdb)),
+      tvdb && (() => this.tmdb.findSeriesSummaryByTvdbId(tvdb)),
+      imdb && (() => this.tmdb.findSeriesSummaryByImdbId(imdb)),
+    ]);
   }
 
   /**
    * Resolve a movie to a catalogue match: TMDB id, then IMDb id, then a
    * confident title/year search as a last resort (TV Time carries neither id).
    */
-  async resolveMovie(
-    movie: ImportMovie,
-  ): Promise<ImportMatchResponseDto | null> {
-    const { tmdb, imdb } = movie.externalIds;
-
-    if (tmdb) {
-      try {
-        return toMatch(await this.tmdb.getMovieSummaryByTmdbId(tmdb));
-      } catch {
-        // Fall through.
-      }
-    }
-
-    if (imdb) {
-      try {
-        const summary = await this.tmdb.findMovieSummaryByImdbId(imdb);
-        if (summary) return toMatch(summary);
-      } catch {
-        // Fall through.
-      }
-    }
-
-    try {
-      const summaries = await this.tmdb.search(movie.title, "MOVIE");
-      const match = pickMovie(summaries, movie.title, movie.year);
-      return match ? toMatch(match) : null;
-    } catch {
-      return null;
-    }
+  resolveMovie({
+    title,
+    year,
+    externalIds: { tmdb, imdb },
+  }: ImportMovie): Promise<ImportMatchResponseDto | null> {
+    return firstMatch([
+      tmdb && (() => this.tmdb.getMovieSummaryByTmdbId(tmdb)),
+      imdb && (() => this.tmdb.findMovieSummaryByImdbId(imdb)),
+      async () =>
+        pickMovie(await this.tmdb.search(title, "MOVIE"), title, year),
+    ]);
   }
 }
+
+/**
+ * The first lookup's hit, in order. One that fails leaves the next a chance;
+ * its error only comes out when none of them finds the title.
+ */
+async function firstMatch(
+  lookups: (
+    (() => Promise<MediaSummaryResponseDto | null>) | string | undefined
+  )[],
+): Promise<ImportMatchResponseDto | null> {
+  let outage: unknown = null;
+
+  for (const lookup of lookups) {
+    if (typeof lookup !== "function") continue;
+
+    try {
+      const summary = await lookup();
+      if (summary) return toMatch(summary);
+    } catch (err) {
+      if (!isUnknownId(err)) outage ??= err;
+    }
+  }
+
+  if (outage) throw outage;
+  return null;
+}
+
+/** An id the catalogue has removed or merged, as opposed to an outage. */
+export const isUnknownId = (err: unknown): boolean =>
+  err instanceof AppException && err.code === ErrorCode.CatalogItemNotFound;
 
 export function toMatch(
   summary: MediaSummaryResponseDto,

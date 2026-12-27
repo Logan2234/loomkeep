@@ -2,7 +2,6 @@ import { Logger } from "@nestjs/common";
 import { vi, type Mock } from "vitest";
 import type { AgeGateService } from "../users/age-gate.service";
 import { MediaCatalogController } from "./media-catalog.controller";
-import type { MediaItemService } from "./media-item.service";
 
 const user = { sub: "user-1" } as never;
 
@@ -13,7 +12,6 @@ describe("MediaCatalogController.search", () => {
     } as unknown as AgeGateService;
 
     return new MediaCatalogController(
-      {} as MediaItemService,
       ageGate,
       { searchPage } as never,
       {} as never,
@@ -81,12 +79,7 @@ describe("MediaCatalogController.getDiscoverShelf", () => {
     const ageGate = {
       allowsAdultContent: vi.fn().mockResolvedValue(allowAdult),
     } as unknown as AgeGateService;
-    return new MediaCatalogController(
-      {} as MediaItemService,
-      ageGate,
-      {} as never,
-      { shelf } as never,
-    );
+    return new MediaCatalogController(ageGate, {} as never, { shelf } as never);
   }
 
   it("refuses a shelf it doesn't know", async () => {
@@ -130,7 +123,6 @@ describe("MediaCatalogController.getDiscover", () => {
       shelves: ["cinema", "trending"],
     });
     const controller = new MediaCatalogController(
-      {} as MediaItemService,
       {} as AgeGateService,
       {} as never,
       { shelves } as never,

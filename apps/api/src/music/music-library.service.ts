@@ -17,11 +17,10 @@ import { ListItemService } from "../lists/list-item.service";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   addToList,
-  afterCursor,
   applyBulkUpdate,
-  applyToEntries,
-  assertBulkTarget,
   assertBulkUpdate,
+  bulkDeleteEntries,
+  bulkTargetWhere,
   filterBatchQuery,
   splitBatch,
 } from "../work/bulk-entries.util";
@@ -238,27 +237,23 @@ export class MusicLibraryService {
     userId: string,
     target: BulkEntriesTargetBody,
   ): Promise<BulkEntriesResultResponseDto> {
-    assertBulkTarget(target);
-    const rows = await this.prisma.musicEntry.findMany({
-      where: this.bulkWhere(userId, target),
-      ...filterBatchQuery(target),
-      select: { id: true },
-    });
-    const { batch, next } = splitBatch(rows, target);
-    const result = await applyToEntries(batch, async (e) => {
-      await this.deleteEntry(userId, e.id);
-      return true;
-    });
-    return { ...result, next };
+    return bulkDeleteEntries(
+      target,
+      (batch) =>
+        this.prisma.musicEntry.findMany({
+          where: this.bulkWhere(userId, target),
+          ...batch,
+          select: { id: true },
+        }),
+      (entryId) => this.deleteEntry(userId, entryId),
+    );
   }
 
   private bulkWhere(
     userId: string,
     target: BulkEntriesTargetBody,
   ): Prisma.MusicEntryWhereInput {
-    return target.filters
-      ? { AND: [musicEntryWhere(userId, target.filters), afterCursor(target)] }
-      : { userId, id: { in: target.ids ?? [] } };
+    return bulkTargetWhere(userId, target, musicEntryWhere);
   }
 
   async updateEntry(

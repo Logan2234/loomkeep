@@ -184,6 +184,13 @@
     }
     const dates = dateLine(invitation);
     if (dates) parts.push(dates);
+    if (invitation.emailedAt) {
+      parts.push(
+        m.admin_invitations_emailed_on({
+          date: formatDate(invitation.emailedAt),
+        }),
+      );
+    }
     if (invitation.createdByName) {
       parts.push(
         m.admin_invitations_created_by({ name: invitation.createdByName }),

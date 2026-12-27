@@ -15,6 +15,7 @@ import {
   summarizeRefresh,
 } from "../common/catalog-sync.util";
 import { mapWithConcurrency } from "../common/concurrency.util";
+import { canonicalExternalId } from "../common/external-id.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
@@ -26,10 +27,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import type { GameDetails } from "./dto/game-detail-response.dto";
 import { GameSagaService } from "./game-saga.service";
-import type {
-  GameCatalogProvider,
-  ProviderGameDetails,
-} from "./providers/game-provider.types";
+import type { ProviderGameDetails } from "./providers/game-provider.types";
 import { IgdbProvider } from "./providers/igdb.provider";
 
 // A cached game referenced by users is refreshed at most once a day.
@@ -91,9 +89,8 @@ export class GameItemService {
     });
     if (items.length === 0) return { refreshed: 0, failed: 0 };
     const sourceIdOf = (item: (typeof items)[number]) =>
-      item.externalIds.find((ext) => ext.source === item.canonicalSource)
-        ?.externalId;
-    const sourceIds = items.flatMap((item) => sourceIdOf(item) ?? []);
+      canonicalExternalId(item, item.externalIds);
+    const sourceIds = items.flatMap((item) => sourceIdOf(item) || []);
 
     // Batched rather than upsertFromSource per game: two IGDB queries per
     // batch instead of two per game, under a 4 requests/second cap.
@@ -161,18 +158,9 @@ export class GameItemService {
     };
   }
 
-  providerFor(): GameCatalogProvider {
-    // IGDB is the only game source today; this indirection keeps the
-    // multi-source seam for when another one lands.
-    return this.igdbProvider;
-  }
-
   /** Live details straight from the provider — nothing is persisted. */
-  async getLiveDetails(
-    source: GameSource,
-    sourceId: string,
-  ): Promise<GameDetails> {
-    const details = await this.providerFor().getDetails(sourceId);
+  async getLiveDetails(sourceId: string): Promise<GameDetails> {
+    const details = await this.igdbProvider.getDetails(sourceId);
     return {
       ...details.summary,
       overview: details.overview,
@@ -229,7 +217,7 @@ export class GameItemService {
     let details: ProviderGameDetails;
 
     try {
-      details = await this.providerFor().getDetails(sourceId);
+      details = await this.igdbProvider.getDetails(sourceId);
     } catch (err) {
       // A provider outage or rate limit mustn't block tracking a work the
       // cache already holds: the stale copy serves until the next refresh.
@@ -291,15 +279,13 @@ export class GameItemService {
       where: { id: gameItemId },
       include: { externalIds: true },
     });
-    const sourceId = item.externalIds.find(
-      (ext) => ext.source === item.canonicalSource,
-    )?.externalId;
+    const sourceId = canonicalExternalId(item, item.externalIds);
 
     if (!sourceId) {
       throw new Error(`Game ${gameItemId} has no ${item.canonicalSource} id`);
     }
 
-    const details = await this.providerFor().getDetails(sourceId);
+    const details = await this.igdbProvider.getDetails(sourceId);
     return this.persistDetails(item.canonicalSource as GameSource, details);
   }
 

@@ -2,10 +2,10 @@ import type { Domain } from "@loomkeep/shared/enums";
 import type { Prisma } from "@prisma/client";
 import { vi } from "vitest";
 import type { BookItemService } from "../books/book-item.service";
-import type { GameItemService } from "../games/game-item.service";
+import type { IgdbProvider } from "../games/providers/igdb.provider";
 import type { MediaSummaryResponseDto } from "../media/dto/media-summary-response.dto";
-import type { MediaItemService } from "../media/media-item.service";
 import type { MediaProgressService } from "../media/media-progress.service";
+import type { TmdbProvider } from "../media/providers/tmdb.provider";
 import type { MusicSummaryResponseDto } from "../music/dto/music-summary-response.dto";
 import type { MusicItemService } from "../music/music-item.service";
 import type { PodcastItemService } from "../podcasts/podcast-item.service";
@@ -51,10 +51,6 @@ function setup({
     },
   );
   const tmdb = { search: vi.fn(async () => [DUNE]) };
-  const anilist = { search: vi.fn(async () => []) };
-  const media = {
-    providerFor: (source: string) => (source === "TMDB" ? tmdb : anilist),
-  } as unknown as MediaItemService;
   const music = { search: vi.fn(async () => [ALBUM]) };
   const books = { search: vi.fn(async () => []) };
   const library = {
@@ -67,8 +63,8 @@ function setup({
       getEnabledDomains: async () => domains,
     } as unknown as DomainGateService,
     { allowsAdultContent: async () => false } as unknown as AgeGateService,
-    media,
-    {} as GameItemService,
+    tmdb as unknown as TmdbProvider,
+    {} as IgdbProvider,
     books as unknown as BookItemService,
     music as unknown as MusicItemService,
     {} as PodcastItemService,

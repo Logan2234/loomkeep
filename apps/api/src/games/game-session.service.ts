@@ -294,7 +294,6 @@ export class GameSessionService {
               startedAt: true,
               finishedAt: true,
               trackedMinutes: true,
-              legacyIncomplete: true,
               _count: { select: { sessions: true } },
             },
           },

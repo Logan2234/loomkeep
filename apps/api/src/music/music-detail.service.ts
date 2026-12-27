@@ -32,10 +32,7 @@ export class MusicDetailService {
     source: MusicSource,
     sourceId: string,
   ): Promise<MusicDetailResponseDto> {
-    const details = await this.musicItemService.getLiveDetails(
-      source,
-      sourceId,
-    );
+    const details = await this.musicItemService.getLiveDetails(sourceId);
 
     const ref = await this.prisma.musicExternalId.findUnique({
       where: { source_externalId: { source, externalId: sourceId } },

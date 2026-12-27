@@ -1,5 +1,9 @@
 import type { PrismaService } from "../prisma/prisma.service";
-import { targetKey, type WorkTargetRef } from "./work-summary.queries";
+import {
+  targetIds,
+  targetKey,
+  type WorkTargetRef,
+} from "./work-summary.queries";
 
 /**
  * Which of these works are in the account's library, by {@link targetKey}.
@@ -11,16 +15,11 @@ export async function ownedWorks(
   userId: string,
   works: readonly WorkTargetRef[],
 ): Promise<Set<string>> {
-  const idsOf = (type: string) => [
-    ...new Set(
-      works.filter((w) => w.targetType === type).map((w) => w.targetId),
-    ),
-  ];
-  const media = idsOf("MEDIA");
-  const games = idsOf("GAME");
-  const books = idsOf("BOOK");
-  const music = idsOf("MUSIC");
-  const podcasts = idsOf("PODCAST");
+  const media = targetIds(works, "MEDIA");
+  const games = targetIds(works, "GAME");
+  const books = targetIds(works, "BOOK");
+  const music = targetIds(works, "MUSIC");
+  const podcasts = targetIds(works, "PODCAST");
 
   const [mediaRows, gameRows, bookRows, musicRows, podcastRows] =
     await Promise.all([

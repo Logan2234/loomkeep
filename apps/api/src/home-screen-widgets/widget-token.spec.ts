@@ -20,6 +20,16 @@ describe("home-screen widget tokens", () => {
     expect(verifyWidgetToken(signWidgetToken(CLAIMS))).toEqual(CLAIMS);
   });
 
+  // Widgets already placed keep the token they were given.
+  it("keep the format of the tokens already handed out", () => {
+    const issued =
+      "eyJ1c2VySWQiOiJ1c2VyLTEiLCJzZXNzaW9uSWQiOiJzZXNzaW9uLTEifQ." +
+      "EE01fJtshWem1L8qvsvW8K2ROkO7K5JIxgpjeieyDYc";
+
+    expect(signWidgetToken(CLAIMS)).toBe(issued);
+    expect(verifyWidgetToken(issued)).toEqual(CLAIMS);
+  });
+
   it("refuse a token pointed at another account", () => {
     const [, sig] = signWidgetToken(CLAIMS).split(".");
     const forged = Buffer.from(

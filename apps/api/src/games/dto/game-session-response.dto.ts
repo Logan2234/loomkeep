@@ -34,8 +34,6 @@ export class GameSessionSummaryResponseDto {
   @ApiProperty({ type: SessionWeekDayResponseDto, isArray: true })
   weekDays!: SessionWeekDayResponseDto[];
 
-  monthMinutes!: number;
-
   @ApiProperty({ type: GamePlaythroughResponseDto, nullable: true })
   activePlaythrough!: GamePlaythroughResponseDto | null;
 }

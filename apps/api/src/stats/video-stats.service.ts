@@ -187,8 +187,6 @@ export class VideoStatsService {
     return {
       totalMinutes: episodeMinutes + movieMinutes,
       episodesWatched: regularWatches.length,
-      uniqueEpisodesWatched: new Set(regularWatches.map((w) => w.episode.id))
-        .size,
       seasonsCompleted: countCompletedSeasons(seasonProgress),
       typeSplit: computeTypeSplit(typeSplitRows),
       avgEpisodeRuntimeMin:

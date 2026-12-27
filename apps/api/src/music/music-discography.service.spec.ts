@@ -83,7 +83,7 @@ describe("MusicDiscographyService.getDiscography (MUS-32)", () => {
       ]),
     });
 
-    const card = await service.getDiscography("u1", "MUSICBRAINZ", "discovery");
+    const card = await service.getDiscography("u1", "discovery");
 
     expect(card.artist?.name).toBe("Daft Punk");
     expect(card.albums.map((a) => [a.sourceId, a.status])).toEqual([
@@ -146,7 +146,7 @@ describe("MusicDiscographyService — edge cases", () => {
     ).items;
     items.getLiveDetails.mockResolvedValueOnce({ artistRefs: [] });
 
-    expect(await service.getDiscography("u1", "MUSICBRAINZ", "x")).toEqual({
+    expect(await service.getDiscography("u1", "x")).toEqual({
       artist: null,
       albums: [],
     });

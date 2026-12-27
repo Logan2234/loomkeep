@@ -13,13 +13,13 @@ import {
   completedSagaWorks,
   type SagaStatusReader,
 } from "../work/saga-progress.util";
-import { BookItemService } from "./book-item.service";
 import type {
   BookSagaMemberResponseDto,
   BookSagaResponseDto,
   LibraryBookSagasResponseDto,
 } from "./dto/book-saga-response.dto";
 import type { ProviderBookSeries } from "./providers/book-provider.types";
+import { OpenLibraryProvider } from "./providers/open-library.provider";
 
 // A published series rarely changes; an announced volume shows up within
 // this, read again in the background once a saved series is older.
@@ -48,7 +48,7 @@ export class BookSagaService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly books: BookItemService,
+    private readonly openLibrary: OpenLibraryProvider,
   ) {}
 
   async getSaga(
@@ -170,7 +170,7 @@ export class BookSagaService {
     seriesKey: string,
     lang: string,
   ): Promise<ProviderBookSeries | null> {
-    const series = await this.books.providerFor().getSeries(seriesKey, lang);
+    const series = await this.openLibrary.getSeries(seriesKey, lang);
     const data = {
       series: (series as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
       fetchedAt: new Date(),

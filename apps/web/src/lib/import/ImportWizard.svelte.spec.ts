@@ -223,6 +223,44 @@ describe("ImportWizard", () => {
     });
   });
 
+  it("says when the catalogue didn't answer, and analyzes the same file again", async () => {
+    const outage: ImportPlanDto = {
+      ...PLAN,
+      groups: [
+        {
+          ...PLAN.groups[0],
+          items: PLAN.groups[0].items.map((item) =>
+            item.match ? item : { ...item, apiError: true },
+          ),
+        },
+      ],
+      counts: { ...PLAN.counts, apiErrors: 1 },
+    };
+    serveImport(job("analysis", { plan: outage }));
+    const user = await analyzeExport();
+
+    expect(await screen.findByText(m.import_unanswered_one())).toBeTruthy();
+    expect(screen.getByText(m.import_item_unanswered())).toBeTruthy();
+
+    let input: unknown;
+    server.use(
+      http.post(apiUrl("/import/goodreads/analyze"), async ({ request }) => {
+        input = ((await request.json()) as { input: unknown }).input;
+        return HttpResponse.json(running("again"));
+      }),
+      http.get(apiUrl("/import/again"), () =>
+        HttpResponse.json(job("again", { plan: PLAN })),
+      ),
+    );
+    await user.click(
+      screen.getByRole("button", { name: m.import_analyze_again() }),
+    );
+
+    expect(await screen.findByText("Dune")).toBeTruthy();
+    expect(screen.queryByText(m.import_unanswered_one())).toBeNull();
+    expect(input).toContain("Dune,Frank Herbert");
+  });
+
   it("asks for confirmation before replacing the library", async () => {
     serveImport();
     const user = await analyzeExport();

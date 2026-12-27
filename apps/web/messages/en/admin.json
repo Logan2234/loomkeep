@@ -609,6 +609,7 @@
   "admin_invitations_shared_link": "Shareable link",
   "admin_invitations_places_used": "{used}/{max} seats",
   "admin_invitations_expires_on": "expires {date}",
+  "admin_invitations_emailed_on": "emailed on {date}",
   "admin_invitations_expired_on": "expired {date}",
   "admin_invitations_revoked_on": "revoked {date}",
   "admin_invitations_created_by": "by {name}",

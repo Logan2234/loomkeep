@@ -34,7 +34,7 @@ export class GameDetailService {
     source: GameSource,
     sourceId: string,
   ): Promise<GameDetailResponseDto> {
-    const details = await this.gameItemService.getLiveDetails(source, sourceId);
+    const details = await this.gameItemService.getLiveDetails(sourceId);
     const allowAdult = await this.ageGate.allowsAdultContent(userId);
     this.ageGate.assertAdultAllowed(details.isAdult, allowAdult);
 
