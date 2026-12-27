@@ -152,6 +152,28 @@ happened in plain words: no cinema vocabulary, someone may only track books.
 Its number is on an amber ticket (`ErrorTicket`): whole and "valid nowhere" for
 a 404, torn as the page arrives for any failure, which also offers a retry.
 
+**Legal pages** (`routes/legal/LegalShell`): the mark and the way back, the other
+documents as tabs, and the contents beside the text (folded on a phone), read
+from its titles. The texts are never touched by the design. The server renders
+them: what the V1 doesn't show is hidden with `v2:`, never branched on.
+
+**Windows**: a window says what it does with what the app already knows, rather
+than with an empty field.
+
+- A number is set between a minus and a plus (`.number-big`), with a sentence on
+  what it means: a goal's pace, the episode it leads to.
+- A code is always six boxes (`OtpInput`), sent by the last digit.
+- The answers to a question are filled and turn light once picked (`.answer`).
+  A `.chip` has no ground at rest: it filters a list, it answers nothing.
+- A list of people goes from the furthest to the least far, the viewer among
+  them (`WorkFriendsReel`).
+- Selecting anything brings the same floating bar, its actions in words.
+- A new password is typed once: the eye checks it.
+- Removing or overwriting shows what goes and what stays, before the button.
+- Every window is in Admin › Components with made-up data, and
+  `windows/examples.spec.ts` fails when one is missing: that list is the
+  inventory to go through when the design changes.
+
 **Menu** (the V1 components, restyled with `v2:`):
 
 - Desktop: the menu blends into the page, without panel or rule. Section
@@ -533,6 +555,11 @@ refuses to copy it.
 
 **Profile** (`lib/profile`):
 
+- Editing it is one window (`ProfileEditor`): the photo, the name and the bio,
+  seen above the fields as others will see them. The photo is dragged and zoomed
+  in its own view; nothing is sent before "Save".
+- A choice with consequences shows them before and after, with their real
+  numbers (`GhostSwitchModal`), never as a paragraph.
 - Who they are sits straight on the page; the level is the only framed block.
 - A domain is named once (`ProfileDomains`): what it holds, then what was made of
   it.

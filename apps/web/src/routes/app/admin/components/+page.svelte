@@ -20,6 +20,8 @@
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import RatingSlider from "#lib/reviews/RatingSlider.svelte";
+  import RatingWave from "#lib/reviews/RatingWave.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import RelativeTime from "#lib/ui/RelativeTime.svelte";
   import SectionRail from "#lib/ui/SectionRail.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
@@ -38,13 +40,23 @@
   import SurfaceShowcase from "./SurfaceShowcase.svelte";
   import TagShowcase from "./TagShowcase.svelte";
   import DateShowcase from "./DateShowcase.svelte";
+  import { ON_THEIR_PAGE, WINDOWS, windowName } from "./windows/examples";
+  import WindowShowcase from "./windows/WindowShowcase.svelte";
   import MotionShowcase from "./MotionShowcase.svelte";
   import PageError from "#lib/ui/PageError.svelte";
   import WorkTile from "#lib/work/WorkTile.svelte";
 
   type ViewMode = "compact" | "comfortable";
 
+  const WINDOW_NAMES = [
+    ...Object.values(WINDOWS)
+      .flat()
+      .map((example) => example.path),
+    ...Object.keys(ON_THEIR_PAGE),
+  ].map(windowName);
+
   const SECTIONS = [
+    { id: "windows", label: m.admin_components_family_windows() },
     { id: "foundations", label: m.admin_components_family_foundations() },
     { id: "forms", label: m.admin_components_family_forms() },
     { id: "feedback", label: m.admin_components_family_feedback() },
@@ -98,7 +110,7 @@
 
   const SWATCH_GROUPS = [
     {
-      label: "Séance",
+      label: "Palette",
       swatches: [
         "bg",
         "surface",
@@ -334,7 +346,7 @@
   ];
 
   let componentSearch = $state("");
-  let activeSection = $state("foundations");
+  let activeSection = $state("windows");
   function specimenId(name: string) {
     return (
       "specimen-" +
@@ -349,7 +361,11 @@
       foldAdminSearch(componentSearch).trim().replace(/^\./, ""),
     );
   }
+  // Searching for the section's own name shows all of it.
+  const windowMatches = (name: string) =>
+    matches(name) || matches(m.admin_components_family_windows());
   const sectionTerms: Record<string, string> = {
+    windows: WINDOW_NAMES.join(" "),
     foundations:
       "Tokens Bricolage Hanken btn btn-icon btn-icon-bordered chip Pill badges KeyCap NewBadge BetaBadge EarlyAccessBadge PremiumLockBadge Icon figure-tile setting-rows BlockRow BrandMark Wordmark SealedEnvelope " +
       SWATCH_GROUPS.flatMap((group) => group.swatches).join(" ") +
@@ -364,7 +380,7 @@
     overlays:
       "Modal Drawer Dropdown DropdownSubmenu Tooltip Toast FocusOverlay Lightbox SidePanel stress",
     content:
-      "Avatar RelativeTime Poster PosterGrid PosterCard WorkTile SwipeDeck ProviderMark RatingSlider AchievementMedallion QrCode Carousel",
+      "Avatar RelativeTime Poster PosterGrid PosterCard WorkTile SwipeDeck ProviderMark RatingSlider RatingWave AchievementMedallion QrCode Carousel",
     statistics:
       "Figure StatFigure KpiStrip RankBars HistogramBars Columns LineChart StackedBar YearHeatmap CountryMap InsufficientDataNotice TrendChart",
   };
@@ -479,6 +495,17 @@
     </aside>
 
     <div class="min-w-0 space-y-16 md:space-y-20">
+      <section
+        id="windows"
+        hidden={!sectionMatches("windows")}
+        class="scroll-mt-6">
+        {@render familyHeading(
+          m.admin_components_family_windows(),
+          m.admin_components_windows_desc(),
+        )}
+        <WindowShowcase matches={windowMatches} />
+      </section>
+
       <section
         id="foundations"
         hidden={!sectionMatches("foundations")}
@@ -674,7 +701,7 @@
             providers,
           )}
           {@render specimen(
-            "RatingSlider",
+            isUiV2() ? "RatingWave" : "RatingSlider",
             m.admin_components_rating_detail(),
             ratings,
           )}
@@ -712,8 +739,7 @@
   <div class="grid gap-6">
     <div class="space-y-2">
       <p class="font-display text-2xl font-extrabold">Bricolage Grotesque</p>
-      <p class="text-sm">Hanken Grotesk — {m.admin_components_body_sample()}</p>
-      <p class="timecode text-xs tracking-wide">00:42:16, S02E07, 18 / 24</p>
+      <p>Hanken Grotesk. {m.admin_components_body_sample()}</p>
     </div>
     <div class="grid gap-5">
       {#each SWATCH_GROUPS.map( (group) => ({ ...group, swatches: group.swatches.filter((swatch) => !componentSearch || matches(swatch) || matches("Tokens")) }) ).filter((group) => group.swatches.length) as group (group.label)}
@@ -984,7 +1010,11 @@
 
 {#snippet ratings()}
   <div class="max-w-lg">
-    <RatingSlider value={rating} onChange={(value) => (rating = value)} />
+    {#if isUiV2()}
+      <RatingWave value={rating} onChange={(value) => (rating = value)} />
+    {:else}
+      <RatingSlider value={rating} onChange={(value) => (rating = value)} />
+    {/if}
   </div>
 {/snippet}
 

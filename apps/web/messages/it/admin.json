@@ -466,7 +466,7 @@
   "admin_components_family_feedback": "Feedback e stati",
   "admin_components_family_overlays": "Sovrapposizioni e navigazione",
   "admin_components_family_content": "Contenuti",
-  "admin_components_foundations_desc": "I token Séance e le affordance comuni che danno il tono a tutta l'interfaccia.",
+  "admin_components_foundations_desc": "I colori, i testi e i pulsanti di cui è fatto tutto il resto.",
   "admin_components_forms_desc": "Campi e selettori condivisi, con i loro stati utili e il comportamento reale.",
   "admin_components_feedback_desc": "Risposte visive ad azioni, caricamenti e contenuti mancanti.",
   "admin_components_overlays_desc": "Superfici temporanee in un contesto interattivo, senza dati né chiamate di rete.",
@@ -1159,5 +1159,9 @@
   "admin_backup_restore_do": "Ripristina",
   "admin_survey_short_intro": "Un minuto, senza account, tutto facoltativo.",
   "admin_survey_step": "Passaggio {step} di {total}",
-  "admin_survey_several": "Più risposte possibili"
+  "admin_survey_several": "Più risposte possibili",
+  "admin_components_family_windows": "Finestre",
+  "admin_components_windows_desc": "Tutte le finestre dell'app, con dati di esempio. Nulla viene inviato: confermare risponde con un errore.",
+  "admin_components_windows_elsewhere": "Nella loro pagina",
+  "admin_components_windows_elsewhere_hint": "Queste hanno bisogno di ciò che le circonda."
 }

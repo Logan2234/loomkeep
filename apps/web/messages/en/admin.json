@@ -466,7 +466,7 @@
   "admin_components_family_feedback": "Feedback and states",
   "admin_components_family_overlays": "Overlays and navigation",
   "admin_components_family_content": "Content",
-  "admin_components_foundations_desc": "The Séance tokens and common affordances that set the tone for the whole interface.",
+  "admin_components_foundations_desc": "The colours, the type and the buttons everything else is made of.",
   "admin_components_forms_desc": "Shared inputs and selectors with their useful states and real behaviour.",
   "admin_components_feedback_desc": "Visual responses to actions, loading and missing content.",
   "admin_components_overlays_desc": "Temporary surfaces in an interactive context, without data or network calls.",
@@ -1159,5 +1159,9 @@
   "admin_backup_restore_do": "Restore",
   "admin_survey_short_intro": "A minute, no account, everything optional.",
   "admin_survey_step": "Step {step} of {total}",
-  "admin_survey_several": "Several answers possible"
+  "admin_survey_several": "Several answers possible",
+  "admin_components_family_windows": "Windows",
+  "admin_components_windows_desc": "Every window of the app, with made-up data. Nothing is sent: a confirmation answers with an error.",
+  "admin_components_windows_elsewhere": "On their own page",
+  "admin_components_windows_elsewhere_hint": "These need what is around them."
 }
