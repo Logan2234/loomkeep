@@ -7,6 +7,7 @@
   import { posterTint } from "#lib/starter/poster-tint.js";
   import Carousel from "#lib/ui/Carousel.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import { popWhen } from "#lib/ui/pop.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
   import Poster from "#lib/work/Poster.svelte";
@@ -48,7 +49,7 @@
   const next = $derived(work?.progress?.nextEpisode);
   const seenLabel = $derived(
     next
-      ? m.home_featured_episode_seen({
+      ? m.work_episode_seen({
           season: next.seasonNumber,
           episode: next.episodeNumber,
         })
@@ -95,12 +96,17 @@
 
 {#snippet seenButton(entry: LibraryEntryDto, cls: string)}
   {#if seenLabel}
+    {@const saving = busyId === entry.id}
     <button
       type="button"
-      class="btn btn-primary gap-2 {cls}"
-      disabled={busyId === entry.id}
+      class="btn gap-2 disabled:opacity-100 {saving
+        ? 'btn-ghost text-success'
+        : 'btn-primary'} {cls}"
+      disabled={saving}
       onclick={() => onseen(entry)}>
-      <Icon name="check" class="h-5 w-5 shrink-0" />
+      <span use:popWhen={saving} class="shrink-0">
+        <Icon name="check" class="h-5 w-5" />
+      </span>
       <span class="truncate">{seenLabel}</span>
     </button>
   {/if}

@@ -8,7 +8,6 @@ import {
   watchSeason,
   watchThrough,
 } from "#lib/api/client.js";
-import { resolveApiError } from "#lib/api/errors.js";
 import type {
   EpisodeWatchRestoreBodyDto,
   LibraryEntryDto,
@@ -20,7 +19,8 @@ import { tapFeedback } from "#lib/native/haptics.js";
 import { m } from "#lib/paraglide/messages.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
 import type { EpisodeWatchBatchAction } from "@loomkeep/shared/contracts";
-import { asksRewatch, unwatchedGapCount } from "./episodes";
+import type { SvelteSet } from "svelte/reactivity";
+import { asksRewatch, isAired, unwatchedBefore } from "./episodes";
 
 const UNDO_MS = 5000;
 
@@ -50,30 +50,38 @@ function bulkMessage(action: EpisodeWatchBatchAction, count: number): string {
 
 /**
  * Marks a show's episodes watched, one, several or a season at a time, and
- * takes it back. Every change reloads the page's data before anything else is
- * said of it. Call it while a component initialises.
+ * takes it back. Marking shows at once, through `marking`; the page's data is
+ * reloaded behind it, and a refusal puts things back. Call it while a component
+ * initialises.
  */
 export function createEpisodeWatch({
   seasons,
+  marking,
   entry,
   reload,
-  onError,
+  onMarking,
   onMarked,
   onBatch,
 }: {
   seasons: () => MediaDetailSeasonDto[];
+  /**
+   * Episodes shown as watched until the reloaded data says so: added here, and
+   * taken off here only when the server refuses.
+   */
+  marking: SvelteSet<string>;
   entry: () => LibraryEntryDto | null;
   reload: () => Promise<void>;
-  onError: (message: string) => void;
-  /** An episode was just marked, from its own button. */
-  onMarked: (episodeId: string) => void;
+  /** An episode is being marked, from its own button. */
+  onMarking: (episodeId: string) => void;
+  /** It is saved. */
+  onMarked: () => void;
   /** A bulk action went through; the page's data isn't reloaded yet. */
   onBatch: () => void;
 }) {
   // "Marquer vu" on an episode with unwatched episodes before it asks first —
   // declining once means we stop asking for the rest of this page view
   // (component instance), not persisted beyond that.
-  let catchup = $state<{ episodeId: string; count: number } | null>(null);
+  let catchup = $state<{ episodeId: string; skipped: string[] } | null>(null);
   let declinedCatchup = $state(false);
   // Seeing a finished show's episode again: is the whole show being rewatched?
   let rewatchPrompt = $state<{ count: number } | null>(null);
@@ -81,14 +89,20 @@ export function createEpisodeWatch({
   function createWatchMutation<V, R>(
     mutate: (variables: V) => Promise<R>,
     onSuccess: (result: R, variables: V) => Promise<void>,
+    onError?: (error: unknown, variables: V) => void,
   ) {
     return createApiMutation(() => ({
       mutate,
       onSuccess,
       invalidates: invalidate.library(),
-      onError: (err) => onError(resolveApiError(err)),
+      onError,
+      // Where the reader is: the page's top may be long gone.
+      errorToast: true,
     }));
   }
+
+  const show = (ids: string[]) => ids.forEach((id) => marking.add(id));
+  const putBack = (ids: string[]) => ids.forEach((id) => marking.delete(id));
 
   const undoMut = createWatchMutation(
     (body: UndoBody) => undoEpisodeWatches(body),
@@ -108,16 +122,15 @@ export function createEpisodeWatch({
   }
 
   const markMut = createWatchMutation(
-    (episodeId: string) => watchEpisode(episodeId),
-    async (_data, episodeId) => {
-      const seenBefore = seasons().some((s) =>
-        s.episodes.some((e) => e.id === episodeId && e.watchCount > 0),
-      );
+    ({ episodeId }: { episodeId: string; seenBefore: boolean }) =>
+      watchEpisode(episodeId),
+    async (_data, { seenBefore }) => {
       const ask = asksRewatch(entry(), seenBefore);
+      onMarked();
       await reload();
-      onMarked(episodeId);
       if (ask) rewatchPrompt = { count: 1 };
     },
+    (_error, { episodeId }) => putBack([episodeId]),
   );
   const unmarkMut = createWatchMutation(
     (episodeId: string) => unwatchEpisode(episodeId),
@@ -127,18 +140,16 @@ export function createEpisodeWatch({
     },
   );
   const catchupMut = createWatchMutation(
-    (episodeId: string) => watchThrough(episodeId),
-    async () => {
-      await reload();
-      tapFeedback();
-    },
+    ({ episodeId }: { episodeId: string; skipped: string[] }) =>
+      watchThrough(episodeId),
+    () => reload(),
+    (_error, { episodeId, skipped }) => putBack([...skipped, episodeId]),
   );
   const markSeasonMut = createWatchMutation(
-    (seasonId: string) => watchSeason(seasonId),
-    async () => {
-      await reload();
-      tapFeedback();
-    },
+    ({ seasonId }: { seasonId: string; ids: string[] }) =>
+      watchSeason(seasonId),
+    () => reload(),
+    (_error, { ids }) => putBack(ids),
   );
   const unmarkSeasonMut = createWatchMutation(
     (seasonId: string) => unwatchSeason(seasonId),
@@ -185,8 +196,12 @@ export function createEpisodeWatch({
   );
 
   function mark(episodeId: string) {
-    onError("");
-    markMut.mutate(episodeId);
+    const seenBefore = seasons().some((s) =>
+      s.episodes.some((e) => e.id === episodeId && e.watchCount > 0),
+    );
+    show([episodeId]);
+    onMarking(episodeId);
+    markMut.mutate({ episodeId, seenBefore });
   }
 
   return {
@@ -200,10 +215,15 @@ export function createEpisodeWatch({
       episodeNumber: number,
       episodeId: string,
     ): boolean {
-      const gap = unwatchedGapCount(seasons(), seasonNumber, episodeNumber);
+      const now = new Date();
+      const skipped = unwatchedBefore(
+        seasons(),
+        seasonNumber,
+        episodeNumber,
+      ).flatMap((e) => (e.id && isAired(e, now) ? [e.id] : []));
 
-      if (gap > 0 && !declinedCatchup) {
-        catchup = { episodeId, count: gap };
+      if (skipped.length > 0 && !declinedCatchup) {
+        catchup = { episodeId, skipped };
         return false;
       }
 
@@ -211,44 +231,52 @@ export function createEpisodeWatch({
       return true;
     },
     unmark(episodeId: string) {
-      onError("");
       unmarkMut.mutate(episodeId);
     },
     markSeason(seasonId: string) {
-      onError("");
-      markSeasonMut.mutate(seasonId);
+      const now = new Date();
+      const ids = seasons()
+        .filter((s) => s.id === seasonId)
+        .flatMap((s) => s.episodes)
+        .flatMap((e) => (e.id && !e.seen && isAired(e, now) ? [e.id] : []));
+      show(ids);
+      tapFeedback();
+      markSeasonMut.mutate({ seasonId, ids });
     },
     unmarkSeason(seasonId: string) {
-      onError("");
       unmarkSeasonMut.mutate(seasonId);
     },
     batch: batchMut.mutate,
 
     /** Whether a change under way targets this episode: its buttons wait. */
     busy(episodeId: string): boolean {
-      return [markMut, unmarkMut, catchupMut].some(
-        (mut) => mut.loading && mut.variables === episodeId,
+      return (
+        (unmarkMut.loading && unmarkMut.variables === episodeId) ||
+        [markMut, catchupMut].some(
+          (mut) => mut.loading && mut.variables?.episodeId === episodeId,
+        )
       );
     },
     markingSeason: (seasonId: string | null) =>
-      markSeasonMut.loading && markSeasonMut.variables === seasonId,
+      markSeasonMut.loading && markSeasonMut.variables?.seasonId === seasonId,
     get batchBusy() {
       return batchMut.loading;
     },
 
     /** The question asked before skipping earlier episodes. */
     get catchup() {
-      return catchup;
+      return catchup && { count: catchup.skipped.length };
     },
     get catchupBusy() {
       return catchupMut.loading;
     },
     confirmCatchup() {
       if (!catchup) return;
-      const { episodeId } = catchup;
+      const { episodeId, skipped } = catchup;
       catchup = null;
-      onError("");
-      catchupMut.mutate(episodeId);
+      show([...skipped, episodeId]);
+      tapFeedback();
+      catchupMut.mutate({ episodeId, skipped });
     },
     declineCatchup() {
       if (!catchup) return;

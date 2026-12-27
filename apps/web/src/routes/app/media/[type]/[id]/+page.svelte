@@ -40,7 +40,6 @@
 
   // EpisodesSection reports its own action failures through this — the
   // query's own `error` covers only the initial load.
-  let episodesError = $state<string | null>(null);
 
   // Poster + backdrop + extras' backdrop gallery (TMDB only), deduped, for the
   // lightbox carousel.
@@ -90,9 +89,7 @@
   const detail = $derived(mediaQuery.data);
   let sharing = $state(false);
   const error = $derived(
-    adultBlocked
-      ? m.media_adult_restricted()
-      : (mediaQuery.error ?? episodesError),
+    adultBlocked ? m.media_adult_restricted() : mediaQuery.error,
   );
 
   async function reload(): Promise<void> {
@@ -239,8 +236,7 @@
     onShare={() => (sharing = true)}
     onTrailer={extras?.trailerVideoId ? openTrailer : undefined}
     onEnlargeCover={() => openLightbox(detail?.coverUrl ?? null)}
-    {reload}
-    onError={(message) => (episodesError = message)} />
+    {reload} />
 {:else if !error}
   <DetailHeroSkeleton backHref="/app/media" backLabel={m.common_Media()} />
 {/if}

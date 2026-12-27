@@ -590,5 +590,8 @@
   "report_tile_misleading": "Ingannevole",
   "report_tile_misleading_hint": "Informazione falsa, recensione falsa",
   "report_motif_question": "Di cosa si tratta esattamente?",
-  "report_anonymous": "La persona non saprà chi ha segnalato."
+  "report_anonymous": "La persona non saprà chi ha segnalato.",
+  "profile_photo_drag": "Trascina la foto per inquadrarla.",
+  "profile_photo_zoom_in": "Ingrandisci",
+  "profile_photo_zoom_out": "Riduci"
 }

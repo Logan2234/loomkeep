@@ -11,7 +11,7 @@ import {
   selectionActions,
   selectionRange,
   tabKeyOf,
-  unwatchedGapCount,
+  unwatchedBefore,
   upNextEpisode,
 } from "./episodes";
 
@@ -183,20 +183,20 @@ describe("runProgress", () => {
   });
 });
 
-describe("unwatchedGapCount", () => {
+describe("unwatchedBefore", () => {
   it("counts the earlier unwatched regular episodes only", () => {
     const seasons = [
       season(0, [{}]),
       season(1, [{ watched: true }, {}]),
       season(2, [{}, {}]),
     ];
-    expect(unwatchedGapCount(seasons, 2, 2)).toBe(2);
-    expect(unwatchedGapCount(seasons, 0, 1)).toBe(0);
+    expect(unwatchedBefore(seasons, 2, 2)).toHaveLength(2);
+    expect(unwatchedBefore(seasons, 0, 1)).toHaveLength(0);
   });
 
   it("counts what wasn't seen again yet during a rewatch", () => {
     const seasons = [season(1, [{ watched: true }, { before: true }, {}])];
-    expect(unwatchedGapCount(seasons, 1, 3)).toBe(1);
+    expect(unwatchedBefore(seasons, 1, 3)).toHaveLength(1);
   });
 });
 
@@ -267,5 +267,9 @@ describe("rewatch", () => {
     expect(
       upNextEpisode(seen, { rewatching: false, progress: null }, NOW),
     ).toBeNull();
+    // Marked, the API not having picked another yet.
+    const marking = new Set(["s1e2"]);
+    const rest = [season(1, [{ watched: true }, { watched: true }, {}])];
+    expect(upNextEpisode(rest, entry, NOW, marking)?.episode.id).toBe("s1e3");
   });
 });

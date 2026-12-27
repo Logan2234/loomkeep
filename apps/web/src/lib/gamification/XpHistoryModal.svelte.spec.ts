@@ -84,7 +84,7 @@ describe("XpHistoryModal", () => {
         }),
       ),
     ).toBeTruthy();
-    expect(screen.getByText("The Bear · S03E07")).toBeTruthy();
+    expect(screen.getByText("The Bear · S3 E7")).toBeTruthy();
     expect(
       screen.getByText(m.gamification_xp_history_level_up({ level: 5 })),
     ).toBeTruthy();
@@ -99,12 +99,12 @@ describe("XpHistoryModal", () => {
     renderWithQuery(XpHistoryModal, { xp: 1000, onclose: () => {} });
 
     const toggle = await screen.findByRole("button", { expanded: false });
-    expect(screen.queryByText("The Bear · S03E02")).toBeNull();
+    expect(screen.queryByText("The Bear · S3 E2")).toBeNull();
 
     await userEvent.setup().click(toggle);
 
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("The Bear · S03E02")).toBeTruthy();
+    expect(screen.getByText("The Bear · S3 E2")).toBeTruthy();
   });
 
   it("invites to earn XP when there is none yet", async () => {

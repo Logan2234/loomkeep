@@ -590,5 +590,8 @@
   "report_tile_misleading": "Misleading",
   "report_tile_misleading_hint": "False information, fake review",
   "report_motif_question": "What is it exactly?",
-  "report_anonymous": "The person won't know who reported."
+  "report_anonymous": "The person won't know who reported.",
+  "profile_photo_drag": "Drag the photo to frame it.",
+  "profile_photo_zoom_in": "Zoom in",
+  "profile_photo_zoom_out": "Zoom out"
 }

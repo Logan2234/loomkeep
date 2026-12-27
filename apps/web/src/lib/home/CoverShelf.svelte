@@ -21,6 +21,7 @@
     action?: {
       icon: IconName;
       label: string;
+      /** Pressed, being saved: shown as done already. */
       busy: boolean;
       onclick: () => void;
     };
@@ -36,6 +37,7 @@
   import type { EmptyArtName } from "#lib/ui/EmptyArt.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import { popWhen } from "#lib/ui/pop.js";
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
   import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
@@ -139,8 +141,13 @@
       title={item.action.label}
       disabled={item.action.busy}
       onclick={item.action.onclick}
-      class="bg-btn text-btn-fg grid h-9 w-9 shrink-0 place-items-center rounded-[10px] transition-[background-color,scale] duration-150 after:absolute after:-inset-1 hover:bg-(--btn-hover) active:scale-90 disabled:opacity-50 motion-reduce:transition-none {place}">
-      <Icon name={item.action.icon} class="h-4.5 w-4.5" />
+      class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] transition-[background-color,color,scale] duration-150 after:absolute after:-inset-1 active:scale-90 motion-reduce:transition-none {item
+        .action.busy
+        ? 'bg-surface-2 text-success'
+        : 'bg-btn text-btn-fg hover:bg-(--btn-hover)'} {place}">
+      <span use:popWhen={item.action.busy}>
+        <Icon name={item.action.icon} class="h-4.5 w-4.5" />
+      </span>
     </button>
   {/if}
 {/snippet}

@@ -71,7 +71,6 @@ function renderPage(over: Partial<LibraryEntryDto> | null, upcoming = false) {
     onShare: vi.fn(),
     onEnlargeCover: vi.fn(),
     reload: vi.fn(async () => {}),
-    onError: vi.fn(),
   };
   renderWithQuery(MediaPage, {
     detail: FILM,
