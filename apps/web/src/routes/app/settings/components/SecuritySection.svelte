@@ -30,6 +30,7 @@
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { USER_LIMITS, OTP_CODE_LENGTH } from "@loomkeep/shared/contracts";
   import {
+    profilePath,
     isPasswordValid,
     PASSWORD_MIN_LENGTH,
     PASSWORD_MAX_LENGTH,
@@ -378,38 +379,111 @@
           e.preventDefault();
           saveUsername();
         }}>
-        <label class="block">
-          <span class="mb-1.5 block text-sm font-semibold">
-            {m.common_username()}
-          </span>
-          <input
-            type="text"
-            name="username"
-            class="input"
-            minlength="1"
-            maxlength={USER_LIMITS.username}
-            autocomplete="username"
-            required
-            bind:value={usernameInput}
-            oninput={onUsernameInput} />
-        </label>
-        {#if usernameCheck === "checking"}
-          <p class="text-dim text-sm">{m.common_verifying()}</p>
-        {:else if usernameCheck === "available"}
-          <p class="text-success flex items-center gap-1.5 text-sm">
-            <Icon name="check" class="h-4 w-4" />
-            {m.settings_username_available()}
-          </p>
-        {:else if usernameCheck === "taken"}
-          <p class="text-danger flex items-center gap-1.5 text-sm">
-            <Icon name="warning" class="h-4 w-4" />
-            {m.settings_username_taken()}
-          </p>
-        {:else if usernameCheck === "error"}
-          <p class="text-danger flex items-center gap-1.5 text-sm">
-            <Icon name="warning" class="h-4 w-4" />
-            {m.settings_username_check_error()}
-          </p>
+        {#if isUiV2()}
+          {@const typed = usernameInput.trim()}
+          <div
+            class="input focus-within:border-accent flex items-center gap-2 rounded-2xl px-4 py-2.5">
+            <span class="font-display flex min-w-0 flex-1 text-2xl font-bold">
+              <span class="text-dim pr-0.5" aria-hidden="true">@</span>
+              <input
+                type="text"
+                name="username"
+                class="w-full min-w-0 bg-transparent focus-visible:outline-none!"
+                minlength="1"
+                maxlength={USER_LIMITS.username}
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-label={m.common_username()}
+                required
+                bind:value={usernameInput}
+                oninput={onUsernameInput} />
+            </span>
+            <span
+              role="status"
+              class="flex shrink-0 items-center gap-1.5 text-sm font-semibold {usernameCheck ===
+              'available'
+                ? 'text-success'
+                : usernameCheck === 'taken' || usernameCheck === 'error'
+                  ? 'text-danger'
+                  : 'text-dim'}">
+              {#if usernameCheck === "available"}
+                <Icon name="check" class="h-4.5 w-4.5" />
+                {m.settings_username_free()}
+              {:else if usernameCheck === "taken"}
+                <Icon name="x" class="h-4.5 w-4.5" />
+                {m.settings_username_not_free()}
+              {:else if usernameCheck === "checking"}
+                {m.common_verifying()}
+              {:else if typed && usernameCheck === "idle"}
+                {m.settings_username_yours()}
+              {/if}
+            </span>
+          </div>
+          {#if usernameCheck === "error"}
+            <p class="text-danger text-sm">
+              {m.settings_username_check_error()}
+            </p>
+          {/if}
+          <ul class="text-soft flex flex-col gap-2 text-sm">
+            <li
+              class="flex gap-2.5 transition-opacity duration-150 {usernameCheck ===
+              'taken'
+                ? 'opacity-50'
+                : ''}">
+              <Icon name="link" class="text-dim mt-px h-4.5 w-4.5 shrink-0" />
+              <span class="min-w-0 wrap-anywhere">
+                {m.settings_username_address()}
+                <span class="text-fg font-semibold">
+                  {location.host}{profilePath(typed)}
+                </span>
+              </span>
+            </li>
+            <li class="flex gap-2.5">
+              <Icon
+                name="warning"
+                class="text-dim mt-px h-4.5 w-4.5 shrink-0" />
+              {m.settings_username_old_links()}
+            </li>
+            <li class="flex gap-2.5">
+              <Icon name="key" class="text-dim mt-px h-4.5 w-4.5 shrink-0" />
+              {m.settings_username_sign_in()}
+            </li>
+          </ul>
+        {:else}
+          <label class="block">
+            <span class="mb-1.5 block text-sm font-semibold">
+              {m.common_username()}
+            </span>
+            <input
+              type="text"
+              name="username"
+              class="input"
+              minlength="1"
+              maxlength={USER_LIMITS.username}
+              autocomplete="username"
+              required
+              bind:value={usernameInput}
+              oninput={onUsernameInput} />
+          </label>
+          {#if usernameCheck === "checking"}
+            <p class="text-dim text-sm">{m.common_verifying()}</p>
+          {:else if usernameCheck === "available"}
+            <p class="text-success flex items-center gap-1.5 text-sm">
+              <Icon name="check" class="h-4 w-4" />
+              {m.settings_username_available()}
+            </p>
+          {:else if usernameCheck === "taken"}
+            <p class="text-danger flex items-center gap-1.5 text-sm">
+              <Icon name="warning" class="h-4 w-4" />
+              {m.settings_username_taken()}
+            </p>
+          {:else if usernameCheck === "error"}
+            <p class="text-danger flex items-center gap-1.5 text-sm">
+              <Icon name="warning" class="h-4 w-4" />
+              {m.settings_username_check_error()}
+            </p>
+          {/if}
         {/if}
         {#if saveUsernameMut.error}
           <p class="text-danger text-sm">{saveUsernameMut.error}</p>

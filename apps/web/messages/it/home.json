@@ -558,5 +558,9 @@
   "home_goal_year": "nel {year}",
   "home_goal_noun_one": "libro su {target}",
   "home_goal_noun_many": "libri su {target}",
-  "home_goal_left": "Ancora {count} entro la fine del {year}."
+  "home_goal_left": "Ancora {count} entro la fine del {year}.",
+  "stats_works_count_one": "1 opera",
+  "stats_works_count_many": "{count} opere",
+  "stats_works_average": "{average} di media",
+  "stats_works_average_of": "{average} di media su {count} voti"
 }

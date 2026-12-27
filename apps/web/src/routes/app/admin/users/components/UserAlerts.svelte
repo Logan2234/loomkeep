@@ -129,6 +129,7 @@
 {#if showCancelDeletionConfirm}
   <ConfirmationModal
     title={m.settings_delete_account_cancel()}
+    person={{ seed: user.username, url: user.avatarUrl }}
     message={m.admin_users_deletion_cancel_message({ name: user.displayName })}
     confirmLabel={m.settings_delete_account_cancel()}
     busy={cancelDeletionMut.loading}

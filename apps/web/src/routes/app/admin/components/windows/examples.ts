@@ -35,6 +35,7 @@ const member = (id: string, displayName: string) => ({
 const ALICE = member("u1", "Alice Martin");
 const DAVID = member("u2", "David Nguyen");
 const EMMA = member("u3", "Emma Leroy");
+const HUGO = member("u4", "Hugo Bernard");
 const FRIENDS: Answers = [
   [
     /^\/social\/(friends|followers|following|members)/,
@@ -345,14 +346,18 @@ export const WINDOWS: Record<string, WindowExample[]> = {
     },
     { path: `${LIB}lists/ListFormModal.svelte`, props: { onSaved: nothing } },
     {
-      path: `${LIB}lists/ListMembersModal.svelte`,
+      path: `${LIB}lists/ListEditorsModal.svelte`,
       props: { listId: "l1", owner: ALICE },
-      answers: [[/^\/lists\/l1\/members/, []], ...FRIENDS],
+      answers: [
+        [/^\/lists\/l1\/members\/candidates/, [EMMA, HUGO]],
+        [/^\/lists\/l1\/members/, [{ user: DAVID, createdAt: WHEN }]],
+      ],
     },
     {
       path: `${APP}lists/[id]/components/ListItemNoteModal.svelte`,
       props: {
         listId: "l1",
+        listTitle: "Essential science fiction",
         item: {
           id: "i1",
           targetType: "BOOK",
@@ -376,7 +381,7 @@ export const WINDOWS: Record<string, WindowExample[]> = {
     {
       path: `${LIB}stats/StatsWorksModal.svelte`,
       props: {
-        title: "Rated 9/10",
+        title: "Science fiction",
         loading: false,
         works: ["Dune", "Hyperion", "Solaris"].map((title, i) => ({
           domain: "BOOKS",
@@ -433,15 +438,31 @@ export const WINDOWS: Record<string, WindowExample[]> = {
       },
     },
     {
-      path: `${LIB}profile/ProfileConnectionsModal.svelte`,
+      path: `${LIB}profile/ProfileRelations.svelte`,
       props: {
         username: "alice",
         kind: "followers",
-        followerCount: 3,
-        followingCount: 2,
         manage: true,
       },
-      answers: [[/^\/social\/users\/alice/, [DAVID, EMMA]], ...FRIENDS],
+      answers: [
+        [/^\/social\/users\/alice\/followers/, [DAVID, EMMA]],
+        [/^\/social\/users\/alice\/following/, [DAVID, HUGO]],
+        [
+          /^\/social\/feed/,
+          page([
+            {
+              id: "a1",
+              type: "FINISHED",
+              domain: "BOOKS",
+              title: "Dune",
+              data: {},
+              count: 1,
+              createdAt: WHEN,
+              actor: DAVID,
+            },
+          ]),
+        ],
+      ],
     },
     {
       path: `${LIB}profile/ShareProfileModal.svelte`,
@@ -523,7 +544,7 @@ export const WINDOWS: Record<string, WindowExample[]> = {
       ],
     },
     {
-      path: `${LIB}reports/ReportModal.svelte`,
+      path: `${LIB}reports/ReportWindow.svelte`,
       props: {
         title: "Report a comment",
         targetType: "COMMENT",
@@ -540,13 +561,14 @@ export const WINDOWS: Record<string, WindowExample[]> = {
     {
       path: `${LIB}auth/ReauthModal.svelte`,
       props: { reason: "To change your email address" },
+      answers: [[/reauth/, { methods: ["password", "webauthn", "totp"] }]],
     },
     { path: `${LIB}auth/TermsReacceptance.svelte`, blocking: true },
     {
       path: `${APP}settings/components/MfaTotpSetupModal.svelte`,
       props: {
         otpauthUri: "otpauth://totp/Loomkeep:example?secret=EXAMPLE",
-        secret: "EXAMPLE",
+        secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
         busy: false,
         invalid: false,
         onconfirm: nothing,
@@ -683,8 +705,10 @@ export const WINDOWS: Record<string, WindowExample[]> = {
     {
       path: `${LIB}ui/ConfirmationModal.svelte`,
       props: {
-        title: "Delete this list?",
-        message: "It disappears for you and for its editors.",
+        title: "Remove Dune from the cache?",
+        message: "No account follows it: nothing is lost.",
+        confirmLabel: "Remove",
+        work: { title: "Dune", imageUrl: COVERS[1] },
         danger: true,
         onConfirm: nothing,
       },

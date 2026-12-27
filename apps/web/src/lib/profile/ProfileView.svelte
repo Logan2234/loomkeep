@@ -32,6 +32,7 @@
   import ProfileLevel from "#lib/profile/ProfileLevel.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import ProfileActivity from "#lib/profile/ProfileActivity.svelte";
+  import ProfileRelations from "#lib/profile/ProfileRelations.svelte";
   import ProfileConnectionsModal from "#lib/profile/ProfileConnectionsModal.svelte";
   import ProfileFiguresSection from "#lib/profile/ProfileFiguresSection.svelte";
   import ProfileHeader from "#lib/profile/ProfileHeader.svelte";
@@ -476,7 +477,14 @@
   {/if}
 </div>
 
-{#if connectionsKind}
+{#if connectionsKind && isUiV2()}
+  <ProfileRelations
+    {username}
+    {preview}
+    kind={connectionsKind}
+    manage={!!selfManage}
+    onClose={() => (connectionsKind = null)} />
+{:else if connectionsKind}
   <ProfileConnectionsModal
     {username}
     {preview}
@@ -490,6 +498,7 @@
 {#if confirmBlock && profile}
   <ConfirmationModal
     title={m.profile_block_confirm_title({ name: profile.displayName })}
+    person={{ seed: profile.username, url: profile.avatarUrl }}
     message={m.profile_block_confirm_message({ name: profile.displayName })}
     confirmLabel={m.common_block()}
     danger
@@ -501,6 +510,7 @@
 {#if confirmUnfriend && profile}
   <ConfirmationModal
     title={m.profile_unfriend_confirm_title({ name: profile.displayName })}
+    person={{ seed: profile.username, url: profile.avatarUrl }}
     message={appConfig.chatEnabled
       ? m.profile_unfriend_confirm_message_chat({ name: profile.displayName })
       : m.profile_unfriend_confirm_message({ name: profile.displayName })}

@@ -845,6 +845,7 @@
 {#if pendingLeave}
   <ConfirmationModal
     title={m.home_editor_leave_title()}
+    icon="layout"
     message={m.home_editor_leave_confirm()}
     confirmLabel={m.home_editor_leave_action()}
     danger
@@ -855,6 +856,7 @@
 {#if confirmingReset}
   <ConfirmationModal
     title={m.home_editor_reset()}
+    icon="refresh"
     message={m.home_editor_reset_confirm()}
     confirmLabel={m.common_reset()}
     busy={resetMut.loading}

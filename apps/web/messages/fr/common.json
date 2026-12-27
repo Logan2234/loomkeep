@@ -262,5 +262,7 @@
   "common_date_range": "Du {from} au {to}",
   "common_date_since": "Depuis le {date}",
   "common_date_until": "Jusqu'au {date}",
-  "common_date_invalid": "Cette date n'existe pas ou n'est pas complète."
+  "common_date_invalid": "Cette date n'existe pas ou n'est pas complète.",
+  "common_image_position": "{index} sur {total}",
+  "common_image_open": "Ouvrir l'image dans un nouvel onglet"
 }

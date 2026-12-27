@@ -858,5 +858,15 @@
   "settings_devices_active": "Attivo {when}",
   "settings_devices_many": "{count} accessi, l'ultimo {when}",
   "settings_devices_disconnect_all": "Disconnetti tutti",
-  "settings_devices_disconnect_one": "Disconnetti {device}"
+  "settings_devices_disconnect_one": "Disconnetti {device}",
+  "settings_mfa_totp_scan": "Scansiona questo codice",
+  "settings_mfa_totp_scan_apps": "Con Google Authenticator, Aegis o il tuo gestore di password.",
+  "settings_mfa_totp_type_key": "Non riesci a scansionarlo? Digita questa chiave nell'app.",
+  "settings_mfa_totp_type_code": "Digita il codice che mostra",
+  "settings_username_free": "Libero",
+  "settings_username_not_free": "Già preso",
+  "settings_username_yours": "Il tuo",
+  "settings_username_address": "Il tuo profilo sarà su",
+  "settings_username_old_links": "I link al tuo vecchio nome non funzioneranno più.",
+  "settings_username_sign_in": "Lo usi anche per accedere."
 }

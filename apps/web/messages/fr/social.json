@@ -636,5 +636,22 @@
   "profile_photo_zoom": "Zoom",
   "profile_photo_frame": "Cadrage. Déplace la photo, ou utilise les flèches du clavier.",
   "profile_photo_unreadable": "Cette photo ne peut pas être lue. Essaie avec une autre.",
-  "chat_link_card": "{detail}, depuis ton lien"
+  "chat_link_card": "{detail}, depuis ton lien",
+  "list_item_note_in": "Dans {list}",
+  "list_editors_title": "Qui peut modifier ?",
+  "list_editors_hint": "Ajouter, retirer et ranger les œuvres. Rien d'autre.",
+  "list_editors_owner": "À l'origine de la liste",
+  "list_editors_since": "Peut modifier depuis le {date}",
+  "list_editors_can_edit": "Peut modifier",
+  "list_editors_removed_toast": "{name} ne peut plus modifier la liste.",
+  "chat_invite_from": "{name} t'invite sur",
+  "chat_invite_mutual": "Amis dès ton inscription.",
+  "report_tile_illegal": "Illégal ou dangereux",
+  "report_tile_illegal_hint": "Contenu interdit, mineur en danger",
+  "report_tile_shocking": "Sexuel ou violent",
+  "report_tile_shocking_hint": "Images ou textes choquants",
+  "report_tile_misleading": "Trompeur",
+  "report_tile_misleading_hint": "Fausse information, faux avis",
+  "report_motif_question": "De quoi s'agit-il exactement ?",
+  "report_anonymous": "La personne ne saura pas qui a signalé."
 }

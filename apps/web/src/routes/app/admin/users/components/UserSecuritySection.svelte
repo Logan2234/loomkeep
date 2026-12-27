@@ -283,6 +283,7 @@
 {#if showRevokeAllConfirm}
   <ConfirmationModal
     title={m.admin_users_revoke_all_title()}
+    person={{ seed: user.username, url: user.avatarUrl }}
     message={m.admin_users_revoke_all_message({ name: user.displayName })}
     confirmLabel={m.admin_users_revoke_all_confirm()}
     danger
