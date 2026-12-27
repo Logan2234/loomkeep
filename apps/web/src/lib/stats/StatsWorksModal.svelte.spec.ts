@@ -21,12 +21,12 @@ const show = (works: StatsWorkDto[]) =>
     props: { title: "1960s", works, loading: false, onclose: vi.fn() },
   });
 
-it("counts the works and averages the rated ones", () => {
+it("counts the works and says how many ratings the average rests on", () => {
   show([work("Dune", 9), work("Solaris", 8), work("Ubik", null)]);
 
   expect(
     screen.getByText(
-      `${m.stats_works_count_many({ count: 3 })}, ${m.stats_works_average({ average: "8.5" })}`,
+      `${m.stats_works_count_many({ count: 3 })}, ${m.stats_works_average_of({ average: "8.5", count: 2 })}`,
     ),
   ).toBeTruthy();
   expect(screen.getByRole("link", { name: /Dune/ })).toBeTruthy();

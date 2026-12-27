@@ -561,5 +561,6 @@
   "home_goal_left": "{count} more by the end of {year}.",
   "stats_works_count_one": "1 title",
   "stats_works_count_many": "{count} titles",
-  "stats_works_average": "{average} on average"
+  "stats_works_average": "{average} on average",
+  "stats_works_average_of": "{average} on average over {count} ratings"
 }

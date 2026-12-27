@@ -561,5 +561,6 @@
   "home_goal_left": "Ancora {count} entro la fine del {year}.",
   "stats_works_count_one": "1 opera",
   "stats_works_count_many": "{count} opere",
-  "stats_works_average": "{average} di media"
+  "stats_works_average": "{average} di media",
+  "stats_works_average_of": "{average} di media su {count} voti"
 }

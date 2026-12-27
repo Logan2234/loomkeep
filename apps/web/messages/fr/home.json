@@ -561,5 +561,6 @@
   "home_goal_left": "Encore {count} d'ici la fin de {year}.",
   "stats_works_count_one": "1 œuvre",
   "stats_works_count_many": "{count} œuvres",
-  "stats_works_average": "{average} de moyenne"
+  "stats_works_average": "{average} de moyenne",
+  "stats_works_average_of": "{average} de moyenne sur {count} notes"
 }

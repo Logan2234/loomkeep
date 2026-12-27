@@ -37,9 +37,11 @@
       works.length === 1
         ? m.stats_works_count_one()
         : m.stats_works_count_many({ count: works.length });
-    return average === null
-      ? count
-      : `${count}, ${m.stats_works_average({ average: formatRating(Math.round(average * 10) / 10) })}`;
+    if (average === null) return count;
+    const shown = formatRating(Math.round(average * 10) / 10);
+    return ratings.length === works.length
+      ? `${count}, ${m.stats_works_average({ average: shown })}`
+      : `${count}, ${m.stats_works_average_of({ average: shown, count: ratings.length })}`;
   });
 </script>
 
