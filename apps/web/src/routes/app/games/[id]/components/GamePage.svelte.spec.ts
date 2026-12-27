@@ -100,7 +100,6 @@ beforeEach(() => {
         weekMinutes: 0,
         weekSessions: 0,
         weekDays: [],
-        monthMinutes: 0,
         activePlaythrough: null,
         estimatedCompletionDate: null,
       }),
