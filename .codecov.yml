@@ -46,6 +46,9 @@ flag_management:
       paths:
         - apps/api/
         - packages/shared/
+    - name: shared-unit
+      paths:
+        - packages/shared/
     - name: web-unit
       paths:
         - apps/web/

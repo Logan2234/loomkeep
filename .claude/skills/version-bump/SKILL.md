@@ -1,13 +1,13 @@
 ---
 name: version-bump
-description: Bump the app version (package.json lockstep, CHANGELOG.md, Quackback changelog draft). Use when Logan says "bump la version", or after a feature domain/significant fix has just shipped and needs a version bump per CLAUDE.md's versioning rule.
+description: Bump the app version (package.json lockstep, CHANGELOG.md, Quackback changelog draft). Use when Logan says "bump la version", or after a feature domain/significant fix has just shipped and needs a version bump.
 ---
 
 # Version bump workflow
 
 Triggered manually by Logan, usually right after merging the PR(s) for a feature domain or a
-significant fix. Do the ritual described in [CLAUDE.md](../../../CLAUDE.md) → Conventions →
-Versioning, mechanically, in one pass. `main` takes no direct pushes: work on a branch
+significant fix. Do it mechanically, in one pass (rule: [CLAUDE.md](../../../CLAUDE.md) → Pull
+requests). `main` takes no direct pushes: work on a branch
 (`chore/release-X.Y.Z`) cut from a freshly fetched `origin/main`, and open a PR.
 
 **Merging that PR is the release.** Once CI passes on it, `ci.yml` creates the GitHub release
@@ -27,7 +27,7 @@ by hand.
   key files). `docs/` files added by a PR (audits, ADRs) often describe it. Skip Dependabot
   dependency lists and CI-only commits unless user-visible.
 - **Source 2, `## [Unreleased]` in CHANGELOG.md.** Every PR with a noticeable change is meant to
-  add its bullet there (CLAUDE.md → Conventions).
+  add its bullet there (CLAUDE.md → Pull requests).
 
 ## 2. Reconcile the two, and report before writing
 
@@ -48,8 +48,7 @@ Build a table, one row per change, and show it to Logan before editing anything:
 
 ## 3. Decide the bump
 
-Minor if a new module/significant capability shipped, patch for smaller fixes/polish — per
-CLAUDE.md. If it's ambiguous, ask Logan rather than guessing (this determines X.Y.**Z** vs
+Minor if a new module/significant capability shipped, patch for smaller fixes/polish. If it's ambiguous, ask Logan rather than guessing (this determines X.Y.**Z** vs
 X.**Y**.0).
 
 ## 4. Bump package.json in lockstep
@@ -93,8 +92,8 @@ Don't touch anything else in these files.
 
 ## 6. Quackback changelog entry (user-facing)
 
-- Fetch the permanent draft titled `Template — [BETA] Loomkeep X.Y.Z` (`search()` or `list_conversations`-style
-  lookup on the changelog, then `get_details`) to get the current structure/tone to reuse.
+- Fetch the permanent draft titled `Template — [BETA] Loomkeep X.Y.Z` (`search({ entity: "changelogs", status: "draft" })`,
+  then `get_details`) to get the current structure/tone to reuse.
 - `create_changelog` (or duplicate + `update_changelog`) with title `[BETA] Loomkeep X.Y.Z`, body: a short,
   warm one-line summary of what this release is about (**not** the generic "Here's what's changing
   in this version." placeholder — write a real sentence specific to this release), then the
@@ -105,11 +104,10 @@ Don't touch anything else in these files.
   is a real, irreversible, externally-visible action. Tell Logan the draft is ready and give him
   the link; he publishes it himself when ready. Never call whatever publish/status action makes it
   live without his explicit go-ahead in chat.
-- If any Quackback posts (Feature Requests / Bug Reports) were resolved by this release, backfill
-  `linked posts` on the changelog entry now (per CLAUDE.md's "Feedback board" note).
-- Then move every one of those linked posts to the **Archived** status: for each post's board, find
-  the "archived" status TypeID (`search({ boardId, status: "archived" })`, same lookup pattern as
-  the quackback-ticket skill's "In Progress" step) and `triage_post({ postId, statusId })`. This is
+- If any Quackback posts (Feature Requests / Bug Reports) were resolved by this release, link
+  them to the changelog entry now (`update_changelog({ changelogId, linkedPostIds })`).
+- Then move every one of those linked posts to the **Archived** status: read its TypeID from
+  the `quackback://statuses` resource and `triage_post({ postId, statusId })`. This is
   a Quackback status change, separate from the post's Quackback comment/PR-link handling done in
   the quackback-ticket skill.
 

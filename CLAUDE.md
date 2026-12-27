@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Loomkeep: self-hosted media tracker (series, movies, anime, games, books,
-music), open-core under AGPL-3.0 with premium code in `ee/`
+music, and podcasts in early access), open-core under AGPL-3.0 with premium code in `ee/`
 ([ADR 0001](docs/adr/0001-open-core-agpl.md)). pnpm monorepo:
 
 - `apps/api`: NestJS + Prisma + PostgreSQL. Its own rules: [apps/api/CLAUDE.md](apps/api/CLAUDE.md).

@@ -6,7 +6,6 @@ catalog:
   "@vitest/coverage-v8": ^5.1.2
   vitest: ^5.1.2
 allowBuilds:
-  "@parcel/watcher": true
   "@prisma/client": true
   "@prisma/engines": true
   "@swc/core": true
@@ -18,18 +17,10 @@ allowBuilds:
   vue-demi: false
   # @scarf/scarf is opt-in analytics.
   "@scarf/scarf": false
-  # Only needed for source-map upload during build (not set up yet — see
-  # docker-compose.glitchtip.yml's GlitchTip section, "not for now" call).
-  "@sentry/cli": false
   # Its postinstall only copies the browser Service Worker script; the web
   # component tests use msw/node, which intercepts fetch without it.
   msw: false
   prisma: true
-  unrs-resolver: true
-minimumReleaseAgeExclude:
-  - "js-yaml@4.3.1"
-  - "brace-expansion@1.1.18"
-  - "otpauth@9.5.2"
 overrides:
   cookie@<0.7.0: ^0.7.0
   mysql2@<3.25.0: ^3.25.0
@@ -48,7 +39,6 @@ overrides:
   postcss-selector-parser@<7.1.6: ^7.1.6
   "@ai-sdk/provider-utils@>=4.0.0-beta.10 <4.0.33": ^4.0.33
   deepmerge-ts@<8.0.0: ^8.0.0
-  tmp@<0.2.6: ^0.2.6
   uuid@<11.1.1: ^11.1.1
   qs@<6.16.0: ^6.16.0
   basic-ftp@<=6.2.0: ^6.2.1
@@ -65,10 +55,6 @@ overrides:
 # whichever rxjs pnpm hoisted — rxjs 6 once apps/docs joined the workspace,
 # which crashes the API at boot. Declared here, it gets the app's rxjs 7.
 packageExtensions:
-  # Vitest browser mocking still imports msw/core/http, removed in MSW 3.
-  "@vitest/mocker@5.0.3":
-    dependencies:
-      msw: ^2.15.0
   "@nestjs/platform-fastify":
     peerDependencies:
       rxjs: ^7.1.0

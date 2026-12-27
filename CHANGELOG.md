@@ -4,12 +4,13 @@ All notable changes to this project are documented here, one section per
 version. The roadmap lives on
 [feedback.loomkeep.app/roadmap](https://feedback.loomkeep.app/roadmap). The
 `version` field in `package.json` (root + every `apps/*`/`packages/*`, kept
-in lockstep) is the record of where the app stands; the only tagged releases
-are the Android app's (`android-v<version>`). See `CLAUDE.md` → Pull requests
-for the versioning rule.
+in lockstep) is the record of where the app stands. Since 1.12.0, each
+version is also a GitHub release (`v<version>`), with its Docker images and
+Android app. See `CLAUDE.md` → Pull requests for the versioning rule.
 
-This file is updated on each version bump; it does not reconstruct the
-history from before it was started.
+Each pull request adds its changes under `[Unreleased]`, which a version bump
+turns into that version's section; the history from before this file was
+started is not reconstructed.
 
 ## [Unreleased]
 

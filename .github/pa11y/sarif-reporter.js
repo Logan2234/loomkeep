@@ -1,6 +1,6 @@
 "use strict";
 
-// pa11y-ci reporter (see .pa11yci.json's defaults.reporters) that writes the
+// pa11y-ci reporter (see build-config.mjs's defaults.reporters) that writes the
 // run's issues as SARIF, so accessibility findings land in GitHub Code
 // Scanning next to ESLint/CodeQL/Trivy/Scorecard/ZAP instead of only ever
 // existing in the CI log. pa11y-ci has no built-in SARIF reporter — this is
