@@ -10,6 +10,7 @@ describe("local movie release calendar", () => {
       type: "MOVIE",
       status: "Post Production",
       title: "Future movie",
+      translations: [],
       canonicalSource: "TMDB",
       coverUrl: null,
       externalIds: [{ source: "TMDB", externalId: "1" }],
@@ -212,6 +213,7 @@ describe("local movie release calendar", () => {
     const mediaItem = {
       id: "m1",
       title: "Andor",
+      translations: [],
       type: "SERIES",
       canonicalSource: "TMDB",
       externalIds: [{ source: "TMDB", externalId: "83867" }],
@@ -220,6 +222,7 @@ describe("local movie release calendar", () => {
     const episode = (number: number, episodeType: string | null) => ({
       number,
       title: null,
+      translations: [],
       episodeType,
       airDate: new Date(`2026-11-2${number}T20:00:00Z`),
       season: { number: 2, mediaItemId: "m1", mediaItem },
@@ -247,6 +250,59 @@ describe("local movie release calendar", () => {
 
     expect(standard.seasonFinale).toBeUndefined();
     expect(finale).toMatchObject({ episodeNumber: 2, seasonFinale: true });
+    vi.useRealTimers();
+  });
+
+  it("names shows and episodes in the reader's language, when known", async () => {
+    vi.useFakeTimers().setSystemTime(new Date("2026-12-27T10:00:00Z"));
+    const episode = (number: number, translated: string | null) => ({
+      number,
+      title: `Episode title ${number}`,
+      translations: translated ? [{ title: translated }] : [],
+      episodeType: "standard",
+      airDate: new Date("2026-12-28T00:00:00Z"),
+      season: {
+        number: 2,
+        mediaItemId: "m1",
+        mediaItem: {
+          id: "m1",
+          title: "Bad Monkey",
+          type: "SERIES",
+          canonicalSource: "TMDB",
+          externalIds: [{ source: "TMDB", externalId: "130853" }],
+          translations: [{ title: "Mauvais singe" }],
+          entries: [{ id: "e1", episodeAlertsMuted: false }],
+        },
+      },
+    });
+    const findMany = vi
+      .fn()
+      .mockResolvedValue([episode(1, "Se faire Yancy"), episode(2, null)]);
+    const prisma = {
+      episode: { findMany },
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      user: {
+        findUniqueOrThrow: vi.fn().mockResolvedValue({
+          timezone: "UTC",
+          locale: "fr",
+          preferences: null,
+        }),
+      },
+    };
+
+    const [first, second] = await new CalendarService(
+      prisma as never,
+    ).getCalendar("u1");
+
+    expect(findMany.mock.calls[0][0].include.translations.where).toEqual({
+      locale: "fr",
+    });
+    expect(first.mediaItem?.title).toBe("Mauvais singe");
+    expect(first.episodeTitle).toBe("Se faire Yancy");
+    expect(second.episodeTitle).toBe("Episode title 2");
     vi.useRealTimers();
   });
 

@@ -51,7 +51,7 @@
       name: m.common_loomkeep(),
       description: m.landing_meta_description(),
       url: `${page.url.origin}/`,
-      image: `${page.url.origin}/og.png`,
+      image: `${page.url.origin}/og.jpg`,
       applicationCategory: "EntertainmentApplication",
       operatingSystem: "Web, Android",
       offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },

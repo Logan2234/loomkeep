@@ -125,9 +125,10 @@ Une section Questions reprend les objections ci-dessus, avec les engagements
 à côté. Pas de section Sorties dédiée : le pilier 2 vit dans le hero et la
 section mobile.
 
-**Fiche Google Play** (brouillon dans [mobile-app-plan.md](mobile-app-plan.md)) :
-garder la description courte, remonter le pilier 3 en tête de la description
-longue.
+**Fiche Google Play** (`apps/mobile/store/listing/`) : une phrase dit tout ce
+qu'on suit, puis changer d'app sans rien ressaisir, puis les amis. Les affiches
+suivent le même ordre, et finissent sur les données (pilier 3). Chaque titre se
+comprend seul, sans contexte ni métaphore.
 
 **Documentation** : le service hébergé d'abord, l'auto-hébergement juste
 après, sans le cacher. Chaque page d'entrée ouvre sur deux phrases qui disent

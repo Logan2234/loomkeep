@@ -54,6 +54,10 @@ started is not reconstructed.
 - Framing a profile photo: zoom buttons, and a line that says to drag it.
 - On a phone, a film's, a series' or a game's page shows its poster again, beside
   the title: a tapped card flies to it, and it opens the pictures.
+- The picture shown when a link to Loomkeep is shared, and the ones offered
+  when installing it from the browser, show the new interface.
+- The calendar names shows and episodes in your language when a translation
+  exists, as the rest of the app does.
 - One logo everywhere, the one the app already wears: browser tab, installed
   app, Android icon, launch screen, notifications and widgets, docs and shared
   links.

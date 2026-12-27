@@ -147,10 +147,10 @@ Reste :
 - Play App Signing avec « utiliser une clé existante » : la clé release
   actuelle. L'APK de GitHub et celui de Play auront la même signature et se
   mettront à jour l'un par l'autre.
-- Visuels prêts dans `apps/mobile/store/` : icône, bannière (avec leur
-  source HTML) et huit captures en français, anglais et italien, 1080 × 2160
-  (`screenshots/<langue>/`), prises sur un compte de démo de l'instance de dev
-  puis mises en page avec une accroche tirée de `docs/messaging.md`.
+- Visuels prêts dans `apps/mobile/store/` : icône (avec sa source HTML), une
+  bannière (`feature/<langue>.jpg`) et huit affiches (`screenshots/<langue>/`,
+  1080 × 2160) par langue, prises sur un compte de démo. Ni « gratuit » ni
+  « sans pub » dessus : Google conseille d'éviter ces mots sur ces images.
 - Adresse de suppression de compte à donner à Play :
   https://docs.loomkeep.app/guide/your-data/#if-you-cant-sign-in-anymore
 - Saisir l'annexe dans la console, test fermé, puis production. Plus tard,
@@ -211,94 +211,13 @@ la landing (tutoiement en français).
 
 ### Fiche
 
-- **Nom** : Loomkeep
+- **Nom** : celui du fichier de la langue (30 caractères au plus)
 - **Catégorie** : Divertissement
 - **Site** : https://loomkeep.app · **Email** : contact@loomkeep.app
 - **Politique de confidentialité** : https://loomkeep.app/legal/privacy-policy
 
-**Description courte** (80 caractères au plus)
-
-- FR : Séries, films, animes, jeux, livres, albums : tout ce que tu suis, réuni.
-- EN : Series, films, anime, games, books, albums: everything you follow, in one place.
-- IT : Serie, film, anime, giochi, libri, album: tutto ciò che segui, in un solo posto.
-
-**Description longue — FR**
-
-> Loomkeep garde la trace de tout ce que tu regardes, joues, lis et
-> écoutes : séries et animes épisode par épisode, films et revisionnages,
-> jeux avec leur temps de jeu, livres page par page, albums. Une seule
-> bibliothèque, une seule page de statistiques, au lieu d'une application
-> par passion.
->
-> Ton historique reste à toi : importe-le depuis TV Time, Trakt, Simkl,
-> MyAnimeList, AniList, Letterboxd, IMDb, Steam, Goodreads, StoryGraph ou
-> Babelio, et exporte-le en entier quand tu veux. Gratuit, sans publicité.
->
-> • Suivi précis : saisons, épisodes, relectures, parties en cours,
-> abandonnées ou terminées, avec les dates de chaque séance.
-> • Calendrier des sorties : les prochains épisodes, films et jeux de ce
-> que tu suis, et un flux à ajouter à ton agenda.
-> • Statistiques : ton année en séries, films, jeux, livres et musique.
-> • Entre amis : profils, avis, listes partagées et messages.
->
-> L'application ajoute les notifications Android (nouveaux épisodes,
-> réponses, messages), le scan du code-barres d'un livre ou du QR code
-> d'un ami, le partage d'un lien IMDb ou Letterboxd vers Loomkeep, et des
-> raccourcis sur son icône.
->
-> Loomkeep est un logiciel libre (AGPL) : tu peux aussi héberger ta propre
-> instance et y connecter l'application.
-
-**Description longue — EN**
-
-> Loomkeep keeps track of everything you watch, play, read and listen to:
-> series and anime episode by episode, films and rewatches, games with
-> their playtime, books page by page, albums. One library and one stats
-> page, instead of one app per passion.
->
-> Your history stays yours: bring it from TV Time, Trakt, Simkl,
-> MyAnimeList, AniList, Letterboxd, IMDb, Steam, Goodreads, StoryGraph or
-> Babelio, and export all of it whenever you like. Free, no ads.
->
-> • Precise tracking: seasons, episodes, rereads, games in progress,
-> dropped or finished, with the date of every session.
-> • Release calendar: upcoming episodes, films and games from what you
-> follow, and a feed for your own calendar.
-> • Stats: your year in series, films, games, books and music.
-> • With friends: profiles, reviews, shared lists and messages.
->
-> The app adds Android notifications (new episodes, replies, messages),
-> scanning a book's barcode or a friend's QR code, sharing an IMDb or
-> Letterboxd link to Loomkeep, and shortcuts on its icon.
->
-> Loomkeep is free software (AGPL): you can also host your own instance and
-> connect the app to it.
-
-**Description longue — IT**
-
-> Loomkeep tiene traccia di tutto ciò che guardi, giochi, leggi e ascolti:
-> serie e anime episodio per episodio, film e nuove visioni, giochi con il
-> tempo di gioco, libri pagina per pagina, album. Una sola libreria e una
-> sola pagina di statistiche, invece di un'app per ogni passione.
->
-> La tua cronologia resta tua: importala da TV Time, Trakt, Simkl,
-> MyAnimeList, AniList, Letterboxd, IMDb, Steam, Goodreads, StoryGraph o
-> Babelio, ed esportala per intero quando vuoi. Gratis, senza pubblicità.
->
-> • Tracciamento preciso: stagioni, episodi, riletture, giochi in corso,
-> abbandonati o finiti, con la data di ogni sessione.
-> • Calendario delle uscite: i prossimi episodi, film e giochi di ciò che
-> segui, e un feed da aggiungere al tuo calendario.
-> • Statistiche: il tuo anno in serie, film, giochi, libri e musica.
-> • Con gli amici: profili, recensioni, liste condivise e messaggi.
->
-> L'app aggiunge le notifiche Android (nuovi episodi, risposte, messaggi),
-> la scansione del codice a barre di un libro o del QR di un amico, la
-> condivisione di un link IMDb o Letterboxd verso Loomkeep, e scorciatoie
-> sulla sua icona.
->
-> Loomkeep è software libero (AGPL): puoi anche ospitare la tua istanza e
-> collegarci l'app.
+Les textes à coller (titre, description courte, description longue) sont dans
+`apps/mobile/store/listing/`, un fichier par langue : `fr.md`, `en.md`, `it.md`.
 
 ### Data safety
 
