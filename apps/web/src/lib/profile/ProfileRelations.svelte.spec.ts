@@ -3,7 +3,8 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen, within } from "@testing-library/svelte";
+import { toast } from "#lib/ui/toast-store.svelte.js";
+import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -110,5 +111,53 @@ describe("ProfileRelations", () => {
         name: m.profile_connections_follow_back(),
       }),
     ).toBeNull();
+  });
+
+  it("follows a follower back", async () => {
+    const followed = vi.fn();
+    server.use(
+      http.post(apiUrl("/social/users/:username/follow"), ({ params }) => {
+        followed(params.username);
+        return HttpResponse.json({
+          isSelf: false,
+          following: true,
+          requested: false,
+          followsYou: true,
+          isFriend: true,
+          blocking: false,
+        });
+      }),
+    );
+    open("followers");
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: m.profile_connections_follow_back(),
+      }),
+    );
+
+    await waitFor(() => expect(followed).toHaveBeenCalledWith("jules"));
+  });
+
+  it("removes a follower once the undo toast leaves", async () => {
+    const removed = vi.fn();
+    server.use(
+      http.delete(apiUrl("/social/users/:username/follower"), ({ params }) => {
+        removed(params.username);
+        return HttpResponse.json({});
+      }),
+    );
+    open("followers");
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: m.profile_connections_remove({ name: "Jules Fabre" }),
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText("Jules Fabre")).toBeNull());
+    expect(removed).not.toHaveBeenCalled();
+
+    toast.dismiss(toast.items.at(-1)!.id);
+    await waitFor(() => expect(removed).toHaveBeenCalledWith("jules"));
   });
 });
