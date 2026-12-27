@@ -5,6 +5,7 @@ import type {
   SavedViewFiltersDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -12,7 +13,7 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import SavedViewBar from "./SavedViewBar.svelte";
 
 const view = (
@@ -89,6 +90,7 @@ beforeEach(() => {
 function renderBar(
   current: SavedViewFiltersDto = {},
   activeId: string | null = null,
+  words: { kept?: string[]; keptSort?: string | null } = {},
 ) {
   const props = $state({
     domain: "BOOKS" as const,
@@ -96,6 +98,7 @@ function renderBar(
     defaultSort: "addedAt",
     activeId,
     onApply: vi.fn(),
+    ...words,
   });
   renderWithQuery(SavedViewBar, props);
   return { props, user: userEvent.setup() };
@@ -312,5 +315,30 @@ describe("SavedViewBar", () => {
     const restored = await chip("En cours");
     expect(restored.getAttribute("aria-pressed")).toBe("true");
     expect(calls).toEqual([]);
+  });
+
+  it("names a new view after its filters and says what it keeps", async () => {
+    applyUiVersion(true);
+    onTestFinished(() => applyUiVersion(false));
+    const { user } = renderBar({ statuses: ["TO_READ"] }, null, {
+      kept: ["To read", "Favorites"],
+      keptSort: "Title",
+    });
+
+    await user.click(await chip(m.saved_view_save_this()));
+    const dialog = within(screen.getByRole("dialog"));
+    const field = dialog.getByLabelText<HTMLInputElement>(
+      m.saved_view_name_short(),
+    );
+    expect(field.value).toBe("To read, Favorites");
+    expect(dialog.getByText("Favorites")).toBeTruthy();
+    expect(
+      dialog.getByText(m.saved_view_keeps_sort({ sort: "Title" })),
+    ).toBeTruthy();
+
+    await user.click(dialog.getByRole("button", { name: m.common_save() }));
+    await waitFor(() =>
+      expect(calls[0]?.body).toMatchObject({ name: "To read, Favorites" }),
+    );
   });
 });

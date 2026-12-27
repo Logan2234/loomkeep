@@ -71,6 +71,93 @@ export function positionOf(
   return p.page ? Math.min(1, p.page / p.pageCount) : null;
 }
 
+/** The same, someone who finished being at the very end. */
+export function reachOf(
+  domain: WorkDomain,
+  data: WorkFriendsDto,
+  p: WorkProgressDto | null,
+): number | null {
+  if (p && toneOf(domain, p) === "done") return 1;
+  return positionOf(domain, data, p);
+}
+
+/** Where someone is, in words: "Season 3, episode 2", or their status. */
+export function placeLabel(domain: WorkDomain, p: WorkProgressDto): string {
+  if (toneOf(domain, p) !== "active") return progressLabel(domain, p);
+  if (p.season && p.episode)
+    return m.media_episode_place({ season: p.season, episode: p.episode });
+  if (p.page) return m.work_friend_page_at({ page: p.page });
+  return progressLabel(domain, p);
+}
+
+export interface ReelPerson extends WorkProgressDto {
+  key: string;
+  name: string;
+  username: string;
+  avatarUrl: string | null;
+  rating: number | null;
+  me: boolean;
+  reach: number | null;
+}
+
+const TONE_RANK: Record<StatusTone, number> = {
+  done: 0,
+  active: 1,
+  idle: 2,
+  dropped: 3,
+};
+
+/** Everyone on a work, the viewer included: the furthest first. */
+export function reelPeople(
+  domain: WorkDomain,
+  data: WorkFriendsDto,
+  viewer: { name: string; username: string; avatarUrl: string | null },
+): ReelPerson[] {
+  const me: ReelPerson[] = data.me
+    ? [
+        {
+          ...data.me,
+          ...viewer,
+          key: "me",
+          rating: null,
+          me: true,
+          reach: reachOf(domain, data, data.me),
+        },
+      ]
+    : [];
+  const friends = data.friends.map((f): ReelPerson => ({
+    ...f,
+    key: f.user.id,
+    name: f.user.displayName,
+    username: f.user.username,
+    avatarUrl: f.user.avatarUrl,
+    me: false,
+    reach: reachOf(domain, data, f),
+  }));
+
+  return [...me, ...friends].sort(
+    (a, b) =>
+      (b.reach ?? -1) - (a.reach ?? -1) ||
+      TONE_RANK[toneOf(domain, a)] - TONE_RANK[toneOf(domain, b)] ||
+      (b.playtimeMinutes ?? 0) - (a.playtimeMinutes ?? 0),
+  );
+}
+
+/** Faces closer than this share of the reel would hide each other. */
+const CROWDED = 0.05;
+const PIN_STEP_PX = 16;
+
+/** How far to push each face aside, in pixels, so that neighbours all show. */
+export function pinOffsets(reaches: number[]): number[] {
+  return reaches.map((reach, i) => {
+    const before = reaches
+      .slice(0, i)
+      .filter((other) => Math.abs(other - reach) < CROWDED).length;
+    // Toward the start, where there is always room: the end stops the reel.
+    return before === 0 ? 0 : -before * PIN_STEP_PX;
+  });
+}
+
 /** Whether a friend got further than the viewer: who could spoil it. */
 export function isAhead(
   domain: WorkDomain,

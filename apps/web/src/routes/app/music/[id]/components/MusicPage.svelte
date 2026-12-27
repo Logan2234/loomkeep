@@ -414,11 +414,7 @@
 
 {#snippet friends()}
   {#if detail.commentTargetId}
-    <FriendsBlock
-      domain="MUSIC"
-      targetType="MUSIC"
-      targetId={detail.commentTargetId}
-      data={friendsQuery.data} />
+    <FriendsBlock domain="MUSIC" data={friendsQuery.data} />
   {/if}
 {/snippet}
 

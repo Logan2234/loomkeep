@@ -218,11 +218,7 @@
     </SideBlock>
   {/if}
   {#if detail.commentTargetId}
-    <FriendsBlock
-      domain="PODCASTS"
-      targetType="PODCAST"
-      targetId={detail.commentTargetId}
-      data={friendsQuery.data} />
+    <FriendsBlock domain="PODCASTS" data={friendsQuery.data} />
   {/if}
   {#if entry}
     {#key entry.id}

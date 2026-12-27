@@ -515,5 +515,8 @@
   "library_nowhere_search": "Search everywhere",
   "library_bulk_list": "List",
   "starter_tier_up_lead": "You unlocked the {tier} frame. Your next cards wear it.",
-  "library_ownership_unset_token": "Possession not filled in"
+  "library_ownership_unset_token": "Possession not filled in",
+  "saved_view_name_short": "Name",
+  "saved_view_keeps": "What it keeps",
+  "saved_view_keeps_sort": "Sorted by {sort}"
 }

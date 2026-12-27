@@ -538,6 +538,21 @@
     ...filterTokens(filters, platformOptions, ownershipFilterOptions),
   ]);
 
+  // What a saved view would keep, in the page's own words.
+  const kept = $derived([
+    ...statusOptions
+      .filter((o) => filters.statuses.includes(o.value))
+      .map((o) => o.label),
+    ...filterTokens(filters, platformOptions, ownershipFilterOptions).map(
+      (token) => token.label,
+    ),
+  ]);
+  const keptSort = $derived(
+    filters.sort === defaultSort
+      ? null
+      : (sorts.find((o) => o.value === filters.sort)?.label ?? null),
+  );
+
   // A long press on a phone opens the entry's shortcuts; in selection mode
   // it adds the entry instead.
   let pressed = $state<T | null>(null);
@@ -831,6 +846,8 @@
   <SavedViewBar
     {domain}
     current={filters.current}
+    {kept}
+    {keptSort}
     {defaultSort}
     heading={v2 ? undefined : m.saved_views_label()}
     bind:activeId={filters.viewId}

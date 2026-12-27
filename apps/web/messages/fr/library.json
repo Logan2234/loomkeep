@@ -515,5 +515,8 @@
   "library_nowhere_search": "Chercher partout",
   "library_bulk_list": "Liste",
   "starter_tier_up_lead": "Cadre {tier} débloqué. Tes prochaines cartes le portent.",
-  "library_ownership_unset_token": "Possession non renseignée"
+  "library_ownership_unset_token": "Possession non renseignée",
+  "saved_view_name_short": "Nom",
+  "saved_view_keeps": "Ce qu'elle garde",
+  "saved_view_keeps_sort": "Tri : {sort}"
 }

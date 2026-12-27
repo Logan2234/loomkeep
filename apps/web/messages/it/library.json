@@ -515,5 +515,8 @@
   "library_nowhere_search": "Cerca ovunque",
   "library_bulk_list": "Lista",
   "starter_tier_up_lead": "Cornice {tier} sbloccata. Le tue prossime carte la portano.",
-  "library_ownership_unset_token": "Possesso non indicato"
+  "library_ownership_unset_token": "Possesso non indicato",
+  "saved_view_name_short": "Nome",
+  "saved_view_keeps": "Cosa conserva",
+  "saved_view_keeps_sort": "Ordine: {sort}"
 }
