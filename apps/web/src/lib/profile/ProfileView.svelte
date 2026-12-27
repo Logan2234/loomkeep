@@ -26,6 +26,7 @@
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import EditAvatarModal from "#lib/profile/EditAvatarModal.svelte";
   import EditProfileModal from "#lib/profile/EditProfileModal.svelte";
+  import ProfileEditor from "#lib/profile/ProfileEditor.svelte";
   import ListFormModal from "#lib/lists/ListFormModal.svelte";
   import ProfileDomains from "#lib/profile/ProfileDomains.svelte";
   import ProfileLevel from "#lib/profile/ProfileLevel.svelte";
@@ -536,7 +537,16 @@
     onclose={() => (shareModalOpen = false)} />
 {/if}
 
-{#if avatarModalOpen && profile}
+{#if (avatarModalOpen || editProfileModalOpen) && profile && isUiV2()}
+  <ProfileEditor
+    user={profile}
+    view={avatarModalOpen ? "photo" : "profile"}
+    onSaved={(user) => {
+      applyProfileEdit(user);
+      applyAvatar(user.avatarUrl);
+    }}
+    onclose={() => (avatarModalOpen = editProfileModalOpen = false)} />
+{:else if avatarModalOpen && profile}
   <EditAvatarModal
     seed={profile.username}
     avatarUrl={profile.avatarUrl}
@@ -548,7 +558,7 @@
   <XpHistoryModal xp={profile.xp} onclose={() => (xpHistoryOpen = false)} />
 {/if}
 
-{#if editProfileModalOpen && profile}
+{#if editProfileModalOpen && profile && !isUiV2()}
   <EditProfileModal
     displayName={profile.displayName}
     bio={profile.bio}

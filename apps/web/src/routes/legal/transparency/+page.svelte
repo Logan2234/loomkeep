@@ -84,11 +84,10 @@
   <meta name="description" content={m.transparency_page_description()} />
 </svelte:head>
 
-<main class="mx-auto max-w-3xl px-5 py-10 md:py-16">
+<main class="v2:lg:mx-0 v2:max-lg:pt-7 mx-auto max-w-3xl px-5 py-10 md:py-16">
   <header
     class="border-border v2:mb-10 v2:border-b-0 v2:pb-0 mb-10 border-b pb-8 md:mb-14">
-    <p
-      class="timecode v2:mb-2 v2:text-sm v2:tracking-normal v2:normal-case mb-4 text-xs tracking-[0.16em] uppercase">
+    <p class="timecode v2:hidden mb-4 text-xs tracking-[0.16em] uppercase">
       {m.transparency_eyebrow()}
     </p>
     <h1 class="font-display text-3xl font-extrabold tracking-tight md:text-5xl">
@@ -106,10 +105,13 @@
         {#each data.years as y (y)}
           <button
             type="button"
-            class="v2:rounded-lg v2:font-sans rounded-md border px-3 py-1.5 font-mono text-sm font-bold transition-colors {y ===
-            data.year
-              ? 'border-accent bg-accent text-accent-fg'
-              : 'border-border text-dim hover:text-fg'}"
+            class={isUiV2()
+              ? "answer"
+              : `rounded-md border px-3 py-1.5 font-mono text-sm font-bold transition-colors ${
+                  y === data.year
+                    ? "border-accent bg-accent text-accent-fg"
+                    : "border-border text-dim hover:text-fg"
+                }`}
             aria-pressed={y === data.year}
             onclick={() => (year = y)}>
             {y}

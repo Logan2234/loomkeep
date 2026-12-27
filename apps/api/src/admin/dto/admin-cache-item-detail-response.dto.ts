@@ -35,6 +35,6 @@ export class AdminCacheItemDetailResponseDto {
   /** MEDIA only: seasons with their episode counts. Empty for other domains. */
   seasons!: AdminCacheSeasonResponseDto[];
 
-  /** In-app path to this item's public Loomkeep page (e.g. `/media/series/1396`). */
+  /** In-app path to this item's public Loomkeep page (e.g. `/app/media/series/1396`). */
   detailPath!: string;
 }

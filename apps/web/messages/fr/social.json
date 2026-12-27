@@ -216,7 +216,7 @@
   "comment_reported": "Commentaire signalé.",
   "comment_report_failed": "Le signalement a échoué.",
   "profile_photo": "Photo de profil",
-  "profile_photo_crop_hint": "Faites glisser l'image pour choisir le cadrage.",
+  "profile_photo_crop_hint": "Fais glisser l'image pour choisir le cadrage.",
   "profile_photo_change": "Changer la photo",
   "profile_avatar_delete": "Supprimer l'avatar",
   "profile_bio_placeholder": "Quelques mots sur toi, affichés sur ton profil…",
@@ -629,5 +629,12 @@
   "chat_list_ranked_by": "Classée par {name}, {works}",
   "chat_list_ranked_by_you": "Classée par toi, {works}",
   "chat_pick_said": "Le sort a choisi, parmi {works}",
-  "chat_pick_said_shared": "Le sort a choisi, parmi {works} en commun"
+  "chat_pick_said_shared": "Le sort a choisi, parmi {works} en commun",
+  "profile_photo_pick": "Choisir une photo",
+  "profile_photo_pick_other": "Choisir une autre",
+  "profile_photo_keep": "Garder ce cadrage",
+  "profile_photo_zoom": "Zoom",
+  "profile_photo_frame": "Cadrage. Déplace la photo, ou utilise les flèches du clavier.",
+  "profile_photo_unreadable": "Cette photo ne peut pas être lue. Essaie avec une autre.",
+  "chat_link_card": "{detail}, depuis ton lien"
 }

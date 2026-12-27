@@ -20,6 +20,7 @@
   import { Cooldown } from "#lib/ui/cooldown.svelte.js";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
   import Icon from "#lib/ui/Icon.svelte";
+  import OtpInput from "#lib/auth/OtpInput.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import PasswordInput from "#lib/auth/PasswordInput.svelte";
   import PasswordRequirements from "#lib/auth/PasswordRequirements.svelte";
@@ -98,6 +99,8 @@
   let emailAlreadyCurrentError = $state("");
   let emailStep: "form" | "code" = $state("form");
   let emailCodeInput = $state("");
+  let emailCodesSent = $state(0);
+  const emailCodeCooldown = new Cooldown();
 
   function openEmailModal() {
     emailInput = "";
@@ -111,7 +114,11 @@
 
   const saveEmailMut = createApiMutation(() => ({
     mutate: () => changeEmail({ newEmail: emailInput.trim() }),
-    onSuccess: () => (emailStep = "code"),
+    onSuccess: () => {
+      emailStep = "code";
+      emailCodesSent += 1;
+      emailCodeCooldown.start(VERIFICATION_RESEND_SECONDS);
+    },
   }));
 
   function saveEmail() {
@@ -188,7 +195,8 @@
       localPasswordError = m.settings_password_invalid();
       return;
     }
-    if (newPasswordInput !== confirmPasswordInput) {
+    // The V2 asks once: the eye shows what was typed.
+    if (!isUiV2() && newPasswordInput !== confirmPasswordInput) {
       localPasswordError = m.settings_passwords_mismatch();
       return;
     }
@@ -450,6 +458,48 @@
               emailInput.trim() === auth.user?.email}
             oncancel={closeModal} />
         </form>
+      {:else if isUiV2()}
+        <div class="flex flex-col gap-4">
+          <p class="text-soft flex gap-3 text-sm">
+            <Icon name="mail" class="text-dim mt-0.5 h-5 w-5 shrink-0" />
+            <span>
+              {m.settings_confirmation_sent()}
+              <strong class="text-fg font-semibold">{emailInput}</strong>.
+            </span>
+          </p>
+          <!-- A refused or a new code empties the boxes. -->
+          {#key `${confirmEmailMut.error}-${emailCodesSent}`}
+            <OtpInput
+              length={OTP_CODE_LENGTH}
+              label={m.common_code()}
+              oninput={(code) => (emailCodeInput = code)}
+              oncomplete={() => confirmEmailMut.loading || confirmEmail()} />
+          {/key}
+          {#if confirmEmailMut.error || saveEmailMut.error}
+            <p class="text-danger text-sm" role="alert">
+              {confirmEmailMut.error ?? saveEmailMut.error}
+            </p>
+          {/if}
+          <div class="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              class="link-accent text-sm font-semibold disabled:opacity-50"
+              disabled={saveEmailMut.loading || emailCodeCooldown.remaining > 0}
+              onclick={() => saveEmailMut.mutate()}>
+              {emailCodeCooldown.remaining > 0
+                ? m.common_resend_cooldown({
+                    seconds: emailCodeCooldown.remaining,
+                  })
+                : m.auth_mfa_resend_email_code()}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              onclick={() => (emailStep = "form")}>
+              {m.common_back()}
+            </button>
+          </div>
+        </div>
       {:else}
         <form
           class="flex flex-col gap-3"
@@ -532,19 +582,21 @@
             <PasswordRequirements value={newPasswordInput} />
           </div>
         </label>
-        <label class="block">
-          <span class="mb-1.5 block text-sm font-semibold">
-            {m.settings_confirm_password_label()}
-          </span>
-          <PasswordInput
-            name="confirmPassword"
-            autocomplete="new-password"
-            enterkeyhint="done"
-            minlength={PASSWORD_MIN_LENGTH}
-            maxlength={PASSWORD_MAX_LENGTH}
-            required
-            bind:value={confirmPasswordInput} />
-        </label>
+        {#if !isUiV2()}
+          <label class="block">
+            <span class="mb-1.5 block text-sm font-semibold">
+              {m.settings_confirm_password_label()}
+            </span>
+            <PasswordInput
+              name="confirmPassword"
+              autocomplete="new-password"
+              enterkeyhint="done"
+              minlength={PASSWORD_MIN_LENGTH}
+              maxlength={PASSWORD_MAX_LENGTH}
+              required
+              bind:value={confirmPasswordInput} />
+          </label>
+        {/if}
         {#if passwordError}
           <p class="text-danger text-sm">{passwordError}</p>
         {/if}
@@ -553,7 +605,7 @@
           busy={savePasswordMut.loading}
           disabled={!currentPasswordInput ||
             !isPasswordValid(newPasswordInput) ||
-            !confirmPasswordInput}
+            (!isUiV2() && !confirmPasswordInput)}
           oncancel={closeModal} />
       </form>
     </Modal>

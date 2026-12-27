@@ -16,6 +16,7 @@
     backHref,
     backLabel,
     title = m.common_page_error_title(),
+    stale = false,
   }: {
     message: string;
     icon: IconName;
@@ -23,6 +24,8 @@
     /** The V1's link; the V2 says "Back". */
     backLabel: string;
     title?: string;
+    /** The page still shows an earlier copy of its subject: a line is enough. */
+    stale?: boolean;
   } = $props();
 
   const client = useQueryClient();
@@ -43,7 +46,11 @@
   }
 </script>
 
-{#if isUiV2()}
+{#if stale}
+  <div class="mx-auto max-w-4xl px-5 py-6 md:px-8">
+    <Banner variant="error">{message}</Banner>
+  </div>
+{:else if isUiV2()}
   <div
     class="flex min-h-[70dvh] flex-col items-center justify-center px-6 text-center"
     role="alert">

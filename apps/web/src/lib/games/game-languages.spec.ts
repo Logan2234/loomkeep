@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { gameLanguageLevel, viewerLanguageFirst } from "./game-languages";
+import {
+  gameLanguageLevel,
+  groupLanguages,
+  viewerLanguageFirst,
+} from "./game-languages";
 
 const lang = (locale: string, kinds: string) => ({
   locale,
@@ -36,5 +40,31 @@ describe("viewerLanguageFirst", () => {
         "fr",
       ).map((l) => l.locale),
     ).toEqual(["fr-FR", "en-US", "ja-JP"]);
+  });
+});
+
+describe("groupLanguages", () => {
+  it("puts the viewer's variants together, then what is fully or partly there", () => {
+    const groups = groupLanguages(
+      [
+        lang("fr-CA", "a"),
+        lang("en-US", "isa"),
+        lang("fr-FR", "is"),
+        lang("de-DE", "is"),
+      ],
+      "fr",
+    );
+
+    expect(groups.mine).toEqual({
+      audio: true,
+      subtitles: true,
+      interface: true,
+    });
+    expect(groups.full.map((l) => l.locale)).toEqual(["en-US"]);
+    expect(groups.partial.map((l) => l.locale)).toEqual(["de-DE"]);
+  });
+
+  it("says when the viewer's language is missing", () => {
+    expect(groupLanguages([lang("en-US", "isa")], "fr").mine).toBeNull();
   });
 });

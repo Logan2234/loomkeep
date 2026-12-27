@@ -519,5 +519,18 @@
   "library_nowhere_search": "Chercher partout",
   "library_bulk_list": "Liste",
   "starter_tier_up_lead": "Cadre {tier} débloqué. Tes prochaines cartes le portent.",
-  "library_ownership_unset_token": "Possession non renseignée"
+  "library_ownership_unset_token": "Possession non renseignée",
+  "saved_view_keeps": "Ce qu'elle garde",
+  "saved_view_keeps_sort": "Tri : {sort}",
+  "reading_goal_fewer": "Un livre de moins",
+  "reading_goal_more": "Un livre de plus",
+  "reading_goal_remove": "Retirer l'objectif",
+  "reading_goal_pace_weekly": "Un livre par semaine.",
+  "reading_goal_pace_many_weekly": "Environ {count} livres par semaine.",
+  "reading_goal_pace_monthly": "Un livre par mois.",
+  "reading_goal_pace_days": "Un livre tous les {count} jours.",
+  "reading_goal_pace_months": "Un livre tous les {count} mois.",
+  "reading_goal_pace_yearly": "Un livre dans l'année.",
+  "reading_goal_already_one": "1 déjà lu.",
+  "reading_goal_already": "{count} déjà lus."
 }

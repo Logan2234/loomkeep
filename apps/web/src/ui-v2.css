@@ -277,6 +277,36 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       }
     }
 
+    /* One of the possible answers to a question: filled, so that it reads as
+       something to press, and light once picked. */
+    .answer {
+      @apply bg-surface-2 text-soft inline-flex min-h-10 items-center rounded-xl px-3.5 text-[0.95rem] font-semibold transition-[background-color,color,scale] duration-150 active:scale-96;
+
+      &[aria-pressed="true"] {
+        @apply bg-fg text-bg;
+      }
+    }
+
+    @media (hover: hover) {
+      .answer:hover:not(
+          :where([aria-pressed="true"], :disabled, [aria-disabled="true"])
+        ) {
+        background: var(--surface-2-hover);
+      }
+    }
+
+    /* The number typed between a minus and a plus. */
+    .number-big {
+      @apply font-display w-36 min-w-0 appearance-none rounded-2xl bg-transparent text-center text-5xl font-extrabold tabular-nums;
+
+      -moz-appearance: textfield;
+
+      &::-webkit-inner-spin-button,
+      &::-webkit-outer-spin-button {
+        appearance: none;
+      }
+    }
+
     /* One figure, filled so that neighbours read apart. It leads somewhere
        only when it wears a chevron. */
     .figure-tile {
@@ -508,7 +538,7 @@ html[data-ui="v2"]:not(.a11y-high-contrast)
 
 html[data-ui="v2"] .legal-document {
   h2 {
-    @apply mb-3 border-b-0 pb-0 text-xl;
+    @apply mb-3 scroll-mt-34 border-b-0 pb-0 text-xl;
   }
 
   h3 {

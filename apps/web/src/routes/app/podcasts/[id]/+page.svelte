@@ -93,6 +93,7 @@
 {#if error}
   <PageError
     message={error}
+    stale={!!detail}
     icon="podcast"
     backHref="/app/podcasts"
     backLabel={m.common_Podcasts()} />

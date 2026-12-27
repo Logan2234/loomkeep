@@ -64,7 +64,7 @@
         </span>
         {#if review.spoilerTag}
           <span
-            class="border-accent text-accent shrink-0 rounded-full border px-1.5 font-mono text-[0.6rem] font-bold tracking-wider uppercase">
+            class="border-accent text-accent v2:bg-accent/15 v2:rounded-md v2:border-0 v2:px-2 v2:py-0.5 v2:text-xs v2:font-semibold v2:tracking-normal v2:normal-case shrink-0 rounded-full border px-1.5 font-mono text-[0.6rem] font-bold tracking-wider uppercase">
             {m.reviews_spoiler_tag()}
           </span>
         {/if}

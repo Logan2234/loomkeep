@@ -519,5 +519,18 @@
   "library_nowhere_search": "Search everywhere",
   "library_bulk_list": "List",
   "starter_tier_up_lead": "You unlocked the {tier} frame. Your next cards wear it.",
-  "library_ownership_unset_token": "Possession not filled in"
+  "library_ownership_unset_token": "Possession not filled in",
+  "saved_view_keeps": "What it keeps",
+  "saved_view_keeps_sort": "Sorted by {sort}",
+  "reading_goal_fewer": "One book fewer",
+  "reading_goal_more": "One book more",
+  "reading_goal_remove": "Remove the goal",
+  "reading_goal_pace_weekly": "One book a week.",
+  "reading_goal_pace_many_weekly": "About {count} books a week.",
+  "reading_goal_pace_monthly": "One book a month.",
+  "reading_goal_pace_days": "One book every {count} days.",
+  "reading_goal_pace_months": "One book every {count} months.",
+  "reading_goal_pace_yearly": "One book in the year.",
+  "reading_goal_already_one": "1 already read.",
+  "reading_goal_already": "{count} already read."
 }

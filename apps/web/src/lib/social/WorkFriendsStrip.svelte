@@ -37,15 +37,12 @@
     targetType,
     targetId,
     revision = "",
-    reelOnly = false,
   }: {
     domain: WorkDomain;
     targetType: ListItemTargetType;
     targetId: string;
     /** Changes with the viewer's own entry: their place on the reel follows. */
     revision?: string;
-    /** The reel without its folded line, in a window of its own. */
-    reelOnly?: boolean;
   } = $props();
 
   const reduced = prefersReducedMotion();
@@ -310,9 +307,7 @@
   {/if}
 {/snippet}
 
-{#if reelOnly && data}
-  <div class="flex flex-col gap-4">{@render reel(data)}</div>
-{:else if data && data.friends.length > 0}
+{#if data && data.friends.length > 0}
   <section
     class="border-border bg-surface mt-4 rounded-xl border"
     aria-label={m.work_friends_toggle()}

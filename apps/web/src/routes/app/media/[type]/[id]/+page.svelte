@@ -25,7 +25,6 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
-  import Banner from "#lib/ui/Banner.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
   import PageError from "#lib/ui/PageError.svelte";
   import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
@@ -329,13 +328,10 @@
       : m.common_loomkeep()}</title>
 </svelte:head>
 
-{#if error && detail}
-  <div class="mx-auto max-w-4xl px-5 py-6 md:px-8">
-    <Banner variant="error">{error}</Banner>
-  </div>
-{:else if error}
+{#if error}
   <PageError
     message={error}
+    stale={!!detail}
     icon="tv"
     backHref="/app/media"
     backLabel={DOMAINS.MEDIA.label} />

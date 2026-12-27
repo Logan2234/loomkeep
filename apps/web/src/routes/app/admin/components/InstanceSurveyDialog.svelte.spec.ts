@@ -1,11 +1,12 @@
 import { ROADMAP_URL } from "#lib/constants/external-links.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import InstanceSurveyDialog from "./InstanceSurveyDialog.svelte";
 import { surveyDialog } from "./survey-dialog.svelte.js";
 
@@ -37,6 +38,8 @@ beforeEach(() => {
   shown = 0;
   dismissed = 0;
 });
+
+afterEach(() => applyUiVersion(false));
 
 describe("InstanceSurveyDialog", () => {
   it("comes up by itself once the wait is over, and records that it did", async () => {
@@ -154,5 +157,31 @@ describe("InstanceSurveyDialog", () => {
     expect(screen.getByText(m.admin_survey_line_version())).toBeTruthy();
     expect(screen.getByText(m.common_language())).toBeTruthy();
     expect(screen.getByText(m.admin_survey_line_hosting())).toBeTruthy();
+  });
+
+  it("asks in three steps in the V2 and keeps the answers of each", async () => {
+    applyUiVersion(true);
+    serve("modal");
+    const user = userEvent.setup();
+    renderWithQuery(InstanceSurveyDialog, {});
+    await screen.findByRole("dialog");
+
+    await user.click(
+      screen.getByRole("button", { name: m.admin_survey_audience_family() }),
+    );
+    expect(screen.queryByRole("button", { name: m.common_send() })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: m.common_next() }));
+    await user.click(
+      await screen.findByRole("button", { name: m.admin_survey_reason_free() }),
+    );
+    await user.click(screen.getByRole("button", { name: m.common_next() }));
+    await user.click(
+      await screen.findByRole("button", { name: m.common_send() }),
+    );
+
+    await waitFor(() =>
+      expect(sent).toEqual({ audience: "FAMILY", reasons: ["FREE"] }),
+    );
   });
 });

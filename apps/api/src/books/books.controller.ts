@@ -10,6 +10,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   Put,
@@ -304,6 +305,15 @@ export class BooksController {
     @Body() dto: UpsertReadingGoalDto,
   ): Promise<ReadingGoalResponseDto> {
     return this.goals.upsertReadingGoal(user.sub, dto);
+  }
+
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete("reading-goal/:year")
+  deleteReadingGoal(
+    @CurrentUser() user: JwtPayload,
+    @Param("year", ParseIntPipe) year: number,
+  ): Promise<void> {
+    return this.goals.deleteReadingGoal(user.sub, year);
   }
 
   /**

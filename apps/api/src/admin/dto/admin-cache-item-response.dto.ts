@@ -22,4 +22,7 @@ export class AdminCacheItemResponseDto {
    * language only.
    */
   cachedLocales!: string[];
+
+  /** In-app path to this item's own page (e.g. `/app/media/series/1396`). */
+  detailPath!: string;
 }

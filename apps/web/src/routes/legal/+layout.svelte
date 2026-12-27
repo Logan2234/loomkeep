@@ -6,6 +6,7 @@
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import type { Snippet } from "svelte";
+  import LegalShell from "./LegalShell.svelte";
 
   let { children }: { children: Snippet } = $props();
 
@@ -24,7 +25,7 @@
 </script>
 
 {#if hosted}
-  {@render children()}
+  <LegalShell {children} />
 {:else if bootstrap.ready && !target}
   <main
     class="flex min-h-svh flex-col items-center justify-center gap-4 px-6 text-center">

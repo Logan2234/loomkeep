@@ -337,5 +337,8 @@
   "transparency_reports_figure": "segnalazioni ricevute",
   "transparency_median_figure": "tempo mediano",
   "transparency_by_category": "Per motivo",
-  "transparency_by_basis": "Per fondamento"
+  "transparency_by_basis": "Per fondamento",
+  "legal_nav_label": "Pagine legali",
+  "legal_contents": "Sommario",
+  "legal_open_app": "Apri l'app"
 }
