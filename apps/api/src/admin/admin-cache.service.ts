@@ -218,7 +218,10 @@ export class AdminCacheService {
         orderBy: orderByFor(options.sort),
         skip,
         take,
-        include: { _count: { select: { entries: true } } },
+        include: {
+          externalIds: true,
+          _count: { select: { entries: true } },
+        },
       }),
       model.count({ where }),
       model.count({ where: { lastSyncedAt: { lt: this.staleBefore() } } }),
@@ -264,11 +267,6 @@ export class AdminCacheService {
         ErrorCode.AdminCacheItemNotFound,
       );
 
-    const sourceId = canonicalExternalId(
-      { canonicalSource: item.canonicalSource },
-      item.externalIds,
-      item.externalIds[0]?.externalId ?? "",
-    );
     const locales =
       domain === "MEDIA"
         ? await this.translatedLocales([item.id])
@@ -286,7 +284,6 @@ export class AdminCacheService {
         title: s.title,
         episodeCount: s._count.episodes,
       })),
-      detailPath: this.domains[domain].detailPath(item, sourceId),
     };
   }
 
@@ -500,6 +497,11 @@ export class AdminCacheService {
     item: CacheRow,
     cachedLocales: string[] = [],
   ): AdminCacheItemResponseDto {
+    const sourceId = canonicalExternalId(
+      { canonicalSource: item.canonicalSource },
+      item.externalIds,
+      item.externalIds[0]?.externalId ?? "",
+    );
     return {
       id: item.id,
       domain,
@@ -511,6 +513,7 @@ export class AdminCacheService {
       referenceCount: item._count.entries,
       stale: !isCatalogFresh(item.lastSyncedAt),
       cachedLocales,
+      detailPath: this.domains[domain].detailPath(item, sourceId),
     };
   }
 }

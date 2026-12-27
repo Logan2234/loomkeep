@@ -3,10 +3,7 @@
   import CacheItemPanel from "./CacheItemPanel.svelte";
   import Pill from "#lib/ui/Pill.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
-  import type {
-    AdminCacheItemDetailDto,
-    AdminCacheItemDto,
-  } from "#lib/api/generated/contracts.js";
+  import type { AdminCacheItemDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { typedEntries } from "#lib/ui/object.js";
@@ -79,7 +76,7 @@
   let showDeleteOrphansConfirm = $state(false);
 
   let selected = $state<AdminCacheItemDto | null>(null);
-  let deleting = $state<AdminCacheItemDetailDto | null>(null);
+  let deleting = $state<AdminCacheItemDto | null>(null);
 
   const cacheKey = $derived(
     keys.admin.cacheItems({
@@ -215,7 +212,7 @@
   }));
 
   const deleteItemMut = createApiMutation(() => ({
-    mutate: (detail: AdminCacheItemDetailDto) =>
+    mutate: (detail: AdminCacheItemDto) =>
       deleteAdminCacheItem(detail.domain, detail.id),
     onSuccess: () => {
       deleting = null;
@@ -341,10 +338,9 @@
       {#each items as item (item.id)}
         <li
           class="border-border flex min-h-17 items-center gap-4 border-b py-2 last:border-b-0">
-          <button
-            type="button"
-            onclick={() => (selected = item)}
-            class="flex min-w-0 flex-1 items-center gap-4 text-left">
+          <a
+            href={item.detailPath}
+            class="group flex min-w-0 flex-1 items-center gap-4">
             {#if item.coverUrl}
               <img
                 src={item.coverUrl}
@@ -359,14 +355,17 @@
               </span>
             {/if}
             <span
-              class="grid min-w-0 flex-1 items-center gap-x-4 md:grid-cols-[minmax(0,1fr)_7rem_10rem]">
-              <span class="truncate font-semibold">{item.title}</span>
+              class="grid min-w-0 flex-1 items-center gap-x-4 md:grid-cols-[minmax(0,1fr)_11rem_9rem]">
+              <span
+                class="group-hover:text-accent truncate font-semibold transition-colors">
+                {item.title}
+              </span>
               <span class="text-soft text-[0.9375rem]">
                 {item.referenceCount === 0
-                  ? m.admin_cache_orphan()
+                  ? m.admin_cache_not_followed()
                   : item.referenceCount === 1
-                    ? m.admin_cache_accounts_one({ count: 1 })
-                    : m.admin_cache_accounts_many({
+                    ? m.admin_cache_followed_one()
+                    : m.admin_cache_followed_many({
                         count: formatNumber(item.referenceCount),
                       })}
               </span>
@@ -382,7 +381,16 @@
                 {formatRelative(item.lastSyncedAt)}
               </span>
             </span>
-          </button>
+          </a>
+          {#if item.referenceCount === 0}
+            <button
+              type="button"
+              class="btn-icon hover:text-danger shrink-0"
+              aria-label={m.admin_cache_delete_item({ title: item.title })}
+              onclick={() => (deleting = item)}>
+              <Icon name="trash" class="h-4.5 w-4.5" />
+            </button>
+          {/if}
           <button
             type="button"
             onclick={() => resyncMut.mutate(item)}

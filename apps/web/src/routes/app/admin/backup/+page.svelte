@@ -29,6 +29,8 @@
     formatBytes,
     formatDateTime,
   } from "#lib/ui/format.js";
+  import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
+  import type { IconName } from "#lib/types/icon-name.js";
   import { m } from "#lib/paraglide/messages.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -166,6 +168,10 @@
     if (!pendingFile || confirmText !== confirmPhrase) return;
     restoreMut.mutate(pendingFile);
   }
+
+  const DECRYPT_COMMAND = "age -d -o dump.sql fichier.sql.age";
+  const commandCopy = new CopyFeedback();
+  $effect(() => () => commandCopy.reset());
 </script>
 
 <div>
@@ -305,19 +311,51 @@
       class="font-display text-danger v2:text-fg v2:text-xl mb-1 text-lg font-bold">
       {m.admin_restore()}
     </h2>
-    <p class="text-dim mb-4 text-sm">
-      {m.admin_backup_restore_intro()}
-      <strong>{m.admin_backup_restore_entire()}</strong>
-      {m.admin_backup_restore_encrypted()}<code
-        class="bg-surface-2 rounded px-1 py-0.5 text-xs">
-        .sql.age
-      </code>{m.admin_backup_restore_decrypt()}<code
-        class="bg-surface-2 rounded px-1 py-0.5 text-xs">
-        age -d -o dump.sql fichier.sql.age
-      </code>{m.admin_backup_restore_select()}
-      <code class="bg-surface-2 rounded px-1 py-0.5 text-xs">.sql</code>
-      {m.admin_backup_restore_warning()}
-    </p>
+    {#if isUiV2()}
+      <p class="text-soft max-w-[70ch]">{m.admin_backup_restore_short()}</p>
+      <details class="group my-3">
+        <summary
+          class="text-soft hover:text-fg flex w-fit cursor-pointer list-none items-center gap-2 py-1.5 font-semibold transition-colors [&::-webkit-details-marker]:hidden">
+          <Icon
+            name="chevron-right"
+            class="h-4 w-4 transition-[rotate] duration-200 group-open:rotate-90 motion-reduce:transition-none" />
+          {m.admin_backup_encrypted_question()}
+        </summary>
+        <div class="flex max-w-xl flex-col gap-2 pt-1 pl-6">
+          <p class="text-dim text-sm">{m.admin_backup_encrypted_answer()}</p>
+          <div
+            class="bg-bg flex items-center gap-2 rounded-xl py-1 pr-1 pl-3.5">
+            <code
+              class="min-w-0 flex-1 overflow-x-auto bg-transparent! p-0! text-sm whitespace-nowrap">
+              {DECRYPT_COMMAND}
+            </code>
+            <button
+              type="button"
+              class="btn-icon shrink-0"
+              aria-label={m.admin_backup_copy_command()}
+              onclick={() => commandCopy.copy(DECRYPT_COMMAND, true)}>
+              <Icon
+                name={commandCopy.value ? "check" : "copy"}
+                class="h-4.5 w-4.5" />
+            </button>
+          </div>
+        </div>
+      </details>
+    {:else}
+      <p class="text-dim mb-4 text-sm">
+        {m.admin_backup_restore_intro()}
+        <strong>{m.admin_backup_restore_entire()}</strong>
+        {m.admin_backup_restore_encrypted()}<code
+          class="bg-surface-2 rounded px-1 py-0.5 text-xs">
+          .sql.age
+        </code>{m.admin_backup_restore_decrypt()}<code
+          class="bg-surface-2 rounded px-1 py-0.5 text-xs">
+          age -d -o dump.sql fichier.sql.age
+        </code>{m.admin_backup_restore_select()}
+        <code class="bg-surface-2 rounded px-1 py-0.5 text-xs">.sql</code>
+        {m.admin_backup_restore_warning()}
+      </p>
+    {/if}
     <input
       bind:this={fileInput}
       type="file"
@@ -327,7 +365,7 @@
       class="hidden"
       onchange={onFileSelected} />
     <button class="btn btn-danger" onclick={pickFile}>
-      {m.admin_backup_choose_file()}
+      {isUiV2() ? m.admin_backup_pick() : m.admin_backup_choose_file()}
     </button>
   </section>
 </div>
@@ -362,13 +400,48 @@
 
 {#if showRestoreModal && pendingFile}
   <Modal
-    title={m.admin_backup_restore_title()}
+    title={isUiV2() && !restoreDone
+      ? m.admin_backup_restore_file({ name: pendingFile.name })
+      : m.admin_backup_restore_title()}
+    description={isUiV2() && !restoreDone
+      ? m.admin_backup_file_size({ size: formatBytes(pendingFile.size) })
+      : undefined}
     onclose={closeRestoreModal}
     dismissable={!restoreMut.loading}>
     {#if restoreDone}
       <Banner variant="info">
         {m.admin_backup_restored_hint()}
       </Banner>
+    {:else if isUiV2()}
+      <div class="flex flex-col gap-2.5">
+        {@render outcome(
+          "x",
+          "text-danger",
+          m.admin_backup_lost_title(),
+          m.admin_backup_lost(),
+        )}
+        {@render outcome(
+          "check",
+          "text-success",
+          m.admin_backup_kept_title(),
+          m.admin_backup_kept(),
+        )}
+        <label class="mt-2 block">
+          <span class="mb-1.5 block text-sm font-semibold">
+            {m.admin_backup_type_phrase({ phrase: confirmPhrase })}
+          </span>
+          <input
+            type="text"
+            name="confirmation"
+            autocomplete="off"
+            bind:value={confirmText}
+            disabled={restoreMut.loading}
+            class="input" />
+        </label>
+        {#if restoreMut.error}
+          <Banner variant="error">{restoreMut.error}</Banner>
+        {/if}
+      </div>
     {:else}
       <p class="text-dim text-sm">
         {m.admin_backup_selected_file()}
@@ -420,7 +493,9 @@
             <BusyLabel
               busy={restoreMut.loading}
               busyLabel={m.admin_backup_restoring()}>
-              {m.admin_backup_restore_confirm()}
+              {isUiV2()
+                ? m.admin_backup_restore_do()
+                : m.admin_backup_restore_confirm()}
             </BusyLabel>
           </button>
         </div>
@@ -428,3 +503,13 @@
     {/snippet}
   </Modal>
 {/if}
+
+{#snippet outcome(icon: IconName, tone: string, title: string, text: string)}
+  <div class="bg-bg flex gap-3 rounded-[14px] px-4 py-3">
+    <Icon name={icon} class="mt-0.5 h-5 w-5 shrink-0 {tone}" />
+    <div>
+      <p class="font-semibold">{title}</p>
+      <p class="text-soft text-[0.9375rem]">{text}</p>
+    </div>
+  </div>
+{/snippet}

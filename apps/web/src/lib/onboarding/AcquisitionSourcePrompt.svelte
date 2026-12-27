@@ -18,6 +18,7 @@
   import { AcquisitionSource } from "@loomkeep/shared/enums";
   import { ACQUISITION_SOURCE_OTHER_MAX_LENGTH } from "@loomkeep/shared/contracts";
   import { fade, slide } from "svelte/transition";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "../ui/Icon.svelte";
 
   const reduced = prefersReducedMotion();
@@ -77,8 +78,9 @@
       {#each order as source (source)}
         <button
           type="button"
-          class="chip"
-          class:chip-on={picked === source}
+          class={isUiV2()
+            ? "answer"
+            : `chip ${picked === source ? "chip-on" : ""}`}
           aria-pressed={picked === source}
           disabled={saveMut.loading}
           onclick={() => pick(source)}>
