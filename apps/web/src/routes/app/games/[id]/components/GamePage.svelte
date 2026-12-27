@@ -75,7 +75,7 @@
   import GameSagaSection from "./GameSagaSection.svelte";
   import GameVersionsSection from "./GameVersionsSection.svelte";
 
-  // A game's page in the V2. The route keeps the queries and the mutations;
+  // A game's page. The route keeps the queries and the mutations;
   // this lays them out.
   type Patch = Partial<
     Pick<
@@ -98,7 +98,6 @@
     sagaKey,
     shownIds,
     saving,
-    reviewMeta,
     onAdd,
     onPatch,
     onRemove,
@@ -115,7 +114,6 @@
     /** Games the page already shows in a block of their own. */
     shownIds: Set<string>;
     saving: boolean;
-    reviewMeta: string;
     onAdd: () => void;
     onPatch: (changes: Patch) => void;
     onRemove: () => void;
@@ -360,7 +358,6 @@
         targetType="GAME"
         targetId={entry.game.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
     <ExternalRatingChips ratings={detail.ratings} />
@@ -464,7 +461,6 @@
         targetType="GAME"
         targetId={entry.game.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl}
         compact />
     </SideBlock>
@@ -585,7 +581,6 @@
         targetType="GAME"
         targetId={entry.game.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
   </div>

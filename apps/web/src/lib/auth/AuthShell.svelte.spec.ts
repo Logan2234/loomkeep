@@ -29,7 +29,7 @@ describe("sign-in pages of an instance", () => {
   it("carry Loomkeep's name until the instance has its own", () => {
     renderShell("/login");
 
-    expect(screen.getAllByText(m.common_LOOM()).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(m.common_loomkeep()).length).toBeGreaterThan(0);
   });
 
   it("show the instance's name instead of Loomkeep's", () => {
@@ -37,7 +37,7 @@ describe("sign-in pages of an instance", () => {
     renderShell("/login");
 
     expect(screen.getAllByText("Chez Camille").length).toBeGreaterThan(0);
-    expect(screen.queryByText(m.common_LOOM())).toBeNull();
+    expect(screen.queryByText(m.common_loomkeep())).toBeNull();
   });
 
   it.each(["/login", "/register"])("show the welcome message on %s", (page) => {

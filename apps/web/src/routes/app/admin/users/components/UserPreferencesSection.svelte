@@ -11,7 +11,6 @@
     formatRegion,
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     PROFILE_ACCESS_LABELS,
     REVIEW_VISIBILITY_LABELS,
@@ -36,41 +35,25 @@
 
 <div class={PANELS}>
   <div class={PANEL}>
-    {@render panelTitle(isUiV2() ? m.common_domains() : m.admin_user_domains())}
-    {#if isUiV2()}
-      <ul class="divide-border divide-y">
-        {#each DOMAIN_IDS.filter((d) => !DOMAINS[d].comingSoon) as domain (domain)}
-          {@const on = user.enabledDomains.includes(domain)}
-          <li
-            class="flex min-h-11.5 items-center gap-3 text-[0.95rem] {on
-              ? ''
-              : 'text-dim'}">
-            <span style:color={on ? DOMAINS[domain].accent : undefined}>
-              <Icon name={DOMAINS[domain].icon} class="h-4.5 w-4.5" />
-            </span>
-            <span class="flex-1 font-semibold">{DOMAINS[domain].label}</span>
-            <span class={on ? "text-soft" : ""}>
-              {on ? m.admin_user_domain_on() : m.admin_user_domain_off()}
-            </span>
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      <div class="flex flex-wrap gap-2 px-4 py-3">
-        {#each DOMAIN_IDS.filter((d) => !DOMAINS[d].comingSoon) as domain (domain)}
-          {@const on = user.enabledDomains.includes(domain)}
-          <span
-            class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold {on
-              ? 'border-border'
-              : 'border-border text-dim line-through opacity-60'}">
-            <span style:color={on ? DOMAINS[domain].accent : undefined}>
-              <Icon name={DOMAINS[domain].icon} class="h-3.5 w-3.5" />
-            </span>
-            {DOMAINS[domain].label}
+    {@render panelTitle(m.common_domains())}
+
+    <ul class="divide-border divide-y">
+      {#each DOMAIN_IDS.filter((d) => !DOMAINS[d].comingSoon) as domain (domain)}
+        {@const on = user.enabledDomains.includes(domain)}
+        <li
+          class="flex min-h-11.5 items-center gap-3 text-[0.95rem] {on
+            ? ''
+            : 'text-dim'}">
+          <span style:color={on ? DOMAINS[domain].accent : undefined}>
+            <Icon name={DOMAINS[domain].icon} class="h-4.5 w-4.5" />
           </span>
-        {/each}
-      </div>
-    {/if}
+          <span class="flex-1 font-semibold">{DOMAINS[domain].label}</span>
+          <span class={on ? "text-soft" : ""}>
+            {on ? m.admin_user_domain_on() : m.admin_user_domain_off()}
+          </span>
+        </li>
+      {/each}
+    </ul>
   </div>
 
   <div class={PANEL}>

@@ -7,19 +7,15 @@
 
 <main
   lang="fr"
-  class="v2:lg:mx-0 v2:max-lg:pt-7 mx-auto max-w-3xl px-5 py-10 md:py-16">
-  <header
-    class="border-border v2:mb-10 v2:border-b-0 v2:pb-0 mb-10 border-b pb-8 md:mb-14">
-    <p class="timecode v2:hidden mb-4 text-xs tracking-[0.16em] uppercase">
-      Loomkeep / informations légales
-    </p>
+  class="mx-auto max-w-3xl px-5 py-10 max-lg:pt-7 md:py-16 lg:mx-0">
+  <header class="border-border mb-10 border-b-0 pb-0">
     <h1 class="font-display text-3xl font-extrabold tracking-tight md:text-5xl">
       Politique de confidentialité
     </h1>
   </header>
 
   <article class="legal-document">
-    <p><em>Dernière mise à jour : 25/12/2026</em></p>
+    <p><em>Dernière mise à jour : 26/12/2026</em></p>
     <p>
       La présente politique explique comment Loomkeep traite les données
       personnelles des utilisateurs de l'instance officielle accessible à
@@ -552,11 +548,6 @@
       <li>
         un cookie <code>PARAGLIDE_LOCALE</code> (durée de vie : 400 jours), pour mémoriser
         la langue choisie ;
-      </li>
-      <li>
-        un cookie <code>lk-ui</code> (durée de vie : 400 jours), déposé uniquement
-        pour les comptes invités à essayer la nouvelle interface, pour l'afficher
-        aussi avant la connexion ;
       </li>
       <li>
         deux cookies de connexion <code>HttpOnly</code>, strictement

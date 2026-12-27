@@ -25,15 +25,12 @@
     notificationActions,
   } from "#lib/notifications/actions.svelte.js";
   import { DAY_SECTION_TITLE, groupByDay } from "#lib/ui/day-sections.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { rowIn, rowOut } from "#lib/notifications/transitions.js";
   import { m } from "#lib/paraglide/messages.js";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { fade } from "svelte/transition";
 
   type Filter = "all" | "unread";
-
-  const v2 = isUiV2();
 
   const queryClient = useQueryClient();
   const actions = notificationActions(queryClient);
@@ -92,12 +89,12 @@
     transition:fade={{ duration: reduced ? 0 : 150 }}
     class="link-accent inline-flex shrink-0 items-center gap-1.5 text-sm"
     onclick={() => actions.readAll(entries.length)}>
-    <Icon name="check-check" class="v2:max-md:hidden h-4 w-4" />
+    <Icon name="check-check" class="h-4 w-4 max-md:hidden" />
     {m.notif_mark_all_read()}
   </button>
 {/snippet}
 
-<div class="v2:max-w-3xl v2:px-5 mx-auto max-w-2xl px-4 py-6 md:py-8">
+<div class="mx-auto max-w-3xl px-5 py-6 md:py-8">
   <PageHeader
     icon="bell"
     title={m.common_notifications()}
@@ -105,50 +102,28 @@
     backInHistory
     class="mb-5" />
 
-  {#if v2}
-    <div data-tabs-bar class="mb-7 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <Tabs
-        pills
-        class="-ml-3 py-1"
-        label={m.common_notifications()}
-        tabs={[
-          { value: "all", label: m.notif_filter_all() },
-          { value: "unread", label: m.notif_filter_unread(), count: unread },
-        ]}
-        current={filter}
-        onSelect={changeFilter} />
-      {#if unread > 0}
-        <div class="ml-auto">{@render readAll()}</div>
-      {/if}
-    </div>
-  {:else}
+  <div data-tabs-bar class="mb-7 flex flex-wrap items-center gap-x-4 gap-y-2">
     <Tabs
-      class="mb-3"
+      pills
+      class="-ml-3 py-1"
       label={m.common_notifications()}
       tabs={[
         { value: "all", label: m.notif_filter_all() },
-        {
-          value: "unread",
-          label:
-            unread > 0
-              ? `${m.notif_filter_unread()} (${unread})`
-              : m.notif_filter_unread(),
-        },
+        { value: "unread", label: m.notif_filter_unread(), count: unread },
       ]}
       current={filter}
       onSelect={changeFilter} />
-
     {#if unread > 0}
-      <div class="mb-3 flex justify-end">{@render readAll()}</div>
+      <div class="ml-auto">{@render readAll()}</div>
     {/if}
-  {/if}
+  </div>
 
   {#if requests.length > 0}
-    <section class="v2:pb-8 pb-6" in:rowIn out:rowOut>
-      <h2 class={v2 ? "mb-2 text-xl font-bold" : "day-title"}>
+    <section class="pb-8" in:rowIn out:rowOut>
+      <h2 class="mb-2 text-xl font-bold">
         {m.notif_follow_requests()}
       </h2>
-      <div class={v2 ? "-mx-3.5" : "card overflow-hidden p-0"}>
+      <div class="-mx-3.5">
         <FollowRequests {requests} />
       </div>
     </section>
@@ -172,20 +147,16 @@
     </div>
   {:else}
     {#each sections as group (group.section)}
-      <section class="v2:pb-8 pb-6" in:rowIn out:rowOut>
-        <h2 class={v2 ? "mb-2 text-xl font-bold" : "day-title"}>
+      <section class="pb-8" in:rowIn out:rowOut>
+        <h2 class="mb-2 text-xl font-bold">
           {DAY_SECTION_TITLE[group.section]()}
         </h2>
-        <ul
-          class={v2
-            ? "-mx-3.5 flex flex-col gap-1"
-            : "card overflow-hidden p-0"}>
+        <ul class="-mx-3.5 flex flex-col gap-1">
           {#each group.entries as entry (entry.id)}
             {@const index = positions.get(entry.id) ?? 0}
             <li
               in:rowIn={{ flash: entry.createdAt > mountedAt }}
-              out:rowOut={{ delay: cascade.on ? index * CASCADE_STEP_MS : 0 }}
-              class={v2 ? "" : "border-border/60 [&+&]:border-t"}>
+              out:rowOut={{ delay: cascade.on ? index * CASCADE_STEP_MS : 0 }}>
               <NotificationRow
                 {entry}
                 {index}
@@ -209,21 +180,3 @@
     {/if}
   {/if}
 </div>
-
-<style>
-  .day-title {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    margin-bottom: 0.5rem;
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-    font-weight: 700;
-  }
-  .day-title::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--color-border);
-  }
-</style>

@@ -11,7 +11,6 @@
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { useMyLevel } from "#lib/gamification/my-level.svelte.js";
   import NewsBanner from "#lib/shell/NewsBanner.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     ALERTS_HREF,
     profileHref as resolveProfileHref,
@@ -23,7 +22,6 @@
 
   let open = $state(false);
 
-  const isV2 = isUiV2();
   const menu = useMenu();
   const myLevel = useMyLevel();
   const profileHref = $derived(resolveProfileHref());
@@ -57,7 +55,7 @@
     aria-label={item.label}
     class="nav-link relative grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-colors {active
       ? 'bg-accent/15 text-accent'
-      : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}">
+      : ' text-soft hover:bg-surface-2 '}">
     <Icon name={item.icon} class="h-5 w-5" />
     <!-- Said in words by the board, which opens on focus. -->
     <MenuCount
@@ -75,21 +73,20 @@
     aria-current={active ? "page" : undefined}
     {...item.href === ALERTS_HREF ? bellLink() : {}}
     class="flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-semibold transition-colors {active
-      ? 'v2:text-accent text-[#f5b841]'
-      : 'v2:text-soft v2:hover:bg-hover v2:hover:text-fg text-white/75 hover:bg-white/5 hover:text-white'}">
+      ? 'text-accent '
+      : 'text-soft hover:bg-hover hover:text-fg '}">
     <span
       class="h-1.5 w-1.5 shrink-0 rounded-full {active
-        ? 'v2:bg-accent v2:shadow-none bg-[#f5b841] shadow-[0_0_6px_1px_#f5b841]'
-        : 'v2:bg-border bg-white/15'}"></span>
+        ? 'bg-accent shadow-none '
+        : 'bg-border '}"></span>
     {item.label}
     <MenuCount
       count={menu.waiting(item.href)}
       max={99}
       class="bg-btn text-btn-fg ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold" />
     {#if menu.hasUpdate(item.href)}
-      <span
-        class="v2:bg-accent ml-auto h-2 w-2 rounded-full bg-[#f5b841]"
-        aria-hidden="true"></span
+      <span class="bg-accent ml-auto h-2 w-2 rounded-full" aria-hidden="true"
+      ></span
       ><span class="sr-only">{m.admin_update_badge()}</span>
     {/if}
     {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
@@ -125,24 +122,19 @@
       if (!e.currentTarget.contains(e.relatedTarget as Node)) open = false;
     }}>
     <aside
-      class="border-border bg-surface v2:border-transparent v2:bg-transparent no-scrollbar v2:overflow-y-auto sticky top-0 flex h-svh w-16 shrink-0 flex-col items-center gap-1 border-r py-4">
+      class="no-scrollbar sticky top-0 flex h-svh w-16 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-transparent bg-transparent py-4">
       {#each menu.sections as section, index (section.label)}
         {#if menu.inAdmin && index > 0}
-          <div
-            class="v2:border-transparent my-1 w-8 border-t border-white/10"
-            aria-hidden="true">
+          <div class="my-1 w-8 border-t border-transparent" aria-hidden="true">
           </div>
         {/if}
         {#each section.items as item (item.href)}
           {@render railIcon(item)}
         {/each}
       {/each}
-      {#if auth.isAdmin && !isV2 && !menu.inAdmin}
-        {@render railIcon(ADMIN)}
-      {/if}
 
       <div class="mt-auto flex flex-col items-center gap-1">
-        {#if isV2 && !menu.inAdmin}
+        {#if !menu.inAdmin}
           {@render railIcon(SETTINGS)}
           {#if auth.isAdmin}
             {@render railIcon(ADMIN)}
@@ -165,20 +157,15 @@
 
     <!-- Directory board overlay -->
     <div
-      class="v2:border-transparent v2:bg-surface v2:text-fg v2:overflow-y-auto fixed top-0 left-16 z-30 flex h-svh w-64 flex-col border-r border-black/20 bg-[#0c0d10] px-4 py-5 text-[#ececea] shadow-2xl transition-transform duration-200 ease-out {open &&
+      class="bg-surface text-fg fixed top-0 left-16 z-30 flex h-svh w-64 flex-col overflow-y-auto border-r border-transparent px-4 py-5 shadow-2xl transition-transform duration-200 ease-out {open &&
       !bell.open
         ? 'translate-x-0 opacity-100'
         : 'pointer-events-none -translate-x-4 opacity-0'}">
-      <p
-        class="text-micro v2:hidden mb-4 font-mono font-bold tracking-[0.2em] text-[#f5b841]">
-        {menu.inAdmin ? m.nav_administration() : m.common_menu()}
-      </p>
-
       {#each menu.sections as section (section.label)}
         {#if section.label}
           <p
-            class="text-micro v2:text-dim v2:font-medium v2:tracking-normal mt-4 mb-2 font-mono font-bold tracking-[0.14em] text-white/40 first:mt-0">
-            {isV2 || menu.inAdmin ? section.label : section.label.toUpperCase()}
+            class="text-micro text-dim mt-4 mb-2 font-mono font-medium tracking-normal first:mt-0">
+            {section.label}
           </p>
         {/if}
         {#each section.items as item (item.href)}
@@ -189,35 +176,20 @@
       {#if menu.inAdmin}
         <a
           href="/app"
-          class="v2:text-soft v2:hover:bg-hover v2:hover:text-fg mt-4 flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold text-white/75 hover:bg-white/5 hover:text-white">
+          class="text-soft hover:bg-hover hover:text-fg mt-4 flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold">
           <Icon name="chevron-left" class="h-4 w-4" />
           {m.nav_back_to_app()}
         </a>
       {:else}
-        {#if auth.isAdmin && !isV2}
-          <p
-            class="text-micro v2:text-dim v2:font-medium v2:tracking-normal mt-4 mb-2 font-mono font-bold tracking-[0.14em] text-white/40">
-            {m.nav_administration()}
-          </p>
-          <a
-            href="/app/admin"
-            class="v2:text-soft v2:hover:bg-hover v2:hover:text-fg flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-semibold text-white/75 hover:bg-white/5 hover:text-white">
-            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-white/15"></span>
-            {m.common_admin()}
-          </a>
-        {/if}
-
-        <div
-          class="v2:border-transparent v2:mt-auto mt-5 border-t border-white/10 pt-3">
-          {#if isV2}
-            {@render accountLink(SETTINGS)}
-            {#if auth.isAdmin}
-              {@render accountLink(ADMIN)}
-            {/if}
+        <div class="mt-auto border-t border-transparent pt-3">
+          {@render accountLink(SETTINGS)}
+          {#if auth.isAdmin}
+            {@render accountLink(ADMIN)}
           {/if}
+
           <a
             href={profileHref}
-            class="v2:text-soft v2:hover:bg-hover v2:hover:text-fg flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-semibold text-white/75 hover:bg-white/5 hover:text-white">
+            class="text-soft hover:bg-hover hover:text-fg flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-semibold">
             {#if auth.user}
               <Avatar
                 seed={auth.user.username}
@@ -236,8 +208,8 @@
           <button
             type="button"
             onclick={signOut}
-            class="v2:text-dim v2:hover:bg-hover v2:hover:text-fg flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-semibold text-white/50 hover:bg-white/5 hover:text-white">
-            <Icon name="logout" class="v2:h-5 v2:w-5 h-4 w-4" />
+            class="text-dim hover:bg-hover hover:text-fg flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm font-semibold">
+            <Icon name="logout" class="h-5 w-5" />
             {m.common_logout()}
           </button>
         </div>

@@ -54,7 +54,9 @@ self.addEventListener("activate", (event) => {
         .then((keys) =>
           Promise.all(
             keys
-              .filter((k) => k.startsWith(SHELL_CACHE_PREFIX) && k !== shellCache)
+              .filter(
+                (k) => k.startsWith(SHELL_CACHE_PREFIX) && k !== shellCache,
+              )
               .map((k) => caches.delete(k)),
           ),
         ),

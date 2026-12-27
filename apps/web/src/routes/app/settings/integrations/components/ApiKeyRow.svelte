@@ -46,9 +46,7 @@
     aria-expanded={open}
     onclick={() => (open = !open)}>
     <span class="setting-mark">
-      <Icon
-        name="key"
-        class="text-dim v2:block v2:text-soft hidden h-5 w-5 shrink-0 sm:block" />
+      <Icon name="key" class="text-soft block h-5 w-5 shrink-0" />
     </span>
     <span class="grid min-w-0 flex-1">
       <span class="flex items-center gap-2 font-semibold">
@@ -79,7 +77,7 @@
 
   {#if open}
     <div
-      class="v2:px-0 v2:pt-7 v2:pb-1 v2:sm:pl-14 flex flex-col gap-3 px-4 pb-4 sm:pl-13"
+      class="flex flex-col gap-3 px-0 pt-7 pb-1 sm:pl-14"
       transition:slide={{ duration: reduced ? 0 : 180 }}>
       <dl
         class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">

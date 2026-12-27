@@ -2,7 +2,6 @@ import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { focusField } from "#lib/test/field.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -23,12 +22,10 @@ vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
 const place = { id: "w1", x: 0, y: 0, w: 6, h: 6 };
 
 beforeEach(() => {
-  applyUiVersion(true);
   layout.compact = false;
   auth.user = { id: "u1", username: "logan" } as UserDto;
 });
 afterEach(() => {
-  applyUiVersion(false);
   auth.user = null;
 });
 

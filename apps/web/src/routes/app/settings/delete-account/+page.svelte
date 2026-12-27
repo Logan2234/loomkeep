@@ -20,7 +20,6 @@
     DELETION_REASONS,
   } from "#lib/constants/deletion-reasons.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { formatDate } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -154,7 +153,7 @@
 
   const DAY_LABEL: Intl.DateTimeFormatOptions = {
     day: "numeric",
-    month: isUiV2() ? "long" : "short",
+    month: "long",
   };
 
   const reduced = prefersReducedMotion();
@@ -256,8 +255,8 @@
   {@const isOpen = openStep === key}
   <li class="relative">
     <span
-      class="bg-surface v2:bg-current absolute top-3.5 -left-[1.35rem] h-2.5 w-2.5 rounded-full border-2 transition-colors {tone} {isOpen
-        ? 'bg-current'
+      class="absolute top-3.5 -left-[1.35rem] h-2.5 w-2.5 rounded-full border-2 bg-current transition-colors {tone} {isOpen
+        ? ''
         : ''}"
       aria-hidden="true"></span>
     <button
@@ -266,7 +265,7 @@
       class="hover:bg-surface-2 flex w-full items-baseline gap-3 rounded-lg px-2 py-2 text-left transition-colors"
       onclick={() => toggle(key)}>
       <span
-        class="timecode text-micro v2:w-26 v2:text-sm v2:tracking-normal v2:normal-case w-24 shrink-0 tracking-wide uppercase {tone}">
+        class="timecode w-26 shrink-0 text-sm tracking-normal normal-case {tone}">
         {label}
       </span>
       <span class="min-w-0 flex-1 text-sm font-semibold">{title}</span>
@@ -306,7 +305,7 @@
     {#each DELETED_GROUPS as group (group.title)}
       <div>
         <p
-          class="timecode text-micro v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case mb-1 tracking-wide uppercase">
+          class="timecode mb-1 text-sm font-semibold tracking-normal normal-case">
           {group.title}
         </p>
         {@render counts(
@@ -363,14 +362,10 @@
 
 <SettingsSection slug="delete-account">
   <section
-    class="border-danger/50 bg-danger/5 setting-panel v2:border-0 v2:bg-surface v2:rounded-[18px] v2:md:flex v2:md:flex-wrap v2:md:items-center v2:md:gap-x-8 overflow-hidden rounded-xl border">
-    <div class="v2:min-w-0 v2:flex-1 v2:p-0 p-5 md:p-6">
-      <h2 class="font-display text-danger v2:hidden text-lg font-bold">
-        {m.settings_danger_zone_title()}
-      </h2>
+    class="border-danger/50 setting-panel bg-surface overflow-hidden rounded-[18px] border-0 md:flex md:flex-wrap md:items-center md:gap-x-8">
+    <div class="min-w-0 flex-1 p-0">
       {#if scheduledFor}
-        <p
-          class="v2:mt-0 v2:text-base v2:leading-relaxed mt-2 max-w-2xl text-sm">
+        <p class="mt-0 max-w-2xl text-base leading-relaxed">
           {m.settings_delete_account_scheduled({
             date: formatDate(scheduledFor),
           })}
@@ -386,8 +381,7 @@
           })}
         </p>
       {:else}
-        <p
-          class="text-dim v2:mt-0 v2:text-base v2:leading-relaxed mt-2 max-w-2xl text-sm">
+        <p class="text-dim mt-0 max-w-2xl text-base leading-relaxed">
           {m.settings_delete_account_modal_description({
             days: ACCOUNT_DELETION_GRACE_DAYS,
           })}
@@ -395,7 +389,7 @@
       {/if}
     </div>
     <div
-      class="border-danger/30 v2:mt-5 v2:md:mt-0 v2:border-0 v2:p-0 flex flex-wrap items-center gap-2 border-t px-5 py-4 md:px-6">
+      class="border-danger/30 mt-5 flex flex-wrap items-center gap-2 border-0 p-0 md:mt-0">
       {#if scheduledFor}
         <button
           class="btn btn-primary"
@@ -413,8 +407,7 @@
       {/if}
     </div>
     {#if cancelMut.error}
-      <p
-        class="text-danger v2:w-full v2:px-0 v2:pt-3 v2:pb-0 px-5 pb-4 text-sm md:px-6">
+      <p class="text-danger w-full px-0 pt-3 pb-0 text-sm">
         {cancelMut.error}
       </p>
     {/if}
@@ -433,11 +426,9 @@
         }}>
         <a
           href="/app/settings/export"
-          class="border-accent/40 bg-accent/8 hover:bg-accent/14 v2:rounded-[14px] v2:border-transparent v2:bg-surface-2 v2:hover:bg-surface-2-hover flex items-center gap-3 rounded-xl border px-3.5 py-3 transition-colors"
+          class="bg-surface-2 hover:bg-surface-2-hover flex items-center gap-3 rounded-[14px] border border-transparent px-3.5 py-3 transition-colors"
           onclick={closeModal}>
-          <Icon
-            name="download"
-            class="text-accent v2:text-soft h-5 w-5 shrink-0" />
+          <Icon name="download" class="text-soft h-5 w-5 shrink-0" />
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-semibold">
               {m.settings_delete_account_export_title()}
@@ -523,9 +514,7 @@
                   m.settings_delete_account_transferred_title({
                     count: summary.transferredLists.length,
                   }),
-                  isUiV2()
-                    ? "text-dim border-dim"
-                    : "text-accent border-accent",
+                  "text-dim border-dim",
                   transferredBody,
                 )}
               {/if}

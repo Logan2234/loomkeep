@@ -35,7 +35,7 @@
       ? m.settings_search_count_many({ count: results.length, query })
       : m.settings_search_count_one({ count: results.length, query })}
   </p>
-  <div class="v2:space-y-5 space-y-3">
+  <div class="space-y-5">
     {#each resultGroups as group (group.section.slug)}
       <ul class="setting-list">
         <li>
@@ -52,8 +52,7 @@
                 {group.section.label}
               </span>
               {#if group.section.description}
-                <span
-                  class="timecode v2:font-sans v2:text-sm block truncate text-[0.7rem]">
+                <span class="timecode block truncate font-sans text-sm">
                   {group.section.description}
                 </span>
               {/if}
@@ -65,8 +64,8 @@
             <a
               href={hitHref(hit)}
               onclick={() => settingsSearch.clear()}
-              class="setting-link hover:bg-surface-2 v2:text-soft v2:py-2.5 v2:text-[0.9375rem] text-dim hover:text-fg block py-3 pr-4 pl-12 text-sm transition-colors">
-              <span class="v2:pl-13.5">{hit.entryLabel}</span>
+              class="setting-link hover:bg-surface-2 text-soft block py-2.5 pr-4 pl-12 text-sm text-[0.9375rem] transition-colors">
+              <span class="pl-13.5">{hit.entryLabel}</span>
             </a>
           </li>
         {/each}

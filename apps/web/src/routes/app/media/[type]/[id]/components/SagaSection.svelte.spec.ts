@@ -3,17 +3,16 @@ import type {
   SagaMemberDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
 import type { EntryStatus } from "@loomkeep/shared/enums";
-import { screen, waitFor, within } from "@testing-library/svelte";
+import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { flushSync } from "svelte";
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import SagaSection from "./SagaSection.svelte";
 
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
@@ -71,18 +70,23 @@ afterEach(() => {
 });
 
 describe("SagaSection", () => {
-  it("counts only finished released works and draws a segment per work", async () => {
+  it("counts only finished released works and shows them all", async () => {
     serveSaga(titans);
 
     renderSaga();
 
-    expect(await screen.findByText("L'Attaque des Titans")).toBeTruthy();
-    expect(screen.getByText("/6")).toBeTruthy();
-    expect(document.querySelectorAll("[data-saga-segment]")).toHaveLength(7);
-    expect(screen.getByText(m.media_saga_here())).toBeTruthy();
+    expect(
+      await screen.findByText(
+        m.work_saga_of({ title: "L'Attaque des Titans" }),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/\b6\b/)).toBeTruthy();
+    // The one on screen isn't a link.
+    expect(screen.getAllByRole("link")).toHaveLength(6);
+    expect(document.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
   });
 
-  it("colours each segment by status and makes the others links to their work", async () => {
+  it("says each work's status and links the others to their page", async () => {
     serveSaga({
       ...titans,
       members: titans.members.map((x) =>
@@ -92,42 +96,13 @@ describe("SagaSection", () => {
 
     renderSaga();
 
-    const segment = await screen.findByRole("link", {
-      name: "05 · The Final Season",
-    });
-    expect(segment.getAttribute("href")).toBe("/app/media/anime/5");
-    expect(segment.querySelector(".bg-danger")).toBeTruthy();
-    const here = document.querySelector(
-      '[data-saga-segment][aria-current="true"]',
+    const work = await screen.findByRole("link", { name: "The Final Season" });
+    expect(work.getAttribute("href")).toBe("/app/media/anime/5");
+    expect(work.closest(".group")!.textContent).toContain(
+      m.library_status_dropped(),
     );
-    expect(here?.querySelector(".bg-accent")).toBeTruthy();
-  });
-
-  it("shows the works around the current one until the whole saga is asked for", async () => {
-    serveSaga(titans);
-    const user = userEvent.setup();
-
-    renderSaga();
-
-    const list = await screen.findByRole("list");
-    expect(within(list).getAllByRole("listitem")).toHaveLength(5);
-    expect(within(list).queryByText("Chapitres finaux")).toBeNull();
-
-    await user.click(
-      screen.getByRole("button", {
-        name: m.media_saga_show_all({ count: 7 }),
-      }),
-    );
-
-    await waitFor(() =>
-      expect(within(list).getAllByRole("listitem")).toHaveLength(7),
-    );
-
-    await user.click(screen.getByRole("button", { name: m.common_see_less() }));
-
-    await waitFor(() =>
-      expect(within(list).getAllByRole("listitem")).toHaveLength(5),
-    );
+    const here = document.querySelector('[aria-current="true"]')!;
+    expect(here.closest("a")).toBeNull();
   });
 
   it("adds an untracked work to the watchlist", async () => {
@@ -163,7 +138,7 @@ describe("SagaSection", () => {
     serveSaga(titans);
 
     const props = renderSaga("WATCHING");
-    await screen.findByText("L'Attaque des Titans");
+    await screen.findByText(m.work_saga_of({ title: "L'Attaque des Titans" }));
     expect(toast.items).toHaveLength(0);
 
     props.entryStatus = "COMPLETED";
@@ -191,7 +166,7 @@ describe("SagaSection", () => {
     });
 
     const props = renderSaga("WATCHING");
-    await screen.findByText("L'Attaque des Titans");
+    await screen.findByText(m.work_saga_of({ title: "L'Attaque des Titans" }));
 
     props.entryStatus = "COMPLETED";
     flushSync();
@@ -201,9 +176,7 @@ describe("SagaSection", () => {
     );
   });
 
-  it("finishes the whole saga from its menu in the V2, announced works aside", async () => {
-    applyUiVersion(true);
-    onTestFinished(() => applyUiVersion(false));
+  it("finishes the whole saga from its menu, announced works aside", async () => {
     serveSaga(titans);
     const finished: string[] = [];
     server.use(
@@ -232,9 +205,7 @@ describe("SagaSection", () => {
     await waitFor(() => expect(finished).toEqual(["4", "5", "6"]));
   });
 
-  it("has no menu in the V2 once every work already out is finished", async () => {
-    applyUiVersion(true);
-    onTestFinished(() => applyUiVersion(false));
+  it("has no menu once every work already out is finished", async () => {
     serveSaga({
       ...titans,
       members: titans.members.map((x) =>

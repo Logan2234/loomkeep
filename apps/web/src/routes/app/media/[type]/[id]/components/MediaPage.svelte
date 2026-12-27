@@ -53,7 +53,7 @@
   import MovieReplays from "./MovieReplays.svelte";
   import SagaSection from "./SagaSection.svelte";
 
-  // A film's, a series' or an anime's page in the V2. The route keeps the
+  // A film's, a series' or an anime's page. The route keeps the
   // queries and the mutations; this lays them out.
   type Patch = Partial<
     Pick<
@@ -71,7 +71,6 @@
     estimatedEnd,
     saving,
     seasons,
-    reviewMeta,
     onAdd,
     onPatch,
     onRemove,
@@ -93,7 +92,6 @@
     estimatedEnd: string | null;
     saving: boolean;
     seasons: ComponentProps<typeof EpisodesSection>["seasons"];
-    reviewMeta: string;
     onAdd: () => void;
     onPatch: (changes: Patch) => void;
     onRemove: () => void;
@@ -416,7 +414,6 @@
         targetType="MEDIA"
         targetId={entry.mediaItem.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
     <ExternalRatingChips ratings={extras?.ratings ?? []} />
@@ -496,7 +493,6 @@
         targetType="MEDIA"
         targetId={entry.mediaItem.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl}
         compact />
     </SideBlock>
@@ -599,7 +595,6 @@
         targetType="MEDIA"
         targetId={entry.mediaItem.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
   </div>

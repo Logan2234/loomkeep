@@ -34,7 +34,7 @@
   import { shelves } from "./unified-search";
   import { createWorkSearch } from "./work-search.svelte.js";
 
-  // The V2's "All" tab: the best match and the people beside it, then one
+  // The "All" tab: the best match and the people beside it, then one
   // list per domain, in the user's order.
   let {
     query,

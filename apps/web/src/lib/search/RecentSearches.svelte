@@ -27,8 +27,7 @@
 </script>
 
 <section class={cls}>
-  <h2
-    class="text-dim v2:text-fg v2:font-display v2:text-xl v2:font-bold mb-2.5 text-sm font-semibold">
+  <h2 class="text-fg font-display mb-2.5 text-xl font-bold">
     {m.search_recent_title()}
   </h2>
   <ul class="flex flex-wrap gap-2">
@@ -74,19 +73,15 @@
     max-width: 100%;
     align-items: center;
     border: 1px solid var(--border);
-    border-radius: 999px;
     background: var(--surface);
     transition:
       border-color 0.2s ease,
       background-color 0.2s ease;
-  }
-
-  :global(html[data-ui="v2"]) .recent-term {
     border-color: transparent;
     border-radius: 10px;
   }
 
-  :global(html[data-ui="v2"]) .recent-term:hover {
+  .recent-term:hover {
     background: var(--surface-2);
   }
 

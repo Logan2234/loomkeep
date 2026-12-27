@@ -1,7 +1,7 @@
 /* The icon of a button does what the button does. One rule per icon: a button,
    a link of a menu or an entry of the navigation plays it when pointed at.
    Lengths inside an icon are those of its 24-unit frame. */
-html[data-ui="v2"] {
+html {
   :is(a, button, .btn) > [data-icon],
   .nav-link [data-icon] {
     &,

@@ -3,7 +3,6 @@
   import Modal from "#lib/ui/Modal.svelte";
   import { formatNumber } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { untrack } from "svelte";
   import { isAired, type EpisodeTab } from "./episodes";
@@ -45,7 +44,6 @@
         ? m.media_goto_state_unwatched()
         : m.media_goto_state_upcoming();
 
-  const v2 = isUiV2();
   const episodes = $derived(tabs.flatMap((t) => t.episodes));
 
   /** The first one still to watch, among those out. */
@@ -63,8 +61,7 @@
       .filter((s, i, all) => all.findIndex((o) => o.number === s.number) === i),
   );
   // It opens on the episode to watch: one press away.
-  if (isUiV2())
-    value = untrack(() => (here ?? latest ?? episodes.at(0))?.number ?? null);
+  value = untrack(() => (here ?? latest ?? episodes.at(0))?.number ?? null);
 
   const step = (by: number) =>
     (value = Math.min(max, Math.max(1, (value ?? 0) + by)));
@@ -86,103 +83,71 @@
   </button>
 {/snippet}
 
-{#if v2}
-  <Modal title={m.media_goto_title()} onclose={onClose} initialFocus={input}>
-    <form id="goto-episode" class="flex flex-col gap-4" onsubmit={submit}>
-      <div class="flex items-center justify-center gap-4">
-        {@render stepper(-1, m.media_goto_fewer())}
-        <input
-          bind:this={input}
-          bind:value
-          type="number"
-          inputmode="numeric"
-          min="1"
-          {max}
-          aria-label={m.media_goto_number()}
-          class="number-big" />
-        {@render stepper(1, m.media_goto_more())}
-      </div>
-      <div
-        class="bg-bg flex min-h-17 items-center gap-3 rounded-[14px] px-4 py-3"
-        aria-live="polite">
-        {#if found}
-          {@const { episode, tab } = found}
-          <span class="min-w-0 flex-1">
-            <span class="block truncate font-semibold">
-              {episode.title ??
-                m.media_goto_found({ number: formatNumber(episode.number) })}
-            </span>
-            <span class="text-dim block text-sm">{title(tab)}</span>
+<Modal title={m.media_goto_title()} onclose={onClose} initialFocus={input}>
+  <form id="goto-episode" class="flex flex-col gap-4" onsubmit={submit}>
+    <div class="flex items-center justify-center gap-4">
+      {@render stepper(-1, m.media_goto_fewer())}
+      <input
+        bind:this={input}
+        bind:value
+        type="number"
+        inputmode="numeric"
+        min="1"
+        {max}
+        aria-label={m.media_goto_number()}
+        class="number-big" />
+      {@render stepper(1, m.media_goto_more())}
+    </div>
+    <div
+      class="bg-bg flex min-h-17 items-center gap-3 rounded-[14px] px-4 py-3"
+      aria-live="polite">
+      {#if found}
+        {@const { episode, tab } = found}
+        <span class="min-w-0 flex-1">
+          <span class="block truncate font-semibold">
+            {episode.title ??
+              m.media_goto_found({ number: formatNumber(episode.number) })}
           </span>
-          <span
-            class="flex shrink-0 items-center gap-1.5 text-sm font-semibold first-letter:uppercase {episode.seen
-              ? 'text-success'
-              : episode === here
-                ? 'text-accent'
-                : 'text-dim'}">
-            {#if episode.seen}<Icon name="check" class="h-4 w-4" />{/if}
-            {episode === here ? m.media_goto_here() : stateLabel(episode)}
-          </span>
-        {:else}
-          <span class="text-dim text-sm">
-            {value === null
-              ? m.media_goto_range({ max: formatNumber(max) })
-              : m.media_goto_not_found()}
-          </span>
-        {/if}
-      </div>
-      <div class="flex flex-wrap gap-2">
-        {#each shortcuts as shortcut (shortcut.label)}
-          <button
-            type="button"
-            class="answer"
-            aria-pressed={value === shortcut.number}
-            onclick={() => (value = shortcut.number)}>
-            {shortcut.label}
-          </button>
-        {/each}
-      </div>
-    </form>
-    {#snippet actions()}
-      <div class="flex justify-end">
+          <span class="text-dim block text-sm">{title(tab)}</span>
+        </span>
+        <span
+          class="flex shrink-0 items-center gap-1.5 text-sm font-semibold first-letter:uppercase {episode.seen
+            ? 'text-success'
+            : episode === here
+              ? 'text-accent'
+              : 'text-dim'}">
+          {#if episode.seen}<Icon name="check" class="h-4 w-4" />{/if}
+          {episode === here ? m.media_goto_here() : stateLabel(episode)}
+        </span>
+      {:else}
+        <span class="text-dim text-sm">
+          {value === null
+            ? m.media_goto_range({ max: formatNumber(max) })
+            : m.media_goto_not_found()}
+        </span>
+      {/if}
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {#each shortcuts as shortcut (shortcut.label)}
         <button
-          type="submit"
-          form="goto-episode"
-          class="btn btn-primary"
-          disabled={!found}>
-          {m.media_goto_go()}
+          type="button"
+          class="answer"
+          aria-pressed={value === shortcut.number}
+          onclick={() => (value = shortcut.number)}>
+          {shortcut.label}
         </button>
-      </div>
-    {/snippet}
-  </Modal>
-{:else}
-  <Modal title={m.media_goto_title()} onclose={onClose} initialFocus={input}>
-    <form class="flex flex-col gap-3" onsubmit={submit}>
-      <label class="flex flex-col gap-1 text-sm">
-        {m.media_goto_label({ max: formatNumber(max) })}
-        <input
-          bind:this={input}
-          bind:value
-          type="number"
-          inputmode="numeric"
-          min="1"
-          {max}
-          class="input" />
-      </label>
-      <p class="timecode text-dim min-h-4 text-xs" aria-live="polite">
-        {#if found}
-          {m.media_goto_status({
-            number: found.episode.number,
-            state: stateLabel(found.episode),
-            tab: title(found.tab),
-          })}
-        {:else if value !== null}
-          {m.media_goto_not_found()}
-        {/if}
-      </p>
-      <button type="submit" class="btn btn-primary" disabled={!found}>
-        {m.media_goto_submit()}
+      {/each}
+    </div>
+  </form>
+  {#snippet actions()}
+    <div class="flex justify-end">
+      <button
+        type="submit"
+        form="goto-episode"
+        class="btn btn-primary"
+        disabled={!found}>
+        {m.media_goto_go()}
       </button>
-    </form>
-  </Modal>
-{/if}
+    </div>
+  {/snippet}
+</Modal>

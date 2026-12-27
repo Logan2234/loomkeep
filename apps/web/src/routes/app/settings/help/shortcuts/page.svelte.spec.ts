@@ -1,8 +1,7 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { fireEvent, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import ShortcutsPage from "./+page.svelte";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
@@ -11,10 +10,7 @@ vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
 const row = (label: string) => screen.getByText(label).closest("div")!;
 const isLit = (label: string) => !!row(label).querySelector("kbd.bg-btn");
 
-describe("Keyboard shortcuts, V2", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("Keyboard shortcuts", () => {
   it("gives each key its cap, and one line to a pair", () => {
     renderWithQuery(ShortcutsPage, {});
 

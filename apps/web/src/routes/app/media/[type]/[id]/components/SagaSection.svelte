@@ -76,5 +76,4 @@
       finishMediaWork(members.find((x) => x.sourceId === view.id)!),
   }}
   invalidates={invalidate.libraryEntry(sagaKey)}
-  addButton={m.media_status_planned()}
   addLabel={(title) => m.media_saga_add_label({ title })} />

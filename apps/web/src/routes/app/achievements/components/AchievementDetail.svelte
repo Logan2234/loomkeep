@@ -18,7 +18,7 @@
     tierLabel,
   } from "../labels";
 
-  // One family of tiers in the V2: each goal, how rare it is, what it pays,
+  // One family of tiers: each goal, how rare it is, what it pays,
   // and the one to wear on the profile.
   let {
     group,

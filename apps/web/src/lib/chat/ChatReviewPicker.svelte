@@ -10,7 +10,6 @@
   } from "#lib/chat/attachments.js";
   import Poster from "#lib/work/Poster.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import ChatPicker from "./ChatPicker.svelte";
 
   let {
@@ -49,8 +48,7 @@
   {onpick}
   {oncancel}>
   {#snippet row(review)}
-    <span
-      class="v2:w-10 v2:rounded-[7px] w-[26px] shrink-0 overflow-hidden rounded">
+    <span class="w-10 shrink-0 overflow-hidden rounded-[7px]">
       <Poster
         src={review.target.imageUrl}
         title={review.target.title}
@@ -59,26 +57,23 @@
     </span>
     <span class="min-w-0 flex-1">
       <span class="flex items-center gap-1.5">
-        <span class="v2:text-base truncate text-sm font-semibold">
+        <span class="truncate text-base font-semibold">
           {reviewedTitle(review.target)}
         </span>
         {#if review.spoilerTag}
           <span
-            class="border-accent text-accent v2:bg-accent/15 v2:rounded-md v2:border-0 v2:px-2 v2:py-0.5 v2:text-xs v2:font-semibold v2:tracking-normal v2:normal-case shrink-0 rounded-full border px-1.5 font-mono text-[0.6rem] font-bold tracking-wider uppercase">
+            class="border-accent text-accent bg-accent/15 shrink-0 rounded-md border-0 px-2 py-0.5 font-mono text-xs font-semibold tracking-normal normal-case">
             {m.reviews_spoiler_tag()}
           </span>
         {/if}
       </span>
       <span
-        class="text-dim v2:text-soft v2:line-clamp-2 v2:text-[0.90625rem] v2:leading-snug v2:whitespace-normal block truncate text-xs">
+        class="text-soft line-clamp-2 text-xs text-[0.90625rem] leading-snug whitespace-normal">
         {review.text ?? m.chat_review_rating_only()}
       </span>
     </span>
-    <span
-      class="text-accent v2:font-display v2:text-2xl v2:font-extrabold shrink-0 font-mono text-sm font-bold">
-      {ratingLabel(review.rating)}{#if isUiV2()}<span class="sr-only">
-          /10
-        </span>{:else}/10{/if}
+    <span class="text-accent font-display shrink-0 text-2xl font-extrabold">
+      {ratingLabel(review.rating)}<span class="sr-only"> /10 </span>
     </span>
   {/snippet}
 </ChatPicker>

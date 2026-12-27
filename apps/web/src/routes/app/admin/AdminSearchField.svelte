@@ -31,7 +31,7 @@
     enterkeyhint="search"
     bind:this={input}
     bind:value={adminSearch.query}
-    class="input v2:bg-surface v2:border-transparent v2:text-[0.9375rem] py-2 pr-20 pl-9 text-sm"
+    class="input bg-surface border-transparent py-2 pr-20 pl-9 text-sm text-[0.9375rem]"
     placeholder={m.admin_search_placeholder()}
     onkeydown={(event) => {
       if (event.key === "Escape") {
@@ -41,7 +41,7 @@
       }
     }} />
   <kbd
-    class="text-dim v2:border-0 absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border px-1.5 text-xs md:block">
+    class="text-dim absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border-0 px-1.5 text-xs md:block">
     {shortcut}
   </kbd>
 </div>

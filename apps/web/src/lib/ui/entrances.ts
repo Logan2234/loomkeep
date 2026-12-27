@@ -1,9 +1,8 @@
-import { isUiV2 } from "#lib/shell/ui-version.js";
 import { cubicIn, cubicOut } from "svelte/easing";
-import { fade, fly, scale, type TransitionConfig } from "svelte/transition";
+import { fly, type TransitionConfig } from "svelte/transition";
 import { prefersReducedMotion } from "./motion.js";
 
-// How things come and go, the V1's way or the V2's.
+// How things come and go.
 
 /** Past its place by a few pixels, then back. */
 const landing = (t: number) => {
@@ -12,9 +11,9 @@ const landing = (t: number) => {
   return back * back * ((overshoot + 1) * back + overshoot) + 1;
 };
 
-export function windowIn(node: Element): TransitionConfig {
+export function windowIn(_node: Element): TransitionConfig {
   if (prefersReducedMotion()) return { duration: 0 };
-  if (!isUiV2()) return scale(node, { duration: 180, start: 0.9 });
+
   return {
     duration: 280,
     css: (t) =>
@@ -23,9 +22,9 @@ export function windowIn(node: Element): TransitionConfig {
 }
 
 /** Quicker to leave than to come. */
-export function windowOut(node: Element): TransitionConfig {
+export function windowOut(_node: Element): TransitionConfig {
   if (prefersReducedMotion()) return { duration: 0 };
-  if (!isUiV2()) return scale(node, { duration: 180, start: 0.9 });
+
   return {
     duration: 140,
     easing: cubicIn,
@@ -34,9 +33,9 @@ export function windowOut(node: Element): TransitionConfig {
   };
 }
 
-export function toastIn(node: Element): TransitionConfig {
+export function toastIn(_node: Element): TransitionConfig {
   if (prefersReducedMotion()) return { duration: 0 };
-  if (!isUiV2()) return fly(node, { y: 12, duration: 150 });
+
   return {
     duration: 300,
     css: (t) =>
@@ -46,13 +45,13 @@ export function toastIn(node: Element): TransitionConfig {
 
 export function toastOut(node: Element): TransitionConfig {
   if (prefersReducedMotion()) return { duration: 0 };
-  if (!isUiV2()) return fade(node, { duration: 120 });
+
   return fly(node, { y: 20, duration: 160, easing: cubicIn });
 }
 
 /** A strip that is dismissed: it goes sideways and the page closes up on it. */
 export function foldAway(node: HTMLElement): TransitionConfig {
-  if (prefersReducedMotion() || !isUiV2()) return { duration: 0 };
+  if (prefersReducedMotion()) return { duration: 0 };
   const height = node.offsetHeight;
   return {
     duration: 240,
@@ -67,7 +66,7 @@ export function bubble(
   node: Element,
   { fresh, mine }: { fresh: boolean; mine: boolean },
 ): TransitionConfig {
-  if (!fresh || !isUiV2() || prefersReducedMotion()) return { duration: 0 };
+  if (!fresh || prefersReducedMotion()) return { duration: 0 };
   return {
     duration: 280,
     css: (t) =>

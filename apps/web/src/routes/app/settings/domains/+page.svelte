@@ -11,7 +11,6 @@
   import Icon from "#lib/ui/Icon.svelte";
   import EarlyAccessBadge from "#lib/premium/EarlyAccessBadge.svelte";
   import PremiumLockBadge from "#lib/premium/PremiumLockBadge.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Switch from "#lib/ui/Switch.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
@@ -28,7 +27,6 @@
   import { cubicOut } from "svelte/easing";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
 
-  const v2 = isUiV2();
   const premiumLocked = $derived(auth.isPremiumLocked);
   const reduced = prefersReducedMotion();
   const flipDurationMs = $derived(reduced ? 0 : 220);
@@ -114,7 +112,7 @@
 <SettingsSection slug="domains">
   {#if auth.user}
     <div
-      class={v2 ? "setting-rows" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"}
+      class="setting-rows"
       use:dragHandleZone={{
         items: dragItems,
         dragDisabled: reorderMut.loading,
@@ -182,72 +180,13 @@
               </span>
             </div>
           {/snippet}
-          {#snippet domainButton()}
-            <div
-              id={`domain-${id}`}
-              use:flashAnchor={{ anchor: `domain-${id}`, hash: page.url.hash }}
-              style:--domain-color={DOMAIN_ACCENT[domain]}
-              style:--drag-scale={reduced ? 1 : 1.02}
-              style:--drag-duration={reduced ? "0ms" : "150ms"}
-              data-dragging="false"
-              class="domain-tile border-border relative h-full min-h-36 rounded-xl border transition-[border-color,background-color]"
-              class:domain-tile-selected={on}>
-              <span
-                use:dragHandle
-                aria-label={m.common_reorder()}
-                class="btn-icon absolute top-2 right-2 z-10 cursor-grab touch-none active:cursor-grabbing">
-                <Icon name="grip" class="h-3.5 w-3.5" />
-              </span>
-              {#if d.earlyAccess && !showLock}
-                <EarlyAccessBadge
-                  class="bg-bg absolute -top-1.5 -right-1.5 z-10" />
-              {/if}
-              {#if d.comingSoon && !showLock}
-                <span
-                  class="bg-surface-2 text-dim absolute -top-1.5 -right-1.5 z-10 rounded-full px-1.5 py-0.5 text-[0.55rem] font-bold">
-                  {m.common_coming_soon()}
-                </span>
-              {/if}
-              <button
-                type="button"
-                class="flex h-full w-full flex-col justify-between rounded-xl p-4 pt-8 text-left disabled:pointer-events-none disabled:opacity-50"
-                aria-pressed={on}
-                disabled={isLast || showLock}
-                title={isLast ? m.settings_domain_last_required() : undefined}
-                onclick={() => domainToggle.toggle(id)}>
-                <Icon name={d.icon} class="domain-tile-icon h-6 w-6" />
-                <span class="block">
-                  <span class="block text-sm font-semibold">{d.label}</span>
-                  <span class="text-dim mt-1 block text-xs font-normal">
-                    {DOMAIN_DESCRIPTIONS[domain]}
-                  </span>
-                </span>
-                <span class="text-dim block min-h-4 text-xs">
-                  {#if countsQuery.loading && !d.comingSoon}
-                    <span class="skeleton block h-3 w-12 rounded"></span>
-                  {:else if (counts[id] ?? 0) > 0}
-                    <span class="timecode text-micro">
-                      {trackedLabel(counts[id] ?? 0)}
-                    </span>
-                  {/if}
-                </span>
-              </button>
-            </div>
-          {/snippet}
-          {#if v2 && showLock}
+          {#if showLock}
             <Tooltip text={m.premium_locked()}>
               {@render domainRow()}
               <PremiumLockBadge />
             </Tooltip>
-          {:else if v2}
-            {@render domainRow()}
-          {:else if showLock}
-            <Tooltip text={m.premium_locked()}>
-              {@render domainButton()}
-              <PremiumLockBadge />
-            </Tooltip>
           {:else}
-            {@render domainButton()}
+            {@render domainRow()}
           {/if}
         </div>
       {/each}

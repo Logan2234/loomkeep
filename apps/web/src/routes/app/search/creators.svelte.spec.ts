@@ -2,7 +2,6 @@ import type { CreatorSearchHitDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { readRecentSearches } from "#lib/search/recent-searches.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -108,15 +107,10 @@ describe("Search page creators", () => {
     visit("/app/search?query=villeneuve");
     renderWithQuery(SearchPage, {});
 
-    const row = await screen.findByRole("region", {
-      name: m.search_creators_title(),
-    });
-    const link = within(row).getByRole("link", { name: /Denis Villeneuve/ });
+    const link = await screen.findByRole("link", { name: /Denis Villeneuve/ });
     expect(link.getAttribute("href")).toBe("/app/people/tmdb/137427");
-    expect(
-      within(row).getByRole("link", { name: /FromSoftware/ }),
-    ).toBeTruthy();
-    expect(within(row).queryByText("Gilles Villeneuve")).toBeNull();
+    expect(screen.getByRole("link", { name: /FromSoftware/ })).toBeTruthy();
+    expect(screen.queryByText("Gilles Villeneuve")).toBeNull();
     expect(
       screen.getByRole("link", { name: "Villeneuve Pironi" }),
     ).toBeTruthy();
@@ -127,16 +121,10 @@ describe("Search page creators", () => {
     visit("/app/search?query=fromsoftware&type=GAMES");
     renderWithQuery(SearchPage, {});
 
-    const row = await screen.findByRole("region", {
-      name: m.search_creators_title(),
-    });
-    expect(
-      within(row)
-        .getByRole("link", { name: /FromSoftware/ })
-        .getAttribute("href"),
-    ).toBe("/app/studios/igdb/1012");
-    expect(within(row).queryByText("Denis Villeneuve")).toBeNull();
-    const franchise = within(row).getByRole("link", {
+    const studio = await screen.findByRole("link", { name: /FromSoftware/ });
+    expect(studio.getAttribute("href")).toBe("/app/studios/igdb/1012");
+    expect(screen.queryByText("Denis Villeneuve")).toBeNull();
+    const franchise = screen.getByRole("link", {
       name: /The Legend of Zelda/,
     });
     expect(
@@ -153,10 +141,7 @@ describe("Search page creators", () => {
     visit("/app/search?query=gilles%20villeneuve");
     renderWithQuery(SearchPage, {});
 
-    const row = await screen.findByRole("region", {
-      name: m.search_creators_near(),
-    });
-    expect(within(row).getByText("Gilles Villeneuve")).toBeTruthy();
+    expect(await screen.findByText("Gilles Villeneuve")).toBeTruthy();
   });
 
   it("searches only people after an @, without works", async () => {
@@ -164,10 +149,7 @@ describe("Search page creators", () => {
     visit("/app/search?query=%40villeneuve");
     renderWithQuery(SearchPage, {});
 
-    const row = await screen.findByRole("region", {
-      name: m.search_creators_people(),
-    });
-    expect(within(row).getByText("Gilles Villeneuve")).toBeTruthy();
+    expect(await screen.findByText("Gilles Villeneuve")).toBeTruthy();
     expect(asked.scopes).toContain("people");
     expect(asked.works).toBe(0);
   });
@@ -191,16 +173,14 @@ describe("Search page creators", () => {
   });
 });
 
-describe("SearchPage, V2", () => {
+describe("SearchPage", () => {
   beforeEach(() => {
-    applyUiVersion(true);
     auth.user = {
       id: "user-1",
       enabledDomains: ["MEDIA", "BOOKS", "GAMES"],
     } as unknown as typeof auth.user;
   });
   afterEach(() => {
-    applyUiVersion(false);
     auth.user = null;
     localStorage.clear();
   });
@@ -314,23 +294,5 @@ describe("SearchPage, V2", () => {
       screen.getByRole("button", { name: m.work_see_more_count({ count: 2 }) }),
     );
     expect(screen.getByRole("link", { name: /Dune E/ })).toBeTruthy();
-  });
-
-  it("keeps an opened creator among the recent searches, without the letters typed", async () => {
-    serve([VILLENEUVE], ["Villeneuve Pironi"]);
-    visit("/app/search?query=villeneuve");
-    renderWithQuery(SearchPage, {});
-    const user = userEvent.setup();
-
-    const link = await screen.findByRole("link", { name: /Denis Villeneuve/ });
-    link.addEventListener("click", (e) => e.preventDefault());
-    await user.click(link);
-
-    expect(readRecentSearches()).toEqual([
-      expect.objectContaining({
-        href: "/app/people/tmdb/137427",
-        name: "Denis Villeneuve",
-      }),
-    ]);
   });
 });

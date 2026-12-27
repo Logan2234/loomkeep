@@ -26,13 +26,17 @@ function serveGoal() {
 it("follows a book finished elsewhere", async () => {
   serveGoal();
   const { client } = renderWithQuery(ReadingGoalWidget, { size });
-  await screen.findByText(/3 \/ 12/);
+  await screen.findByText(
+    m.reading_goal_count_many({ completed: 3, target: 12 }),
+  );
 
   goal.completed = 4;
   for (const queryKey of invalidate.library())
     void client.invalidateQueries({ queryKey });
 
-  await screen.findByText(/4 \/ 12/);
+  await screen.findByText(
+    m.reading_goal_count_many({ completed: 4, target: 12 }),
+  );
 });
 
 it("shows the goal just saved", async () => {
@@ -48,7 +52,9 @@ it("shows the goal just saved", async () => {
   await user.type(field, "20");
   await user.click(screen.getByRole("button", { name: m.common_save() }));
 
-  await screen.findByText(/3 \/ 20/);
+  await screen.findByText(
+    m.reading_goal_count_many({ completed: 3, target: 20 }),
+  );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 

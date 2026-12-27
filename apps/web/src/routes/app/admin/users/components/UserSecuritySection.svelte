@@ -21,7 +21,6 @@
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import { deviceName } from "#lib/admin/device-name.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { PUSH_PLATFORM_LABELS } from "../account-labels";
   import { PANEL, PANELS, panelTitle, row } from "./account-snippets.svelte";
 
@@ -37,7 +36,6 @@
     hour: "2-digit",
     minute: "2-digit",
   };
-  const v2 = isUiV2();
 
   let showRevokeAllConfirm = $state(false);
 
@@ -110,9 +108,9 @@
     {@render panelTitle(
       m.admin_users_access(),
       sessionsQuery.data?.length,
-      v2 && sessions.length > 1 ? revokeAll : undefined,
+      sessions.length > 1 ? revokeAll : undefined,
     )}
-    <div class="v2:p-0 p-3">
+    <div class="p-0">
       {#if sessionsQuery.error}
         <QueryErrorBanner
           class="mb-2"
@@ -126,21 +124,19 @@
           {/each}
         </div>
       {:else if sessions.length > 0}
-        <ul
-          class="v2:mb-0 v2:space-y-0 v2:divide-y divide-border mb-2 space-y-2">
+        <ul class="divide-border mb-0 space-y-0 divide-y">
           {#each sessions as s (s.id)}
             <li
-              class="border-border v2:min-h-14 v2:gap-3 v2:rounded-none v2:border-x-0 v2:border-y-0 v2:px-0 v2:not-first:border-t flex items-center gap-2 rounded-lg border px-3 py-2">
-              {#if v2}
-                <Icon name="monitor" class="text-soft h-4.75 w-4.75 shrink-0" />
-              {/if}
+              class="border-border flex min-h-14 items-center gap-3 rounded-none border border-x-0 border-y-0 px-0 py-2 not-first:border-t">
+              <Icon name="monitor" class="text-soft h-4.75 w-4.75 shrink-0" />
+
               <div class="min-w-0 flex-1">
                 <p
-                  class="text-fg v2:text-[0.95rem] truncate text-xs font-semibold"
+                  class="text-fg truncate text-xs text-[0.95rem] font-semibold"
                   title={s.userAgent}>
                   {deviceName(s.userAgent)}
                 </p>
-                <p class="text-dim text-micro v2:text-soft v2:text-sm">
+                <p class="text-soft text-sm">
                   {m.admin_user_session_active({
                     date: formatDateTime(s.lastUsedAt, DAY_TIME),
                   })}
@@ -151,43 +147,32 @@
                 disabled={revokeMut.loading && revokeMut.variables === s.id}
                 aria-label={m.admin_users_revoke_session()}
                 class="text-dim hover:bg-danger/10 hover:text-danger shrink-0 rounded-lg p-1.5 transition-colors disabled:opacity-50">
-                <Icon
-                  name={v2 ? "x" : "trash"}
-                  class="v2:h-4.5 v2:w-4.5 h-4 w-4" />
+                <Icon name="x" class="h-4.5 w-4.5" />
               </button>
             </li>
           {/each}
         </ul>
-        {#if sessions.length > 1 && !v2}
-          <button
-            class="btn btn-danger btn-sm w-full"
-            onclick={() => (showRevokeAllConfirm = true)}>
-            {m.admin_users_revoke_all()}
-          </button>
-        {/if}
       {:else if !sessionsQuery.error}
         <p class="text-dim text-sm">{m.admin_users_no_sessions()}</p>
       {/if}
     </div>
   </div>
 
-  <div class="{PANEL} v2:md:row-span-2">
+  <div class="{PANEL} md:row-span-2">
     {@render panelTitle(m.admin_user_devices())}
     {#if security.devices.length || security.pushSubscriptions.length}
       <ul class="divide-border divide-y">
         {#each security.devices as device (device.id)}
           <li
-            class="v2:min-h-12 v2:px-0 v2:text-[0.95rem] flex items-center gap-3 px-4 py-2.5 text-sm">
-            {#if v2}
-              <Icon name="monitor" class="text-soft h-4.75 w-4.75 shrink-0" />
-            {/if}
+            class="flex min-h-12 items-center gap-3 px-0 py-2.5 text-sm text-[0.95rem]">
+            <Icon name="monitor" class="text-soft h-4.75 w-4.75 shrink-0" />
+
             <span
-              class="v2:font-semibold min-w-0 flex-1 truncate"
+              class="min-w-0 flex-1 truncate font-semibold"
               title={device.userAgent}>
               {deviceName(device.userAgent)}
             </span>
-            <span
-              class="text-dim v2:text-soft v2:text-sm text-xs whitespace-nowrap">
+            <span class="text-soft text-sm whitespace-nowrap">
               {m.admin_user_device_seen({
                 when: formatRelative(device.lastSeenAt),
               })}
@@ -196,27 +181,25 @@
         {/each}
         {#each security.pushSubscriptions as push (push.id)}
           <li
-            class="v2:min-h-12 v2:px-0 v2:text-[0.95rem] flex items-center gap-3 px-4 py-2.5 text-sm">
+            class="flex min-h-12 items-center gap-3 px-0 py-2.5 text-sm text-[0.95rem]">
             <span class="min-w-0 flex-1">
               <span class="text-fg block font-semibold">
                 {PUSH_PLATFORM_LABELS[push.platform]()}
               </span>
               {#if push.userAgent}
-                <span
-                  class="text-dim v2:text-soft v2:text-sm block truncate text-xs">
+                <span class="text-soft block truncate text-sm">
                   {deviceName(push.userAgent)}
                 </span>
               {/if}
             </span>
-            <span
-              class="text-dim v2:text-soft v2:text-sm text-xs whitespace-nowrap">
+            <span class="text-soft text-sm whitespace-nowrap">
               {formatDate(push.createdAt)}
             </span>
           </li>
         {/each}
       </ul>
     {:else}
-      <p class="text-dim v2:text-soft v2:px-0 v2:py-1.5 px-4 py-3 text-sm">
+      <p class="text-soft px-0 py-1.5 text-sm">
         {m.admin_user_devices_empty()}
       </p>
     {/if}
@@ -228,17 +211,16 @@
       <ul class="divide-border divide-y">
         {#each security.apiKeys as key (key.id)}
           <li
-            class="v2:min-h-12 v2:px-0 v2:text-[0.95rem] flex items-center gap-3 px-4 py-2.5 text-sm">
+            class="flex min-h-12 items-center gap-3 px-0 py-2.5 text-sm text-[0.95rem]">
             <span class="min-w-0 flex-1">
               <span class="text-fg block truncate font-semibold">
                 {key.name}
               </span>
-              <span class="text-dim timecode v2:text-soft v2:text-sm text-xs">
+              <span class="timecode text-soft text-sm">
                 lk_…{key.suffix}
               </span>
             </span>
-            <span
-              class="text-dim v2:text-soft v2:text-sm text-xs whitespace-nowrap">
+            <span class="text-soft text-sm whitespace-nowrap">
               {key.lastUsedAt
                 ? m.admin_user_api_key_used({
                     when: formatRelative(key.lastUsedAt),
@@ -249,31 +231,30 @@
         {/each}
       </ul>
     {:else}
-      <p class="text-dim v2:text-soft v2:px-0 v2:py-1.5 px-4 py-3 text-sm">
+      <p class="text-soft px-0 py-1.5 text-sm">
         {m.admin_user_api_keys_empty()}
       </p>
     {/if}
   </div>
 
-  <div class="{PANEL} v2:md:col-span-1 md:col-span-2">
+  <div class="{PANEL} md:col-span-1">
     {@render panelTitle(m.admin_user_security_events())}
     {#if security.events.length}
       <ul class="divide-border divide-y">
         {#each security.events as event (event.id)}
           <li
-            class="v2:min-h-11.5 v2:px-0 v2:text-[0.95rem] flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+            class="flex min-h-11.5 items-center justify-between gap-3 px-0 py-2.5 text-sm text-[0.95rem]">
             <span class="min-w-0">
               {SECURITY_EVENT_LABELS[event.type]}
             </span>
-            <span
-              class="text-dim timecode v2:text-soft v2:text-sm text-xs whitespace-nowrap">
+            <span class="timecode text-soft text-sm whitespace-nowrap">
               {formatDateTime(event.createdAt, DAY_TIME)}
             </span>
           </li>
         {/each}
       </ul>
     {:else}
-      <p class="text-dim v2:text-soft v2:px-0 v2:py-1.5 px-4 py-3 text-sm">
+      <p class="text-soft px-0 py-1.5 text-sm">
         {m.admin_user_security_events_empty()}
       </p>
     {/if}

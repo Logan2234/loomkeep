@@ -1,8 +1,6 @@
 <script lang="ts">
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
-  import Icon from "#lib/ui/Icon.svelte";
   import type { SavedViewDomain } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
 
@@ -23,13 +21,12 @@
     count: number | null;
   } = $props();
 
-  const v2 = isUiV2();
   const catalog = $derived(
     `/app/search?query=${encodeURIComponent(query)}&type=${domain}`,
   );
 </script>
 
-{#if v2 && preview}
+{#if preview}
   {#if count === 0}
     <EmptyState art="search" title={m.library_nowhere_title({ query })}>
       <p class="max-w-[44ch] leading-relaxed text-balance">
@@ -60,25 +57,6 @@
   {#if count !== null && count > 0}
     <div class="mt-6 text-center md:hidden">
       <a href={catalog} class="btn btn-ghost">{m.library_catalog_all()}</a>
-    </div>
-  {/if}
-{:else if preview}
-  {#if count === 0}
-    <p class="text-dim py-10 text-center text-sm">
-      {m.library_empty_search_catalog({ noun, query })}
-    </p>
-  {:else if count !== null}
-    <p class="text-dim mb-3 text-xs font-semibold tracking-wide uppercase">
-      {m.library_catalog_suggestions()}
-    </p>
-  {/if}
-  {@render preview(query, (n) => (count = n))}
-  {#if count !== null && count > 0}
-    <div class="mt-4 text-center">
-      <a href={catalog} class="btn btn-ghost">
-        {m.library_catalog_more()}
-        <Icon name="chevron-right" class="h-4 w-4" />
-      </a>
     </div>
   {/if}
 {:else}

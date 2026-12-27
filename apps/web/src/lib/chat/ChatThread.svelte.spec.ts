@@ -4,14 +4,13 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import QueryHarness from "#lib/test/QueryHarness.svelte";
 import { renderWithQuery } from "#lib/test/render.js";
 import { render, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import ChatThread from "./ChatThread.svelte";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
@@ -104,8 +103,6 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => applyUiVersion(false));
-
 describe("ChatThread", () => {
   it("answers a message from its button, then lets go of the reply", async () => {
     layout.compact = false;
@@ -135,7 +132,7 @@ describe("ChatThread", () => {
     renderWithQuery(ChatThread, { conversationId: "cv1", mode: "sheet" });
 
     expect(screen.queryByText(m.chat_deleted_account())).toBeNull();
-    expect(await screen.findByRole("link", { name: "Léa" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /Léa/ })).toBeTruthy();
   });
 
   it('drops the "new" line once the conversation was read and reopened', async () => {
@@ -211,7 +208,7 @@ describe("ChatThread", () => {
   });
 });
 
-describe("the V2's pinned message", () => {
+describe("the pinned message", () => {
   const pinned = (count: number) =>
     server.use(
       http.get(apiUrl("/chat/conversations/cv1/pins"), () =>
@@ -226,7 +223,6 @@ describe("the V2's pinned message", () => {
     );
 
   it("shows under the name, and unpins from there when it's alone", async () => {
-    applyUiVersion(true);
     pinned(1);
     let unpinned = 0;
     server.use(
@@ -245,7 +241,6 @@ describe("the V2's pinned message", () => {
   });
 
   it("opens the list of them when there are several", async () => {
-    applyUiVersion(true);
     pinned(2);
     renderWithQuery(ChatThread, { conversationId: "cv1", mode: "panel" });
 

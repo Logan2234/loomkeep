@@ -37,6 +37,6 @@
   </div>
 </div>
 
-{#snippet rowTag()}<Pill tone="success" small>
+{#snippet rowTag()}<Pill tone="success">
     {m.common_active()}
   </Pill>{/snippet}

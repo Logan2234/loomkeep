@@ -86,9 +86,5 @@ export function renderInline(text: string): string {
 // Séance palette (light/"programme" variant — the only one that renders
 // reliably across mail clients, which ignore prefers-color-scheme and web
 // fonts). See design-identity-seance memory for the source palette.
-export const COLOR_BG = "#F7F5F3";
-export const COLOR_SURFACE = "#FFFFFF";
 export const COLOR_BORDER = "#D3C7A8";
-export const COLOR_TEXT = "#1C1712";
 export const COLOR_ACCENT = "#8A5F0A";
-export const COLOR_MUTED = "#6B6354";

@@ -9,7 +9,7 @@
   import type { PickDomain } from "@loomkeep/shared/contracts";
   import { untrack } from "svelte";
 
-  // The V2's draw: the pile's covers roll by and stop on the one drawn, which
+  // The draw: the pile's covers roll by and stop on the one drawn, which
   // stands in the middle.
   let {
     domain,

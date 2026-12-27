@@ -16,7 +16,6 @@
   import { formatRegion, compareText } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { createListenServiceToggle } from "#lib/music/listen-service-toggle.svelte.js";
   import { createWatchProviderToggle } from "#lib/media/watch-provider-toggle.svelte.js";
   import NewBadge from "#lib/premium/NewBadge.svelte";
@@ -74,7 +73,6 @@
     invalidates: invalidate.streamingServices(),
   }));
 
-  const v2 = isUiV2();
   const picker = createWatchProviderToggle();
   const listenPicker = createListenServiceToggle();
   const myListen = $derived(new Set(auth.user?.listenServices ?? []));
@@ -106,8 +104,8 @@
   // A service one doesn't have is switched off, until it is pointed at.
   const logoTone = (isMine: boolean) =>
     isMine
-      ? "v2:transition-[filter] v2:duration-160"
-      : "v2:brightness-85 v2:saturate-35 v2:transition-[filter] v2:duration-160 v2:group-hover:filter-none";
+      ? "transition-[filter] duration-160"
+      : "brightness-85 saturate-35 transition-[filter] duration-160 group-hover:filter-none";
 
   function countLabel(count: number): string {
     if (count === 0) return m.settings_streaming_count_none();
@@ -118,7 +116,7 @@
 </script>
 
 {#snippet tick(shown: boolean)}
-  {#if v2 && shown}
+  {#if shown}
     <span
       class="bg-btn text-btn-fg ring-bg absolute -right-1.5 -bottom-1.5 grid h-6.5 w-6.5 place-items-center rounded-full ring-3"
       in:scale={{ start: 0.6, duration: reduced ? 0 : 200, easing: backOut }}>
@@ -132,30 +130,28 @@
   <button
     type="button"
     aria-pressed={isMine}
-    class="group v2:content-start v2:gap-2.5 v2:active:scale-[0.96] v2:hover:text-fg v2:transition-[color,scale] v2:rounded-2xl v2:border-transparent v2:bg-transparent v2:text-sm relative grid justify-items-center gap-1 rounded-lg border px-1 py-2 text-center text-[0.68rem] leading-tight transition-colors {isMine
-      ? 'border-accent bg-accent/10 text-fg v2:font-semibold'
-      : 'border-border text-dim hover:text-fg v2:text-soft'}"
+    class="group hover:text-fg relative grid content-start justify-items-center gap-2.5 rounded-2xl border border-transparent bg-transparent px-1 py-2 text-center text-sm leading-tight transition-[color,scale] active:scale-[0.96] {isMine
+      ? 'text-fg font-semibold'
+      : 'text-soft'}"
     onclick={() => picker.toggle(provider.id)}>
     <span
-      class="bg-surface-2 v2:h-16 v2:w-16 v2:rounded-[17px] v2:overflow-visible v2:transition-[scale] v2:duration-240 v2:ease-(--ease-pop) v2:group-hover:scale-108 relative block h-10 w-10 overflow-hidden rounded-lg">
+      class="bg-surface-2 relative block h-16 w-16 overflow-visible rounded-[17px] transition-[scale] duration-240 ease-(--ease-pop) group-hover:scale-108">
       {#if provider.logoUrl}
         <img
           src={provider.logoUrl}
           alt=""
           loading="lazy"
-          class="v2:rounded-[17px] h-full w-full object-cover {logoTone(
-            isMine,
-          )}"
+          class="h-full w-full rounded-[17px] object-cover {logoTone(isMine)}"
           decoding="async" />
       {/if}
       {@render tick(isMine)}
     </span>
-    <span class="v2:whitespace-normal w-full truncate">{provider.name}</span>
+    <span class="w-full truncate whitespace-normal">{provider.name}</span>
   </button>
 {/snippet}
 
 <SettingsSection slug="streaming">
-  <div class="v2:space-y-10 space-y-3">
+  <div class="space-y-10">
     {#if videoOn}
       <SubscriptionsBilan />
 
@@ -165,7 +161,7 @@
         class="setting-block setting-panel flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
           <p class="font-semibold">{m.settings_streaming_region_label()}</p>
-          <p class="text-dim v2:text-soft v2:mt-0 mt-1 max-w-xl text-sm">
+          <p class="text-soft mt-0 max-w-xl text-sm">
             {m.settings_streaming_region_body()}
           </p>
         </div>
@@ -199,7 +195,7 @@
           <p class="timecode mt-4 text-xs">{m.common_loading()}</p>
         {:else}
           <div
-            class="v2:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] v2:gap-x-1 v2:gap-y-3 setting-panel v2:p-3 v2:mt-3 mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
+            class="setting-panel mt-3 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2 gap-x-1 gap-y-3 p-3">
             {#each featured as provider (provider.id)}
               <div
                 class="grid"
@@ -238,7 +234,7 @@
                     aria-label={m.settings_streaming_search_placeholder()}
                     bind:value={search} />
                   <div
-                    class="v2:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] v2:gap-x-1 v2:gap-y-3 relative mt-3 grid max-h-80 grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2 overflow-y-auto p-0.5"
+                    class="relative mt-3 grid max-h-80 grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2 gap-x-1 gap-y-3 overflow-y-auto p-0.5"
                     use:flipChildren={{ duration: reduced ? 0 : 220 }}>
                     {#each matchingRest as provider (provider.id)}
                       {@render tile(provider)}
@@ -278,27 +274,25 @@
           {m.settings_streaming_music_body()}
         </p>
         <div
-          class="v2:grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] v2:gap-x-1 v2:gap-y-3 setting-panel v2:p-3 v2:mt-3 mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
+          class="setting-panel mt-3 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2 gap-x-1 gap-y-3 p-3">
           {#each LISTEN_SERVICES as service (service)}
             {@const brand = SERVICE_BRANDS[service]}
             {@const isMine = myListen.has(service)}
             <button
               type="button"
               aria-pressed={isMine}
-              class="group v2:content-start v2:gap-2.5 v2:active:scale-[0.96] v2:hover:text-fg v2:transition-[color,scale] v2:rounded-2xl v2:border-transparent v2:bg-transparent v2:text-sm grid justify-items-center gap-1 rounded-lg border px-1 py-2 text-center text-[0.68rem] leading-tight transition-colors {isMine
-                ? 'border-accent bg-accent/10 text-fg v2:font-semibold'
-                : 'border-border text-dim hover:text-fg v2:text-soft'}"
+              class="group hover:text-fg grid content-start justify-items-center gap-2.5 rounded-2xl border border-transparent bg-transparent px-1 py-2 text-center text-sm leading-tight transition-[color,scale] active:scale-[0.96] {isMine
+                ? 'text-fg font-semibold'
+                : 'text-soft'}"
               onclick={() => listenPicker.toggle(service)}>
               <span
-                class="bg-surface-2 text-fg v2:h-16 v2:w-16 v2:rounded-[17px] v2:transition-[scale] v2:duration-240 v2:ease-(--ease-pop) v2:group-hover:scale-108 relative grid h-10 w-10 place-items-center rounded-lg">
+                class="bg-surface-2 text-fg relative grid h-16 w-16 place-items-center rounded-[17px] transition-[scale] duration-240 ease-(--ease-pop) group-hover:scale-108">
                 <ServiceMark
                   {service}
-                  class="{v2 ? 'h-9 w-9 text-xl' : 'h-6 w-6 text-xs'} {logoTone(
-                    isMine,
-                  )}" />
+                  class="h-9 w-9 text-xl {logoTone(isMine)}" />
                 {@render tick(isMine)}
               </span>
-              <span class="v2:whitespace-normal w-full truncate">
+              <span class="w-full truncate whitespace-normal">
                 {brand.name}
               </span>
             </button>

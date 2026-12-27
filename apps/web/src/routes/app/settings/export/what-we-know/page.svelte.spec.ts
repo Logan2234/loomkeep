@@ -3,7 +3,6 @@ import type {
   UserDto,
 } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
-import { DOMAINS } from "#lib/constants/domains.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
@@ -92,11 +91,7 @@ describe("What Loomkeep knows about me", () => {
     await screen.findByText(m.settings_data_overview_q1_private());
     const table = screen.getByRole("table");
     const library = within(table).getByRole("rowheader", {
-      name: new RegExp(
-        m.settings_data_overview_row_library({
-          domains: `${DOMAINS.MEDIA.label}, ${DOMAINS.GAMES.label}`,
-        }),
-      ),
+      name: new RegExp(m.common_library()),
     });
     const reviews = within(table)
       .getByRole("rowheader", {

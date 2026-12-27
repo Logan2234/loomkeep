@@ -6,15 +6,12 @@
   import { getEditableLists } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import ListCoverGrid from "#lib/lists/ListCoverGrid.svelte";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
 
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import ListFan from "#lib/lists/ListFan.svelte";
   import { bodyOf } from "#lib/home/sizing.js";
-  import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";
 
   let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
@@ -49,20 +46,26 @@
     Math.floor(Math.min(116, (body.height - 66) / 1.5, columnWidth / 2.15)),
   );
   const ROW = 64;
-
-  const count = (n: number) =>
-    `${n} ${n > 1 ? m.lists_works_plural() : m.lists_works_singular()}`;
 </script>
 
 <WidgetShell icon={def.icon} title={def.title()} href="/app/lists">
-  {#if !listsQuery.loading && lists.length === 0}
+  {#if listsQuery.loading}
+    <div class="flex flex-col">
+      {#each { length: Math.max(1, Math.floor(body.height / ROW)) } as _, i (i)}
+        <div class="flex h-16 items-center gap-3.5">
+          <div class="skeleton h-12 w-16 shrink-0 rounded-md"></div>
+          <div class="skeleton h-3 w-1/2 rounded"></div>
+        </div>
+      {/each}
+    </div>
+  {:else if lists.length === 0}
     <div class="flex h-full flex-col items-center justify-center gap-2">
       <p class="text-dim text-center text-sm">{m.lists_none_yet()}</p>
       <a href="/app/lists" class="btn btn-ghost btn-sm">
         {m.lists_create_button()}
       </a>
     </div>
-  {:else if isUiV2() && !listsQuery.loading && fanned}
+  {:else if fanned}
     <ul class="grid auto-cols-fr grid-flow-col gap-4">
       {#each lists.slice(0, shown) as list (list.id)}
         <li class="min-w-0">
@@ -80,7 +83,7 @@
         </li>
       {/each}
     </ul>
-  {:else if isUiV2() && !listsQuery.loading}
+  {:else}
     <ul class="flex flex-col">
       {#each lists.slice(0, Math.max(1, Math.floor(body.height / ROW))) as list (list.id)}
         <li>
@@ -103,28 +106,5 @@
         </li>
       {/each}
     </ul>
-  {:else}
-    <PosterRail
-      label={def.title()}
-      items={lists}
-      keyOf={(list) => list.id}
-      info={(list) => ({
-        href: listPath(list.id),
-        title: list.title,
-        imageUrl: list.previewImageUrls[0] ?? null,
-        subtitle: count(list.itemCount),
-      })}
-      {size}
-      metaHeight={16}
-      loading={listsQuery.loading}
-      emptyArt="list"
-      empty={m.lists_none_yet()}>
-      {#snippet image(list)}
-        <ListCoverGrid images={list.previewImageUrls} title={list.title} />
-      {/snippet}
-      {#snippet meta(list)}
-        <p class="timecode text-micro truncate">{count(list.itemCount)}</p>
-      {/snippet}
-    </PosterRail>
   {/if}
 </WidgetShell>

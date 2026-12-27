@@ -12,7 +12,6 @@
     getAdminUserReportsAgainst,
     getAdminUserReviews,
   } from "#lib/api/admin.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import {
@@ -56,16 +55,13 @@
     onClose: () => void;
   } = $props();
 
-  const v2 = isUiV2();
-  const description = $derived(v2 ? owner : undefined);
+  const description = $derived(owner);
   const ROW =
-    "border-border v2:rounded-none v2:border-0 v2:px-0 v2:text-base v2:not-first:border-t rounded-lg border p-3 text-sm";
+    "border-border rounded-none border-0 px-0 text-base not-first:border-t p-3 ";
 </script>
 
 {#snippet total()}
-  {#if v2}
-    <span class="text-dim text-base font-normal">{formatNumber(count)}</span>
-  {/if}
+  <span class="text-dim text-base font-normal">{formatNumber(count)}</span>
 {/snippet}
 
 {#snippet queryState()}
@@ -75,7 +71,7 @@
       <div class="skeleton h-16 rounded-lg"></div>
     </div>
   {:else if error}
-    <QueryErrorBanner class="" message={error} {onRetry} />
+    <QueryErrorBanner message={error} {onRetry} />
   {/if}
 {/snippet}
 
@@ -93,8 +89,7 @@
     onclose={onClose}>
     {@render queryState()}
     {@render emptyState(reviews.length === 0)}
-    {#if !loading && !error && reviews.length > 0}<ul
-        class="v2:space-y-0 space-y-2">
+    {#if !loading && !error && reviews.length > 0}<ul class="space-y-0">
         {#each reviews as r (r.id)}
           <li class={ROW}>
             <div class="flex items-start gap-4">
@@ -108,24 +103,16 @@
                     {r.target?.title ?? m.admin_users_deleted_work()}
                   </span>
                 {/if}
-                {#if !v2}
-                  <span class="text-dim ml-2 text-xs">
-                    {formatRating(r.rating)}/10
-                  </span>
-                {/if}
-                {#if r.text || v2}
-                  <p
-                    class="text-dim v2:text-soft v2:mt-0.5 v2:text-sm mt-1 line-clamp-2 text-xs">
-                    {r.text || m.reviews_no_text()}
-                  </p>
-                {/if}
+
+                <p class="text-soft mt-0.5 line-clamp-2 text-sm">
+                  {r.text || m.reviews_no_text()}
+                </p>
               </div>
-              {#if v2}
-                <span
-                  class="font-display text-accent text-xl leading-none font-extrabold">
-                  {formatRating(r.rating)}
-                </span>
-              {/if}
+
+              <span
+                class="font-display text-accent text-xl leading-none font-extrabold">
+                {formatRating(r.rating)}
+              </span>
             </div>
           </li>
         {/each}
@@ -139,8 +126,7 @@
     onclose={onClose}>
     {@render queryState()}
     {@render emptyState(comments.length === 0)}
-    {#if !loading && !error && comments.length > 0}<ul
-        class="v2:space-y-0 space-y-2">
+    {#if !loading && !error && comments.length > 0}<ul class="space-y-0">
         {#each comments as c (c.id)}
           <li class={ROW}>
             {#if c.href}
@@ -148,7 +134,7 @@
             {:else}
               <p>{c.excerpt}</p>
             {/if}
-            <p class="text-dim v2:text-soft v2:text-sm mt-1 text-xs">
+            <p class="text-soft mt-1 text-sm">
               {formatDate(c.createdAt)}
             </p>
           </li>
@@ -179,8 +165,7 @@
                 <span class="text-fg block truncate text-sm font-semibold">
                   {u.displayName}
                 </span>
-                <span
-                  class="text-dim v2:text-soft v2:text-sm block truncate text-xs">
+                <span class="text-soft block truncate text-sm">
                   @{u.username}
                 </span>
               </span>
@@ -193,8 +178,7 @@
   <Modal title={m.common_lists()} badge={total} {description} onclose={onClose}>
     {@render queryState()}
     {@render emptyState(lists.length === 0)}
-    {#if !loading && !error && lists.length > 0}<ul
-        class="v2:space-y-0 space-y-2">
+    {#if !loading && !error && lists.length > 0}<ul class="space-y-0">
         {#each lists as l (l.id)}
           <li class={ROW}>
             <div class="flex items-center gap-2">
@@ -210,7 +194,7 @@
                 </span>
               {/if}
             </div>
-            <p class="text-dim v2:text-soft v2:text-sm mt-0.5 text-xs">
+            <p class="text-soft mt-0.5 text-sm">
               {l.kind} · {l.visibility}
             </p>
           </li>
@@ -225,15 +209,14 @@
     onclose={onClose}>
     {@render queryState()}
     {@render emptyState(reportsAgainst.length === 0)}
-    {#if !loading && !error && reportsAgainst.length > 0}<ul
-        class="v2:space-y-0 space-y-2">
+    {#if !loading && !error && reportsAgainst.length > 0}<ul class="space-y-0">
         {#each reportsAgainst as r (r.id)}
           <li class={ROW}>
             <div class="flex items-center gap-2">
               <Pill tone={REPORT_STATUS_TONES[r.status]}>
                 {REPORT_STATUS_LABELS[r.status]}
               </Pill>
-              <span class="text-dim v2:text-soft v2:text-sm ml-auto text-xs">
+              <span class="text-soft ml-auto text-sm">
                 {formatDate(r.createdAt)}
               </span>
             </div>
@@ -249,13 +232,13 @@
               {/if}
             {/if}
             {#if r.category}
-              <p class="text-dim v2:text-soft v2:text-sm mt-1 text-xs">
+              <p class="text-soft mt-1 text-sm">
                 {REPORT_CATEGORY_LABELS[r.category]}
                 {#if r.motif}· {REPORT_MOTIF_LABELS[r.motif]}{/if}
               </p>
             {/if}
             {#if r.reason}
-              <p class="text-dim v2:text-soft v2:text-sm mt-1 text-xs">
+              <p class="text-soft mt-1 text-sm">
                 « {r.reason} »
               </p>
             {/if}

@@ -22,15 +22,15 @@ describe("error page", () => {
 
     document.documentElement.dataset.ui = "v2";
     render(ErrorPage);
-    expect(document.title).toContain(m.error_404_v2_title());
+    expect(document.title).toContain(m.error_404_title());
   });
 
   it("tells a failure from a missing page", () => {
     state.status = 500;
     render(ErrorPage);
 
-    expect(screen.getByText(m.error_generic_v2_title())).toBeTruthy();
-    expect(screen.queryByText(m.error_404_v2_title())).toBeNull();
+    expect(screen.getByText(m.error_generic_title())).toBeTruthy();
+    expect(screen.queryByText(m.error_404_title())).toBeNull();
   });
 
   it("offers to load the same address again after a failure only", () => {

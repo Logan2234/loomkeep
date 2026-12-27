@@ -31,7 +31,7 @@
   import ReleaseRow from "./ReleaseRow.svelte";
   import WeekStrip from "./WeekStrip.svelte";
 
-  // The V2's "My calendar": the week in covers, today's releases in large,
+  // The "My calendar": the week in covers, today's releases in large,
   // then the days one by one, and what is further away in two stretches.
   const calendarQuery = createApiQuery(() => ({
     key: keys.calendar.upcoming(),

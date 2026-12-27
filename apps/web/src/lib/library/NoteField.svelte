@@ -67,7 +67,7 @@
 <div class="flex flex-col gap-1.5" {onfocusout}>
   {#if !onleave}
     <span
-      class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-[0.18em] uppercase"
+      class="timecode text-sm tracking-normal normal-case"
       aria-hidden="true">
       {m.notefield_label()}
     </span>

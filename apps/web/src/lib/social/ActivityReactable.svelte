@@ -26,7 +26,7 @@
   }: {
     event: ActivityEventDto;
     class?: string;
-    /** V2: where the hover bar stops, clear of the cover. */
+    /** Where the hover bar stops, clear of the cover. */
     barClass?: string;
     /** The card's content; the chips go where it renders `ActivityReactionChips`. */
     children: Snippet<[ActivityReactionState]>;

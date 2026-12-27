@@ -35,7 +35,7 @@
   import type { Snippet } from "svelte";
   import Extremes from "./Extremes.svelte";
 
-  // What the V2 says of one's films, series and anime.
+  // What is said of one's films, series and anime.
   let {
     breakdown,
     locked,

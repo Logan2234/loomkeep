@@ -10,7 +10,7 @@ vi.mock("@capacitor/core", () => ({
 
 afterEach(() => vi.useRealTimers());
 
-const wordmark = () => screen.queryByText(m.common_KEEP());
+const wordmark = () => screen.queryByText(m.common_loomkeep());
 
 it("shows the wordmark in a browser", () => {
   native.platform = false;

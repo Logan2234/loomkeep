@@ -20,7 +20,6 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import KpiStrip from "#lib/stats/KpiStrip.svelte";
-  import SectionLabel from "#lib/stats/SectionLabel.svelte";
   import {
     DATETIME_LONG_OPTIONS,
     formatDateTime,
@@ -31,7 +30,6 @@
   import { page } from "$app/state";
   import { importSourceLabel } from "#lib/import/import-presentation.js";
   import { withSearchParams } from "#lib/shell/url-params.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import RankBars from "#lib/stats/RankBars.svelte";
   import Tabs from "#lib/ui/Tabs.svelte";
   import StatsCard from "./components/StatsCard.svelte";
@@ -68,8 +66,8 @@
   const social = $derived(socialQuery.data);
   const system = $derived(systemQuery.data);
 
-  // The V2 shows one subject at a time, kept in the address.
-  const v2 = isUiV2();
+  // One subject at a time, kept in the address.
+
   type Subject = "accounts" | "catalogue" | "social" | "system";
   const tabs = $derived([
     { value: "accounts" as const, label: m.admin_stats_section_accounts() },
@@ -83,7 +81,7 @@
     tabs.find(({ value }) => value === page.url.searchParams.get("tab"))
       ?.value ?? "accounts",
   );
-  const shows = (subject: Subject) => !v2 || tab === subject;
+  const shows = (subject: Subject) => tab === subject;
 
   function changeTab(value: Subject) {
     void goto(
@@ -92,12 +90,12 @@
     );
   }
 
-  // Where imported works come from, which the V2's Imports page sums up in a
+  // Where imported works come from, which the Imports page sums up in a
   // figure.
   const importsQuery = createApiQuery(() => ({
     key: keys.admin.importSummary(),
     fetch: getAdminImportSummary,
-    enabled: auth.isAdmin && v2 && tab === "catalogue",
+    enabled: auth.isAdmin && tab === "catalogue",
   }));
   const importBars = $derived(
     (importsQuery.data?.bySource ?? []).map(({ sourceId, items }) => ({
@@ -214,22 +212,18 @@
       <KpiStrip tiles={kpis} />
     {/if}
 
-    {#if v2}
-      <Tabs
-        swipe={false}
-        class="mb-8"
-        {tabs}
-        current={tab}
-        onSelect={changeTab}
-        label={m.admin_stats_title()} />
-    {/if}
+    <Tabs
+      swipe={false}
+      class="mb-8"
+      {tabs}
+      current={tab}
+      onSelect={changeTab}
+      label={m.admin_stats_title()} />
 
     {#if (accounts || accountsQuery.error) && shows("accounts")}
-      <section class="border-border v2:border-t-0 v2:py-0 border-t py-6">
-        {#if !v2}<SectionLabel label={m.admin_stats_section_accounts()} />{/if}
+      <section class="border-border border-t-0 py-0">
         {#if accountsQuery.error}
           <QueryErrorBanner
-            class=""
             message={accountsQuery.error}
             queryKey={keys.admin.accountsStats()} />
         {:else if accounts}
@@ -239,16 +233,14 @@
     {/if}
 
     {#if (catalogue || catalogueQuery.error) && shows("catalogue")}
-      <section class="border-border v2:border-t-0 v2:py-0 border-t py-6">
-        {#if !v2}<SectionLabel label={m.admin_stats_section_catalogue()} />{/if}
+      <section class="border-border border-t-0 py-0">
         {#if catalogueQuery.error}
           <QueryErrorBanner
-            class=""
             message={catalogueQuery.error}
             queryKey={keys.admin.catalogueStats()} />
         {:else if catalogue}
           <CatalogueSection stats={catalogue} />
-          {#if v2 && importsQuery.data?.bySource.length}
+          {#if importsQuery.data?.bySource.length}
             <div class="mt-11 max-w-xl">
               <StatsCard
                 title={m.admin_imports_by_source()}
@@ -264,13 +256,9 @@
     <!-- Dropped entirely when SOCIAL_ENABLED is off: a self-host install has
          no social surface to report on. -->
     {#if (socialStats || socialQuery.error) && shows("social")}
-      <section class="border-border v2:border-t-0 v2:py-0 border-t py-6">
-        {#if !v2}<SectionLabel
-            label={m.common_social()}
-            badge="SOCIAL_ENABLED" />{/if}
+      <section class="border-border border-t-0 py-0">
         {#if socialQuery.error}
           <QueryErrorBanner
-            class=""
             message={socialQuery.error}
             queryKey={keys.admin.socialStats()} />
         {:else if socialStats}
@@ -280,11 +268,9 @@
     {/if}
 
     {#if (system || systemQuery.error) && shows("system")}
-      <section class="border-border v2:border-t-0 v2:py-0 border-t py-6">
-        {#if !v2}<SectionLabel label={m.common_system()} />{/if}
+      <section class="border-border border-t-0 py-0">
         {#if systemQuery.error}
           <QueryErrorBanner
-            class=""
             message={systemQuery.error}
             queryKey={keys.admin.systemStats()} />
         {:else if system}

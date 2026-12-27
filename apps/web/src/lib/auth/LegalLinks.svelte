@@ -32,6 +32,7 @@
         href={link.href}
         target="_blank"
         rel="noopener noreferrer"
+        onclick={() => auth.isLoggedIn && signalVersionLinkClicked()}
         class="btn-text font-normal">
         {link.label}
       </a>

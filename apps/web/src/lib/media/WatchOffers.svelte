@@ -12,7 +12,7 @@
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import { featuredOffers, offerGroups } from "./watch-offers";
 
-  // "Where to watch" beside a V2 work: the viewer's own services first, said
+  // "Where to watch" beside a work: the viewer's own services first, said
   // in words; the window lists every way to see it, and which are theirs.
   let { offers, title }: { offers: WatchProvidersDto; title: string } =
     $props();

@@ -33,7 +33,7 @@
   import type { WorkOrder } from "../person-page";
   import { personProgress } from "../person-progress";
 
-  // A person's page in the V2, built like a work's.
+  // A person's page, built like a work's.
   let {
     person,
     credits,

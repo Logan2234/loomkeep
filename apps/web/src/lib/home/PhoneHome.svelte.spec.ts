@@ -4,7 +4,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { Domain } from "@loomkeep/shared/enums";
-import { screen } from "@testing-library/svelte";
+import { screen, waitFor } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import PhoneHome from "./PhoneHome.svelte";
@@ -52,8 +52,8 @@ it("shows the phone's own widgets once a first title is in", async () => {
   checklist(true);
   renderWithQuery(PhoneHome, {});
 
-  expect(
-    await screen.findByRole("link", { name: new RegExp(m.home_customize()) }),
-  ).toBeTruthy();
+  await waitFor(() =>
+    expect(document.querySelector("[data-welcome-land]")).not.toBeNull(),
+  );
   expect(screen.queryByText(m.home_starter_title())).toBeNull();
 });

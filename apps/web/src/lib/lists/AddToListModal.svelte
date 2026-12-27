@@ -24,11 +24,8 @@
   import { fade, slide } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
   import SelectionTick from "#lib/library/SelectionTick.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import CoverFan from "./CoverFan.svelte";
-  import ListCoverGrid from "./ListCoverGrid.svelte";
   import Modal from "../ui/Modal.svelte";
-  import Switch from "../ui/Switch.svelte";
 
   // Toggles one work in and out of the lists the viewer can edit — same props
   // shape as ReviewsSection/CommentThread (targetType/targetId). The search
@@ -50,7 +47,6 @@
     onClose: () => void;
   } = $props();
 
-  const v2 = isUiV2();
   const reduced = prefersReducedMotion();
 
   let query = $state("");
@@ -178,44 +174,15 @@
   </button>
 {/snippet}
 
-{#snippet row(list: MyListDto)}
-  {@const checked = !!itemIdByList[list.id]}
-  <div
-    class="flex items-center gap-3 rounded-lg px-2 py-2 transition-opacity {busyId ===
-    list.id
-      ? 'opacity-50'
-      : ''}">
-    <span class="w-9 shrink-0 overflow-hidden rounded-md">
-      <ListCoverGrid images={list.previewImageUrls} title={list.title} />
-    </span>
-    <span class="min-w-0 flex-1">
-      <span class="block truncate font-semibold">{list.title}</span>
-      <span class="timecode block truncate text-xs">
-        {#if list.role === "EDITOR"}
-          {m.list_owned_by_editor({ name: list.author.displayName })} ·
-        {/if}
-        {workCountLabel(list.itemCount)} · {LIST_VISIBILITY_LABEL[
-          list.visibility
-        ]}
-      </span>
-    </span>
-    <Switch
-      {checked}
-      label={list.title}
-      disabled={busyId === list.id}
-      onChange={() => toggleMut.mutate({ list })} />
-  </div>
-{/snippet}
-
 {#snippet group(title: string, items: MyListDto[])}
   <section in:fade={{ duration: reduced ? 0 : 160 }}>
     <h3
-      class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case v2:px-0 v2:pt-1 v2:font-semibold px-2 pt-3 pb-1 tracking-wide uppercase">
+      class="timecode px-0 pt-1 pb-1 text-sm font-semibold tracking-normal normal-case">
       {title}
     </h3>
     {#each items as list (list.id)}
       <div animate:flip={{ duration: reduced ? 0 : 240 }}>
-        {#if v2}{@render stageRow(list)}{:else}{@render row(list)}{/if}
+        {@render stageRow(list)}
       </div>
     {/each}
   </section>

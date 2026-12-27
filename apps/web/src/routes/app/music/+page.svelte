@@ -23,7 +23,6 @@
   } from "#lib/library/library-filters.svelte.js";
   import { notePreview } from "#lib/chat/chat-markdown.js";
   import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
-  import PosterCard from "#lib/work/PosterCard.svelte";
   import MusicSearchPanel from "#lib/search/MusicSearchPanel.svelte";
   import { page } from "$app/state";
   import MusicViewSwitch, {
@@ -41,11 +40,7 @@
     MUSIC_STATUS_META,
     MUSIC_STATUS_ORDER,
   } from "#lib/constants/status-labels.js";
-  import {
-    DATE_MEDIUM_OPTIONS,
-    formatDate,
-    formatRating,
-  } from "#lib/ui/format.js";
+  import { DATE_MEDIUM_OPTIONS, formatDate } from "#lib/ui/format.js";
   import {
     ownershipText,
     bulkActions,
@@ -236,38 +231,6 @@
     {/snippet}
     {#snippet catalogPreview(query: string, onResults: (n: number) => void)}
       <MusicSearchPanel {query} limit={EMBEDDED_SEARCH_LIMIT} {onResults} />
-    {/snippet}
-    {#snippet card(
-      entry: MusicEntryDto,
-      onToggleFavorite: (next: boolean) => void,
-    )}
-      {@const albumType = entry.album.albumType}
-      {#snippet typeBadge()}
-        <span
-          class="rounded-full bg-black/60 px-1.5 py-0.5 text-[0.6rem] font-bold text-white">
-          {albumTypeLabel(albumType!)}
-        </span>
-      {/snippet}
-      <PosterCard
-        href={workPath({ domain: "MUSIC", sourceId: entry.album.sourceId })}
-        src={entry.album.coverUrl}
-        title={entry.album.title}
-        favorite={entry.favorite}
-        square
-        badge={albumType && albumType !== "Album" ? typeBadge : undefined}
-        {onToggleFavorite}>
-        {#snippet meta()}
-          {#if entry.album.artists.length > 0}
-            <span class="text-dim block truncate text-xs">
-              {entry.album.artists.join(", ")}
-            </span>
-          {/if}
-          <span class="timecode text-[0.7rem]">
-            {MUSIC_STATUS_LABELS[entry.status]}{#if entry.rating !== null}
-              · ★ {formatRating(entry.rating)}{/if}
-          </span>
-        {/snippet}
-      </PosterCard>
     {/snippet}
   </LibraryBrowser>
 {/if}

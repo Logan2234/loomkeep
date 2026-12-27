@@ -1,13 +1,7 @@
 <script lang="ts">
-  import { profilePath } from "@loomkeep/shared/rules";
   import type { ListDto, ListItemDto } from "#lib/api/generated/contracts.js";
-  import {
-    LIST_KIND_LABEL,
-    LIST_VISIBILITY_LABEL,
-  } from "#lib/constants/list-labels.js";
 
   import { page } from "$app/state";
-  import { longpress } from "#lib/actions/longpress.js";
   import Drawer from "#lib/ui/Drawer.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
   import {
@@ -28,14 +22,10 @@
   import Avatar from "#lib/ui/Avatar.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import PageError from "#lib/ui/PageError.svelte";
-  import DomainOffMark from "#lib/work/DomainOffMark.svelte";
-  import Dropdown from "#lib/ui/Dropdown.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
-  import ListAddWorkButton from "#lib/lists/ListAddWorkButton.svelte";
   import ListFormModal from "#lib/lists/ListFormModal.svelte";
   import ListEditorsModal from "#lib/lists/ListEditorsModal.svelte";
-  import ListMembersModal from "#lib/lists/ListMembersModal.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import ReportModal from "#lib/reports/ReportModal.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
@@ -47,7 +37,6 @@
   import { joinRealtimeRoom, onRealtimeEvent } from "#lib/realtime/socket.js";
   import { RealtimeCommand } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import StageSkeleton from "#lib/work/stage/StageSkeleton.svelte";
   import ListStage from "./components/ListStage.svelte";
   import ListWorks from "./components/ListWorks.svelte";
@@ -55,7 +44,6 @@
   import ArrFeedModal from "#lib/ee/arr/ArrFeedModal.svelte";
   import { arrDomains, arrToolNames } from "#lib/ee/arr/arr-tools.js";
   import { useEeLock } from "#lib/ee/license.svelte.js";
-  import { dndzone } from "svelte-dnd-action";
   import { SvelteSet } from "svelte/reactivity";
   import { deferUndoable } from "#lib/ui/deferred-action.js";
   import { removedListIds } from "#lib/lists/removed-lists.js";
@@ -322,7 +310,6 @@
     });
   }
 
-  const v2 = isUiV2();
   const canSendToArr = $derived(
     isOwner && !eeLock.locked && (arrDomains().media || arrDomains().music),
   );
@@ -402,57 +389,6 @@
   {/if}
 {/snippet}
 
-{#snippet gridItem(item: ListItemDto)}
-  {@const domain = targetDomain(item.targetType)}
-  {@const off = !isDomainEnabled(domain)}
-  {@const href = itemHref(item)}
-  <svelte:element this={href ? "a" : "div"} href={href ?? undefined}>
-    <div
-      class="card overflow-hidden transition-[border-color,opacity] {off
-        ? 'opacity-70'
-        : 'group-hover:border-accent'}">
-      <Poster
-        src={item.target?.imageUrl ?? null}
-        title={item.target?.title ?? "?"}
-        alt="" />
-    </div>
-    {@render addedByMark(item, 24, "ring-bg absolute top-2 left-2 ring-2")}
-    <p class="mt-1.5 flex items-center gap-1 text-sm font-semibold">
-      <span class="min-w-0 {layout.compact ? '' : 'truncate'}">
-        {item.target?.title ?? m.common_work()}
-      </span>
-      {#if off}
-        <DomainOffMark {domain} class="-my-1.5 shrink-0" />
-      {/if}
-    </p>
-    {#if item.note}
-      <p class="text-dim mt-0.5 line-clamp-2 text-xs">{item.note}</p>
-    {/if}
-  </svelte:element>
-  {#if !layout.compact}
-    {#if canAdd}
-      <button
-        class="bg-bg/80 text-dim hover:bg-surface-2 hover:text-fg absolute top-2 right-11 grid h-8 w-8 place-items-center rounded-md opacity-0 backdrop-blur transition-all group-hover:opacity-100 group-hover:shadow-md focus-visible:opacity-100"
-        aria-label={item.note
-          ? m.list_item_note_edit()
-          : m.list_item_note_add()}
-        title={item.note ? m.list_item_note_edit() : m.list_item_note_add()}
-        onclick={() => (notingItemId = item.id)}>
-        <Icon name="edit" class="h-4 w-4" />
-      </button>
-    {/if}
-    {#if canEditList}
-      <button
-        class="bg-bg/80 text-dim hover:bg-danger absolute top-2 right-2 grid h-8 w-8 place-items-center rounded-md opacity-0 backdrop-blur transition-all group-hover:opacity-100 group-hover:shadow-md hover:text-white"
-        aria-label={m.list_item_remove()}
-        title={m.list_item_remove()}
-        onclick={() => removeItem(item.id)}>
-        <Icon name="trash" class="h-4 w-4" />
-      </button>
-    {/if}
-  {/if}
-{/snippet}
-
 {#snippet moderationNotice(cls: string)}
   <Banner variant="info" class={cls}>
     {m.list_moderating()}
@@ -506,20 +442,10 @@
     message={error}
     icon="list"
     title={m.list_error_title()}
-    backHref="/app/lists"
-    backLabel={m.lists_title()} />
-{:else if loading && v2}
-  <StageSkeleton backHref="/app/lists" backLabel={m.lists_title()} portrait />
+    backHref="/app/lists" />
 {:else if loading}
-  <div class="mx-auto max-w-3xl px-4 py-6 md:py-8">
-    <div class="skeleton h-8 w-48 rounded"></div>
-    <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
-      {#each Array(4) as _, i (i)}
-        <div class="skeleton aspect-2/3 w-full rounded-xl"></div>
-      {/each}
-    </div>
-  </div>
-{:else if list && v2}
+  <StageSkeleton backHref="/app/lists" backLabel={m.lists_title()} portrait />
+{:else if list}
   <ListStage
     {list}
     covers={dragItems.map((item) => item.target?.imageUrl ?? null)}
@@ -556,246 +482,6 @@
         onActions={openItemActions} />
     {/if}
   </div>
-{:else if list}
-  <div class="mx-auto max-w-3xl px-4 py-6 md:py-8">
-    {#if isModerator}{@render moderationNotice("mb-5")}{/if}
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div class="min-w-0">
-        <div class="flex items-start gap-2 text-3xl">
-          <a
-            href="/app/lists"
-            class="text-dim hover:text-fg -ml-1 flex h-lh shrink-0 items-center transition-all hover:-translate-x-0.5 hover:scale-105 active:scale-90"
-            aria-label={m.common_back()}>
-            <Icon name="chevron-left" class="h-6 w-6" />
-          </a>
-          <h1 class="font-display min-w-0 font-extrabold tracking-tight">
-            {list.title}
-          </h1>
-        </div>
-        <p class="text-dim mt-1 flex flex-wrap items-center gap-x-2 text-sm">
-          <span class="timecode uppercase">{LIST_KIND_LABEL[list.kind]}</span>
-          {#if appConfig.socialEnabled}
-            <span aria-hidden="true">·</span>
-            <span>{LIST_VISIBILITY_LABEL[list.visibility]}</span>
-          {/if}
-          {#if role !== "OWNER"}
-            <span aria-hidden="true">·</span>
-            <a
-              href={profilePath(list.author.username)}
-              class="hover:text-fg inline-flex items-center gap-1.5">
-              <Avatar
-                seed={list.author.username}
-                url={list.author.avatarUrl}
-                size={18} />
-              {role === "EDITOR"
-                ? m.list_owned_by_editor({ name: list.author.displayName })
-                : list.author.displayName}
-            </a>
-          {/if}
-        </p>
-        {#if list.description}
-          <p class="mt-3 max-w-xl">{list.description}</p>
-        {/if}
-      </div>
-      <div class="flex flex-wrap gap-2">
-        {#if canAdd}
-          <ListAddWorkButton listId={list.id} title={list.title} {inList} />
-        {/if}
-        {#if isOwner && appConfig.socialEnabled}
-          <button
-            class="btn btn-ghost"
-            onclick={() => (managingMembers = true)}>
-            {m.list_members_title()}
-          </button>
-        {/if}
-        {#if (role === "OWNER" || role === "EDITOR") && list.collaborative && appConfig.socialEnabled}
-          {@const label = list.notificationsMuted
-            ? m.list_unmute()
-            : m.list_mute()}
-          <button
-            class="btn btn-ghost px-3"
-            aria-label={label}
-            aria-pressed={list.notificationsMuted}
-            title={label}
-            disabled={muteMut.loading}
-            onclick={() => muteMut.mutate(!list.notificationsMuted)}>
-            <Icon
-              name={list.notificationsMuted ? "bell-off" : "bell"}
-              class="h-4 w-4" />
-          </button>
-        {/if}
-        {#if canEditList}
-          <button class="btn btn-ghost" onclick={() => (editing = true)}>
-            {m.common_edit()}
-          </button>
-        {/if}
-        {#if role === "EDITOR"}
-          <button class="btn btn-ghost" onclick={leaveList}>
-            {m.list_leave()}
-          </button>
-        {/if}
-        {#if canSendToArr}
-          <Dropdown placement="bottom-end" role="menu" class="min-w-52">
-            {#snippet trigger({ open, toggle, onkeydown })}
-              <button
-                type="button"
-                class="btn btn-ghost px-3"
-                aria-label={m.common_more_actions()}
-                title={m.common_more_actions()}
-                aria-haspopup="menu"
-                aria-expanded={open}
-                {onkeydown}
-                onclick={toggle}>
-                <Icon name="dots-horizontal" class="h-4 w-4" />
-              </button>
-            {/snippet}
-            {#snippet children({ close })}
-              <button
-                role="menuitem"
-                class="menu-item"
-                onclick={() => {
-                  close();
-                  sendingToArr = true;
-                }}>
-                <Icon name="download" class="h-4 w-4" />
-                {m.settings_arr_send({ tools: arrToolNames("disjunction") })}
-              </button>
-            {/snippet}
-          </Dropdown>
-        {/if}
-        {#if role === "VIEWER" && appConfig.socialEnabled}
-          <Dropdown placement="bottom-end" role="menu" class="min-w-44">
-            {#snippet trigger({ open, toggle, onkeydown })}
-              <button
-                type="button"
-                class="btn btn-ghost px-3"
-                aria-label={m.common_more_actions()}
-                title={m.common_more_actions()}
-                aria-haspopup="menu"
-                aria-expanded={open}
-                {onkeydown}
-                onclick={toggle}>
-                <Icon name="dots-horizontal" class="h-4 w-4" />
-              </button>
-            {/snippet}
-            {#snippet children({ close })}
-              <button
-                role="menuitem"
-                class="menu-item menu-item-danger"
-                onclick={() => {
-                  close();
-                  reporting = true;
-                }}>
-                <Icon name="flag" class="h-4 w-4" />
-                {m.common_report()}
-              </button>
-            {/snippet}
-          </Dropdown>
-        {/if}
-      </div>
-    </div>
-
-    <hr class="border-border mt-5" />
-
-    {@render longPressHint()}
-
-    {#if dragItems.length === 0}
-      {@render emptyList()}
-    {:else if list.kind === "RANKED"}
-      {@render arrangeBar()}
-      <ol
-        class="mt-6 flex flex-col gap-2"
-        use:dndzone={{
-          items: dragItems,
-          dragDisabled:
-            !canEditList || reordering || (layout.compact && !arranging),
-          flipDurationMs: 150,
-        }}
-        onconsider={handleDndConsider}
-        onfinalize={handleDndFinalize}>
-        {#each dragItems as item, i (item.id)}
-          {@const domain = targetDomain(item.targetType)}
-          {@const off = !isDomainEnabled(domain)}
-          {@const href = itemHref(item)}
-          <li
-            class="card flex items-center gap-3 p-3"
-            use:longpress={{
-              onLongPress: () => openItemActions(item.id),
-              enabled: layout.compact && canEditList && !arranging,
-            }}>
-            {#if canEditList && (!layout.compact || arranging)}
-              <Icon name="grip" class="text-dim h-4 w-4 shrink-0 cursor-grab" />
-            {/if}
-            <span class="timecode text-accent w-7 shrink-0 text-lg font-bold">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <svelte:element
-              this={href ? "a" : "div"}
-              href={href ?? undefined}
-              class="flex min-w-0 flex-1 items-center gap-3">
-              <div
-                class="h-16 w-11 shrink-0 overflow-hidden rounded {off
-                  ? 'opacity-70'
-                  : ''}">
-                <Poster
-                  src={item.target?.imageUrl ?? null}
-                  title={item.target?.title ?? "?"}
-                  alt="" />
-              </div>
-              <div class="min-w-0">
-                <p class="font-semibold {layout.compact ? '' : 'truncate'}">
-                  {item.target?.title ?? m.common_work()}
-                </p>
-                {#if item.note}
-                  <p class="text-dim line-clamp-2 text-xs">{item.note}</p>
-                {/if}
-              </div>
-              {#if off}
-                <DomainOffMark {domain} class="shrink-0" />
-              {/if}
-            </svelte:element>
-            {@render addedByMark(item, 22)}
-            {#if canAdd && !layout.compact}
-              <button
-                class="text-dim hover:text-fg hover:bg-surface-2 grid h-8 w-8 shrink-0 place-items-center rounded-md transition-colors"
-                aria-label={item.note
-                  ? m.list_item_note_edit()
-                  : m.list_item_note_add()}
-                title={item.note
-                  ? m.list_item_note_edit()
-                  : m.list_item_note_add()}
-                onclick={() => (notingItemId = item.id)}>
-                <Icon name="edit" class="h-4 w-4" />
-              </button>
-            {/if}
-            {#if canEditList && !layout.compact}
-              <button
-                class="text-dim hover:text-danger hover:bg-danger/10 mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-md transition-colors"
-                aria-label={m.list_item_remove()}
-                title={m.list_item_remove()}
-                onclick={() => removeItem(item.id)}>
-                <Icon name="trash" class="h-4 w-4" />
-              </button>
-            {/if}
-          </li>
-        {/each}
-      </ol>
-    {:else}
-      <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-        {#each dragItems as item (item.id)}
-          <div
-            class="group relative"
-            role="presentation"
-            use:longpress={{
-              onLongPress: () => openItemActions(item.id),
-              enabled: layout.compact && canEditList,
-            }}>
-            {@render gridItem(item)}
-          </div>
-        {/each}
-      </div>
-    {/if}
-  </div>
 {/if}
 
 {#if editing && list}
@@ -822,13 +508,8 @@
     onSubmit={(report) => reportMut.mutate(report)} />
 {/if}
 
-{#if managingMembers && list && isUiV2()}
+{#if managingMembers && list}
   <ListEditorsModal
-    listId={list.id}
-    owner={list.author}
-    onClose={() => (managingMembers = false)} />
-{:else if managingMembers && list}
-  <ListMembersModal
     listId={list.id}
     owner={list.author}
     onClose={() => (managingMembers = false)} />

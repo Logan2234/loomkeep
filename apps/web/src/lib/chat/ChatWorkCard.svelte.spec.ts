@@ -1,7 +1,6 @@
 import type { MessageWorkDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
@@ -21,7 +20,6 @@ const OUTER_WILDS: MessageWorkDto = {
 
 afterEach(() => {
   auth.user = null;
-  applyUiVersion(false);
 });
 
 describe("ChatWorkCard", () => {
@@ -48,7 +46,7 @@ describe("ChatWorkCard", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: m.chat_work_add({ title: "Outer Wilds" }),
+        name: new RegExp(m.game_status_backlog()),
       }),
     );
 
@@ -59,9 +57,7 @@ describe("ChatWorkCard", () => {
         status: "BACKLOG",
       }),
     );
-    expect(
-      await screen.findByRole("img", { name: m.chat_work_in_library() }),
-    ).toBeTruthy();
+    expect(await screen.findByText(m.chat_work_in_library())).toBeTruthy();
   });
 
   it("offers no Add for a work already tracked", () => {
@@ -107,8 +103,7 @@ describe("ChatWorkCard", () => {
     ).toBe(null);
   });
 
-  it("names in the V2 what adding it does, in its domain's words", () => {
-    applyUiVersion(true);
+  it("names what adding it does, in its domain's words", () => {
     auth.user = { enabledDomains: ["GAMES"] } as unknown as UserDto;
     renderWithQuery(ChatWorkCard, { work: OUTER_WILDS });
 

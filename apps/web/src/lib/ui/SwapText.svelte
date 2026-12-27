@@ -1,12 +1,11 @@
 <script lang="ts">
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { cubicOut } from "svelte/easing";
   import { fly } from "svelte/transition";
 
-  // A word that changes in place: in the V2 the old one rolls out as the new
+  // A word that changes in place: the old one rolls out as the new
   // one rolls in, and what holds it takes its width in the same movement.
   let {
     text,
@@ -14,7 +13,6 @@
     iconClass = "h-4 w-4",
   }: { text: string; icon?: IconName; iconClass?: string } = $props();
 
-  const v2 = isUiV2();
   const reduced = prefersReducedMotion();
   const roll = (y: string) => ({
     y,
@@ -50,23 +48,19 @@
 {#snippet face()}
   {#if icon}<Icon
       name={icon}
-      class="{icon === 'check' && v2 ? 'draw-in' : ''} {iconClass}" />{/if}
+      class="{icon === 'check' ? 'draw-in' : ''} {iconClass}" />{/if}
   {text}
 {/snippet}
 
-{#if v2}
-  <!-- `clip`, not `hidden`, which would sit the box on its bottom edge rather
+<!-- `clip`, not `hidden`, which would sit the box on its bottom edge rather
        than on the baseline of its word. -->
-  <span bind:this={box} class="relative inline-flex overflow-clip">
-    {#key text}
-      <span
-        class="inline-flex items-center gap-2 whitespace-nowrap"
-        in:fly={roll("100%")}
-        out:leave>
-        {@render face()}
-      </span>
-    {/key}
-  </span>
-{:else}
-  {@render face()}
-{/if}
+<span bind:this={box} class="relative inline-flex overflow-clip">
+  {#key text}
+    <span
+      class="inline-flex items-center gap-2 whitespace-nowrap"
+      in:fly={roll("100%")}
+      out:leave>
+      {@render face()}
+    </span>
+  {/key}
+</span>

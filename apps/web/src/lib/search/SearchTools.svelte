@@ -7,7 +7,7 @@
   import { Domain, type MediaType } from "@loomkeep/shared/enums";
   import type { SearchSelection } from "./search-selection.svelte.js";
 
-  // Above a domain's results in the V2: its filter, or how many there are,
+  // Above a domain's results: its filter, or how many there are,
   // and the way into selecting several.
   let {
     domain,

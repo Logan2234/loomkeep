@@ -1,6 +1,5 @@
 import type { MusicDiscographyDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -46,8 +45,6 @@ afterEach(() => {
   for (const item of toast.items) toast.dismiss(item.id);
 });
 
-afterEach(() => applyUiVersion(false));
-
 describe("MusicDiscographySection (MUS-32)", () => {
   it("offers no next album when the one listened to is not a studio album", () => {
     const props = $state({
@@ -85,14 +82,11 @@ describe("MusicDiscographySection (MUS-32)", () => {
       entryStatus: "LISTENED",
     });
 
-    expect(screen.getByText(m.music_discography_title())).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Daft Punk" })).toBeTruthy();
-    expect(screen.getByText(m.music_discography_done())).toBeTruthy();
     expect(
-      screen
-        .getByRole("link", { name: new RegExp(m.music_discography_all()) })
-        .getAttribute("href"),
-    ).toBe(`/app/people/musicbrainz/${DAFT_PUNK}`);
+      screen.getByRole("heading", {
+        name: new RegExp(m.music_discography_title()),
+      }).textContent,
+    ).toMatch(/2\D+3/);
 
     await userEvent.click(
       screen.getByRole("button", {
@@ -108,8 +102,7 @@ describe("MusicDiscographySection (MUS-32)", () => {
     );
   });
 
-  it("links the artist's page beside the V2's title", () => {
-    applyUiVersion(true);
+  it("links the artist's page beside the title", () => {
     renderWithQuery(MusicDiscographySection, {
       discography: DISCOGRAPHY,
       discographyKey: ["discography"],

@@ -25,7 +25,6 @@ import {
 import { primaryWebOrigin } from "../common/web-origin.util";
 import { EventsGateway } from "../events/events.gateway";
 import {
-  hasUiV2,
   instanceSetting,
   isHostedConfig,
   selfHostSetting,
@@ -1493,6 +1492,5 @@ export function toUserDto(user: UserForDto): UserResponseDto {
     homeLayout: readHomeLayout(prefs.homeLayout),
     homePhoneLayout: readHomePhoneLayout(prefs.homePhoneLayout),
     deletionScheduledFor: user.deletionScheduledFor?.toISOString() ?? null,
-    uiV2: hasUiV2(user.email),
   };
 }

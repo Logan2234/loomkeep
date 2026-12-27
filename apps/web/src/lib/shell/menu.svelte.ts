@@ -5,7 +5,6 @@ import { bell } from "#lib/notifications/bell.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { isUiV2 } from "#lib/shell/ui-version.js";
 import { isDomainEnabled } from "#lib/work/domain-availability.js";
 import { page } from "$app/state";
 import {
@@ -48,7 +47,6 @@ export function useMenu({
 }: {
   includeComingSoon?: boolean;
 } = {}) {
-  const isV2 = isUiV2();
   const chatUnread = useChatUnreadCount();
   const reportsPending = useReportsPendingCount();
   const adminUpdate = useAdminUpdateAvailable();
@@ -58,7 +56,7 @@ export function useMenu({
     inAdmin
       ? [
           {
-            items: isV2 ? [OVERVIEW, ALERTS_ENTRY] : [OVERVIEW],
+            items: [OVERVIEW, ALERTS_ENTRY],
           },
           ...VISIBLE_ADMIN_NAV_GROUPS,
         ]
@@ -67,8 +65,8 @@ export function useMenu({
             isDomainEnabled,
             socialEnabled: appConfig.socialEnabled,
             gamificationEnabled: appConfig.gamificationEnabled,
-            messages: isV2 && appConfig.chatEnabled,
-            alerts: isV2,
+            messages: appConfig.chatEnabled,
+            alerts: true,
           },
           { includeComingSoon },
         ),

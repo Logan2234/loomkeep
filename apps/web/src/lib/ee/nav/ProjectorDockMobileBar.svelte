@@ -35,13 +35,11 @@
 <nav
   data-mobile-navigation
   use:pullMenu
-  class="
-    border-border bg-surface/95 fixed inset-x-4
+  class="border-border bg-surface/95 fixed inset-x-4
     z-30 flex touch-none items-end
     justify-between rounded-full border
     px-2 py-2
-    shadow-xl backdrop-blur
-  "
+    shadow-xl backdrop-blur"
   style="bottom: calc(1rem + env(safe-area-inset-bottom))">
   <MenuGrabber class="-top-5" />
   {#each items as item (item.id)}

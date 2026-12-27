@@ -2,7 +2,7 @@ import { prefersReducedMotion } from "#lib/ui/motion.js";
 import { tick } from "svelte";
 import { fly } from "svelte/transition";
 
-// The V2's filters open in the page, beside the works. The layout changes at
+// The filters open in the page, beside the works. The layout changes at
 // once, then what's on screen slides from its old place to the new one:
 // animating the width itself would resize the posters, then drop them to
 // their new columns in one jump.

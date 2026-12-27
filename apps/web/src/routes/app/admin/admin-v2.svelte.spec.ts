@@ -1,5 +1,4 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -32,7 +31,6 @@ vi.mock("#lib/auth/auth.svelte.js", () => ({
 }));
 
 beforeEach(() => {
-  applyUiVersion(true);
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -42,7 +40,6 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
-  applyUiVersion(false);
   vi.unstubAllGlobals();
 });
 
@@ -63,7 +60,7 @@ const job = (key: string, runs: unknown[], overdueSince: string | null) => ({
   runningSince: null,
 });
 
-describe("the V2's tasks", () => {
+describe("the tasks", () => {
   beforeEach(() =>
     server.use(
       http.get(apiUrl("/admin/jobs"), () =>
@@ -190,7 +187,7 @@ it("says a new test of the services is running until they have answered", async 
   expect(asked).toBe(2);
 });
 
-describe("the V2's services", () => {
+describe("the services", () => {
   const service = (key: string, over: object) => ({
     key,
     label: key,

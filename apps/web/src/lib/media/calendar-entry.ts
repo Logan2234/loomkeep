@@ -48,7 +48,7 @@ export function calendarCode(e: CalendarEntryDto): string {
   return episodeCode(e.seasonNumber, e.episodeNumber);
 }
 
-/** "Saison 1, épisode 12", "Au cinéma, France": the V2's words for it. */
+/** "Saison 1, épisode 12", "Au cinéma, France": the words for it. */
 export function calendarDetail(e: CalendarEntryDto): string {
   if (e.seasonNumber !== null && e.episodeNumber !== null)
     return m.calendar_season_episode({

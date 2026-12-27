@@ -387,7 +387,6 @@ export const keys = {
   admin: {
     overview: () => ["admin", "overview"] as const,
     instanceSettings: () => ["admin", "instance-settings"] as const,
-    featureFlags: () => ["admin", "feature-flags"] as const,
     survey: () => ["admin", "survey"] as const,
     domainAccounts: () =>
       ["admin", "instance-settings", "domain-accounts"] as const,
@@ -418,8 +417,6 @@ export const keys = {
       sort: string;
       orphansOnly: boolean;
     }) => ["admin", "cache-items", filters] as const,
-    cacheItem: (domain: string, id: string) =>
-      ["admin", "cache-item", domain, id] as const,
     users: (filters: {
       query: string;
       filter: string;

@@ -4,13 +4,12 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import MediaPage from "./MediaPage.svelte";
 
 const FILM = {
@@ -51,7 +50,6 @@ const entry = (over: Partial<LibraryEntryDto>) =>
   }) as unknown as LibraryEntryDto;
 
 beforeEach(() => {
-  applyUiVersion(true);
   appConfig.socialEnabled = false;
   server.use(
     http.get(apiUrl("/reviews/me/MEDIA/item"), () => HttpResponse.json(null)),
@@ -60,7 +58,6 @@ beforeEach(() => {
     ),
   );
 });
-afterEach(() => applyUiVersion(false));
 
 function renderPage(over: Partial<LibraryEntryDto> | null, upcoming = false) {
   const handlers = {
@@ -84,7 +81,6 @@ function renderPage(over: Partial<LibraryEntryDto> | null, upcoming = false) {
     estimatedEnd: null,
     saving: false,
     seasons: [],
-    reviewMeta: "",
     ...handlers,
   });
   return { ...handlers, user: userEvent.setup() };
@@ -93,7 +89,7 @@ function renderPage(over: Partial<LibraryEntryDto> | null, upcoming = false) {
 // The header's row and the bar that takes over from it hold the same actions.
 const button = (name: string) => screen.getAllByRole("button", { name })[0];
 
-describe("a film's V2 page", () => {
+describe("a film's page", () => {
   it("only offers to add a film that isn't tracked", async () => {
     const { onAdd, user } = renderPage(null);
 

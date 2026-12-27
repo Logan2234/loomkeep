@@ -1,11 +1,10 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import Page from "./+page.svelte";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
@@ -24,9 +23,6 @@ const item = (id: string, title: string, referenceCount: number) => ({
   cachedLocales: ["en"],
   detailPath: `/app/media/movie/${id}`,
 });
-
-beforeEach(() => applyUiVersion(true));
-afterEach(() => applyUiVersion(false));
 
 it("leads to each work, and deletes only one nobody follows", async () => {
   let deleted: string | undefined;

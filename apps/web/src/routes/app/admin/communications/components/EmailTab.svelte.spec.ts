@@ -112,7 +112,7 @@ describe("EmailTab", () => {
       expect(requests.at(-1)?.pathname).toContain("newsletter/preview"),
     );
     await user.click(
-      screen.getByRole("button", { name: m.admin_communications_plain_text() }),
+      screen.getByRole("button", { name: m.admin_communications_text_short() }),
     );
     const copy = vi.spyOn(navigator.clipboard, "writeText");
     await user.click(screen.getByRole("button", { name: m.admin_copy_text() }));
@@ -132,13 +132,16 @@ describe("EmailTab", () => {
     );
     renderWithQuery(EmailTab, {});
     const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", {
+        name: m.admin_communications_send_sample(),
+      }),
+    );
     const recipient = await screen.findByRole("textbox", {
       name: m.admin_communications_recipient_placeholder(),
     });
     await user.type(recipient, "invalid");
-    await user.click(
-      screen.getByRole("button", { name: m.admin_communications_send_test() }),
-    );
+    await user.click(screen.getByRole("button", { name: m.common_send() }));
     await screen.findByText(m.valerr_is_email());
     expect(recipient.getAttribute("aria-invalid")).toBe("true");
     expect(
@@ -146,7 +149,7 @@ describe("EmailTab", () => {
         ?.textContent,
     ).toContain(m.valerr_is_email());
   });
-  it("groups the templates and places the test recipient before the preview controls", async () => {
+  it("groups the templates, and previews the one picked", async () => {
     renderWithQuery(EmailTab, {});
     const nav = await screen.findByRole("navigation", {
       name: m.admin_communications_template(),
@@ -162,14 +165,7 @@ describe("EmailTab", () => {
       m.admin_template_group_moderation(),
       m.admin_template_group_admin(),
     ]);
-    const recipient = screen.getByRole("textbox", {
-      name: m.admin_communications_recipient_placeholder(),
-    });
-    const htmlControl = screen.getByRole("button", { name: "HTML" });
-    expect(
-      recipient.compareDocumentPosition(htmlControl) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+
     await userEvent.setup().click(
       within(nav).getByRole("button", {
         name: m.admin_template_security_alert(),
@@ -183,6 +179,11 @@ describe("EmailTab", () => {
   it("retains edited variables when switching language and sends the same values as the preview", async () => {
     renderWithQuery(EmailTab, {});
     const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", {
+        name: m.admin_communications_edit_sample(),
+      }),
+    );
     const name = await screen.findByRole("textbox", { name: m.common_name() });
     await user.clear(name);
     await user.type(name, "Camille");
@@ -197,18 +198,21 @@ describe("EmailTab", () => {
     expect(requests.at(-1)?.searchParams.get("displayName")).toBe("Camille");
     expect((name as HTMLInputElement).value).toBe("Camille");
     await user.click(
-      screen.getByRole("button", { name: m.admin_communications_plain_text() }),
+      screen.getByRole("button", { name: m.admin_communications_text_short() }),
     );
     await screen.findByText(/welcome it Camille/);
+    await user.click(
+      await screen.findByRole("button", {
+        name: m.admin_communications_send_sample(),
+      }),
+    );
     await user.type(
-      screen.getByRole("textbox", {
+      await screen.findByRole("textbox", {
         name: m.admin_communications_recipient_placeholder(),
       }),
       "recipient@example.com",
     );
-    await user.click(
-      screen.getByRole("button", { name: m.admin_communications_send_test() }),
-    );
+    await user.click(screen.getByRole("button", { name: m.common_send() }));
     await waitFor(() =>
       expect(sent).toEqual({
         to: "recipient@example.com",

@@ -5,7 +5,6 @@
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
 
   import { auth } from "#lib/auth/auth.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import Icon from "#lib/ui/Icon.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
@@ -95,8 +94,7 @@
   let previewError = $state<string | null>(null);
   let previewTab = $state<"html" | "text">("html");
 
-  const v2 = isUiV2();
-  /** What the V2's toolbar has open under it. */
+  /** What the toolbar has open under it. */
   let panel = $state<"sample" | "send" | null>(null);
 
   function togglePanel(value: "sample" | "send") {
@@ -112,7 +110,7 @@
   const copied = $derived(copyFeedback.value === true);
   $effect(() => () => copyFeedback.reset());
 
-  let testTo = $state(isUiV2() ? (auth.user?.email ?? "") : "");
+  let testTo = $state(auth.user?.email ?? "");
   let emailLocale = $state<Locale>(getLocale());
 
   function selectTemplate(key: string, updateUrl = true) {
@@ -253,8 +251,8 @@
                   aria-current={selectedKey === t.key ? "true" : undefined}
                   class="rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors {selectedKey ===
                   t.key
-                    ? 'bg-accent/15 text-accent v2:bg-surface-2 v2:text-fg'
-                    : 'text-dim hover:bg-surface-2 hover:text-fg v2:text-soft'}">
+                    ? 'bg-surface-2 text-fg'
+                    : ' hover:bg-surface-2 text-soft'}">
                   {adminTemplateLabel(t.key)}
                 </button>
               {/each}
@@ -265,121 +263,63 @@
     </div>
 
     <div class="min-w-0 space-y-4">
-      {#if v2}
-        <div class="flex flex-wrap items-center gap-2.5">
-          {@render languagePicker()}
-          <SegmentedControl
-            label={m.admin_communications_email_preview()}
-            options={[
-              { value: "desktop", label: m.admin_preview_desktop() },
-              { value: "phone", label: m.admin_preview_phone() },
-              { value: "text", label: m.admin_communications_text_short() },
-            ]}
-            value={previewTab === "text" ? "text" : previewWidth}
-            onChange={changeView} />
-          <div class="flex flex-wrap gap-2.5 md:ml-auto">
-            {#if selectedTemplate?.fields.length}
-              <button
-                type="button"
-                class="btn btn-ghost"
-                aria-expanded={panel === "sample"}
-                onclick={() => togglePanel("sample")}>
-                <Icon name="edit" class="h-4 w-4 max-md:hidden" />
-                <span class="md:max-[1360px]:sr-only">
-                  {m.admin_communications_edit_sample()}
-                </span>
-              </button>
-            {/if}
+      <div class="flex flex-wrap items-center gap-2.5">
+        {@render languagePicker()}
+        <SegmentedControl
+          label={m.admin_communications_email_preview()}
+          options={[
+            { value: "desktop", label: m.admin_preview_desktop() },
+            { value: "phone", label: m.admin_preview_phone() },
+            { value: "text", label: m.admin_communications_text_short() },
+          ]}
+          value={previewTab === "text" ? "text" : previewWidth}
+          onChange={changeView} />
+        <div class="flex flex-wrap gap-2.5 md:ml-auto">
+          {#if selectedTemplate?.fields.length}
             <button
               type="button"
-              class="btn btn-primary"
-              disabled={!smtpConfigured}
-              aria-expanded={panel === "send"}
-              onclick={() => togglePanel("send")}>
-              {m.admin_communications_send_sample()}
+              class="btn btn-ghost"
+              aria-expanded={panel === "sample"}
+              onclick={() => togglePanel("sample")}>
+              <Icon name="edit" class="h-4 w-4 max-md:hidden" />
+              <span class="md:max-[1360px]:sr-only">
+                {m.admin_communications_edit_sample()}
+              </span>
             </button>
-          </div>
-        </div>
-        {#if panel}
-          <div
-            transition:slide={{ duration: prefersReducedMotion() ? 0 : 200 }}>
-            <div class="bg-surface rounded-2xl p-4.5">
-              {#if panel === "sample"}
-                {@render sampleFields()}
-              {:else}
-                {@render testSend()}
-              {/if}
-            </div>
-          </div>
-        {/if}
-        {@render sendOutcome()}
-        <div class="flex items-center justify-between gap-3">
-          <p class="text-soft min-w-0 wrap-anywhere">
-            {#if previewSubject}
-              {m.admin_communications_subject({ subject: previewSubject })}
-            {/if}
-          </p>
-          {@render copyButton()}
-        </div>
-      {:else}
-        <div class="card space-y-4 p-4">
-          {@render languagePicker()}
-          {#if selectedTemplate && selectedTemplate.fields.length > 0}
-            <div class="border-border border-t pt-4">
-              {@render sampleFields()}
-            </div>
           {/if}
+          <button
+            type="button"
+            class="btn btn-primary"
+            disabled={!smtpConfigured}
+            aria-expanded={panel === "send"}
+            onclick={() => togglePanel("send")}>
+            {m.admin_communications_send_sample()}
+          </button>
         </div>
-
-        <div class="card p-4">{@render testSend()}</div>
-
-        {@render sendOutcome()}
-
-        {#if previewSubject}<p class="text-sm font-semibold break-words">
-            {m.admin_communications_subject({ subject: previewSubject })}
-          </p>{/if}
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex gap-1">
-            <button
-              onclick={() => (previewTab = "html")}
-              class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors {previewTab ===
-              'html'
-                ? 'bg-accent/15 text-accent'
-                : 'text-dim hover:bg-surface-2 hover:text-fg'}">
-              HTML
-            </button>
-            <button
-              onclick={() => (previewTab = "text")}
-              class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors {previewTab ===
-              'text'
-                ? 'bg-accent/15 text-accent'
-                : 'text-dim hover:bg-surface-2 hover:text-fg'}">
-              {m.admin_communications_plain_text()}
-            </button>
+      </div>
+      {#if panel}
+        <div transition:slide={{ duration: prefersReducedMotion() ? 0 : 200 }}>
+          <div class="bg-surface rounded-2xl p-4.5">
+            {#if panel === "sample"}
+              {@render sampleFields()}
+            {:else}
+              {@render testSend()}
+            {/if}
           </div>
-          {@render copyButton()}
         </div>
-
-        {#if previewTab === "html"}<div
-            class="flex gap-2"
-            role="group"
-            aria-label={m.admin_communications_email_preview()}>
-            <button
-              class="btn btn-ghost btn-sm"
-              aria-pressed={previewWidth === "phone"}
-              onclick={() => (previewWidth = "phone")}>
-              {m.admin_preview_phone()}
-            </button><button
-              class="btn btn-ghost btn-sm"
-              aria-pressed={previewWidth === "desktop"}
-              onclick={() => (previewWidth = "desktop")}>
-              {m.admin_preview_desktop()}
-            </button>
-          </div>{/if}
       {/if}
+      {@render sendOutcome()}
+      <div class="flex items-center justify-between gap-3">
+        <p class="text-soft min-w-0 wrap-anywhere">
+          {#if previewSubject}
+            {m.admin_communications_subject({ subject: previewSubject })}
+          {/if}
+        </p>
+        {@render copyButton()}
+      </div>
+
       {#if previewError}
         <QueryErrorBanner
-          class=""
           message={previewError}
           onRetry={() => loadPreview()} />
       {/if}
@@ -393,11 +333,11 @@
             srcdoc={previewHtml}
             style:width={previewWidth === "phone" ? "375px" : "100%"}
             style:max-width="100%"
-            class="v2:h-[72dvh] v2:min-h-130 mx-auto block h-130 border-0 bg-white"
+            class="mx-auto block h-[72dvh] min-h-130 border-0 bg-white"
           ></iframe>
         {:else if previewTab === "text" && previewText}
           <pre
-            class="bg-surface text-fg v2:h-[72dvh] v2:min-h-130 v2:text-sm h-130 overflow-auto p-4 text-xs whitespace-pre-wrap">{previewText}</pre>
+            class="bg-surface text-fg h-[72dvh] min-h-130 overflow-auto p-4 text-sm whitespace-pre-wrap">{previewText}</pre>
         {:else if previewLoading}
           <div class="h-96 animate-pulse"></div>
         {:else}
@@ -503,7 +443,7 @@
         busy={sendTestEmailMut.loading}
         done={!sendTestEmailMut.error}
         busyLabel={m.common_sending()}>
-        {v2 ? m.common_send() : m.admin_communications_send_test()}
+        {m.common_send()}
       </BusyLabel>
     </button>
   </div>

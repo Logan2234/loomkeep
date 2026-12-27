@@ -50,8 +50,6 @@
 {#if discography.artist}
   <SagaBlock
     title={discography.artist.name}
-    kicker={m.music_discography_title()}
-    doneLabel={m.music_discography_done()}
     heading={m.music_discography_title()}
     progress={({ seen, total }) =>
       (seen > 1
@@ -63,7 +61,6 @@
     currentSeen={entryStatus === "LISTENED"}
     adding={addMut.loading}
     onAdd={(view) => addMut.mutate(view.id)}
-    addButton={m.music_status_to_listen()}
     addLabel={(title) => m.music_discography_add_label({ title })}>
     {#snippet action()}
       {#if artistHref}
@@ -72,13 +69,6 @@
           class="link-accent"
           title={m.music_discography_all()}>
           {m.common_view_all()}
-        </a>
-      {/if}
-    {/snippet}
-    {#snippet footer()}
-      {#if artistHref}
-        <a href={artistHref} class="link-accent self-start text-sm">
-          {m.music_discography_all()} →
         </a>
       {/if}
     {/snippet}

@@ -20,6 +20,6 @@
   aria-modal="true"
   aria-label={m.chat_title()}
   transition:fly={{ y: 24, duration: reduced ? 0 : 240 }}
-  class="bg-surface v2:bg-bg fixed inset-0 z-50 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+  class="bg-bg fixed inset-0 z-50 flex flex-col overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
   <ChatColumn mode="sheet" />
 </div>

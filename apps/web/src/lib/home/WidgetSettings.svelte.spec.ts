@@ -6,7 +6,6 @@ import type {
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { fireEvent, screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
@@ -36,12 +35,10 @@ function settings(
 const button = (name: string) => screen.getByRole("button", { name });
 
 beforeEach(() => {
-  applyUiVersion(true);
   auth.user = { enabledDomains: ["MEDIA"] } as unknown as UserDto;
   appConfig.socialEnabled = true;
 });
 afterEach(() => {
-  applyUiVersion(false);
   auth.user = null;
   appConfig.socialEnabled = false;
 });

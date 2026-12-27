@@ -27,7 +27,7 @@
       <Pill {tone}>{tone}</Pill>
     {/each}
     {#each TONES as tone (tone)}
-      <Pill {tone} small>{tone}</Pill>
+      <Pill {tone}>{tone}</Pill>
     {/each}
   </div>
   <div class="flex flex-wrap items-center gap-2">

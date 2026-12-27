@@ -1,7 +1,6 @@
 <script lang="ts">
   import { m } from "#lib/paraglide/messages.js";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Calendar from "./Calendar.svelte";
   import {
     addDays,
@@ -16,8 +15,7 @@
   import { formatDate } from "./format";
   import Icon from "./Icon.svelte";
 
-  // One day, typed or picked. A phone keeps its own wheel, and the V1 the
-  // browser's field.
+  // One day, typed or picked. A phone keeps its own wheel.
   let {
     value = $bindable(""),
     label,
@@ -42,7 +40,7 @@
     onchange?: (value: Day) => void;
   } = $props();
 
-  const native = $derived(!isUiV2() || layout.compact);
+  const native = $derived(layout.compact);
 
   let box = $state<HTMLElement | null>(null);
   /** What is being typed, until the field is left. */

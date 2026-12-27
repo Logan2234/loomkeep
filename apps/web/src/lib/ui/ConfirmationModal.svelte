@@ -1,6 +1,5 @@
 <script lang="ts">
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import Poster from "#lib/work/Poster.svelte";
   import Avatar from "./Avatar.svelte";
@@ -63,32 +62,23 @@
 {#snippet buttons()}
   <button
     type="button"
-    class="btn btn-ghost v2:max-md:flex-1"
+    class="btn btn-ghost max-md:flex-1"
     disabled={busy}
     onclick={onCancel}>
     {cancelLabel}
   </button>
   <button
     type="button"
-    class="btn v2:max-md:flex-1 {danger ? 'btn-danger' : 'btn-primary'}"
+    class="btn max-md:flex-1 {danger ? 'btn-danger' : 'btn-primary'}"
     disabled={busy}
     onclick={onConfirm}>
     {confirmLabel}
   </button>
 {/snippet}
 
-{#if isUiV2()}
-  <Modal {title} centered banner={picture} onclose={onCancel}>
-    <p class="text-soft text-center text-balance">{message}</p>
-    <div class="mt-6 flex flex-wrap justify-center gap-2">
-      {@render buttons()}
-    </div>
-  </Modal>
-{:else}
-  <Modal {title} onclose={onCancel}>
-    <p class="text-dim">{message}</p>
-    <div class="mt-5 flex justify-end gap-2">
-      {@render buttons()}
-    </div>
-  </Modal>
-{/if}
+<Modal {title} centered banner={picture} onclose={onCancel}>
+  <p class="text-soft text-center text-balance">{message}</p>
+  <div class="mt-6 flex flex-wrap justify-center gap-2">
+    {@render buttons()}
+  </div>
+</Modal>

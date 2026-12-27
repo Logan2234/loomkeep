@@ -1,13 +1,12 @@
 import type { MfaStatusDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import MfaSection from "./MfaSection.svelte";
 import SecuritySection from "./SecuritySection.svelte";
 
@@ -29,8 +28,6 @@ const MFA_STATUS: MfaStatusDto = {
 
 let sentCode: unknown;
 
-afterEach(() => applyUiVersion(false));
-
 beforeEach(() => {
   sentCode = undefined;
   auth.user = {
@@ -49,12 +46,10 @@ async function pasteCode(
   user: ReturnType<typeof userEvent.setup>,
   code: string,
 ) {
-  const dialog = screen.getByRole("dialog");
-  await user.click(
-    within(dialog).getByRole("textbox", { name: m.common_code() }),
-  );
+  const boxes = await screen.findAllByRole("textbox");
+  expect(boxes).toHaveLength(6);
+  await user.click(boxes[0]);
   await user.paste(code);
-  return dialog;
 }
 
 describe("TOTP setup confirmation code", () => {
@@ -80,15 +75,8 @@ describe("TOTP setup confirmation code", () => {
     await user.click(
       await screen.findByRole("switch", { name: m.auth_mfa_totp_label() }),
     );
-    const next = await screen.findByRole("button", { name: m.common_next() });
-    await waitFor(() =>
-      expect((next as HTMLButtonElement).disabled).toBe(false),
-    );
-    await user.click(next);
-    const dialog = await pasteCode(user, pasted);
-    await user.click(
-      within(dialog).getByRole("button", { name: m.common_enable() }),
-    );
+    await screen.findByText("JBSW Y3DP EHPK 3PXP");
+    await pasteCode(user, pasted);
 
     await waitFor(() => expect(sentCode).toBe("123456"));
   });
@@ -127,32 +115,7 @@ describe("email change confirmation code", () => {
     );
 
     await screen.findByText(m.settings_confirmation_sent(), { exact: false });
-    const dialog = await pasteCode(user, pasted);
-    await user.click(
-      within(dialog).getByRole("button", { name: m.common_confirm() }),
-    );
-
-    await waitFor(() => expect(sentCode).toBe("123456"));
-  });
-
-  it("sends a pasted code by itself from the six boxes of the V2", async () => {
-    applyUiVersion(true);
-    const user = userEvent.setup();
-    renderWithQuery(SecuritySection, {});
-
-    await user.click(
-      screen.getAllByRole("button", { name: m.common_edit() })[1],
-    );
-    await user.type(
-      await screen.findByLabelText(
-        new RegExp(`^${m.settings_new_email_label()}`),
-      ),
-      "new@example.com{Enter}",
-    );
-    const boxes = await screen.findAllByRole("textbox");
-    expect(boxes).toHaveLength(6);
-    await user.click(boxes[0]);
-    await user.paste("123 456");
+    await pasteCode(user, pasted);
 
     await waitFor(() => expect(sentCode).toBe("123456"));
   });

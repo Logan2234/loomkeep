@@ -10,7 +10,7 @@
   let { before, after }: { before?: Page; after?: Page } = $props();
 
   const button =
-    "border-border bg-surface hover:bg-surface-2 v2:border-transparent v2:bg-transparent v2:px-0 v2:hover:bg-transparent v2:hover:text-accent min-w-0 flex-1 rounded-xl border px-3 py-2 transition-colors duration-150";
+    "border-transparent bg-transparent px-0 hover:bg-transparent hover:text-accent min-w-0 flex-1 rounded-xl border py-2 transition-colors duration-150";
 </script>
 
 {#if before || after}

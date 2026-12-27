@@ -1,10 +1,9 @@
 import type { MediaDetailEpisodeDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { EpisodeTab } from "./episodes";
 import GoToEpisode from "./GoToEpisode.svelte";
 
@@ -25,9 +24,6 @@ const slice = (from: number): EpisodeTab => ({
 });
 
 describe("GoToEpisode", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
   it("opens on the episode to watch, shows what it finds and goes there", async () => {
     const user = userEvent.setup();
     const onGo = vi.fn();

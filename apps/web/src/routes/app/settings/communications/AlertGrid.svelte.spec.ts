@@ -1,7 +1,6 @@
 import type { UpdateUserDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
@@ -112,9 +111,8 @@ describe("AlertGrid", () => {
   });
 });
 
-describe("AlertGrid on a phone, in the V2", () => {
+describe("AlertGrid on a phone", () => {
   beforeEach(() => {
-    applyUiVersion(true);
     vi.spyOn(window, "matchMedia").mockReturnValue({
       matches: false,
       addEventListener: () => {},
@@ -122,7 +120,6 @@ describe("AlertGrid on a phone, in the V2", () => {
     } as unknown as MediaQueryList);
   });
   afterEach(() => {
-    applyUiVersion(false);
     vi.restoreAllMocks();
   });
 

@@ -18,7 +18,7 @@ history from before it was started.
 - Unleash is no longer used. Before upgrading, remove
   `docker/docker-compose.unleash.yml` from `COMPOSE_FILE`; then delete the
   `UNLEASH_*` and `PUBLIC_UNLEASH_*` variables and the `flags.` DNS record.
-  Paste the emails of your `ui-v2` flag into Admin › Feature flags. The
+  The `ui-v2` flag has no replacement: the new interface is everyone's. The
   `unleash` database is no longer backed up offsite: drop it when you're done.
 - A start with pending migrations now dumps the database first, into the
   backups volume: keep room there. If the dump fails, the API stops before
@@ -40,6 +40,9 @@ history from before it was started.
 
 ### Other changes
 
+- A new interface, for everyone: the posters give the light and the colour, one
+  colour, icon and name per domain, a quieter menu, redrawn pages, settings,
+  administration and emails.
 - When a catalog is down, the page of a game, a book, an album or a podcast
   already known to the instance no longer says that it won't open above its own
   content: one line says the catalog is unavailable.
@@ -58,8 +61,6 @@ history from before it was started.
 - The administration keeps itself up to date: Jobs, Statistics, Reports and
   Security no longer need a refresh button. Services has "Test again".
 - In Admin › Users, a click anywhere on a row opens the account.
-- Admin › Feature flags: a new page to choose which accounts get the new
-  interface.
 - Emails and notifications no longer say "we": they read right whoever hosts the
   instance.
 - A disabled button, chip or tab no longer lights up under the pointer.
@@ -78,8 +79,8 @@ history from before it was started.
   pushes the navigation down. It is also easier to read, and shorter on a phone.
 - Private notes and session notes understand Markdown: headings (`#` to
   `###`), lists, quotes, separators, named links, bold… with a small toolbar,
-  shown formatted as you write, and emoji by their code (`:fire`). On the new
-  interface, a long note unfolds in place and its boxes (`- [ ]`) tick there.
+  shown formatted as you write, and emoji by their code (`:fire`). A long note
+  unfolds in place and its boxes (`- [ ]`) tick there.
 - A backslash writes a marker as it is, `\*`, in messages, comments and notes.
 - Your profile opens its lists at the first one, no longer at the end of the
   strip.

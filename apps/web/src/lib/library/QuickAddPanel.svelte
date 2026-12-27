@@ -17,7 +17,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { quickAddDomain } from "#lib/library/quick-add.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { scale } from "svelte/transition";
   import Banner from "../ui/Banner.svelte";
   import Combobox from "../ui/Combobox.svelte";
@@ -39,9 +38,9 @@
   } = $props();
 
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
-  /** The V2's share screen: a page of its own, lit by the cover. */
-  const stage = $derived(v2 && shared);
+
+  /** The share screen: a page of its own, lit by the cover. */
+  const stage = $derived(shared);
   /** Beyond that, a menu holds them better than chips. */
   const CHIP_LISTS = 6;
   const domain = $derived(quickAddDomain(parseWorkPath(href)!));
@@ -180,9 +179,7 @@
       domain.statuses.map((s) => s.value),
       (_, index) => domain.statuses[index].label,
     )}
-    activeClass={recordFrom(offered, () =>
-      v2 ? "bg-fg text-bg" : "bg-surface text-fg shadow-sm",
-    )}
+    activeClass={recordFrom(offered, () => "bg-fg text-bg")}
     onSelect={(next) => (pickedStatus = next)} />
   {#if domain.completedHint && status === "COMPLETED" && view?.status !== "COMPLETED"}
     <Banner variant="info">{domain.completedHint}</Banner>
@@ -190,7 +187,7 @@
 {/snippet}
 
 {#snippet listPicker()}
-  {#if v2 && lists.length <= CHIP_LISTS}
+  {#if lists.length <= CHIP_LISTS}
     <div class="flex flex-wrap gap-2">
       {#each lists as list (list.id)}
         {@const on = listIds.includes(list.id)}
@@ -424,8 +421,7 @@
         <div class="min-w-0">
           <div>
             {#if host}
-              <p
-                class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-wide uppercase">
+              <p class="timecode text-sm tracking-normal normal-case">
                 {m.quick_add_from_link({ site: host })}
               </p>
             {/if}
@@ -434,7 +430,7 @@
             {view.title}
           </h2>
           <p
-            class="timecode text-micro v2:text-soft v2:text-[0.9375rem] v2:tracking-normal v2:normal-case v2:first-letter:uppercase mt-1 tracking-wide uppercase">
+            class="timecode text-soft mt-1 text-[0.9375rem] leading-[1.3] tracking-normal normal-case first-letter:uppercase">
             {view.meta.join(" · ")}
           </p>
         </div>

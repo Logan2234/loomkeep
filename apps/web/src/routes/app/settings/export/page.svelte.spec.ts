@@ -1,13 +1,12 @@
 import { DOMAINS } from "#lib/constants/domains.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { downloadBlob } from "#lib/ui/download.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import ExportPage from "./+page.svelte";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
@@ -16,11 +15,8 @@ vi.mock("#lib/ui/download.js", async (importOriginal) => {
   return { ...actual, downloadBlob: vi.fn() };
 });
 
-describe("export, in the V2", () => {
-  afterEach(() => applyUiVersion(false));
-
+describe("export", () => {
   it("lists each library with what it holds, and exports the one picked", async () => {
-    applyUiVersion(true);
     server.use(
       http.get(apiUrl("/library/domain-counts"), () =>
         HttpResponse.json({ BOOKS: 6 }),

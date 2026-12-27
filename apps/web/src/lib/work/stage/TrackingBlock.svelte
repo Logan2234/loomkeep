@@ -7,7 +7,7 @@
   import SideBlock from "./SideBlock.svelte";
   import TrackingRow from "./TrackingRow.svelte";
 
-  // "My tracking" beside a V2 work: one block, a line per thing the viewer
+  // "My tracking" beside a work: one block, a line per thing the viewer
   // keeps about it, each changed where it stands.
   let {
     note,

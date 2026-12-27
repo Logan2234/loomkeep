@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A V2 library's toolbar: the statuses with how many works each one holds
+  // A library's toolbar: the statuses with how many works each one holds
   // and, on a wide screen, the display mode, the selection and the filters as
   // icons, then the sort. On a phone the search and the filters sit in the
   // page's title row, and the rest in the filters' sheet. Where the statuses

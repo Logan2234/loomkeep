@@ -165,9 +165,3 @@ export function rarityLabel(
     ? m.gamification_rarity_under({ percent })
     : m.gamification_rarity({ percent });
 }
-
-/** The ladder's compact figure, "45 %" or "< 8 %"; the sentence is its label. */
-export function rarityPercent(rarity: AchievementRarityDto): string {
-  const percent = formatPercent(rarity.percent);
-  return rarity.upperBound ? `< ${percent}` : percent;
-}

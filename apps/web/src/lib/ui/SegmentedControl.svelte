@@ -4,7 +4,6 @@
   import { formatNumber } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "./Icon.svelte";
   import { createSlidingMark } from "./sliding-mark.svelte.js";
   import PremiumLockBadge from "../premium/PremiumLockBadge.svelte";
@@ -40,11 +39,10 @@
     class?: string;
   } = $props();
 
-  const v2 = isUiV2();
   let group = $state<HTMLElement | null>(null);
   const segments = $state<Record<string, HTMLButtonElement | null>>({});
   const mark = createSlidingMark(
-    () => (v2 ? group : null),
+    () => group,
     () => segments[value],
   );
 </script>
@@ -55,14 +53,9 @@
     bind:this={segments[opt.value]}
     type="button"
     aria-pressed={on}
-    class="v2:min-h-9 v2:rounded-[9px] v2:text-sm v2:shadow-none v2:active:scale-[0.96] relative inline-flex items-center gap-1.5 rounded-md px-3 py-1.25 text-[0.82rem] font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] after:absolute after:inset-x-0 after:-inset-y-1 disabled:pointer-events-none disabled:opacity-40 {on
-      ? `v2:text-bg ${mark.place ? 'v2:bg-transparent' : 'v2:bg-fg'}`
-      : 'v2:text-soft v2:hover:text-fg v2:hover:bg-fg/7'}"
-    class:bg-surface={on}
-    class:text-fg={on}
-    class:shadow-sm={on}
-    class:text-dim={!on}
-    class:hover:text-fg={!on}
+    class="relative inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-3 py-1.25 text-sm font-semibold whitespace-nowrap shadow-none transition-[background-color,color,box-shadow,transform] after:absolute after:inset-x-0 after:-inset-y-1 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40 {on
+      ? `text-bg ${mark.place ? 'bg-transparent' : 'bg-fg'}`
+      : 'text-soft hover:text-fg hover:bg-fg/7'}"
     disabled={opt.disabled || opt.locked}
     title={opt.locked ? undefined : opt.disabledReason}
     onclick={() => onChange(opt.value)}>
@@ -72,9 +65,9 @@
     {opt.label}
     {#if opt.count}
       <span
-        class="bg-accent/15 text-accent rounded-full px-1.5 font-mono text-[0.7rem] {on
-          ? 'v2:bg-transparent v2:text-current v2:px-0'
-          : ''}">
+        class="rounded-full font-mono text-[0.7rem] {on
+          ? 'text-current'
+          : 'bg-accent/15 text-accent px-1.5'}">
         {formatNumber(opt.count)}
       </span>
     {/if}
@@ -85,7 +78,7 @@
   bind:this={group}
   role="group"
   aria-label={label}
-  class="border-border bg-surface-2 v2:rounded-xl v2:border-transparent v2:bg-(--track,var(--hover)) v2:p-1 v2:relative inline-flex shrink-0 gap-0.5 rounded-[9px] border p-0.75 {className}">
+  class="relative inline-flex shrink-0 gap-0.5 rounded-xl border border-transparent bg-(--track,var(--hover)) p-1 {className}">
   {#if mark.place}
     <span
       aria-hidden="true"

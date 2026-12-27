@@ -24,19 +24,13 @@
   import Avatar from "#lib/ui/Avatar.svelte";
   import AvatarLightbox from "#lib/ui/AvatarLightbox.svelte";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
-  import EditAvatarModal from "#lib/profile/EditAvatarModal.svelte";
-  import EditProfileModal from "#lib/profile/EditProfileModal.svelte";
   import ProfileEditor from "#lib/profile/ProfileEditor.svelte";
   import ListFormModal from "#lib/lists/ListFormModal.svelte";
   import ProfileDomains from "#lib/profile/ProfileDomains.svelte";
   import ProfileLevel from "#lib/profile/ProfileLevel.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import ProfileActivity from "#lib/profile/ProfileActivity.svelte";
   import ProfileRelations from "#lib/profile/ProfileRelations.svelte";
-  import ProfileConnectionsModal from "#lib/profile/ProfileConnectionsModal.svelte";
-  import ProfileFiguresSection from "#lib/profile/ProfileFiguresSection.svelte";
   import ProfileHeader from "#lib/profile/ProfileHeader.svelte";
-  import ProfileLibrarySection from "#lib/profile/ProfileLibrarySection.svelte";
   import ProfileListsSection from "#lib/profile/ProfileListsSection.svelte";
   import ProfilePreviewBar from "#lib/profile/ProfilePreviewBar.svelte";
   import ProfileReviews from "#lib/profile/ProfileReviews.svelte";
@@ -47,9 +41,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
   import { useQueryClient } from "@tanstack/svelte-query";
-  import LevelCard from "../gamification/LevelCard.svelte";
   import XpHistoryModal from "../gamification/XpHistoryModal.svelte";
-  import BadgeShowcase from "../gamification/BadgeShowcase.svelte";
 
   // Shared body for both /u/[username] (any profile, including your own —
   // read-only there even for yourself) and /profile (your own, with the
@@ -70,7 +62,6 @@
   } = $props();
   const view = $derived(preview ?? "self");
 
-  const v2 = isUiV2();
   const queryClient = useQueryClient();
 
   // notFound is set from the query's onError, and cleared once a fetch for
@@ -285,7 +276,7 @@
 {/snippet}
 
 {#snippet status(profile: SocialProfileDto)}
-  <p class="text-dim v2:mt-0 v2:text-sm mt-8 text-xs">
+  <p class="text-dim mt-0 text-sm">
     {profile.profileAccess === "PUBLIC"
       ? m.profile_status_public()
       : profile.profileAccess === "PRIVATE"
@@ -302,7 +293,7 @@
       audiences={previewAudiences}
       current={preview} />
   {/if}
-  {#if loading && v2}
+  {#if loading}
     <div class="flex items-center gap-4.5 md:gap-7.5">
       <div class="skeleton h-23 w-23 rounded-2xl md:h-32 md:w-32"></div>
       <div class="flex-1 space-y-3">
@@ -311,19 +302,9 @@
       </div>
     </div>
     <div class="skeleton mt-8.5 h-64 rounded-[20px]"></div>
-  {:else if loading}
-    <div class="card p-6">
-      <div class="flex items-center gap-4">
-        <div class="skeleton h-20 w-20 rounded-md"></div>
-        <div class="flex-1 space-y-2">
-          <div class="skeleton h-5 w-40 rounded"></div>
-          <div class="skeleton h-4 w-24 rounded"></div>
-        </div>
-      </div>
-    </div>
   {:else if notFound || !profile}
     <div
-      class="card v2:border-0 v2:bg-transparent v2:pt-20 flex flex-col items-center gap-3 p-10 text-center">
+      class="card flex flex-col items-center gap-3 border-0 bg-transparent p-10 pt-20 text-center">
       <p class="font-display text-xl font-bold">
         {m.profile_not_found_title()}
       </p>
@@ -336,7 +317,7 @@
     <!-- Private profile the viewer can't see yet: identity only, under embargo.
          The server withholds bio/counts/library entirely. -->
     <section
-      class="card v2:border-0 v2:bg-transparent v2:pt-20 flex flex-col items-center gap-4 p-8 text-center">
+      class="card flex flex-col items-center gap-4 border-0 bg-transparent p-8 pt-20 text-center">
       <div class="relative">
         <div class="blur-[6px] select-none" aria-hidden="true">
           <Avatar seed={profile.username} url={profile.avatarUrl} size={88} />
@@ -377,7 +358,7 @@
         </button>
       {/if}
     </section>
-  {:else if v2}
+  {:else}
     {@const xp = profile.xp}
     {@const reviewed = selfManage && profile.reviewsCount > 0}
     <div class="flex flex-col gap-11.5">
@@ -414,83 +395,14 @@
       </div>
       {@render status(profile)}
     </div>
-  {:else}
-    <!-- Identity + progression, side by side: two cards of matching chrome
-         rather than one card that grows to swallow the other. No
-         items-start — the row stretches both to the taller card's height
-         (grid's default), so whichever one has less content (no bio, no
-         equipped badges…) still reaches the same bottom edge instead of
-         leaving a gap before the next section. Collapses to a single
-         column — no explicit lg:grid-cols-* — whenever there's no
-         progression panel to sit beside (gamification off, or xp withheld). -->
-    {@const xp = profile.xp}
-    <div
-      class="grid gap-5 lg:gap-7 {appConfig.gamificationEnabled && xp !== null
-        ? 'lg:grid-cols-[1fr_358px]'
-        : ''}">
-      {@render header(profile)}
-      {#if appConfig.gamificationEnabled && xp !== null}
-        <aside class="card self-start p-5 md:p-6">
-          <LevelCard
-            {xp}
-            leaderboardHref={selfManage && appConfig.socialEnabled
-              ? "/app/leaderboard"
-              : undefined}
-            achievementsHref={selfManage ? "/app/achievements" : undefined}
-            onOpenHistory={selfManage
-              ? () => (xpHistoryOpen = true)
-              : undefined} />
-          <div class="mt-6">
-            <BadgeShowcase badges={profile.equippedBadges} />
-          </div>
-        </aside>
-      {/if}
-    </div>
-
-    <!-- What the viewer produces, one section under the other. -->
-    <div class="mt-8 flex flex-col gap-8">
-      <!-- On a phone the figures follow the library; on a wide screen they
-           sit beside it, in the level card's column. -->
-      <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_358px] lg:gap-7">
-        <ProfileLibrarySection domains={profile.domains} {selfManage} />
-        <ProfileFiguresSection username={profile.username} {preview} />
-      </div>
-
-      {#if appConfig.socialEnabled && !listsQuery.loading && listTiles.length > 0}
-        <div class="min-w-0">
-          <ProfileListsSection
-            {listTiles}
-            {selfManage}
-            hasOwnLists={lists.length > 0}
-            onCreateList={() => (creatingList = true)} />
-        </div>
-      {/if}
-
-      {#if selfManage}
-        <ProfileReviews />
-      {/if}
-
-      <ProfileActivity username={profile.username} {selfManage} {preview} />
-    </div>
-
-    {@render status(profile)}
   {/if}
 </div>
 
-{#if connectionsKind && isUiV2()}
+{#if connectionsKind}
   <ProfileRelations
     {username}
     {preview}
     kind={connectionsKind}
-    manage={!!selfManage}
-    onClose={() => (connectionsKind = null)} />
-{:else if connectionsKind}
-  <ProfileConnectionsModal
-    {username}
-    {preview}
-    kind={connectionsKind}
-    followerCount={profile?.followerCount ?? 0}
-    followingCount={profile?.followingCount ?? 0}
     manage={!!selfManage}
     onClose={() => (connectionsKind = null)} />
 {/if}
@@ -547,7 +459,7 @@
     onclose={() => (shareModalOpen = false)} />
 {/if}
 
-{#if (avatarModalOpen || editProfileModalOpen) && profile && isUiV2()}
+{#if (avatarModalOpen || editProfileModalOpen) && profile}
   <ProfileEditor
     user={profile}
     view={avatarModalOpen ? "photo" : "profile"}
@@ -556,24 +468,10 @@
       applyAvatar(user.avatarUrl);
     }}
     onclose={() => (avatarModalOpen = editProfileModalOpen = false)} />
-{:else if avatarModalOpen && profile}
-  <EditAvatarModal
-    seed={profile.username}
-    avatarUrl={profile.avatarUrl}
-    onSaved={applyAvatar}
-    onclose={() => (avatarModalOpen = false)} />
 {/if}
 
 {#if xpHistoryOpen && profile && profile.xp !== null}
   <XpHistoryModal xp={profile.xp} onclose={() => (xpHistoryOpen = false)} />
-{/if}
-
-{#if editProfileModalOpen && profile && !isUiV2()}
-  <EditProfileModal
-    displayName={profile.displayName}
-    bio={profile.bio}
-    onSaved={applyProfileEdit}
-    onclose={() => (editProfileModalOpen = false)} />
 {/if}
 
 {#if avatarZoomed && profile}

@@ -1,9 +1,9 @@
 import type { MessageDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { ratingLabel } from "#lib/chat/attachments.js";
+import { PILE_ENTRIES } from "#lib/library/pile.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -187,7 +187,7 @@ describe("ChatMessageItem", () => {
       }),
     ).toBeTruthy();
     await user.click(
-      screen.getByRole("button", { name: m.chat_review_spoiler() }),
+      screen.getByRole("button", { name: m.chat_spoiler_touch() }),
     );
 
     expect(screen.getByText(/la boucle/)).toBeTruthy();
@@ -196,7 +196,7 @@ describe("ChatMessageItem", () => {
     ).toBe("/app/games/11737");
     expect(
       screen
-        .getByRole("link", { name: m.chat_review_read_full() })
+        .getByRole("link", { name: m.chat_review_all() })
         .getAttribute("href"),
     ).toBe("/app/games/11737#review-r1");
   });
@@ -209,7 +209,7 @@ describe("ChatMessageItem", () => {
     expect(big?.className).not.toContain("bg-accent/20");
   });
 
-  it("shows a list's first works, the rest counted", () => {
+  it("opens a list, and says whose and how long it is", () => {
     renderMessage({
       ...MINE,
       text: null,
@@ -230,8 +230,10 @@ describe("ChatMessageItem", () => {
 
     const card = screen.getByRole("link", { name: /Octobre qui fait peur/ });
     expect(card.getAttribute("href")).toBe("/app/lists/l1");
-    expect(card.textContent).toContain("+9");
-    expect(card.textContent).toContain(m.chat_list_by_you());
+
+    expect(card.textContent).toContain(
+      m.chat_list_ranked_by_you({ works: m.home_works_many({ count: 13 }) }),
+    );
   });
 
   it("says when the list it carried is out of sight", () => {
@@ -283,7 +285,7 @@ describe("ChatMessageItem", () => {
 
     expect(
       screen.getByRole("button", { name: /Severance/ }).textContent,
-    ).toContain("100%");
+    ).toMatch(/100\s%/);
     await user.click(screen.getByRole("button", { name: /Un vieux Pixar/ }));
 
     await waitFor(() => expect(voted).toEqual({ option: "o2" }));
@@ -333,7 +335,7 @@ describe("ChatMessageItem", () => {
         })
         .getAttribute("href"),
     ).toBe("/app/games/3");
-    expect(screen.getByText("2/3")).toBeTruthy();
+    expect(screen.getByText(m.chat_saga_you_at({ n: 3 }))).toBeTruthy();
   });
 
   it("says what a /pick was drawn among", () => {
@@ -354,7 +356,9 @@ describe("ChatMessageItem", () => {
     });
 
     expect(
-      screen.getByText(m.chat_pick_shared_many({ count: 3 })),
+      screen.getByText(
+        m.chat_pick_said_shared({ works: PILE_ENTRIES.MEDIA(3) }),
+      ),
     ).toBeTruthy();
     // The draw is its own card, not also a work card.
     expect(screen.getAllByRole("link", { name: /Perfect Days/ })).toHaveLength(
@@ -409,7 +413,7 @@ describe("ChatMessageItem", () => {
 
     expect(await screen.findByText("Canal+")).toBeTruthy();
     expect(screen.getByText(m.media_rent())).toBeTruthy();
-    expect(screen.getByTitle("Léa")).toBeTruthy();
+    expect(screen.getByText(m.chat_where_has({ name: "Léa" }))).toBeTruthy();
     expect(
       screen.getByText(m.media_watch_attribution({ region: "FR" })),
     ).toBeTruthy();
@@ -580,7 +584,7 @@ describe("ChatMessageItem", () => {
   });
 });
 
-describe("the V2's cards", () => {
+describe("the cards", () => {
   const SEVERANCE = {
     kind: "SERIES",
     title: "Severance",
@@ -597,8 +601,7 @@ describe("the V2's cards", () => {
     text: null,
   };
 
-  function renderV2(message: MessageDto) {
-    applyUiVersion(true);
+  function renderCard(message: MessageDto) {
     renderWithQuery(ChatMessageItem, {
       message,
       writable: true,
@@ -611,42 +614,18 @@ describe("the V2's cards", () => {
   }
 
   afterEach(() => {
-    applyUiVersion(false);
     auth.user = null;
   });
 
-  it("says a quoted review's rating to a screen reader", () => {
-    renderV2({
-      ...received,
-      review: {
-        id: "r1",
-        rating: 9.5,
-        text: "The loop explains itself.",
-        spoiler: false,
-        target: {
-          title: "Outer Wilds",
-          imageUrl: null,
-          href: "/app/games/11737",
-        },
-      },
-    });
-
-    expect(
-      screen.getByRole("img", {
-        name: m.chat_review_rating({ rating: ratingLabel(9.5) }),
-      }),
-    ).toBeTruthy();
-  });
-
   it("says who recommends a work, and what they rated it", () => {
-    renderV2({ ...received, works: [SEVERANCE] });
+    renderCard({ ...received, works: [SEVERANCE] });
 
     expect(screen.getByText(m.chat_reco_from({ name: "Alice" }))).toBeTruthy();
     expect(screen.getByText("9.5")).toBeTruthy();
   });
 
   it("doesn't call a pasted link a recommendation", () => {
-    renderV2({
+    renderCard({
       ...received,
       text: "https://www.themoviedb.org/tv/95396",
       works: [SEVERANCE],
@@ -657,7 +636,7 @@ describe("the V2's cards", () => {
 
   it("keeps a spoiler's words out of the page until read, and hides them again", async () => {
     const user = userEvent.setup();
-    renderV2({ ...received, text: "Richie leaves", spoiler: true });
+    renderCard({ ...received, text: "Richie leaves", spoiler: true });
     expect(document.body.textContent).not.toContain("Richie");
 
     await user.click(
@@ -701,7 +680,7 @@ describe("the V2's cards", () => {
         }),
       ),
     );
-    renderV2({ ...received, where: true, works: [SEVERANCE] });
+    renderCard({ ...received, where: true, works: [SEVERANCE] });
 
     expect(
       await screen.findByText(
@@ -741,7 +720,7 @@ describe("the V2's cards", () => {
         }),
       ),
     );
-    renderV2({ ...received, saga: { domain: "MEDIA", key: "TMDB:1" } });
+    renderCard({ ...received, saga: { domain: "MEDIA", key: "TMDB:1" } });
 
     expect(await screen.findByText(m.chat_saga_you_at({ n: 1 }))).toBeTruthy();
     expect(

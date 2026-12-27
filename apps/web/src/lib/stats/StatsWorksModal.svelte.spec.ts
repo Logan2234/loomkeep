@@ -1,12 +1,8 @@
 import type { StatsWorkDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen } from "@testing-library/svelte";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import StatsWorksModal from "./StatsWorksModal.svelte";
-
-beforeEach(() => applyUiVersion(true));
-afterEach(() => applyUiVersion(false));
 
 const work = (title: string, rating: number | null): StatsWorkDto => ({
   domain: "BOOKS",

@@ -46,13 +46,12 @@ export const FR_COPY: MailCopy = {
       "Consulte la décision, ses motifs et la procédure de contestation.",
   },
   layout: {
-    tagline: "Tout ce que tu suis, au même endroit",
     contact: "Contact",
     shortContact: "Contact",
     fallback:
       "Si le bouton ne fonctionne pas, copie ce lien dans ton navigateur :",
     codeSafety:
-      "Ne partage jamais ce code. Loomkeep ne te le demandera jamais par email ou par téléphone.",
+      "Ne partage ce code avec personne : Loomkeep ne te le demandera jamais.",
     unexpectedVerification:
       "Si tu n'as pas créé de compte Loomkeep, ignore cet email.",
     seriesReason: "Tu suis ces titres ou leurs sorties sur Loomkeep.",
@@ -61,7 +60,6 @@ export const FR_COPY: MailCopy = {
     unsubscribe: "Se désinscrire",
     adminReason: (host) => `Administration de ${host}`,
     adminLink: "Ouvrir l’administration",
-    eventAt: (date) => `Date de l’événement : ${date}`,
     appealReason: "Tu peux contester cette décision.",
     appealLink: "Contacter la modération",
   },
@@ -175,7 +173,7 @@ export const FR_COPY: MailCopy = {
     heading: "Mot de passe modifié",
     intro: "Le mot de passe de ton compte Loomkeep vient d'être changé.",
     warning:
-      "Si tu n'es pas à l'origine de cette action, ton compte est peut-être compromis : réinitialise immédiatement ton mot de passe.",
+      "Si ce n'est pas toi, réinitialise ton mot de passe tout de suite.",
     button: "Réinitialiser mon mot de passe",
     apiKeys: (count) =>
       count === 1
@@ -184,14 +182,14 @@ export const FR_COPY: MailCopy = {
   },
   newDevice: {
     subject: "Nouvelle connexion à ton compte Loomkeep",
-    heading: "Nouvelle connexion détectée",
+    heading: "Nouvelle connexion",
     unknownDevice: "Appareil inconnu",
     on: "sur",
-    intro: (device, ip) =>
-      `Une connexion vient d'avoir lieu sur ton compte Loomkeep depuis un appareil non reconnu : ${device}${ip}.`,
+    intro: "Un appareil inconnu vient de se connecter à ton compte.",
+    ip: (ip) => `Adresse IP ${ip}`,
     warning:
-      "Si ce n'est pas toi, change ton mot de passe immédiatement et déconnecte les autres appareils depuis Paramètres > Sécurité.",
-    button: "Ouvrir mes réglages de sécurité",
+      "Si ce n'est pas toi, change ton mot de passe et déconnecte les autres appareils.",
+    button: "Vérifier ma sécurité",
   },
   apiKeyCreated: {
     subject: "Nouvelle clé API sur ton compte Loomkeep",
@@ -355,8 +353,7 @@ export const FR_COPY: MailCopy = {
     heading: "Adresse email modifiée",
     intro: (email) =>
       `L'adresse email de ton compte Loomkeep a été changée pour ${email}.`,
-    warning:
-      "Si tu n'es pas à l'origine de cette action, ton compte est peut-être compromis : signale-le immédiatement.",
+    warning: "Si ce n'est pas toi, signale-le tout de suite.",
     button: "Signaler",
   },
   emailChangedNew: {
@@ -371,15 +368,16 @@ export const FR_COPY: MailCopy = {
     subject: "Confirme ta nouvelle adresse email Loomkeep",
     heading: "Confirme ton adresse email",
     intro: "Voici ton code de confirmation :",
-    expiry:
-      "Ce code expire dans 15 minutes. Si tu n'es pas à l'origine de cette demande, ignore cet email.",
+    validity: "Entre ce code dans Loomkeep. Il est valable 15 minutes.",
+    unexpected: "Ce n'est pas toi ? Ignore cet e-mail.",
   },
   mfaCode: {
     subject: "Ton code de connexion Loomkeep",
     heading: "Ton code de connexion",
     intro: "Voici ton code de connexion :",
-    expiry:
-      "Ce code expire dans 10 minutes. Si tu n'es pas à l'origine de cette tentative de connexion, ignore cet email et vérifie ton mot de passe.",
+    validity: "Il est valable 10 minutes.",
+    unexpected:
+      "Ce n'est pas toi ? Ignore cet e-mail et change ton mot de passe.",
   },
   welcome: {
     subject: "Bienvenue sur Loomkeep",
@@ -407,16 +405,15 @@ export const FR_COPY: MailCopy = {
       `Cette invitation est valable jusqu'au ${date}. Si tu ne t'attendais pas à la recevoir, ignore simplement cet email.`,
   },
   episodeDigest: {
-    today: "aujourd'hui",
-    thisWeek: "ces 7 derniers jours",
     oneSubject: (title) => `Nouvelle sortie : ${title}`,
-    oneIntro: (period) => `Une nouvelle sortie t'attend ${period}.`,
-    severalSubject: (count, period) => `${count} nouvelles sorties ${period}`,
-    severalIntro: (period) => `Voici ce qui est sorti ${period}.`,
-    manySubject: (count, period) => `${count} sorties ${period}`,
-    manyIntro: (count, period) =>
-      `Grosse fournée : ${count} nouvelles sorties ${period}.`,
-    seasonFinale: "Final de saison",
+    daily: (count) => `${count} sorties aujourd'hui`,
+    weekly: (count) => `${count} sorties de la semaine`,
+    range: (from, to) => `Du ${from} au ${to}.`,
+    episode: ({ season, number, title }) =>
+      `${season === 0 ? `Épisode spécial ${number}` : `Saison ${season}, épisode ${number}`}${title ? ` : ${title}` : ""}`,
+    seasonFinale: "Fin de saison",
+    calendar: "Voir mon calendrier",
+    podcasts: "Voir mes podcasts",
     preferences: "Gérer mes notifications",
   },
   newsletter: {
@@ -425,39 +422,5 @@ export const FR_COPY: MailCopy = {
     unsubscribe: "Se désinscrire",
     button: "Voir sur le changelog",
     eyebrow: "Nouvelle version",
-  },
-  v2: {
-    newDevice: {
-      heading: "Nouvelle connexion",
-      intro: "Un appareil inconnu vient de se connecter à ton compte.",
-      ip: (ip) => `Adresse IP ${ip}`,
-      warning:
-        "Si ce n'est pas toi, change ton mot de passe et déconnecte les autres appareils.",
-      button: "Vérifier ma sécurité",
-    },
-    passwordWarning:
-      "Si ce n'est pas toi, réinitialise ton mot de passe tout de suite.",
-    emailWarning: "Si ce n'est pas toi, signale-le tout de suite.",
-    mfaCode: {
-      validity: "Il est valable 10 minutes.",
-      unexpected:
-        "Ce n'est pas toi ? Ignore cet e-mail et change ton mot de passe.",
-    },
-    emailChangeCode: {
-      validity: "Entre ce code dans Loomkeep. Il est valable 15 minutes.",
-      unexpected: "Ce n'est pas toi ? Ignore cet e-mail.",
-    },
-    codeSafety:
-      "Ne partage ce code avec personne : Loomkeep ne te le demandera jamais.",
-    digest: {
-      weekly: (count) => `${count} sorties de la semaine`,
-      daily: (count) => `${count} sorties aujourd'hui`,
-      range: (from, to) => `Du ${from} au ${to}.`,
-      episode: ({ season, number, title }) =>
-        `${season === 0 ? `Épisode spécial ${number}` : `Saison ${season}, épisode ${number}`}${title ? ` : ${title}` : ""}`,
-      seasonFinale: "Fin de saison",
-      calendar: "Voir mon calendrier",
-      podcasts: "Voir mes podcasts",
-    },
   },
 };

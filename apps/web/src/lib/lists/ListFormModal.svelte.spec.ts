@@ -35,7 +35,9 @@ describe("ListFormModal", () => {
 
     expect(screen.getByText(m.lists_visibility_public_hint())).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: m.common_save() }));
+    await user.click(
+      screen.getByRole("button", { name: m.lists_create_submit() }),
+    );
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(sent).toHaveBeenCalledWith(

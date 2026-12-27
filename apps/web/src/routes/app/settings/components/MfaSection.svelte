@@ -258,10 +258,9 @@
 {#if statusQuery.loading}
   <CardRowSkeleton count={4} />
 {:else}
-  <div class="v2:space-y-10 space-y-4">
+  <div class="space-y-10">
     <section class="setting-block">
-      <h2
-        class="v2:font-display v2:text-fg v2:text-xl v2:font-bold text-dim mb-3 text-sm font-semibold">
+      <h2 class="font-display text-fg mb-3 text-xl font-bold">
         {m.settings_mfa_verification_methods()}
       </h2>
       <div class="setting-rows">
@@ -297,8 +296,7 @@
 
     {#if webauthnBrowserSupported}
       <section class="setting-block">
-        <h2
-          class="v2:font-display v2:text-fg v2:text-xl v2:font-bold text-dim mb-3 text-sm font-semibold">
+        <h2 class="font-display text-fg mb-3 text-xl font-bold">
           {m.settings_mfa_security_keys()}
         </h2>
         <div class="setting-rows">
@@ -322,9 +320,9 @@
 
             {#if status && status.webauthnCredentials.length > 0}
               <div
-                class="border-border divide-border v2:border-0 divide-y rounded-lg border border-dashed">
+                class="border-border divide-border divide-y rounded-lg border-0 border-dashed">
                 {#each status.webauthnCredentials as credential (credential.id)}
-                  <div class="v2:px-0 flex items-center gap-3 px-3 py-2.5">
+                  <div class="flex items-center gap-3 px-0 py-2.5">
                     <span
                       class="bg-surface-2 text-dim grid h-8 w-8 shrink-0 place-items-center rounded-lg">
                       <Icon name="key" class="h-4 w-4" />
@@ -334,7 +332,7 @@
                         {credential.name}
                       </p>
                       <p
-                        class="text-dim text-micro v2:tracking-normal v2:normal-case font-mono tracking-wide uppercase">
+                        class="text-dim text-micro font-mono tracking-normal normal-case">
                         {credential.lastUsedAt
                           ? m.settings_mfa_webauthn_used_at({
                               date: formatDate(
@@ -393,8 +391,7 @@
 
     {#if status && hasMfa(status)}
       <section class="setting-block">
-        <h2
-          class="v2:font-display v2:text-fg v2:text-xl v2:font-bold text-dim mb-3 text-sm font-semibold">
+        <h2 class="font-display text-fg mb-3 text-xl font-bold">
           {m.settings_mfa_account_recovery()}
         </h2>
         <div class="setting-rows">

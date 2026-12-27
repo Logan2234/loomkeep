@@ -89,11 +89,11 @@
 <div
   transition:scale={{ duration: reduced ? 0 : 150, start: 0.97 }}
   bind:this={list}
-  class="border-border bg-surface v2:bg-surface-2 v2:max-h-84 v2:rounded-[18px] v2:border-0 v2:p-2 v2:shadow-[0_18px_50px_rgb(0_0_0/0.4)] absolute inset-x-0 bottom-full z-30 mb-2 max-h-72 overflow-y-auto rounded-xl border p-1.5 shadow-xl"
+  class="border-border bg-surface-2 absolute inset-x-0 bottom-full z-30 mb-2 max-h-84 overflow-y-auto rounded-[18px] border-0 p-2 shadow-[0_18px_50px_rgb(0_0_0/0.4)]"
   style="transform-origin: bottom left;">
   {#if title}
     <p
-      class="text-dim text-micro v2:text-fg v2:font-sans v2:text-base v2:font-bold v2:tracking-normal v2:normal-case v2:px-2.5 v2:pt-1.5 v2:pb-2 flex items-baseline justify-between gap-3 px-2 pt-1 pb-1.5 font-mono tracking-widest uppercase">
+      class="text-fg flex items-baseline justify-between gap-3 px-2.5 pt-1.5 pb-2 font-sans text-base font-bold tracking-normal normal-case">
       {title}
       {#if hint}
         <span class="text-soft text-sm font-normal">{hint}</span>
@@ -114,11 +114,9 @@
           aria-selected={highlighted === key(item)}
           aria-disabled={off}
           class="{strip
-            ? 'w-24 shrink-0 rounded-[14px] p-1.5'
-            : 'flex w-full items-center gap-3 rounded-lg px-2 py-1.5'} v2:rounded-xl text-left transition-colors duration-150
-            {highlighted === key(item)
-            ? 'v2:bg-(--surface-2-hover) bg-surface-2'
-            : ''}
+            ? 'w-24 shrink-0 p-1.5'
+            : 'flex w-full items-center gap-3 px-2 py-1.5'} rounded-xl text-left transition-colors duration-150
+            {highlighted === key(item) ? 'bg-(--surface-2-hover) ' : ''}
             {off ? 'cursor-default opacity-60' : ''}"
           onmousedown={(e) => e.preventDefault()}
           onmouseenter={() => {

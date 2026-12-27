@@ -1,6 +1,5 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -26,12 +25,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  applyUiVersion(false);
   auth.user = null;
 });
 
-it("links to what can be imported, and only names the rest in the V2", async () => {
-  applyUiVersion(true);
+it("links to what can be imported, and only names the rest", async () => {
   renderWithQuery(Page, {});
 
   const trakt = await screen.findByRole("link", { name: /^Trakt/ });

@@ -12,7 +12,6 @@
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { auth } from "#lib/auth/auth.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { projector } from "#lib/ui/projector.js";
   import QrCode from "#lib/ui/QrCode.svelte";
   import Modal from "#lib/ui/Modal.svelte";
@@ -84,32 +83,25 @@
       </button>
     </div>
   {:else}
-    {#if isUiV2()}
-      <div
-        class="invitation text-btn-fg mt-1 flex max-sm:flex-col"
-        {@attach projector}>
-        <div class="flex min-w-0 flex-1 flex-col p-5">
-          <span class="text-sm font-medium">
-            {m.chat_invite_from({ name: auth.user?.displayName ?? "" })}
-          </span>
-          <span class="font-display text-3xl leading-tight font-extrabold">
-            {m.common_loomkeep()}
-          </span>
-          <span class="mt-auto pt-4 text-sm leading-snug font-medium">
-            {m.chat_invite_mutual()}
-          </span>
-        </div>
-        <div class="stub grid shrink-0 place-items-center p-4">
-          <QrCode text={invitation.url} class="h-30 w-30 p-1.5!" />
-        </div>
+    <div
+      class="invitation text-btn-fg mt-1 flex max-sm:flex-col"
+      {@attach projector}>
+      <div class="flex min-w-0 flex-1 flex-col p-5">
+        <span class="text-sm font-medium">
+          {m.chat_invite_from({ name: auth.user?.displayName ?? "" })}
+        </span>
+        <span class="font-display text-3xl leading-tight font-extrabold">
+          {m.common_loomkeep()}
+        </span>
+        <span class="mt-auto pt-4 text-sm leading-snug font-medium">
+          {m.chat_invite_mutual()}
+        </span>
       </div>
-    {:else}
-      <p class="text-dim text-sm">{m.chat_invite_body()}</p>
-      <p
-        class="bg-surface-2 mt-4 truncate rounded-lg px-3 py-2.5 font-mono text-xs select-all">
-        {invitation.url}
-      </p>
-    {/if}
+      <div class="stub grid shrink-0 place-items-center p-4">
+        <QrCode text={invitation.url} class="h-30 w-30 p-1.5!" />
+      </div>
+    </div>
+
     <div class="mt-3 grid gap-2 {canShare ? 'grid-cols-2' : ''}">
       <button
         type="button"

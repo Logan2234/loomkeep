@@ -5,7 +5,6 @@ import type {
   SavedViewFiltersDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -13,7 +12,7 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import SavedViewBar from "./SavedViewBar.svelte";
 
 const view = (
@@ -106,7 +105,7 @@ function renderBar(
 
 const chip = (name: string) => screen.findByRole("button", { name });
 // The "Nouveau" badge joins its accessible name for 21 days after release.
-const saveButtonName = new RegExp(`^${m.saved_view_save()}`);
+const saveButtonName = new RegExp(`^${m.saved_view_save_this()}`);
 
 describe("SavedViewBar", () => {
   it("stays out of the way with no view and untouched filters", async () => {
@@ -318,8 +317,6 @@ describe("SavedViewBar", () => {
   });
 
   it("names a new view after its filters and says what it keeps", async () => {
-    applyUiVersion(true);
-    onTestFinished(() => applyUiVersion(false));
     const { user } = renderBar({ statuses: ["TO_READ"] }, null, {
       kept: ["To read", "Favorites"],
       keptSort: "Title",

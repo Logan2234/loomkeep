@@ -41,7 +41,9 @@ describe("MusicSearchPanel", () => {
     renderWithQuery(MusicSearchPanel, { query: "daft" });
 
     expect(await screen.findByRole("link", { name: "Discovery" })).toBeTruthy();
-    expect(screen.getByText(m.music_album_type_ep())).toBeTruthy();
+    expect(
+      screen.getByText(new RegExp(`^${m.music_album_type_ep()}`)),
+    ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "One More Time" })).toBeNull();
 
     await userEvent.click(
@@ -51,6 +53,8 @@ describe("MusicSearchPanel", () => {
     );
 
     expect(screen.getByRole("link", { name: "One More Time" })).toBeTruthy();
-    expect(screen.getByText(m.music_album_type_single())).toBeTruthy();
+    expect(
+      screen.getByText(new RegExp(`^${m.music_album_type_single()}`)),
+    ).toBeTruthy();
   });
 });

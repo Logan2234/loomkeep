@@ -25,7 +25,7 @@
             <a
               href={item.href}
               onclick={() => (adminSearch.query = "")}
-              class="setting-link hover:bg-surface-2 v2:px-3 v2:py-2.5 flex items-center gap-3 p-4">
+              class="setting-link hover:bg-surface-2 flex items-center gap-3 p-4 px-3 py-2.5">
               <span class="setting-mark">
                 <Icon name={item.icon} class="text-accent h-5 w-5 shrink-0" />
               </span>

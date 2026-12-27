@@ -92,6 +92,5 @@ NestJS + Prisma + PostgreSQL. Root rules: [../../CLAUDE.md](../../CLAUDE.md).
   [ADR 0002](../../docs/adr/0002-one-api-process.md). A scheduled job goes
   through `JobRunService.record()`, which runs it once across replicas.
 - An email is a `build…()` in `src/mail/templates/<theme>.ts` drawn with
-  `MailLayout` (`MailLayoutV2` for the accounts on the V2: check both), a line
-  in `mail-templates.ts` and its sample in `mail-gallery.ts`; `MailService.send(template, recipient, …)` sends it,
+  `MailLayout`, a line in `mail-templates.ts` and its sample in `mail-gallery.ts`; `MailService.send(template, recipient, …)` sends it,
   `sendRequired()` when the user is waiting on it.

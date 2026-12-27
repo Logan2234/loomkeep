@@ -4,7 +4,6 @@ import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { chatBubble } from "#lib/shell/corner-launchers.svelte.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
@@ -29,12 +28,10 @@ beforeEach(() => {
 afterEach(() => {
   chat.close();
   chatBubble.setHidden(false);
-  applyUiVersion(false);
   layout.compact = true;
 });
 
-it("hides the bubble when the V2's setting says so", () => {
-  applyUiVersion(true);
+it("hides the bubble when the setting says so", () => {
   chatBubble.setHidden(true);
   renderWithQuery(ChatLauncher, {});
 
@@ -42,7 +39,6 @@ it("hides the bubble when the V2's setting says so", () => {
 });
 
 it("brings a hidden bubble back to close a panel opened from elsewhere", async () => {
-  applyUiVersion(true);
   chatBubble.setHidden(true);
   renderWithQuery(ChatLauncher, {});
   chat.show();
@@ -53,11 +49,4 @@ it("brings a hidden bubble back to close a panel opened from elsewhere", async (
 
   expect(chat.open).toBe(false);
   await waitFor(() => expect(screen.queryByRole("button")).toBeNull());
-});
-
-it("keeps the bubble in the V1, whose menu has no Messages", () => {
-  chatBubble.setHidden(true);
-  renderWithQuery(ChatLauncher, {});
-
-  expect(bubble()).toBeTruthy();
 });

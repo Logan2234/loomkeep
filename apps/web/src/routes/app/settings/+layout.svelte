@@ -10,7 +10,6 @@
   import { getMfaStatus } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import LegalLinks from "#lib/auth/LegalLinks.svelte";
@@ -30,9 +29,8 @@
   let { children }: { children: Snippet } = $props();
 
   const isWizard = $derived(
-    (page.url.pathname.startsWith("/app/settings/import/") &&
-      page.url.pathname !== "/app/settings/import/history") ||
-      page.url.pathname === "/app/settings/appearance/home",
+    page.url.pathname.startsWith("/app/settings/import/") &&
+      page.url.pathname !== "/app/settings/import/history",
   );
 
   // Leaving settings entirely drops the query — coming back to a screen still
@@ -52,7 +50,6 @@
   const recoveryLow = $derived(recoveryCodesLow(mfa));
   const alerts = $derived({ "two-factor-authentication": recoveryLow });
 
-  const v2 = isUiV2();
   const onIndex = $derived(page.url.pathname === "/app/settings");
 
   const visibleSections = $derived(SETTINGS_SECTIONS.filter(isSectionVisible));
@@ -110,8 +107,7 @@
       </Banner>
     {/if}
 
-    <div
-      class="v2:lg:gap-13 flex-1 lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-10">
+    <div class="flex-1 lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-13">
       <!-- The index *is* the nav on a phone, so the rail only ever shows from
            lg up; below that it would be a second copy of the same list. -->
       <aside class="hidden lg:sticky lg:top-8 lg:block lg:h-fit">
@@ -125,7 +121,7 @@
         <!-- On a phone the field heads the index instead, since the rail it
              normally sits in isn't rendered. A section keeps its first screen
              for itself. -->
-        {#if v2 && onIndex}
+        {#if onIndex}
           <PageHeader
             icon="gear"
             back="/app/profile"

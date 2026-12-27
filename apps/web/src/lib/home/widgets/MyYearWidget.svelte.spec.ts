@@ -26,7 +26,7 @@ describe("MyYearWidget", () => {
     renderWithQuery(MyYearWidget, { size: { width: 560, height: 208 } });
 
     expect(await screen.findByText(m.home_my_year_movies_many())).toBeTruthy();
-    expect(screen.getByText(m.home_my_year_books_one())).toBeTruthy();
+    expect(screen.getByText(m.common_book())).toBeTruthy();
     expect(screen.queryByText(m.home_my_year_games_many())).toBeNull();
     expect(
       screen.queryByText(m.home_my_year_books_detail({ pages: "0" })),

@@ -26,7 +26,6 @@ type ModerationVariant = {
 export interface MailCopy {
   preheaders: Record<string, string>;
   layout: {
-    tagline: string;
     contact: string;
     shortContact: string;
     fallback: string;
@@ -38,7 +37,6 @@ export interface MailCopy {
     unsubscribe: string;
     adminReason: (host: string) => string;
     adminLink: string;
-    eventAt: (date: string) => string;
     appealReason: string;
     appealLink: string;
   };
@@ -131,7 +129,8 @@ export interface MailCopy {
     unknownDevice: string;
     /** Between the browser and the system: "Chrome on Windows". */
     on: string;
-    intro: (device: string, ip: string) => string;
+    intro: string;
+    ip: (ip: string) => string;
     warning: string;
     button: string;
   };
@@ -181,13 +180,15 @@ export interface MailCopy {
     subject: string;
     heading: string;
     intro: string;
-    expiry: string;
+    validity: string;
+    unexpected: string;
   };
   mfaCode: {
     subject: string;
     heading: string;
     intro: string;
-    expiry: string;
+    validity: string;
+    unexpected: string;
   };
   welcome: {
     subject: string;
@@ -209,16 +210,19 @@ export interface MailCopy {
     expiry: (date: string) => string;
   };
   episodeDigest: {
-    today: string;
-    thisWeek: string;
     oneSubject: (title: string) => string;
-    oneIntro: (period: string) => string;
-    severalSubject: (count: number, period: string) => string;
-    severalIntro: (period: string) => string;
-    manySubject: (count: number, period: string) => string;
-    manyIntro: (count: number, period: string) => string;
+    daily: (count: number) => string;
+    weekly: (count: number) => string;
+    range: (from: string, to: string) => string;
+    episode: (episode: {
+      season: number;
+      number: number;
+      title: string | null;
+    }) => string;
     /** Marks the episode that ends its season. */
     seasonFinale: string;
+    calendar: string;
+    podcasts: string;
     preferences: string;
   };
   newsletter: {
@@ -300,33 +304,5 @@ export interface MailCopy {
     page: (where: string) => string;
     replyTo: string;
     anonymous: string;
-  };
-  /** What the redesigned emails say otherwise. */
-  v2: {
-    newDevice: {
-      heading: string;
-      intro: string;
-      ip: (ip: string) => string;
-      warning: string;
-      button: string;
-    };
-    passwordWarning: string;
-    emailWarning: string;
-    mfaCode: { validity: string; unexpected: string };
-    emailChangeCode: { validity: string; unexpected: string };
-    codeSafety: string;
-    digest: {
-      weekly: (count: number) => string;
-      daily: (count: number) => string;
-      range: (from: string, to: string) => string;
-      episode: (episode: {
-        season: number;
-        number: number;
-        title: string | null;
-      }) => string;
-      seasonFinale: string;
-      calendar: string;
-      podcasts: string;
-    };
   };
 }

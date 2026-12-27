@@ -4,10 +4,9 @@ import type {
   LibraryItemView,
 } from "#lib/library/library-view.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import LibraryTable from "./LibraryTable.svelte";
 
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
@@ -242,14 +241,18 @@ describe("LibraryTable", () => {
       label: "Progression",
     };
 
+    const half = {
+      position: { text: "50 / 100", short: "50" },
+    };
+
     it.each([
       ["beside its status", COLUMNS, null],
-      ["beside its progress", [...COLUMNS, progress], half()],
+      ["beside its progress", [...COLUMNS, progress], half],
       ["with no known progress", [...COLUMNS, progress], null],
     ])("says so %s", (_, columns, itemProgress) => {
       renderTable({
         columns,
-        view: { onHold: "paused", progress: itemProgress },
+        view: { onHold: "paused", ...itemProgress },
       });
 
       const rows = screen.getAllByRole("row").slice(1);
@@ -258,21 +261,5 @@ describe("LibraryTable", () => {
           1,
         );
     });
-
-    it("says so in the V2, with no known progress either", () => {
-      applyUiVersion(true);
-      onTestFinished(() => applyUiVersion(false));
-      renderTable({
-        columns: [...COLUMNS, progress],
-        view: { onHold: "paused" },
-      });
-
-      for (const row of screen.getAllByRole("row").slice(1))
-        expect(within(row).getByText(m.media_status_paused())).toBeTruthy();
-    });
-
-    function half() {
-      return { percent: 50, label: "50 / 100" };
-    }
   });
 });

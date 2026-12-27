@@ -1,5 +1,4 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { downloadBlob } from "#lib/ui/download.js";
@@ -69,8 +68,7 @@ describe("export to another service", () => {
     ).toBeTruthy();
   });
 
-  it("keeps the service's name in its button while the V2 prepares the file", async () => {
-    applyUiVersion(true);
+  it("keeps the service's name in its button while it prepares the file", async () => {
     server.use(
       http.get(apiUrl("/users/me/export/goodreads"), () => delay("infinite")),
     );
@@ -83,6 +81,5 @@ describe("export to another service", () => {
       name: m.settings_export_action_loading(),
     });
     expect(button.textContent).toContain("Goodreads");
-    applyUiVersion(false);
   });
 });

@@ -1,20 +1,16 @@
 <script lang="ts">
   import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
-  import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
   import { listLibrary } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
-  import Poster from "#lib/work/Poster.svelte";
   import { dailyIdeas, localDayNumber } from "#lib/home/daily-pick.js";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import TonightCard from "./TonightCard.svelte";
   import WidgetShell from "../WidgetShell.svelte";
-  import { mediaHref } from "./media";
 
   let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
 
@@ -57,7 +53,7 @@
   );
 </script>
 
-{#if isUiV2() && pick}
+{#if pick}
   <TonightCard
     entry={pick}
     title={def.title()}
@@ -73,40 +69,9 @@
           style:width={`${(posterHeight * 2) / 3}px`}>
         </div>
       </div>
-    {:else if pick}
-      <a
-        href={mediaHref(pick.mediaItem)}
-        class="group flex h-full gap-3 {side
-          ? 'items-stretch'
-          : 'flex-col items-center text-center'}">
-        <div
-          class="card group-hover:border-accent shrink-0 overflow-hidden transition-[border-color]"
-          style:height={`${posterHeight}px`}
-          style:width={`${(posterHeight * 2) / 3}px`}>
-          <Poster
-            src={pick.mediaItem.coverUrl}
-            title={pick.mediaItem.title}
-            alt=""
-            seasonal />
-        </div>
-        <div class="flex min-w-0 flex-col {side ? 'justify-center' : ''}">
-          <p class="timecode text-micro uppercase">
-            {MEDIA_TYPE_LABEL[pick.mediaItem.type]}
-          </p>
-          <p
-            class="font-display group-hover:text-accent line-clamp-2 font-bold transition-colors">
-            {pick.mediaItem.title}
-          </p>
-          {#if side}
-            <p class="text-dim mt-2 text-xs">
-              {m.home_tonight_pick_tomorrow()}
-            </p>
-          {/if}
-        </div>
-      </a>
     {:else}
       <p
-        class="text-dim v2:items-start v2:justify-start v2:text-left flex h-full items-center justify-center text-center text-sm">
+        class="text-dim flex h-full items-start justify-start text-left text-sm">
         {m.home_tonight_pick_empty()}
       </p>
     {/if}

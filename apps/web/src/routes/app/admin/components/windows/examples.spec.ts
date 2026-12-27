@@ -14,22 +14,6 @@ const BRICKS = [
   "routes/app/admin/components/OverlayShowcase.svelte",
 ];
 
-/** Gone with the V1. */
-const V1_ONLY = [
-  "lib/home/WidgetConfigModal.svelte",
-  "lib/library/StatusCorrectionModal.svelte",
-  "lib/lists/ListMembersModal.svelte",
-  "lib/onboarding/OnboardingCard.svelte",
-  "lib/profile/EditAvatarModal.svelte",
-  "lib/profile/EditProfileModal.svelte",
-  "lib/profile/ProfileConnectionsModal.svelte",
-  "lib/reports/ReportModal.svelte",
-  "lib/sessions/SessionDock.svelte",
-  "routes/app/achievements/components/AchievementDrawer.svelte",
-  "routes/app/admin/cache/CacheItemPanel.svelte",
-  "routes/app/media/[type]/[id]/components/WhereToWatch.svelte",
-];
-
 // A window missing here is a window nobody looks at when the design changes.
 // A new one takes an example in WINDOWS, or its page in ON_THEIR_PAGE.
 it("shows every window of the app", () => {
@@ -44,7 +28,6 @@ it("shows every window of the app", () => {
       .map((example) => example.path),
     ...Object.keys(ON_THEIR_PAGE),
     ...BRICKS,
-    ...V1_ONLY,
   ];
 
   expect(shown.toSorted()).toEqual(opening.toSorted());

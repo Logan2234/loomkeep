@@ -184,47 +184,6 @@ export function selectionActions(
   };
 }
 
-/** What a selection spans: its ends within one tab, or how many tabs. */
-export function selectionSpan(
-  tabs: EpisodeTab[],
-  selected: ReadonlySet<string>,
-  now: Date,
-):
-  | {
-      tabs: 1;
-      seasonNumber: number;
-      first: number;
-      last: number;
-      /** Nothing selectable left out between both ends. */
-      contiguous: boolean;
-    }
-  | { tabs: number; sliced: boolean }
-  | null {
-  const touched = tabs.filter((t) =>
-    t.episodes.some((e) => e.id && selected.has(e.id)),
-  );
-  if (touched.length === 0) return null;
-
-  if (touched.length > 1) {
-    return { tabs: touched.length, sliced: touched.some((t) => t.range) };
-  }
-
-  const numbers = touched[0].episodes
-    .filter((e) => e.id && selected.has(e.id))
-    .map((e) => e.number);
-  const first = Math.min(...numbers);
-  const last = Math.max(...numbers);
-  return {
-    tabs: 1,
-    seasonNumber: touched[0].seasonNumber,
-    first,
-    last,
-    contiguous: touched[0].episodes
-      .filter((e) => e.number >= first && e.number <= last && isAired(e, now))
-      .every((e) => e.id && selected.has(e.id)),
-  };
-}
-
 /** Watched / aired counts over the regular run (specials left out). */
 export function runProgress(
   seasons: MediaDetailSeasonDto[],

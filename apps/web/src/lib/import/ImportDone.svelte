@@ -8,7 +8,7 @@
     importReportSubtitle,
   } from "./import-presentation";
 
-  // The V2's end of an import: what came in, a few of its covers, its figures.
+  // The end of an import: what came in, a few of its covers, its figures.
   let {
     report,
     source,

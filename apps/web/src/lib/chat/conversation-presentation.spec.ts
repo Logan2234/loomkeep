@@ -56,7 +56,7 @@ describe("workThreadContext", () => {
     );
     expect(
       workThreadContext(thread({ seasonNumber: 2, episodeNumber: 5 })),
-    ).toBe("S02E05");
+    ).toBe(m.media_episode_place({ season: 2, episode: 5 }));
     expect(workThreadContext(thread({}))).toBe(null);
   });
 });

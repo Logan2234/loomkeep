@@ -544,7 +544,7 @@ export const WINDOWS: Record<string, WindowExample[]> = {
       ],
     },
     {
-      path: `${LIB}reports/ReportWindow.svelte`,
+      path: `${LIB}reports/ReportModal.svelte`,
       props: {
         title: "Report a comment",
         targetType: "COMMENT",
@@ -735,7 +735,6 @@ export const ON_THEIR_PAGE: Record<string, string> = {
   [`${APP}lists/[id]/+page.svelte`]: "/app/lists",
   [`${APP}settings/components/MfaSection.svelte`]:
     "/app/settings/two-factor-authentication",
-  [`${APP}settings/components/PrivacySection.svelte`]: "/app/settings/privacy",
   [`${APP}settings/components/SecuritySection.svelte`]:
     "/app/settings/security",
   [`${APP}settings/delete-account/+page.svelte`]:

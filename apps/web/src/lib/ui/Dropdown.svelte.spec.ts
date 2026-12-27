@@ -1,6 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { createRawSnippet } from "svelte";
@@ -159,11 +158,8 @@ describe("Dropdown", () => {
   });
 });
 
-describe("the V2's menu", () => {
-  afterEach(() => applyUiVersion(false));
-
+describe("the menu", () => {
   it("has one ground, which goes to the row pointed at", async () => {
-    applyUiVersion(true);
     const user = userEvent.setup();
     renderMenu();
     await user.click(screen.getByRole("button", { name: "Actions" }));
@@ -178,7 +174,6 @@ describe("the V2's menu", () => {
   });
 
   it("leaves a row that can't be chosen unmarked", async () => {
-    applyUiVersion(true);
     const user = userEvent.setup();
     renderMenu();
     await user.click(screen.getByRole("button", { name: "Actions" }));

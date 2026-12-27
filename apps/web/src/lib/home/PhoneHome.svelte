@@ -9,8 +9,6 @@
     resolvePhoneLayout,
   } from "#lib/home/phone-layout.js";
   import { isFilled } from "#lib/home/widgets.js";
-  import { m } from "#lib/paraglide/messages.js";
-  import Icon from "#lib/ui/Icon.svelte";
   import HomeStarter from "./HomeStarter.svelte";
   import HomeWidget from "./HomeWidget.svelte";
 
@@ -40,7 +38,7 @@
   {#if starting}
     <HomeStarter />
   {:else}
-    <div class="v2:mt-6 v2:gap-8 flex flex-col gap-4">
+    <div class="mt-6 flex flex-col gap-8">
       {#each widgets as widget (widget.id)}
         {@const size = phoneWidgetSize(widget, width)}
         <div
@@ -52,15 +50,6 @@
           <HomeWidget widget={{ ...widget, x: 0, y: 0, w: 12, h: 1 }} {size} />
         </div>
       {/each}
-    </div>
-    <!-- In the V2, the page has it, for both shells. -->
-    <div class="v2:hidden mt-6 flex justify-center">
-      <a
-        href="/app/settings/appearance/home"
-        class="text-dim hover:text-fg inline-flex items-center gap-2 text-sm transition-colors">
-        <Icon name="sliders" class="h-4 w-4" />
-        {m.home_customize()}
-      </a>
     </div>
   {/if}
 </div>

@@ -3,7 +3,6 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { FEEDBACK_BUG_REPORTS_URL } from "#lib/constants/external-links.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
@@ -14,17 +13,15 @@ import HelpPage from "./+page.svelte";
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
 
-describe("Help & Feedback, V2", () => {
+describe("Help & Feedback", () => {
   const { version, supportEmail } = appConfig;
 
   beforeEach(() => {
-    applyUiVersion(true);
     visit("/app/settings/help");
     appConfig.version = "1.17.0";
     auth.user = { username: "lea", feedbackWidget: true } as UserDto;
   });
   afterEach(() => {
-    applyUiVersion(false);
     Object.assign(appConfig, { version, supportEmail });
     auth.user = null;
   });

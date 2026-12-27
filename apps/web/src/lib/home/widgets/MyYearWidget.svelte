@@ -9,7 +9,6 @@
   import { formatNumber } from "#lib/ui/format.js";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
   import WidgetShell from "../WidgetShell.svelte";
 
@@ -39,7 +38,7 @@
     <p class="text-dim text-sm">{m.common_loading()}</p>
   {:else if lines.length === 0}
     <p class="text-dim text-sm">{m.home_my_year_empty()}</p>
-  {:else if isUiV2()}
+  {:else}
     <!-- A tile per domain, large when the widget is wide enough for one line. -->
     <ul
       class="grid h-full auto-rows-fr {wide ? 'gap-2.5' : 'gap-2'}"
@@ -68,28 +67,6 @@
               {line.detail}
             </span>
           {/if}
-        </li>
-      {/each}
-    </ul>
-  {:else}
-    <ul class="flex flex-col">
-      {#each lines as line (line.domain)}
-        <li
-          class="border-surface-2 v2:border-t-0 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2.5 border-t py-2 first:border-t-0 first:pt-0">
-          <Icon
-            name={DOMAINS[line.domain].icon}
-            class="text-dim h-4 w-4 self-center" />
-          <div class="min-w-0">
-            <p class="truncate text-sm">
-              <span class="font-display text-xl font-extrabold tabular-nums">
-                {formatNumber(line.value)}
-              </span>
-              {line.label}
-            </p>
-            {#if line.detail}
-              <p class="text-dim truncate text-xs">{line.detail}</p>
-            {/if}
-          </div>
         </li>
       {/each}
     </ul>

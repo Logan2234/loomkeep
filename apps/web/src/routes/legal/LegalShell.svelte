@@ -12,7 +12,6 @@
 
   // Around every legal page: where it comes from, its neighbours, and its own
   // sections. The texts stay what they are, so the contents are read from them.
-  // The server renders these pages: what the V1 doesn't show is only hidden.
   let { children }: { children: Snippet } = $props();
 
   let body = $state<HTMLElement>();
@@ -72,7 +71,7 @@
 {/snippet}
 
 <div class="min-h-svh">
-  <header class="v2:block bg-bg/95 sticky top-0 z-20 hidden backdrop-blur-sm">
+  <header class="bg-bg/95 sticky top-0 z-20 block backdrop-blur-sm">
     <div class="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2.5 md:px-6">
       <a
         href="/"
@@ -111,16 +110,14 @@
   </header>
 
   <div
-    class="v2:mx-auto v2:max-w-6xl v2:lg:grid v2:lg:grid-cols-[16rem_minmax(0,1fr)] v2:lg:gap-6 v2:lg:px-6">
+    class="mx-auto max-w-6xl lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-6 lg:px-6">
     {#if sections.length > 1}
       <nav
         aria-label={m.legal_contents()}
-        class="v2:lg:block sticky top-25 hidden max-h-[calc(100svh-6.25rem)] self-start overflow-y-auto py-10">
+        class="sticky top-25 hidden max-h-[calc(100svh-6.25rem)] self-start overflow-y-auto py-10 lg:block">
         {@render contents()}
       </nav>
-      <details
-        bind:this={details}
-        class="v2:max-lg:block group hidden px-5 pt-5">
+      <details bind:this={details} class="group hidden px-5 pt-5 max-lg:block">
         <summary
           class="bg-surface hover:bg-surface-2 flex cursor-pointer list-none items-center justify-between rounded-[14px] px-4 py-3 font-semibold transition-colors [&::-webkit-details-marker]:hidden">
           {m.legal_contents()}

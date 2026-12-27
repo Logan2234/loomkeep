@@ -62,5 +62,4 @@
     finish: (view) => save(view, "READ").then(() => true),
   }}
   invalidates={invalidate.libraryEntry(sagaKey)}
-  addButton={m.book_status_to_read()}
   addLabel={(title) => m.book_saga_add_label({ title })} />

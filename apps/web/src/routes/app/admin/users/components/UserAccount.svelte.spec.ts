@@ -6,7 +6,6 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -157,43 +156,31 @@ beforeEach(() => {
   );
 });
 
+// The part shown is kept in the address.
+beforeEach(() => visit("/app/admin/users/u1"));
+
 describe("Admin account page", () => {
-  it("lays the account out in sections reachable from its menu", async () => {
-    renderWithQuery(UserAccount, { detail: DETAIL });
-
-    const nav = screen.getByRole("navigation", {
-      name: m.admin_user_sections(),
-    });
-
-    for (const label of [
-      m.common_account(),
-      m.common_security(),
-      m.admin_user_section_preferences(),
-      m.admin_user_section_moderation(),
-    ]) {
-      expect(within(nav).getByRole("link", { name: label })).toBeTruthy();
-    }
-
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Camille" }),
-    ).toBeTruthy();
-    await screen.findByText(m.media_movies());
-  });
-
-  it("shows the journey, security and moderation facts", async () => {
+  it("shows the journey, the security and the moderation, each in its part", async () => {
     renderWithQuery(UserAccount, { detail: DETAIL });
 
     expect(
       screen.getByText(m.admin_user_age_value({ bracket: "25-34" })),
     ).toBeTruthy();
     expect(screen.getByText(m.admin_user_onboarding_pending())).toBeTruthy();
-    expect(screen.getByText("Home Assistant")).toBeTruthy();
-    expect(screen.getByText(m.admin_user_api_key_never())).toBeTruthy();
-    expect(screen.getByText(m.admin_user_measure_review())).toBeTruthy();
+
     expect(
       screen.getByText(m.admin_user_imports_failed({ count: 1 })),
     ).toBeTruthy();
-    await screen.findByText(m.media_movies());
+    await userEvent.click(
+      screen.getByRole("tab", { name: m.common_security() }),
+    );
+    expect(await screen.findByText("Home Assistant")).toBeTruthy();
+    expect(screen.getByText(m.admin_user_api_key_never())).toBeTruthy();
+
+    await userEvent.click(
+      screen.getByRole("tab", { name: m.admin_user_section_social() }),
+    );
+    expect(await screen.findByText(m.admin_user_measure_review())).toBeTruthy();
   });
 
   it("opens a conversation with the account, friend or not", async () => {
@@ -292,10 +279,10 @@ describe("Admin account page without e-mail", () => {
     renderWithQuery(UserAccount, { detail: DETAIL });
 
     expect(
-      screen.queryByRole("button", { name: m.admin_users_send_reset() }),
+      screen.queryByRole("button", { name: m.admin_user_reset_action() }),
     ).toBeNull();
     await user.click(
-      screen.getByRole("button", { name: m.admin_users_create_reset_link() }),
+      screen.getByRole("button", { name: m.admin_user_reset_url_action() }),
     );
 
     const field = await screen.findByRole<HTMLInputElement>("textbox", {
@@ -307,13 +294,7 @@ describe("Admin account page without e-mail", () => {
   });
 });
 
-describe("Admin account page, V2", () => {
-  beforeEach(() => {
-    applyUiVersion(true);
-    visit("/app/admin/users/u1");
-  });
-  afterEach(() => applyUiVersion(false));
-
+describe("Admin account page", () => {
   it("shows one part at a time, and tells the account's state", async () => {
     const user = userEvent.setup();
     renderWithQuery(UserAccount, { detail: DETAIL });

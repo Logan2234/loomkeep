@@ -21,7 +21,6 @@
   import Icon from "#lib/ui/Icon.svelte";
   import Switch from "#lib/ui/Switch.svelte";
   import { TABLET_QUERY } from "#lib/constants/media-queries.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import {
@@ -85,10 +84,10 @@
 
 <SettingRow {anchor} label={title} heading={!!title} {description} {mutation}>
   {@render notice?.()}
-  {#if isUiV2() && !wide.current}
+  {#if !wide.current}
     {@render tiles()}
   {:else}
-    <div class="setting-panel v2:mt-3 v2:py-2">{@render table()}</div>
+    <div class="setting-panel mt-3 py-2">{@render table()}</div>
   {/if}
 </SettingRow>
 
@@ -156,7 +155,7 @@
 {/snippet}
 
 {#snippet table()}
-  <table class="v2:mt-0 mt-2 w-full table-fixed border-collapse text-sm">
+  <table class="mt-0 w-full table-fixed border-collapse text-sm">
     <colgroup>
       <col />
       {#each columns as column (column)}
@@ -185,12 +184,10 @@
               id={headerId("group", index)}
               scope="rowgroup"
               colspan={columns.length + 1}
-              class="text-accent v2:text-dim v2:font-sans v2:text-[0.9375rem] v2:font-semibold v2:tracking-normal v2:normal-case text-micro pb-1 text-left font-mono font-normal tracking-[0.12em] uppercase
-                {index === 0 ? 'pt-1' : 'v2:pt-6 pt-4'}">
+              class="text-dim pb-1 text-left font-sans text-[0.9375rem] leading-[1.3] font-semibold tracking-normal normal-case
+                {index === 0 ? 'pt-1' : 'pt-6 '}">
               <span class="flex items-center gap-2">
                 {group.label}
-                <span class="bg-border v2:hidden h-px flex-1" aria-hidden="true"
-                ></span>
               </span>
             </th>
           </tr>
@@ -198,16 +195,16 @@
         {#each group.alerts as alert, row (alert.key)}
           <tr
             class="border-border border-t {group.label && row === 0
-              ? 'v2:border-t-0'
+              ? 'border-t-0'
               : ''}">
             <th
               id={headerId("row", alert.key)}
               scope="row"
-              class="v2:text-base v2:font-semibold py-3 pr-2 text-left font-normal">
+              class="py-3 pr-2 text-left text-base font-semibold">
               {alert.label}
               {#if alert.hint}
                 <span
-                  class="text-dim v2:text-soft v2:text-[0.9375rem] v2:font-normal block text-xs">
+                  class="text-soft block text-xs text-[0.9375rem] font-normal">
                   {alert.hint}
                 </span>
               {/if}

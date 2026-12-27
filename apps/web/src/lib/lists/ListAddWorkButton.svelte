@@ -69,10 +69,10 @@
       data-escape-consumer
       transition:scale={{ duration: reduced ? 0 : 120, start: 0.95 }}
       style:transform-origin={placement === "end" ? "top right" : "top left"}
-      class="border-border bg-surface v2:rounded-[18px] v2:border-0 v2:p-3 v2:shadow-2xl absolute top-full z-40 {placement ===
+      class="border-border bg-surface absolute top-full z-40 rounded-[18px] border-0 p-3 shadow-2xl {placement ===
       'end'
         ? 'right-0'
-        : 'left-0'} mt-2 flex max-h-[min(32rem,70vh)] w-[26rem] max-w-[calc(100vw-2rem)] flex-col rounded-xl border p-1.5 shadow-xl">
+        : 'left-0'} mt-2 flex max-h-[min(32rem,70vh)] w-[26rem] max-w-[calc(100vw-2rem)] flex-col">
       <ListAddWork {listId} {inList} />
     </div>
   {/if}
@@ -80,10 +80,8 @@
 
 {#if open && layout.compact}
   <Drawer onclose={() => (open = false)} labelledby="list-add-title">
-    <div class="v2:px-5 flex max-h-[80vh] min-h-0 flex-col px-3 pb-3">
-      <h2
-        id="list-add-title"
-        class="font-display v2:px-0 v2:pb-3 v2:text-xl px-1 pb-2 text-lg font-bold">
+    <div class="flex max-h-[80vh] min-h-0 flex-col px-5 pb-3">
+      <h2 id="list-add-title" class="font-display px-0 pb-3 text-xl font-bold">
         {m.list_add_work_title({ title })}
       </h2>
       <ListAddWork {listId} {inList} />

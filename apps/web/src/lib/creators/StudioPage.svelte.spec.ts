@@ -3,7 +3,6 @@ import type {
   StudioPageDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
@@ -218,15 +217,17 @@ describe("StudioPage", () => {
     });
 
     expect(
-      await screen.findByText(m.creator_studio_game_company()),
-    ).toBeTruthy();
+      await screen.findAllByText(m.creator_studio_game_company()),
+    ).not.toHaveLength(0);
     expect(screen.getByText(m.creator_founded())).toBeTruthy();
     expect(
       (await screen.findByRole("link", { name: "Elden Ring" })).getAttribute(
         "href",
       ),
     ).toBe("/app/games/119133");
-    expect(screen.getByText(m.game_version_kind_remaster())).toBeTruthy();
+    expect(
+      screen.getByText(new RegExp(`${m.game_version_kind_remaster()}\\b`)),
+    ).toBeTruthy();
     expect(
       screen
         .getByRole("link", { name: "Kadokawa Corporation" })
@@ -235,7 +236,7 @@ describe("StudioPage", () => {
 
     await user.click(
       screen.getByRole("tab", {
-        name: `${m.creator_games_published()} · 74`,
+        name: new RegExp(m.creator_games_published()),
       }),
     );
 
@@ -246,8 +247,7 @@ describe("StudioPage", () => {
     expect(screen.getByText(m.datasource_igdb_notice())).toBeTruthy();
   });
 
-  it("lays out the V2 page with the studio's details and links", async () => {
-    applyUiVersion(true);
+  it("lays out the page with the studio's details and links", async () => {
     server.use(
       http.get(apiUrl("/creators/tmdb/company/41077"), () =>
         HttpResponse.json(a24),
@@ -274,6 +274,5 @@ describe("StudioPage", () => {
         .getByRole("link", { name: new RegExp(m.media_official_site()) })
         .getAttribute("href"),
     ).toBe("https://a24films.com");
-    applyUiVersion(false);
   });
 });

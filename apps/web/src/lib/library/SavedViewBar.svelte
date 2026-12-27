@@ -22,7 +22,6 @@
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { sameFilters } from "#lib/library/saved-views.js";
   import {
     SAVED_VIEW_LIMITS,
@@ -151,9 +150,7 @@
   function openNaming(view: SavedViewDto | null) {
     createMut.reset();
     updateMut.reset();
-    name =
-      view?.name ??
-      (isUiV2() ? kept.join(", ").slice(0, SAVED_VIEW_LIMITS.nameLength) : "");
+    name = view?.name ?? kept.join(", ").slice(0, SAVED_VIEW_LIMITS.nameLength);
     naming = { view };
   }
 
@@ -181,7 +178,7 @@
   <div
     class="{heading
       ? 'mb-4'
-      : 'md:mb-2 md:-ml-3.5'} max-md:v2:no-scrollbar max-md:v2:flex-nowrap max-md:v2:-mx-5 max-md:v2:px-2 max-md:v2:overflow-x-auto flex flex-wrap items-center gap-2"
+      : 'md:mb-2 md:-ml-3.5'} max-md:no-scrollbar flex flex-wrap items-center gap-2 max-md:-mx-5 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-2"
     role="group"
     aria-label={m.saved_views_label()}>
     {#each views as view (view.id)}
@@ -192,7 +189,7 @@
         class:chip-on={on}
         aria-pressed={on}
         onclick={() => toggle(view)}>
-        <Icon name="star" class="v2:block hidden h-4 w-4 shrink-0" />
+        <Icon name="star" class="block h-4 w-4 shrink-0" />
         {view.name}
         {#if on && modified}
           <span class="italic opacity-80">· {m.saved_view_modified()}</span>
@@ -259,7 +256,7 @@
         class="btn btn-ghost btn-sm inline-flex items-center gap-1.5"
         onclick={() => openNaming(null)}>
         <Icon name="plus" class="h-4 w-4" />
-        {isUiV2() ? m.saved_view_save_this() : m.saved_view_save()}
+        {m.saved_view_save_this()}
       </button>
     {/if}
   </div>
@@ -268,7 +265,7 @@
 {#if naming}
   <Modal
     title={naming.view ? m.saved_view_rename_title() : m.saved_view_save()}
-    initialFocus={isUiV2() ? nameInput : undefined}
+    initialFocus={nameInput}
     onclose={() => (naming = null)}>
     <form id="saved-view-name" class="space-y-3" onsubmit={submitName}>
       {#if createMut.error ?? updateMut.error}
@@ -276,10 +273,8 @@
       {/if}
       <label
         for="saved-view-name-input"
-        class={isUiV2()
-          ? "mb-1.5 block text-sm font-semibold"
-          : "timecode text-micro mb-1 block tracking-[0.18em] uppercase"}>
-        {isUiV2() ? m.common_name() : m.saved_view_name_label()}
+        class="mb-1.5 block text-sm font-semibold">
+        {m.common_name()}
       </label>
       <input
         bind:this={nameInput}
@@ -291,7 +286,7 @@
         maxlength={SAVED_VIEW_LIMITS.nameLength}
         placeholder={m.saved_view_name_placeholder()}
         bind:value={name} />
-      {#if isUiV2() && !naming.view && (kept.length > 0 || keptSort)}
+      {#if !naming.view && (kept.length > 0 || keptSort)}
         <div class="pt-2">
           <p class="mb-2 text-sm font-semibold">{m.saved_view_keeps()}</p>
           <ul class="flex flex-wrap gap-1.5">

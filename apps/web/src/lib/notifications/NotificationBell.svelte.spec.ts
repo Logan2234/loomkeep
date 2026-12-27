@@ -2,7 +2,6 @@ import type { NotificationDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { page, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -11,7 +10,15 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { bell } from "./bell.svelte.js";
 import NotificationBell from "./NotificationBell.svelte";
 
@@ -91,9 +98,11 @@ function serve({
 
 async function openBell() {
   const user = userEvent.setup();
-  await user.click(
-    screen.getByRole("button", { name: m.common_notifications() }),
-  );
+  const entry = document.body.appendChild(document.createElement("a"));
+  onTestFinished(() => entry.remove());
+  bell.trigger = entry;
+  bell.open = true;
+  await screen.findByRole("dialog", { name: m.common_notifications() });
   return user;
 }
 
@@ -107,11 +116,8 @@ afterEach(() => {
   document.documentElement.classList.add("a11y-reduce-motion");
 });
 
-describe("the bell in the V2's menu", () => {
-  afterEach(() => applyUiVersion(false));
-
+describe("the bell in the menu", () => {
   it("draws no button, only the panel its entry opens", async () => {
-    applyUiVersion(true);
     const writes = serve({ requests: [alice] });
     renderWithQuery(NotificationBell, {});
 
@@ -142,14 +148,15 @@ describe("the bell's badge", () => {
       requests: [alice],
     });
     renderWithQuery(NotificationBell, {});
-    const bell = screen.getByRole("button", { name: m.common_notifications() });
 
-    await waitFor(() => expect(bell.textContent?.trim()).toBe("3"));
+    await waitFor(() => expect(bell.badge).toBe(3));
     await openBell();
 
-    expect(writes).toContain("POST /api/notifications/seen");
+    await waitFor(() =>
+      expect(writes).toContain("POST /api/notifications/seen"),
+    );
     // The request still waits for an answer: it stays counted.
-    await waitFor(() => expect(bell.textContent?.trim()).toBe("1"));
+    await waitFor(() => expect(bell.badge).toBe(1));
   });
 
   it("has no bell of its own in the compact shell, whose tab leads to the page", () => {
@@ -191,14 +198,16 @@ describe("a notification arriving", () => {
     document.documentElement.classList.remove("a11y-reduce-motion");
     const animate = vi.spyOn(Element.prototype, "animate");
     renderWithQuery(NotificationBell, {});
-    const bell = screen.getByRole("button", { name: m.common_notifications() });
+    const entry = document.body.appendChild(document.createElement("a"));
+    onTestFinished(() => entry.remove());
+    entry.dataset.bell = "";
     await waitFor(() => expect(realtime.has("notification")).toBe(true));
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     arrives(1);
 
-    await waitFor(() => expect(bell.textContent?.trim()).toBe("1"));
-    await waitFor(() => expect(animate.mock.contexts).toContain(bell));
+    await waitFor(() => expect(bell.badge).toBe(1));
+    await waitFor(() => expect(animate.mock.contexts).toContain(entry));
     animate.mockRestore();
   });
 

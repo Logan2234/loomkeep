@@ -19,9 +19,7 @@
   import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
-  import RatingSlider from "#lib/reviews/RatingSlider.svelte";
   import RatingWave from "#lib/reviews/RatingWave.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import RelativeTime from "#lib/ui/RelativeTime.svelte";
   import SectionRail from "#lib/ui/SectionRail.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
@@ -701,7 +699,7 @@
             providers,
           )}
           {@render specimen(
-            isUiV2() ? "RatingWave" : "RatingSlider",
+            "RatingWave",
             m.admin_components_rating_detail(),
             ratings,
           )}
@@ -1010,11 +1008,7 @@
 
 {#snippet ratings()}
   <div class="max-w-lg">
-    {#if isUiV2()}
-      <RatingWave value={rating} onChange={(value) => (rating = value)} />
-    {:else}
-      <RatingSlider value={rating} onChange={(value) => (rating = value)} />
-    {/if}
+    <RatingWave value={rating} onChange={(value) => (rating = value)} />
   </div>
 {/snippet}
 
@@ -1061,8 +1055,7 @@
   <PageError
     message={m.admin_components_banner_error()}
     icon="warning"
-    backHref="/app/admin"
-    backLabel={m.common_back()} />
+    backHref="/app/admin" />
 {/snippet}
 
 {#snippet workTiles()}

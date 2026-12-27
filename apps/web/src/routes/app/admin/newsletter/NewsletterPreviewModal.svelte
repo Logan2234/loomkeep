@@ -4,22 +4,16 @@
   import { getAdminNewsletterPreview } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import { CHANGELOG_URL } from "#lib/constants/external-links.js";
-  import {
-    DATETIME_LONG_OPTIONS,
-    DATETIME_NUMERIC_OPTIONS,
-    formatDateTime,
-  } from "#lib/ui/format.js";
+  import { DATETIME_LONG_OPTIONS, formatDateTime } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
 
   let { send, onclose }: { send: NewsletterSendDto; onclose: () => void } =
     $props();
 
-  const v2 = isUiV2();
   const recipients = $derived(
     send.recipientCount === 1
       ? m.admin_recipient_count_one({ count: send.recipientCount })
@@ -35,15 +29,11 @@
 
 <Modal
   title={send.title}
-  eyebrow={v2
-    ? undefined
-    : `${formatDateTime(send.sentAt, DATETIME_NUMERIC_OPTIONS)} · ${recipients}`}
-  description={v2
-    ? m.admin_newsletter_sent_line({
-        date: formatDateTime(send.sentAt, DATETIME_LONG_OPTIONS),
-        recipients,
-      })
-    : undefined}
+  eyebrow={undefined}
+  description={m.admin_newsletter_sent_line({
+    date: formatDateTime(send.sentAt, DATETIME_LONG_OPTIONS),
+    recipients,
+  })}
   wide
   {onclose}>
   <div class="flex flex-col gap-3">
@@ -53,7 +43,7 @@
         queryKey={keys.admin.newsletterPreview(send.id, locale)} />
     {:else if previewQuery.data}
       <div
-        class="border-border bg-surface-2 v2:rounded-[14px] v2:border-0 overflow-hidden rounded-xl border">
+        class="border-border bg-surface-2 overflow-hidden rounded-[14px] border-0">
         <iframe
           title={m.admin_newsletter_preview_title({ title: send.title })}
           sandbox=""
@@ -65,18 +55,16 @@
       </div>
     {/if}
     <div
-      class="v2:md:flex-nowrap v2:gap-5 flex flex-wrap items-center justify-between gap-2">
-      <p class="text-dim v2:text-soft v2:text-sm text-xs">
+      class="flex flex-wrap items-center justify-between gap-5 md:flex-nowrap">
+      <p class="text-soft text-sm">
         {m.admin_newsletter_preview_note()}
       </p>
       <a
-        class={v2
-          ? "btn btn-ghost shrink-0"
-          : "link-accent text-sm font-semibold"}
+        class="btn btn-ghost shrink-0"
         href={`${CHANGELOG_URL}/${encodeURIComponent(send.quackbackChangelogId)}`}
         target="_blank"
         rel="noopener noreferrer">
-        {#if v2}<Icon name="external" class="h-4 w-4" />{/if}
+        <Icon name="external" class="h-4 w-4" />
         {m.admin_changelog_open()}
       </a>
     </div>

@@ -62,16 +62,11 @@ it("reports a failed resume instead of silently swallowing the error", async () 
     ),
   );
   const error = vi.spyOn(toast, "error").mockImplementation(() => "");
-  const { container } = renderWithQuery(ResumeWidget, {
+  renderWithQuery(ResumeWidget, {
     size: { width: 640, height: 320 },
   });
   await screen.findAllByText("Dark");
-  await waitFor(() =>
-    expect(container.querySelector("button.btn-primary")).not.toBeNull(),
-  );
-  await userEvent.click(
-    container.querySelector<HTMLButtonElement>("button.btn-primary")!,
-  );
+  await userEvent.click(screen.getAllByRole("button", { name: /S01E02/ })[0]);
   await waitFor(() => expect(error).toHaveBeenCalled());
   error.mockRestore();
 });

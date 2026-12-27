@@ -1,12 +1,8 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import Lightbox from "./Lightbox.svelte";
-
-beforeEach(() => applyUiVersion(true));
-afterEach(() => applyUiVersion(false));
 
 it("goes straight to the image whose thumbnail is pressed", async () => {
   render(Lightbox, {

@@ -15,7 +15,6 @@
   import { formatDateTime, formatDurationMs } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import { IMPORT_SOURCE_BRANDS } from "#lib/constants/import-sources.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "#lib/ui/Icon.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import type { ImportSource } from "@loomkeep/shared/contracts";
@@ -26,7 +25,7 @@
     refetchInterval: (data) => (data?.status === "RUNNING" ? 5000 : false),
   }));
   const run = $derived(query.data);
-  const v2 = isUiV2();
+
   const source = $derived(
     run
       ? (IMPORTS_DEFINITION[run.sourceId as ImportSource]?.label ??
@@ -40,7 +39,7 @@
 
   // The outcome is the title, the rest of the run its line.
   const title = $derived.by(() => {
-    if (!v2 || !run) return m.admin_imports_details();
+    if (!run) return m.admin_imports_details();
     if (run.phase === "analyze")
       return m.admin_imports_title_analyzing({ source });
     if (run.status === "RUNNING")
@@ -50,7 +49,7 @@
       : m.admin_imports_title_done({ source });
   });
   const line = $derived.by(() => {
-    if (!v2 || !run) return undefined;
+    if (!run) return undefined;
     const account = run.identifier ?? m.admin_deleted_account();
     const date = formatDateTime(run.startedAt);
     return run.finishedAt
@@ -77,9 +76,7 @@
     states.map((value) => {
       const count =
         run?.details?.items.filter((item) => item.state === value).length ?? 0;
-      return v2
-        ? { value, label: labels[value](), count }
-        : { value, label: `${labels[value]()} (${count})` };
+      return { value, label: labels[value](), count };
     }),
   );
   const STATE_MARK = {
@@ -112,110 +109,16 @@
 <Modal
   {title}
   description={line}
-  leading={v2 && run ? mark : undefined}
-  actions={v2 ? undefined : closing}
+  leading={run ? mark : undefined}
+  actions={undefined}
   {onclose}
   wide>
   {#if query.error}<Banner variant="error">{query.error}</Banner>
   {:else if query.loading}<p role="status">{m.common_loading()}</p>
-  {:else if run && v2}
-    {@render outcome(run)}
   {:else if run}
-    <dl class="grid grid-cols-2 gap-4 text-sm">
-      <div>
-        <dt class="text-dim">{m.admin_imports_source()}</dt>
-        <dd>
-          {IMPORTS_DEFINITION[run.sourceId as keyof typeof IMPORTS_DEFINITION]
-            ?.label ?? run.sourceId}
-        </dd>
-      </div>
-      <div>
-        <dt class="text-dim">{m.common_status()}</dt>
-        <dd>
-          {run.phase === "analyze"
-            ? m.import_analyzing()
-            : run.status === "RUNNING"
-              ? m.admin_jobs_running()
-              : run.status === "SUCCESS"
-                ? m.admin_successful()
-                : m.common_failure()}
-        </dd>
-      </div>
-      <div>
-        <dt class="text-dim">{m.common_account()}</dt>
-        <dd class="break-words">
-          {run.identifier ?? m.admin_deleted_account()}
-        </dd>
-      </div>
-      <div>
-        <dt class="text-dim">{m.admin_date_from()}</dt>
-        <dd>{formatDateTime(run.startedAt)}</dd>
-      </div>
-      <div>
-        <dt class="text-dim">{m.admin_imports_duration()}</dt>
-        <dd>
-          {run.finishedAt
-            ? formatDurationMs(
-                new Date(run.finishedAt).getTime() -
-                  new Date(run.startedAt).getTime(),
-              )
-            : m.admin_jobs_running()}
-        </dd>
-      </div>
-      <div>
-        <dt class="text-dim">{m.admin_imports_overwrite()}</dt>
-        <dd>{run.overwrite ? m.common_yes() : m.common_no()}</dd>
-      </div>
-    </dl>
-    {#if run.error}<Banner variant="error" class="mt-4">
-        <p class="break-words whitespace-pre-wrap">{run.error}</p>
-      </Banner>{/if}
-    {#if run.details?.report}
-      <ul class="mt-4 grid grid-cols-2 gap-3">
-        {#each run.details.report.tiles as tile, i (i)}<li class="card p-3">
-            <strong>{tile.value}</strong>
-            <p class="text-dim text-sm">{importReportLabel(tile)}</p>
-          </li>{/each}
-      </ul>
-    {:else if importRunFigures(run)}<p class="mt-4 text-sm">
-        {importRunFigures(run)}
-      </p>{/if}
-    {#if run.details}
-      <p class="text-dim mt-5 text-sm">{m.admin_imports_selection_help()}</p>
-      <Tabs
-        swipe={false}
-        class="my-3"
-        {tabs}
-        current={activeState}
-        onSelect={selectState}
-        label={m.common_status()}
-        idPrefix="admin-import-detail" />
-      <TabPanels current={activeState} idPrefix="admin-import-detail">
-        <ul class="divide-border divide-y text-sm">
-          {#each items.slice(0, visible) as item, i (i)}<li
-              class="py-2 break-words">
-              {item.title}
-            </li>{:else}<li class="text-dim py-3">
-              {m.admin_no_data()}
-            </li>{/each}
-        </ul>
-        {#if items.length > visible}<button
-            class="btn btn-ghost mt-3"
-            onclick={() => (visible += 100)}>
-            {m.common_load_more()}
-          </button>{/if}
-      </TabPanels>
-    {:else}<p class="text-dim mt-5 text-sm">
-        {run.phase === "analyze"
-          ? m.import_analyzing()
-          : m.admin_imports_legacy_details()}
-      </p>{/if}
+    {@render outcome(run)}
   {/if}
 </Modal>
-
-{#snippet closing()}
-  <button class="btn btn-ghost" onclick={onclose}>{m.common_close()}</button>
-{/snippet}
 
 {#snippet outcome(run: AdminImportDetailDto)}
   {@const figures = importRunFigures(run)}

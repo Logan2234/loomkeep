@@ -10,8 +10,8 @@ export function createManifest(locale: Locale) {
     lang: locale,
     dir: "ltr",
     categories: ["entertainment"],
-    theme_color: "#0c0d10",
-    background_color: "#0c0d10",
+    theme_color: "#0e0f13",
+    background_color: "#0e0f13",
     display: "standalone",
     start_url: "/app",
     // Android's share sheet (installed PWA only; iOS has no Web Share

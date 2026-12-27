@@ -17,7 +17,7 @@
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
 
-  // The V2's library: one row per domain, what it holds and what was made of
+  // The library: one row per domain, what it holds and what was made of
   // it. The period only changes the latter.
   let {
     username,

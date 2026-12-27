@@ -9,9 +9,8 @@
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import type { AccountSecurityEventDto } from "#lib/api/generated/contracts.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { DAY_SECTION_TITLE, daySection } from "#lib/ui/day-sections.js";
-  import { formatDate, formatDateTime, formatTime } from "#lib/ui/format.js";
+  import { formatDate, formatTime } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import { type SecurityEventType } from "@loomkeep/shared/enums";
@@ -148,111 +147,67 @@
       <p class="text-sm">{m.settings_activity_empty_body()}</p>
     </EmptyState>
   {:else}
-    {#if isUiV2()}
-      <div class="flex flex-col gap-7">
-        {#each activityDays(events) as { day, rows } (day.getTime())}
-          <section>
-            <h2 class="setting-title mb-3 first-letter:uppercase">
-              {dayName(day)}
-            </h2>
-            <ul class="setting-list">
-              {#each rows as row (row.kind === "event" ? row.event.id : row.events[0].id)}
-                {#if row.kind === "event"}
-                  <li class="flex items-center gap-4 p-4">
-                    {@render line(row.event)}
-                  </li>
-                {:else if row.events.length === 1}
-                  <li class="flex items-center gap-4 p-4">
-                    {@render line(row.events[0])}
-                  </li>
-                {:else}
-                  <li class="p-0!">
-                    <details class="group">
-                      <summary
-                        class="hover:bg-surface-2 flex cursor-pointer list-none items-center gap-4 rounded-[inherit] p-4 transition-colors [&::-webkit-details-marker]:hidden">
-                        <span class="setting-mark">
-                          <Icon name="warning" class="text-danger h-5 w-5" />
+    <div class="flex flex-col gap-7">
+      {#each activityDays(events) as { day, rows } (day.getTime())}
+        <section>
+          <h2 class="setting-title mb-3 first-letter:uppercase">
+            {dayName(day)}
+          </h2>
+          <ul class="setting-list">
+            {#each rows as row (row.kind === "event" ? row.event.id : row.events[0].id)}
+              {#if row.kind === "event"}
+                <li class="flex items-center gap-4 p-4">
+                  {@render line(row.event)}
+                </li>
+              {:else if row.events.length === 1}
+                <li class="flex items-center gap-4 p-4">
+                  {@render line(row.events[0])}
+                </li>
+              {:else}
+                <li class="p-0!">
+                  <details class="group">
+                    <summary
+                      class="hover:bg-surface-2 flex cursor-pointer list-none items-center gap-4 rounded-[inherit] p-4 transition-colors [&::-webkit-details-marker]:hidden">
+                      <span class="setting-mark">
+                        <Icon name="warning" class="text-danger h-5 w-5" />
+                      </span>
+                      <span class="min-w-0 flex-1">
+                        <span class="text-danger block font-semibold">
+                          {m.settings_activity_failed_many({
+                            count: row.events.length,
+                          })}
                         </span>
-                        <span class="min-w-0 flex-1">
-                          <span class="text-danger block font-semibold">
-                            {m.settings_activity_failed_many({
-                              count: row.events.length,
-                            })}
-                          </span>
-                          <span class="text-dim block text-sm">
-                            {m.settings_activity_failed_from({
-                              device: deviceOf(row.events[0]),
-                            })}
-                          </span>
+                        <span class="text-dim block text-sm">
+                          {m.settings_activity_failed_from({
+                            device: deviceOf(row.events[0]),
+                          })}
                         </span>
-                        <Icon
-                          name="chevron-down"
-                          class="text-dim h-4.5 w-4.5 shrink-0 transition-[rotate] duration-200 group-open:rotate-180 motion-reduce:transition-none" />
-                      </summary>
-                      <ul class="text-dim pr-4 pb-3 pl-18 text-sm">
-                        {#each row.events as refused (refused.id)}
-                          <li class="py-1.5">
-                            {joinWords(
-                              m.settings_activity_at({
-                                time: formatTime(refused.createdAt),
-                              }),
-                              refused.ip &&
-                                m.settings_activity_address({ ip: refused.ip }),
-                            )}
-                          </li>
-                        {/each}
-                      </ul>
-                    </details>
-                  </li>
-                {/if}
-              {/each}
-            </ul>
-          </section>
-        {/each}
-      </div>
-    {:else}
-      <ul class="setting-list">
-        {#each events as event (event.id)}
-          {@const alert = ALERTS.has(event.type)}
-          <li class="flex items-start gap-4 p-4">
-            <span class="setting-mark">
-              <Icon
-                name={iconFor(event.type)}
-                class="v2:mt-0 mt-0.5 h-5 w-5 shrink-0 {alert
-                  ? 'text-danger'
-                  : 'text-dim v2:text-soft'}" />
-            </span>
-            <div class="min-w-0 flex-1">
-              <p class="font-semibold {alert ? 'text-danger' : ''}">
-                {LABELS[event.type as ShownType]}
-              </p>
-              {#if event.detail}
-                <p class="text-fg truncate text-sm">{event.detail}</p>
+                      </span>
+                      <Icon
+                        name="chevron-down"
+                        class="text-dim h-4.5 w-4.5 shrink-0 transition-[rotate] duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+                    </summary>
+                    <ul class="text-dim pr-4 pb-3 pl-18 text-sm">
+                      {#each row.events as refused (refused.id)}
+                        <li class="py-1.5">
+                          {joinWords(
+                            m.settings_activity_at({
+                              time: formatTime(refused.createdAt),
+                            }),
+                            refused.ip &&
+                              m.settings_activity_address({ ip: refused.ip }),
+                          )}
+                        </li>
+                      {/each}
+                    </ul>
+                  </details>
+                </li>
               {/if}
-              <p
-                class="text-dim mt-0.5 flex flex-wrap items-center gap-x-2 text-sm">
-                <time class="timecode" datetime={event.createdAt}>
-                  {formatDateTime(event.createdAt)}
-                </time>
-                <span aria-hidden="true" class="bg-dim h-1 w-1 rounded-full"
-                ></span>
-                <span>
-                  {deviceLabel(event.userAgent, m.settings_sessions_device) ??
-                    m.settings_sessions_unknown_device()}
-                </span>
-                {#if event.ip}
-                  <span aria-hidden="true" class="bg-dim h-1 w-1 rounded-full"
-                  ></span>
-                  <span class="font-mono text-xs">
-                    {m.settings_activity_ip({ ip: event.ip })}
-                  </span>
-                {/if}
-              </p>
-            </div>
-          </li>
-        {/each}
-      </ul>
-    {/if}
+            {/each}
+          </ul>
+        </section>
+      {/each}
+    </div>
 
     {#if eventsQuery.hasNextPage}
       <LoadMoreButton query={eventsQuery} class="btn btn-ghost mt-4 w-full" />

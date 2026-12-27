@@ -45,7 +45,7 @@ const SAGA: BookSagaDto = {
 };
 
 describe("BookSagaSection", () => {
-  it("numbers the volumes as the series does and counts the ones read", () => {
+  it("lists the volumes and counts the ones read", () => {
     renderWithQuery(BookSagaSection, {
       saga: SAGA,
       sagaKey: ["books", "saga", "OL326110L", true],
@@ -53,10 +53,9 @@ describe("BookSagaSection", () => {
       entryStatus: "READING",
     });
 
-    expect(screen.getByRole("heading", { name: "Harry Potter" })).toBeTruthy();
-    expect(screen.getByLabelText("04 · La Coupe de feu")).toBeTruthy();
-    expect(screen.getByText("1")).toBeTruthy();
-    expect(screen.getByText("/3")).toBeTruthy();
+    const heading = screen.getByRole("heading", { name: /Harry Potter/ });
+    expect(heading.textContent).toMatch(/1\D+3/);
+    expect(screen.getByRole("link", { name: "La Coupe de feu" })).toBeTruthy();
   });
 
   it("adds an untracked volume to the to-read list", async () => {

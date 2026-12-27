@@ -1,5 +1,4 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -108,8 +107,7 @@ describe("SegmentedControl", () => {
     expect(props.onChange).not.toHaveBeenCalled();
   });
 
-  it("slides one mark to the chosen segment in the V2", async () => {
-    applyUiVersion(true);
+  it("slides one mark to the chosen segment", async () => {
     // happy-dom lays nothing out: each segment is 80 wide, one after the other.
     const width = vi
       .spyOn(HTMLElement.prototype, "offsetWidth", "get")
@@ -131,11 +129,9 @@ describe("SegmentedControl", () => {
 
     width.mockRestore();
     left.mockRestore();
-    applyUiVersion(false);
   });
 
   it("marks a segment on the line it wrapped to, and that line only", async () => {
-    applyUiVersion(true);
     const place = { offsetWidth: 80, offsetTop: 42, offsetHeight: 36 };
     const mocks = Object.entries(place).map(([key, px]) =>
       vi
@@ -153,6 +149,5 @@ describe("SegmentedControl", () => {
     });
 
     for (const mock of mocks) mock.mockRestore();
-    applyUiVersion(false);
   });
 });

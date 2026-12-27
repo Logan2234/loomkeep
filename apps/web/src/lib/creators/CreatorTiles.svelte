@@ -13,7 +13,7 @@
   import { fade } from "svelte/transition";
   import { workHref } from "./creator-href";
 
-  // The works on a V2 creator's page, each with the viewer's status or a
+  // The works on a creator's page, each with the viewer's status or a
   // button to add it.
   let {
     works,

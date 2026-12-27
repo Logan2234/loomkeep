@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The "⋯" of a saga, in the V2's list and on a work's page.
+  // The "⋯" of a saga, in the list and on a work's page.
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { m } from "#lib/paraglide/messages.js";

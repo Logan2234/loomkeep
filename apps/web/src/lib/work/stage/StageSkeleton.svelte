@@ -2,7 +2,7 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import StageBack from "./StageBack.svelte";
 
-  // A V2 page built on `WorkStage`, loading: the same shapes in the same
+  // A page built on `WorkStage`, loading: the same shapes in the same
   // places, so that nothing jumps and a tapped cover flies to where it lands.
   let {
     backHref,

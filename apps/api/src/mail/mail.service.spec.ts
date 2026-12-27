@@ -7,11 +7,9 @@ import { DEFAULT_INSTANCE_SETTINGS } from "@loomkeep/shared/contracts";
 import { Logger } from "@nestjs/common";
 import nodemailer from "nodemailer";
 import { vi, type Mock } from "vitest";
-import {
-  setStoredInstanceSettings,
-  setStoredUiV2Emails,
-} from "../instance-settings/instance-settings.store";
+import { setStoredInstanceSettings } from "../instance-settings/instance-settings.store";
 import type { QuotaTrackerService } from "../quota/quota-tracker.service";
+import { escapeHtml } from "./mail-html";
 import { MAIL_COPY } from "./mail.i18n";
 import { MailService } from "./mail.service";
 
@@ -116,7 +114,7 @@ describe("MailService", () => {
       const occurredAt = "2024-05-12T10:15:00Z";
       const date = new Intl.DateTimeFormat(
         { fr: "fr-FR", en: "en-US", it: "it-IT" }[locale],
-        { dateStyle: "long", timeStyle: "long", timeZone: "UTC" },
+        { dateStyle: "full", timeStyle: "short", timeZone: "UTC" },
       ).format(new Date(occurredAt));
 
       for (const key of [
@@ -131,8 +129,8 @@ describe("MailService", () => {
         const preview = service.renderTemplatePreview(key, locale, {
           occurredAt,
         })!;
-        expect(preview.text, key).toContain(
-          MAIL_COPY[locale].layout.eventAt(date),
+        expect(preview.text.toLowerCase(), key).toContain(
+          `${date} UTC`.toLowerCase(),
         );
         expect(preview.html, key).toContain("2024");
         expect(preview.text, key).toMatch(/UTC/);
@@ -240,7 +238,7 @@ describe("MailService", () => {
     const preview = service.renderTemplatePreview("welcome")!;
     setStoredInstanceSettings(DEFAULT_INSTANCE_SETTINGS);
 
-    expect(preview.html).toContain("Chez &lt;nous&gt;</a>");
+    expect(preview.html).toContain("Chez &lt;nous&gt;</td>");
     expect(preview.html).toContain("mailto:help@media.example");
   });
 
@@ -917,8 +915,7 @@ describe("MailService template gallery", () => {
     const newsletter = service.renderTemplatePreview("newsletter")!.html;
     const digest = service.renderTemplatePreview("episodeDigest")!.html;
     const classic = service.renderTemplatePreview("welcome")!.html;
-    const footer = (html: string) =>
-      html.slice(html.indexOf('class="email-footer"'));
+    const footer = (html: string) => html.slice(html.indexOf("</h1>"));
     expect(footer(newsletter)).toContain("/unsubscribe?token=preview-token");
     expect(footer(newsletter)).toContain("/app/settings/communications");
     expect(
@@ -976,29 +973,28 @@ describe("MailService template gallery", () => {
 
       for (const { key } of service.listTemplates()) {
         const html = service.renderTemplatePreview(key, locale)!.html;
-        expect(html, key).toContain('class="email-header"');
-        expect(html, key).toContain('class="email-footer"');
+        expect(html, key).toContain('class="lk-card"');
         expect(html, key).not.toContain("undefined");
       }
     },
   );
 
-  it.each([
-    ["fr", "Ne partage jamais ce code"],
-    ["en", "Never share this code"],
-    ["it", "Non condividere mai questo codice"],
-  ])("includes code safety instructions in %s", (locale, instruction) => {
-    const service = new MailService(quota);
+  it.each(["fr", "en", "it"] as const)(
+    "includes code safety instructions in %s",
+    (locale) => {
+      const instruction = MAIL_COPY[locale].layout.codeSafety;
+      const service = new MailService(quota);
 
-    for (const key of ["emailChangeCode", "mfaEmailCode"]) {
-      const preview = service.renderTemplatePreview(key, locale)!;
-      expect(preview.html).toContain(instruction);
-      expect(preview.text).toContain(instruction);
-    }
+      for (const key of ["emailChangeCode", "mfaEmailCode"]) {
+        const preview = service.renderTemplatePreview(key, locale)!;
+        expect(preview.html).toContain(escapeHtml(instruction));
+        expect(preview.text).toContain(instruction);
+      }
 
-    const changed = service.renderTemplatePreview("emailChangedNew", locale)!;
-    expect(changed.text).toContain("mailto:contact@loomkeep.app");
-  });
+      const changed = service.renderTemplatePreview("emailChangedNew", locale)!;
+      expect(changed.text).toContain("mailto:contact@loomkeep.app");
+    },
+  );
 
   it("sends a rendered template to the given address", async () => {
     process.env.SMTP_HOST = "smtp.example.com";
@@ -1239,16 +1235,14 @@ describe("MailService template gallery", () => {
     });
   });
 
-  describe("for an account with the V2", () => {
-    beforeEach(() => setStoredUiV2Emails("lea@example.com"));
-    afterEach(() => setStoredUiV2Emails(""));
-
+  describe("what the recipient reads", () => {
     const sent = async (
       email: string,
       send: (
         service: MailService,
-        recipient: { email: string; locale: string; timezone: string },
+        recipient: { email: string; locale: string; timezone?: string },
       ) => Promise<unknown>,
+      timezone: string | null = "Europe/Paris",
     ) => {
       process.env.SMTP_HOST = "smtp.example.com";
       process.env.SMTP_USER = "user";
@@ -1260,7 +1254,7 @@ describe("MailService template gallery", () => {
       await send(new MailService(quota), {
         email,
         locale: "fr",
-        timezone: "Europe/Paris",
+        timezone: timezone ?? undefined,
       });
       return sendMail.mock.calls[0][0] as { html: string; text: string };
     };
@@ -1277,15 +1271,14 @@ describe("MailService template gallery", () => {
           "203.0.113.42",
           new Date("2026-10-03T10:15:00Z"),
         );
-      const v2 = await sent("Lea@example.com", login);
-      expect(v2.html).toContain("Samedi 3 octobre 2026 à 12:15");
-      expect(v2.html).toContain("prefers-color-scheme:dark");
-      expect(v2.text).toContain("Adresse IP 203.0.113.42");
-      expect(v2.text).toContain("Chrome sur Windows");
+      const { html, text } = await sent("lea@example.com", login);
+      expect(html).toContain("Samedi 3 octobre 2026 à 12:15");
+      expect(html).toContain("prefers-color-scheme:dark");
+      expect(text).toContain("Adresse IP 203.0.113.42");
+      expect(text).toContain("Chrome sur Windows");
 
-      const v1 = await sent("bob@example.com", login);
-      expect(v1.html).toContain("10:15:00 UTC");
-      expect(v1.html).not.toContain("prefers-color-scheme:dark");
+      const elsewhere = await sent("bob@example.com", login, null);
+      expect(elsewhere.html).toContain("Samedi 3 octobre 2026 à 10:15 UTC");
     });
 
     it("shows the releases' covers and spells out the episode", async () => {
@@ -1324,12 +1317,7 @@ describe("MailService template gallery", () => {
       const service = new MailService(quota);
 
       for (const { key } of service.listTemplates()) {
-        const { html, text } = service.renderTemplatePreview(
-          key,
-          locale,
-          undefined,
-          "lea@example.com",
-        )!;
+        const { html, text } = service.renderTemplatePreview(key, locale)!;
         expect(html, key).toContain("lk-card");
         expect(`${html}${text}`, key).not.toMatch(
           /undefined|\[object|Invalid Date/,

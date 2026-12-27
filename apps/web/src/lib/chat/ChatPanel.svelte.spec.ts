@@ -5,7 +5,6 @@ import type {
 import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
@@ -147,12 +146,11 @@ describe("ChatPanel", () => {
     );
 
     expect(
-      await screen.findByText("https://loomkeep.test/register?invite=abc"),
+      await screen.findByRole("button", { name: m.common_copy_link() }),
     ).toBeTruthy();
   });
 
-  it("goes from the list to a conversation and back, in the V2", async () => {
-    applyUiVersion(true);
+  it("goes from the list to a conversation and back", async () => {
     chat.show();
     const user = userEvent.setup();
     renderWithQuery(ChatPanel, {});
@@ -165,6 +163,5 @@ describe("ChatPanel", () => {
 
     expect(chat.activeId).toBeNull();
     expect(chat.open).toBe(true);
-    applyUiVersion(false);
   });
 });

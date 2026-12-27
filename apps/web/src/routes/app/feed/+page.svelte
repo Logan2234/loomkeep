@@ -10,10 +10,8 @@
   import { keys } from "#lib/api/keys.js";
   import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { DAY_SECTION_TITLE, groupByDay } from "#lib/ui/day-sections.js";
   import FeedRow from "#lib/social/FeedRow.svelte";
-  import ActivityItem from "#lib/social/ActivityItem.svelte";
   import MemberSuggestionStrip from "#lib/social/MemberSuggestionStrip.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
@@ -32,8 +30,6 @@
 
   type Tab = "ALL" | Domain;
 
-  const v2 = isUiV2();
-
   // A few activities in, so the strip doesn't push the feed itself away.
   const SUGGESTIONS_AFTER = 3;
 
@@ -43,7 +39,7 @@
   const tabs = $derived<
     (SelectOption<Tab> & { disabled?: boolean; icon?: IconName })[]
   >([
-    { value: "ALL", label: v2 ? m.search_tab_all() : m.common_all() },
+    { value: "ALL", label: m.search_tab_all() },
     ...domainTabs.map((value) => ({
       value,
       label: DOMAINS[value].label,
@@ -86,29 +82,29 @@
   });
 </script>
 
-<div class="v2:max-w-3xl v2:px-5 mx-auto max-w-2xl px-4 py-6 md:py-8">
+<div class="mx-auto max-w-3xl px-5 py-6 md:py-8">
   <PageHeader
     back="/app"
     backInHistory
     backOnPhoneOnly
-    icon={v2 ? "activity" : "users"}
+    icon="activity"
     title={m.common_activity_feed()}>
     {#snippet actions()}
       <a
         href="/app/search?type=MEMBERS"
-        aria-label={v2 ? m.members_find_friends() : undefined}
-        class="group/find btn btn-ghost v2:max-md:px-3 v2:md:max-xl:mr-14 shrink-0">
+        aria-label={m.members_find_friends()}
+        class="group/find btn btn-ghost shrink-0 max-md:px-3 md:max-xl:mr-14">
         <Icon
           name="user-plus"
           class="h-4 w-4 transition-[scale] duration-150 group-hover/find:scale-110 motion-reduce:transition-none" />
-        <span class="v2:max-md:hidden">{m.members_find_friends()}</span>
+        <span class="max-md:hidden">{m.members_find_friends()}</span>
       </a>
     {/snippet}
   </PageHeader>
 
   {#if domainTabs.length > 1}
     <Tabs
-      class="v2:mb-7 mb-5"
+      class="mb-7"
       label={m.common_activity_feed()}
       {tabs}
       current={domain ?? "ALL"}
@@ -128,34 +124,21 @@
       </EmptyState>
       <MemberSuggestionStrip />
     {:else}
-      {#if v2}
-        {#each sections as day (day.section)}
-          <section class="pb-7">
-            <h2 class="mb-1 text-xl font-bold">
-              {DAY_SECTION_TITLE[day.section]()}
-            </h2>
-            <ul>
-              {#each day.entries as event (event.id)}
-                <FeedRow {event} />
-              {/each}
-            </ul>
-          </section>
-          {#if !domain && day.section === suggestionsAfter}
-            <MemberSuggestionStrip />
-          {/if}
-        {/each}
-      {:else}
-        <ul class="flex flex-col gap-2">
-          {#each feed.data as event, i (event.id)}
-            <ActivityItem {event} />
-            {#if !domain && i === Math.min(SUGGESTIONS_AFTER, feed.data.length) - 1}
-              <li class="list-none">
-                <MemberSuggestionStrip />
-              </li>
-            {/if}
-          {/each}
-        </ul>
-      {/if}
+      {#each sections as day (day.section)}
+        <section class="pb-7">
+          <h2 class="mb-1 text-xl font-bold">
+            {DAY_SECTION_TITLE[day.section]()}
+          </h2>
+          <ul>
+            {#each day.entries as event (event.id)}
+              <FeedRow {event} />
+            {/each}
+          </ul>
+        </section>
+        {#if !domain && day.section === suggestionsAfter}
+          <MemberSuggestionStrip />
+        {/if}
+      {/each}
 
       {#if feed.hasNextPage}
         <div class="mt-4 flex justify-center">

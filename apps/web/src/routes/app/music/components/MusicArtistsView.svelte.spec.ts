@@ -4,14 +4,13 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createRawSnippet } from "svelte";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import MusicArtistsView from "./MusicArtistsView.svelte";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
@@ -134,9 +133,10 @@ describe("MusicArtistsView (MUS-32)", () => {
     );
     renderWithQuery(MusicArtistsView, { modeSwitch });
     await screen.findByText("Daft Punk");
-    const search = screen.getByLabelText(m.library_filter_placeholder());
-
     layout.compact = false;
+    const search = await screen.findByRole("searchbox", {
+      name: m.library_filter_placeholder(),
+    });
     await userEvent.keyboard("/");
     expect(document.activeElement).toBe(search);
 
@@ -214,9 +214,7 @@ describe("MusicArtistsView (MUS-32)", () => {
     expect(screen.queryByText("がらくた")).toBeNull();
   });
 
-  it("shows the V2's tiles with what was heard, and still adds the next album", async () => {
-    applyUiVersion(true);
-    onTestFinished(() => applyUiVersion(false));
+  it("shows the tiles with what was heard, and still adds the next album", async () => {
     const added = vi.fn();
     server.use(
       http.get(apiUrl("/music/artists"), () => HttpResponse.json(ARTISTS)),

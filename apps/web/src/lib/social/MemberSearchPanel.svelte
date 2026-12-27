@@ -23,12 +23,11 @@
 
 {#snippet block(title: string, members: MemberDto[], followedSince = false)}
   <section in:fade={{ duration: reduced ? 0 : 160 }}>
-    <h2
-      class="text-dim v2:text-fg v2:font-display v2:px-0 v2:text-xl v2:font-bold mb-1.5 px-1 text-sm font-semibold">
+    <h2 class="text-fg font-display mb-1.5 px-0 text-xl font-bold">
       {title}
     </h2>
     <ul
-      class="bg-surface v2:grid v2:grid-cols-[minmax(0,1fr)] v2:gap-x-12 v2:rounded-none v2:bg-transparent v2:p-0 v2:md:grid-cols-[repeat(2,minmax(0,1fr))] rounded-2xl p-1">
+      class="grid grid-cols-[minmax(0,1fr)] gap-x-12 rounded-none bg-transparent p-0 md:grid-cols-[repeat(2,minmax(0,1fr))]">
       {#each members as member (member.id)}
         <li>
           <MemberRow {member} showFollowedSince={followedSince} />
@@ -38,7 +37,7 @@
   </section>
 {/snippet}
 
-<div class="v2:gap-9 flex flex-col gap-6">
+<div class="flex flex-col gap-9">
   {#if search.typed === null}
     <MemberShortcuts />
     {#if suggestions.data}

@@ -16,7 +16,6 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { cardBar, cardLine } from "#lib/library/card-line.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { MediaQuery } from "svelte/reactivity";
   import { flip } from "svelte/animate";
   import { fade, scale } from "svelte/transition";
@@ -24,7 +23,6 @@
   import Icon from "../ui/Icon.svelte";
   import OwnershipMenuItems from "./OwnershipMenuItems.svelte";
   import Poster from "../work/Poster.svelte";
-  import ProgressBar from "../ui/ProgressBar.svelte";
 
   let {
     items,
@@ -37,7 +35,6 @@
     selection,
     edit,
     onToggleFavorite,
-    compact = false,
   }: {
     items: T[];
     keyOf: (entry: T) => string;
@@ -52,12 +49,11 @@
     /** In-place editing; only offered on the desktop table, outside selection mode. */
     edit?: LibraryInlineEdit<T>;
     onToggleFavorite: (entry: T, next: boolean) => void;
-    compact?: boolean;
   } = $props();
 
   const wide = new MediaQuery(TABLET_QUERY);
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
+
   const editing = $derived(!!edit && !selection.active);
 
   // An editable value reads as plain text until its row is hovered.
@@ -90,16 +86,6 @@
 
   // Without a progress column (games, or one hidden), the status says it.
   const saysProgress = $derived(columns.some((c) => c.kind === "progress"));
-
-  function rowMeta(item: LibraryItemView): string {
-    return joinMeta(
-      compact ? item.subtitle : null,
-      item.status.label,
-      item.rating !== null ? `★ ${formatRating(item.rating)}` : null,
-      item.progress?.label,
-      item.onHold ? pausedLabel(item) : null,
-    );
-  }
 </script>
 
 {#snippet favorite(entry: T, item: LibraryItemView)}
@@ -132,16 +118,11 @@
 {/snippet}
 
 {#snippet onHoldChip(item: LibraryItemView)}
-  {#if item.onHold && v2}
+  {#if item.onHold}
     <span class="text-dim flex items-center gap-1 text-xs whitespace-nowrap">
       <Icon
         name={item.onHold === "ghost" ? "ghost" : "pause"}
         class="h-3.5 w-3.5" />
-      {pausedLabel(item)}
-    </span>
-  {:else if item.onHold}
-    <span
-      class="border-border text-dim rounded border px-1 font-mono text-[0.65rem] whitespace-nowrap">
       {pausedLabel(item)}
     </span>
   {/if}
@@ -273,16 +254,13 @@
 {/snippet}
 
 {#snippet status(item: LibraryItemView)}
-  <span
-    class={v2
-      ? "whitespace-nowrap"
-      : `inline-block rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${item.status.cls}`}>
+  <span class="whitespace-nowrap">
     {item.status.label}
   </span>
 {/snippet}
 
 <!-- The count above its bar, or how long the work is before it starts. -->
-{#snippet progressV2(item: LibraryItemView)}
+{#snippet progress(item: LibraryItemView)}
   {@const bar = cardBar(item)}
   {@const text = item.position?.text ?? item.length}
   {#if text}
@@ -314,12 +292,12 @@
 
 {#if wide.current}
   <div
-    class="border-border bg-surface v2:-mx-2.5 v2:border-0 v2:bg-transparent overflow-x-auto rounded-xl border">
+    class="border-border -mx-2.5 overflow-x-auto rounded-xl border-0 bg-transparent">
     <table class="w-full border-collapse text-sm">
       <thead>
         <tr>
           {#if selection.active}
-            <th scope="col" class="bg-surface-2 v2:bg-transparent w-10 pl-3">
+            <th scope="col" class="w-10 bg-transparent pl-3">
               <input
                 type="checkbox"
                 class="accent-accent h-4 w-4 cursor-pointer"
@@ -333,9 +311,9 @@
             {@const active = column.sort === sort}
             <th
               scope="col"
-              class="bg-surface-2 text-dim v2:bg-transparent px-2.5 text-xs font-semibold whitespace-nowrap {compact
-                ? 'py-2'
-                : 'py-2.5'} {column.numeric ? 'text-right' : 'text-left'}"
+              class="text-dim bg-transparent px-2.5 py-2.5 text-xs font-semibold whitespace-nowrap {column.numeric
+                ? 'text-right'
+                : 'text-left'}"
               aria-sort={active
                 ? reversed
                   ? "ascending"
@@ -363,7 +341,7 @@
             </th>
           {/each}
           {#if !selection.active}
-            <th scope="col" class="bg-surface-2 v2:bg-transparent w-12">
+            <th scope="col" class="w-12 bg-transparent">
               <span class="sr-only">{m.common_favorite()}</span>
             </th>
           {/if}
@@ -374,9 +352,9 @@
           {@const item = itemView(entry)}
           {@const on = selection.active && selection.has(entry)}
           <tr
-            class="group border-border [&:active:not(:has(button:active))]:bg-accent/10 has-[:focus-visible]:bg-surface-2 v2:border-0 cursor-pointer border-t transition-[background-color,box-shadow] has-[:focus-visible]:shadow-[inset_3px_0_0_var(--color-accent)] {on
+            class="group border-border [&:active:not(:has(button:active))]:bg-accent/10 has-[:focus-visible]:bg-surface-2 cursor-pointer border-0 transition-[background-color,box-shadow] has-[:focus-visible]:shadow-[inset_3px_0_0_var(--color-accent)] {on
               ? 'bg-accent/10'
-              : 'hover:bg-surface-2 v2:hover:bg-hover'}"
+              : ' hover:bg-hover'}"
             data-library-item={keyOf(entry)}
             onclick={(e) => onRowClick(e, entry, item.href)}
             animate:flip={{ duration: reduced ? 0 : 250 }}
@@ -387,9 +365,7 @@
             {/if}
             {#each columns as column (column.key)}
               <td
-                class="v2:first:rounded-l-[10px] v2:last:rounded-r-[10px] px-2.5 align-middle {compact
-                  ? 'py-1.5'
-                  : 'py-2'} {column.numeric
+                class="px-2.5 py-2 align-middle first:rounded-l-[10px] last:rounded-r-[10px] {column.numeric
                   ? 'text-right font-mono tabular-nums'
                   : ''} {(column.kind === 'status' &&
                   justSaved(entry, 'status')) ||
@@ -400,30 +376,23 @@
                   : ''}">
                 {#if column.kind === "title"}
                   <div class="flex min-w-48 items-center gap-3">
-                    {#if !compact}
-                      <div class="w-8 shrink-0 overflow-hidden rounded">
-                        <Poster
-                          src={item.imageUrl}
-                          title={item.title}
-                          alt=""
-                          caption={false}
-                          square={item.squareImage} />
-                      </div>
-                    {/if}
-                    <div
-                      class="min-w-0 {compact
-                        ? 'flex items-baseline gap-2'
-                        : ''}">
+                    <div class="w-8 shrink-0 overflow-hidden rounded">
+                      <Poster
+                        src={item.imageUrl}
+                        title={item.title}
+                        alt=""
+                        caption={false}
+                        square={item.squareImage} />
+                    </div>
+
+                    <div class="min-w-0">
                       <a
                         href={item.href}
                         class="hover:text-accent font-semibold transition-colors focus-visible:outline-none">
                         {item.title}
                       </a>
                       {#if item.subtitle}
-                        <span
-                          class="text-dim text-xs {compact
-                            ? 'truncate'
-                            : 'block'}">
+                        <span class="text-dim block text-xs">
                           {item.subtitle}
                         </span>
                       {/if}
@@ -438,26 +407,7 @@
                   {/if}
                   {#if !saysProgress}{@render onHoldChip(item)}{/if}
                 {:else if column.kind === "progress"}
-                  {#if v2}
-                    {@render progressV2(item)}
-                  {:else if item.progress}
-                    <div class="flex min-w-36 items-center gap-2">
-                      <ProgressBar
-                        value={item.progress.percent}
-                        label={m.common_selection_summary({
-                          label: m.common_progress(),
-                          selection: item.title,
-                        })}
-                        class="min-w-16 flex-1" />
-                      <span class="timecode text-xs whitespace-nowrap">
-                        {item.progress.label}
-                      </span>
-                      {@render onHoldChip(item)}
-                    </div>
-                  {:else}
-                    <span class="text-dim">—</span>
-                    {@render onHoldChip(item)}
-                  {/if}
+                  {@render progress(item)}
                 {:else if column.kind === "rating"}
                   {#if editing}
                     {@render ratingEdit(entry, item)}
@@ -486,8 +436,7 @@
               </td>
             {/each}
             {#if !selection.active}
-              <td
-                class="v2:rounded-r-[10px] px-2 {compact ? 'py-0.5' : 'py-1'}">
+              <td class="rounded-r-[10px] px-2 py-1">
                 {@render favorite(entry, item)}
               </td>
             {/if}
@@ -498,17 +447,18 @@
   </div>
 {:else}
   <ul
-    class="border-border bg-surface divide-border v2:-mx-3 v2:divide-y-0 v2:border-0 v2:bg-transparent divide-y overflow-hidden rounded-xl border">
+    class="border-border divide-border -mx-3 divide-y-0 overflow-hidden rounded-xl border-0 bg-transparent">
     {#each items as entry (keyOf(entry))}
       {@const item = itemView(entry)}
       {@const on = selection.active && selection.has(entry)}
+      {@const bar = cardBar(item)}
       <!-- The row click is a pointer shortcut: keyboard users reach the same
            actions through the title link and the checkbox. -->
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
       <li
-        class="[&:active:not(:has(button:active))]:bg-accent/10 has-[:focus-visible]:bg-surface-2 relative flex items-center gap-3 px-3 transition-[background-color,box-shadow] has-[:focus-visible]:shadow-[inset_3px_0_0_var(--color-accent)] {compact
-          ? 'py-2'
-          : 'py-2.5'} {on ? 'bg-accent/10' : 'hover:bg-surface-2'}"
+        class="[&:active:not(:has(button:active))]:bg-accent/10 has-[:focus-visible]:bg-surface-2 relative flex items-center gap-3 px-3 py-2.5 transition-[background-color,box-shadow] has-[:focus-visible]:shadow-[inset_3px_0_0_var(--color-accent)] {on
+          ? 'bg-accent/10'
+          : 'hover:bg-surface-2'}"
         data-library-item={keyOf(entry)}
         onclick={(e) => onRowClick(e, entry, item.href)}
         animate:flip={{ duration: reduced ? 0 : 250 }}
@@ -517,16 +467,16 @@
         {#if selection.active}
           {@render checkbox(entry, item.title)}
         {/if}
-        {#if !compact}
-          <div class="w-9 shrink-0 overflow-hidden rounded">
-            <Poster
-              src={item.imageUrl}
-              title={item.title}
-              alt=""
-              caption={false}
-              square={item.squareImage} />
-          </div>
-        {/if}
+
+        <div class="w-9 shrink-0 overflow-hidden rounded">
+          <Poster
+            src={item.imageUrl}
+            title={item.title}
+            alt=""
+            caption={false}
+            square={item.squareImage} />
+        </div>
+
         <div class="min-w-0 flex-1">
           <a
             href={item.href}
@@ -534,29 +484,18 @@
             {item.title}
           </a>
           <p class="text-dim truncate font-mono text-xs">
-            {v2 ? joinMeta(item.subtitle, cardLine(item).text) : rowMeta(item)}
+            {joinMeta(item.subtitle, cardLine(item).text)}
           </p>
-          {#if v2}
-            {@const bar = cardBar(item)}
-            {#if bar}
+
+          {#if bar}
+            <span
+              class="bg-surface-2 mt-1.5 block h-1 overflow-hidden rounded-full">
               <span
-                class="bg-surface-2 mt-1.5 block h-1 overflow-hidden rounded-full">
-                <span
-                  class="block h-full rounded-full {bar.stopped
-                    ? 'bg-dim'
-                    : 'bg-btn'}"
-                  style="width: {bar.percent}%"></span>
-              </span>
-            {/if}
-          {:else if !compact && item.progress && item.progress.percent < 100}
-            <ProgressBar
-              value={item.progress.percent}
-              height="h-1"
-              label={m.common_selection_summary({
-                label: m.common_progress(),
-                selection: item.title,
-              })}
-              class="mt-1.5" />
+                class="block h-full rounded-full {bar.stopped
+                  ? 'bg-dim'
+                  : 'bg-btn'}"
+                style="width: {bar.percent}%"></span>
+            </span>
           {/if}
         </div>
         {#if !selection.active}

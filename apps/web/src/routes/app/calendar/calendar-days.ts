@@ -126,7 +126,7 @@ export interface CalendarPlan {
   later: CalendarEntryDto[];
 }
 
-/** The days of {@link groupByDay}, as the V2 lays them out. */
+/** The days of {@link groupByDay}, as the page lays them out. */
 export function calendarPlan(days: CalendarDay[]): CalendarPlan {
   const filled = days.filter((day) => day.items.length > 0);
   const inBand = (band: ReturnType<typeof calendarBand>) =>

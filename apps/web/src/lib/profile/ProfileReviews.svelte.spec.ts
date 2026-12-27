@@ -2,7 +2,6 @@ import type { MyReviewDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
@@ -32,17 +31,15 @@ const review = (
   }) as unknown as MyReviewDto;
 
 beforeEach(() => {
-  applyUiVersion(true);
   appConfig.socialEnabled = true;
   auth.user = { enabledDomains: ["MEDIA"] } as unknown as UserDto;
 });
 
 afterEach(() => {
-  applyUiVersion(false);
   auth.user = null;
 });
 
-describe("ProfileReviews in the V2", () => {
+describe("ProfileReviews", () => {
   it("shows the last three, each with who may read it", async () => {
     server.use(
       http.get(apiUrl("/reviews/me"), () =>

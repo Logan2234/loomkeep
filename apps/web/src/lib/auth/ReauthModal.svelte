@@ -14,9 +14,7 @@
   import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
   import { readStorage, writeStorage } from "#lib/ui/local-storage.js";
   import type { IconName } from "#lib/types/icon-name.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { normalizeCodeInput } from "#lib/auth/one-time-code.js";
   import { m } from "#lib/paraglide/messages.js";
   import { reauth } from "#lib/auth/reauth.svelte.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -36,7 +34,6 @@
   let { reason }: { reason: string } = $props();
 
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
 
   const ICONS: Record<ReauthMethod, IconName> = {
     webauthn: "key",
@@ -47,11 +44,6 @@
     webauthn: m.common_security_key,
     totp: m.auth_mfa_totp_label,
     password: m.common_password,
-  };
-  const DESCRIPTIONS: Record<ReauthMethod, () => string> = {
-    webauthn: m.auth_mfa_choose_method_webauthn_desc,
-    totp: m.auth_mfa_choose_method_totp_desc,
-    password: m.reauth_password_desc,
   };
 
   const statusQuery = createApiQuery(() => ({
@@ -67,7 +59,6 @@
     const last = readStorage(STORAGE_KEYS.reauthMethod);
     return methods.find((option) => option === last) ?? methods[0] ?? null;
   });
-  let showOthers = $state(false);
   const others = $derived(methods.filter((option) => option !== method));
 
   let code = $state("");
@@ -117,7 +108,6 @@
 
   function pick(next: ReauthMethod) {
     chosen = next;
-    showOthers = false;
     passkeyCancelled = false;
     confirmMut.reset();
   }
@@ -155,7 +145,7 @@
       </button>
     </div>
   {:else if method}
-    {#if v2 && auth.user}
+    {#if auth.user}
       <div
         class="bg-surface-2 mb-4 flex items-center gap-3 rounded-[14px] px-3.5 py-2.5">
         <Avatar seed={auth.user.username} url={auth.user.avatarUrl} size={36} />
@@ -175,7 +165,7 @@
         in:fly={{ x: 10, duration: reduced ? 0 : 200 }}>
         {#if method === "webauthn"}
           <div
-            class="border-border v2:border-transparent v2:bg-surface-2 flex items-center gap-3 rounded-xl border p-3.5">
+            class="bg-surface-2 flex items-center gap-3 rounded-xl border border-transparent p-3.5">
             <span
               class="bg-accent/15 text-accent relative grid h-11 w-11 shrink-0 place-items-center rounded-full {confirmMut.loading
                 ? 'animate-pulse'
@@ -199,39 +189,15 @@
             {m.reauth_webauthn_use()}
           </button>
         {:else if method === "totp"}
-          {#if v2}
-            <!-- A refused code empties the boxes. -->
-            {#key confirmMut.error}
-              <OtpInput
-                length={OTP_CODE_LENGTH}
-                label={m.common_code()}
-                oninput={(typed) => (code = typed)}
-                oncomplete={() => submit("totp")} />
-            {/key}
-          {:else}
-            <label class="block">
-              <span class="mb-1.5 block text-sm font-semibold">
-                {m.common_code()}
-              </span>
-              <!-- svelte-ignore a11y_autofocus -->
-              <input
-                type="text"
-                name="code"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                enterkeyhint="done"
-                autofocus
-                class="input font-mono text-lg tracking-[0.3em]"
-                placeholder="000000"
-                aria-describedby="reauth-code-hint"
-                disabled={confirmMut.loading}
-                value={code}
-                oninput={(e) => {
-                  code = normalizeCodeInput(e.currentTarget, OTP_CODE_LENGTH);
-                  if (code.length === OTP_CODE_LENGTH) submit("totp");
-                }} />
-            </label>
-          {/if}
+          <!-- A refused code empties the boxes. -->
+          {#key confirmMut.error}
+            <OtpInput
+              length={OTP_CODE_LENGTH}
+              label={m.common_code()}
+              oninput={(typed) => (code = typed)}
+              oncomplete={() => submit("totp")} />
+          {/key}
+
           <p id="reauth-code-hint" class="text-dim text-sm">
             {m.auth_mfa_code_totp_hint()}
           </p>
@@ -254,15 +220,10 @@
                 bind:value={password} />
             </label>
             <div class="flex items-center justify-end gap-2">
-              {#if v2}
-                <span class="text-soft mr-auto text-sm">
-                  {m.reauth_window_short()}
-                </span>
-              {:else}
-                <button type="button" class="btn btn-ghost" onclick={close}>
-                  {m.common_cancel()}
-                </button>
-              {/if}
+              <span class="text-soft mr-auto text-sm">
+                {m.reauth_window_short()}
+              </span>
+
               <button
                 type="submit"
                 class="btn btn-primary"
@@ -279,17 +240,11 @@
       <p class="text-danger mt-3 text-sm" role="alert">{error}</p>
     {/if}
 
-    {#if !v2}
-      <p
-        class="bg-surface-2 text-dim mt-3 flex items-start gap-2 rounded-lg px-3 py-2 text-xs">
-        <Icon name="timer" class="text-accent mt-px h-4 w-4 shrink-0" />
-        {m.reauth_window_note()}
-      </p>
-    {:else if method !== "password"}
+    {#if method !== "password"}
       <p class="text-soft mt-3 text-sm">{m.reauth_window_short()}</p>
     {/if}
 
-    {#if v2 && others.length > 0}
+    {#if others.length > 0}
       <div class="text-dim my-4 flex items-center gap-3 text-sm">
         <span class="bg-border h-px flex-1"></span>
         {m.common_or()}
@@ -310,45 +265,6 @@
           </button>
         {/each}
       </div>
-    {:else if others.length > 0}
-      {#if showOthers}
-        <div
-          class="mt-3 flex flex-col gap-2"
-          in:fly={{ y: -6, duration: reduced ? 0 : 180 }}>
-          <p
-            class="text-dim v2:text-fg v2:mt-2 v2:text-sm text-xs font-semibold">
-            {m.reauth_other_methods()}
-          </p>
-          {#each others as other (other)}
-            <button
-              type="button"
-              class="border-border hover:border-accent hover:bg-accent/5 v2:rounded-[14px] v2:border-transparent v2:bg-surface-2 v2:hover:bg-surface-2-hover flex items-center gap-3 rounded-xl border p-3 text-left transition-colors"
-              onclick={() => pick(other)}>
-              <Icon
-                name={ICONS[other]}
-                class="text-accent v2:text-soft h-5 w-5 shrink-0" />
-              <span class="min-w-0 flex-1">
-                <span class="block text-sm font-semibold">
-                  {NAMES[other]()}
-                </span>
-                <span class="text-dim block text-xs">
-                  {DESCRIPTIONS[other]()}
-                </span>
-              </span>
-              <Icon
-                name="chevron-right"
-                class="text-dim h-4 w-4 shrink-0 {v2 ? '' : 'hidden'}" />
-            </button>
-          {/each}
-        </div>
-      {:else}
-        <button
-          type="button"
-          class="link-accent mt-3 text-sm"
-          onclick={() => (showOthers = true)}>
-          {m.reauth_other_method()}
-        </button>
-      {/if}
     {/if}
   {:else}
     <div class="bg-surface-2 h-24 animate-pulse rounded-xl"></div>

@@ -1,12 +1,11 @@
 import type { StarterCardDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import StarterWall from "./StarterWall.svelte";
 
 const card = (sourceId: string, title: string): StarterCardDto => ({
@@ -56,8 +55,6 @@ function stubDeck({ slowAnswers = false, finished = [0, 4] } = {}) {
 }
 
 describe("StarterWall", () => {
-  afterEach(() => applyUiVersion(false));
-
   it("says the catalog is down, and deals once it is back", async () => {
     stubDeck();
     server.use(
@@ -84,7 +81,9 @@ describe("StarterWall", () => {
     await userEvent.click(
       screen.getByRole("button", { name: new RegExp(m.starter_seen_media()) }),
     );
-    expect(await screen.findByText("01 / 2")).toBeTruthy();
+    expect(
+      await screen.findByText(m.starter_progress({ count: 1, total: 2 })),
+    ).toBeTruthy();
 
     await userEvent.click(
       await screen.findByRole("button", { name: m.starter_undo() }),
@@ -122,8 +121,7 @@ describe("StarterWall", () => {
     expect(
       await screen.findByRole("heading", { name: m.starter_done_title() }),
     ).toBeTruthy();
-    expect(screen.getByText(m.starter_tally_want_media())).toBeTruthy();
-    expect(screen.getByText(m.starter_next_bronze({ lot: 3 }))).toBeTruthy();
+
     await waitFor(() =>
       expect(deck.writes.map((w) => w.path)).toContain("lot"),
     );
@@ -178,7 +176,7 @@ describe("StarterWall", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: m.starter_undo() }),
     );
-    await screen.findByText("00 / 2");
+    await screen.findByText(m.starter_progress({ count: 0, total: 2 }));
     await userEvent.click(seen());
 
     await waitFor(
@@ -223,8 +221,7 @@ describe("StarterWall", () => {
     expect(deck.lots()).toBe(2);
   });
 
-  it("sums the lot up in a sentence in the new interface, the title beside the card", async () => {
-    applyUiVersion(true);
+  it("sums the lot up in a sentence, the title beside the card", async () => {
     stubDeck();
     renderWithQuery(StarterWall, { aside: true, onfinish: vi.fn() });
 

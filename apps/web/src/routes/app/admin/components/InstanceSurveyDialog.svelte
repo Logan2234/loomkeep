@@ -24,7 +24,6 @@
     SURVEY_REASON_LABELS,
   } from "#lib/constants/instance-survey.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -43,7 +42,6 @@
   import { surveyDialog } from "./survey-dialog.svelte.js";
 
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
 
   const survey = createApiQuery(() => ({
     key: keys.admin.survey(),
@@ -232,14 +230,12 @@
 </script>
 
 {#snippet question(title: string, hint?: string)}
-  <legend class="v2:mb-2.5 v2:text-base mb-2 p-0 text-sm font-bold">
+  <legend class="mb-2.5 p-0 text-base font-bold">
     {title}
-    {#if hint && v2}
+    {#if hint}
       <span class="text-dim ml-1 text-sm font-normal">
         {m.admin_survey_several()}
       </span>
-    {:else if hint}
-      <span class="text-dim font-normal">({hint})</span>
     {/if}
   </legend>
 {/snippet}
@@ -253,7 +249,7 @@
     {#each options as option (option.id)}
       <button
         type="button"
-        class={v2 ? "answer" : `chip ${isOn(option.id) ? "chip-on" : ""}`}
+        class="answer"
         aria-pressed={isOn(option.id)}
         onclick={() => pick(option.id)}>
         {option.label}
@@ -409,24 +405,14 @@
 {/snippet}
 
 {#if surveyDialog.open}
-  <!-- The V1 shows them all at once, in the same order. -->
-  {@const STEPS = v2
-    ? [
-        [askAudience, askHosting, askMedia],
-        [askSource, askReasons, askPrevious],
-        [askMissing, askEmail, whatIsSent],
-      ]
-    : [
-        [askAudience, askHosting, askSource, askReasons, askMedia],
-        [askPrevious, askMissing, askEmail, whatIsSent],
-      ]}
+  {@const STEPS = [
+    [askAudience, askHosting, askMedia],
+    [askSource, askReasons, askPrevious],
+    [askMissing, askEmail, whatIsSent],
+  ]}
   <Modal
     title={m.admin_survey_title()}
-    description={sent
-      ? undefined
-      : v2
-        ? m.admin_survey_short_intro()
-        : m.admin_survey_intro()}
+    description={sent ? undefined : m.admin_survey_short_intro()}
     wide
     onclose={close}>
     {#if sent}
@@ -441,35 +427,30 @@
         <p class="text-dim max-w-xs text-sm">{m.admin_survey_thanks_text()}</p>
       </div>
     {:else}
-      {#if v2}
-        <div class="mb-5 flex gap-1.5" aria-hidden="true">
-          {#each STEPS as _, i (i)}
+      <div class="mb-5 flex gap-1.5" aria-hidden="true">
+        {#each STEPS as _, i (i)}
+          <span class="bg-surface-2 h-1.5 flex-1 overflow-hidden rounded-full">
             <span
-              class="bg-surface-2 h-1.5 flex-1 overflow-hidden rounded-full">
-              <span
-                class="bg-accent block h-full origin-left transition-[scale] duration-300 ease-out motion-reduce:transition-none {i <=
-                step
-                  ? 'scale-x-100'
-                  : 'scale-x-0'}"></span>
-            </span>
-          {/each}
-        </div>
-        <p class="sr-only" aria-live="polite">
-          {m.admin_survey_step({ step: step + 1, total: STEPS.length })}
-        </p>
-      {/if}
-      <div class="v2:gap-6 flex flex-col gap-5">
-        {#if v2}
-          {#key step}
-            <div
-              class="flex flex-col gap-6 sm:min-h-72"
-              in:fly={{ x: forward ? 18 : -18, duration: reduced ? 0 : 220 }}>
-              {#each STEPS[step] as ask (ask)}{@render ask()}{/each}
-            </div>
-          {/key}
-        {:else}
-          {#each STEPS.flat() as ask (ask)}{@render ask()}{/each}
-        {/if}
+              class="bg-accent block h-full origin-left transition-[scale] duration-300 ease-out motion-reduce:transition-none {i <=
+              step
+                ? 'scale-x-100'
+                : 'scale-x-0'}"></span>
+          </span>
+        {/each}
+      </div>
+      <p class="sr-only" aria-live="polite">
+        {m.admin_survey_step({ step: step + 1, total: STEPS.length })}
+      </p>
+
+      <div class="flex flex-col gap-6">
+        {#key step}
+          <div
+            class="flex flex-col gap-6 sm:min-h-72"
+            in:fly={{ x: forward ? 18 : -18, duration: reduced ? 0 : 220 }}>
+            {#each STEPS[step] as ask (ask)}{@render ask()}{/each}
+          </div>
+        {/key}
+
         {#if sendMut.error || dismissMut.error}
           <Banner variant="error">{sendMut.error ?? dismissMut.error}</Banner>
         {/if}
@@ -500,7 +481,7 @@
             {m.admin_survey_never()}
           </button>
           <span class="flex-1"></span>
-          {#if v2 && step > 0}
+          {#if step > 0}
             <button type="button" class="btn btn-ghost" onclick={() => go(-1)}>
               {m.common_back()}
             </button>
@@ -509,7 +490,7 @@
               {m.common_later()}
             </button>
           {/if}
-          {#if v2 && step < LAST_STEP}
+          {#if step < LAST_STEP}
             <button type="button" class="btn btn-primary" onclick={() => go(1)}>
               {m.common_next()}
             </button>

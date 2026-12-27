@@ -60,7 +60,7 @@
   import { bookProgress } from "./book-progress";
   import BookSagaSection from "./BookSagaSection.svelte";
 
-  // A book's page in the V2. The route keeps the queries, the mutations and
+  // A book's page. The route keeps the queries, the mutations and
   // the choice of an edition; this lays them out.
   type Patch = Partial<
     Pick<
@@ -78,7 +78,6 @@
     sagaKey,
     editions,
     saving,
-    reviewMeta,
     onAdd,
     onPatch,
     onRemove,
@@ -98,7 +97,6 @@
       onChange: (value: string) => void;
     };
     saving: boolean;
-    reviewMeta: string;
     onAdd: () => void;
     onPatch: (changes: Patch) => void;
     onRemove: () => void;
@@ -291,7 +289,6 @@
         targetType="BOOK"
         targetId={entry.book.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
     <ExternalRatingChips ratings={detail.ratings} />
@@ -380,7 +377,6 @@
         targetType="BOOK"
         targetId={entry.book.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl}
         compact />
     </SideBlock>
@@ -526,7 +522,6 @@
         targetType="BOOK"
         targetId={entry.book.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
   </div>

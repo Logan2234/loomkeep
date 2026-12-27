@@ -1,6 +1,5 @@
 <script lang="ts">
   // The "Œuvres" tab as a list: the sheet's and the full-screen page's.
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { getWorkThreads } from "#lib/api/chat.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -20,8 +19,6 @@
     mode?: "panel" | "full" | "sheet";
     onselect: (work: WorkThreadRef) => void;
   } = $props();
-
-  const v2 = isUiV2();
 
   const threadsQuery = createApiQuery(() => ({
     key: keys.chat.workThreads(),
@@ -47,18 +44,17 @@
 {:else if threads.length === 0}
   <ChatWorksEmpty />
 {:else}
-  {#if v2}
-    <div class={mode === "full" ? "" : "px-4 pb-1.5"}>
-      <ChatSearchField
-        bind:value={search}
-        label={m.reviews_search()}
-        height="h-11.5" />
-    </div>
-  {/if}
+  <div class={mode === "full" ? "" : "px-4 pb-1.5"}>
+    <ChatSearchField
+      bind:value={search}
+      label={m.reviews_search()}
+      height="h-11.5" />
+  </div>
+
   <div
     class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 {mode ===
     'full'
-      ? 'v2:px-0'
+      ? 'px-0'
       : ''}">
     {#each shown as thread (`${thread.targetType}:${thread.targetId}`)}
       <ChatWorkRow

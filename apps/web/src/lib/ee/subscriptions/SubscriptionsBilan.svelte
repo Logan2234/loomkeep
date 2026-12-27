@@ -20,7 +20,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import NewBadge from "#lib/premium/NewBadge.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import {
     formatDate,
@@ -48,7 +47,6 @@
   // A service unwatched this long is pointed out as one to reconsider.
   const IDLE_DAYS = 60;
 
-  const v2 = isUiV2();
   const locale = getLocale();
   const reduced = prefersReducedMotion();
   const eeLock = useEeLock();
@@ -136,7 +134,7 @@
   function colorOf(providerId: number): string {
     const color = colors[providerId];
     if (color) return color;
-    if (!v2) return "var(--color-accent)";
+
     const index = plainLogos.indexOf(providerId);
     return index < 0
       ? "var(--soft)"
@@ -229,26 +227,15 @@
 
   function rowMeta(service: SubscribedServiceDto): string {
     const last = service.lastWatchedAt;
-    if (v2) {
-      return [
-        inPile(service.pileTitles),
-        last &&
-          (isIdle(service)
-            ? m.settings_streaming_bilan_idle_since({ month: sinceMonth(last) })
-            : lastWatched(last)),
-      ]
-        .filter(Boolean)
-        .join(", ");
-    }
-    return joinMeta(
-      m.settings_streaming_bilan_pile({ count: service.pileTitles }),
+    return [
+      inPile(service.pileTitles),
       last &&
         (isIdle(service)
           ? m.settings_streaming_bilan_idle_since({ month: sinceMonth(last) })
-          : m.settings_streaming_bilan_last_watched({
-              when: formatRelative(last, locale),
-            })),
-    );
+          : lastWatched(last)),
+    ]
+      .filter(Boolean)
+      .join(", ");
   }
 
   function hoursLine(service: SubscribedServiceDto): string {
@@ -256,25 +243,13 @@
     const perHour = price
       ? costPerHour(price.amountMinor, service.minutesLast30Days)
       : null;
-    if (v2) {
-      const hours = formatHours(service.minutesLast30Days);
-      return price && perHour !== null
-        ? m.settings_streaming_bilan_hours_cost({
-            hours,
-            price: formatMoney(perHour, price.currency, locale),
-          })
-        : hours;
-    }
-    return joinMeta(
-      m.settings_streaming_bilan_hours({
-        hours: formatHours(service.minutesLast30Days),
-      }),
-      price && perHour !== null
-        ? m.settings_streaming_bilan_per_hour({
-            price: formatMoney(perHour, price.currency, locale),
-          })
-        : null,
-    );
+    const hours = formatHours(service.minutesLast30Days);
+    return price && perHour !== null
+      ? m.settings_streaming_bilan_hours_cost({
+          hours,
+          price: formatMoney(perHour, price.currency, locale),
+        })
+      : hours;
   }
 
   function inputId(providerId: number) {
@@ -296,15 +271,12 @@
   </span>
 {/snippet}
 
-{#snippet row(service: SubscribedServiceDto, dimmed: boolean)}
+{#snippet row(service: SubscribedServiceDto)}
   {@const isEditing = editing === service.providerId}
   <li
-    class="border-border -mx-3 grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 px-3 py-3 transition-colors duration-150 md:grid-cols-[2.25rem_minmax(0,1fr)_12rem_9rem] {v2
-      ? 'ruled-row'
-      : 'rounded-lg border-t'} {hovered === service.providerId
-      ? v2
-        ? 'bg-hover'
-        : 'bg-surface-2/60'
+    class="border-border ruled-row -mx-3 grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 px-3 py-3 transition-colors duration-150 md:grid-cols-[2.25rem_minmax(0,1fr)_12rem_9rem] {hovered ===
+    service.providerId
+      ? 'bg-hover'
       : ''}"
     onmouseenter={() => (hovered = service.providerId)}
     onmouseleave={() => (hovered = null)}
@@ -312,10 +284,10 @@
     onfocusout={() => (hovered = null)}>
     {@render logo(service.providerId, "h-9 w-9 rounded-lg")}
     <div class="min-w-0">
-      <p class="truncate font-semibold {dimmed && !v2 ? 'text-dim' : ''}">
+      <p class="truncate font-semibold">
         {nameOf(service.providerId)}
       </p>
-      <p class="text-dim text-micro v2:text-soft v2:text-sm">
+      <p class="text-soft text-sm">
         {rowMeta(service)}
       </p>
     </div>
@@ -327,7 +299,7 @@
           style:width="{(service.minutesLast30Days / maxMinutes) * 100}%"
           style:background-color={colorOf(service.providerId)}></span>
       </span>
-      <span class="text-dim text-micro v2:text-soft v2:text-sm">
+      <span class="text-soft text-sm">
         {hoursLine(service)}
       </span>
     </div>
@@ -391,26 +363,18 @@
           type="button"
           class="rounded-lg border border-transparent px-2 py-1 whitespace-nowrap tabular-nums transition-colors duration-150 {service.price
             ? 'hover:border-border font-semibold'
-            : 'text-dim hover:border-accent hover:text-accent v2:text-accent v2:font-semibold text-sm'}"
+            : ' hover:border-accent text-accent text-sm font-semibold'}"
           aria-label={m.settings_streaming_bilan_price_label({
             service: nameOf(service.providerId),
           })}
           onclick={() => startEditing(service)}>
-          {service.price && v2
+          {service.price
             ? formatMoney(
                 service.price.amountMinor,
                 service.price.currency,
                 locale,
               )
-            : service.price
-              ? m.settings_streaming_bilan_per_month({
-                  price: formatMoney(
-                    service.price.amountMinor,
-                    service.price.currency,
-                    locale,
-                  ),
-                })
-              : m.settings_streaming_bilan_add_price()}
+            : m.settings_streaming_bilan_add_price()}
         </button>
       {/if}
     </div>
@@ -489,9 +453,7 @@
       {#if isFeatureNew("subscriptions-bilan")}<NewBadge />{/if}
     </h2>
     <p class="text-dim mt-1 max-w-xl text-sm">
-      {v2
-        ? m.settings_streaming_bilan_body_short()
-        : m.settings_streaming_bilan_body()}
+      {m.settings_streaming_bilan_body_short()}
     </p>
 
     {#if bilanQuery.error}
@@ -511,62 +473,33 @@
       </p>
     {:else}
       {#if totals.length > 0}
-        {#if v2}
-          <div class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-            <div class="figure-tile col-span-2">
-              <p class="font-display text-2xl leading-tight font-extrabold">
-                {total}
-              </p>
-              <p class="mt-0.5">
-                {m.settings_streaming_bilan_per_month_label()},
-                <span class="text-dim">
-                  {m.settings_streaming_bilan_priced_short({
-                    priced: priced.length,
-                    count: services.length,
-                  })}
-                </span>
-              </p>
-              {@render shares()}
-            </div>
-            {#if overallPerHour !== null}
-              {@render figure(
-                formatMoney(overallPerHour, totals[0].currency, locale),
-                m.settings_streaming_bilan_overall_per_hour(),
-              )}
-            {/if}
-            {@render figure(
-              formatHours(watchedMinutes),
-              m.settings_streaming_bilan_watched_label(),
-            )}
-          </div>
-        {:else}
-          <div class="mt-5 flex flex-wrap items-end gap-x-3.5 gap-y-1">
-            <p
-              class="font-display leading-none font-extrabold tracking-tight tabular-nums {totals.length >
-              1
-                ? 'text-2xl md:text-3xl'
-                : 'text-4xl md:text-5xl'}">
+        <div class="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div class="figure-tile col-span-2">
+            <p class="font-display text-2xl leading-tight font-extrabold">
               {total}
             </p>
-            <p class="text-dim pb-1 text-sm">
-              {joinMeta(
-                m.settings_streaming_bilan_per_month_label(),
-                m.settings_streaming_bilan_priced({
+            <p class="mt-0.5">
+              {m.settings_streaming_bilan_per_month_label()},
+              <span class="text-dim">
+                {m.settings_streaming_bilan_priced_short({
                   priced: priced.length,
                   count: services.length,
-                }),
-              )}
-              {#if overallPerHour !== null}
-                ·
-                <span class="text-fg font-semibold">
-                  {formatMoney(overallPerHour, totals[0].currency, locale)}
-                </span>
-                {m.settings_streaming_bilan_overall_per_hour()}
-              {/if}
+                })}
+              </span>
             </p>
+            {@render shares()}
           </div>
-          {@render shares()}
-        {/if}
+          {#if overallPerHour !== null}
+            {@render figure(
+              formatMoney(overallPerHour, totals[0].currency, locale),
+              m.settings_streaming_bilan_overall_per_hour(),
+            )}
+          {/if}
+          {@render figure(
+            formatHours(watchedMinutes),
+            m.settings_streaming_bilan_watched_label(),
+          )}
+        </div>
       {:else}
         <p class="text-dim mt-4 text-sm">
           {m.settings_streaming_bilan_no_price()}
@@ -575,11 +508,11 @@
 
       <ul class="mt-4">
         {#each active as service (service.providerId)}
-          {@render row(service, false)}
+          {@render row(service)}
         {/each}
       </ul>
 
-      {#if asleep.length > 0 && v2}
+      {#if asleep.length > 0}
         <div class="bg-warning/10 mt-4 rounded-2xl px-4 pt-3.5 pb-1">
           <p>
             <span class="font-semibold">
@@ -591,52 +524,24 @@
           </p>
           <ul>
             {#each asleep as service (service.providerId)}
-              {@render row(service, true)}
+              {@render row(service)}
             {/each}
           </ul>
         </div>
-      {:else if asleep.length > 0}
-        <div class="mt-5 flex items-baseline gap-2">
-          <span
-            class="bg-warning inline-block h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full"
-          ></span>
-          <p class="text-sm">
-            <span class="font-semibold">
-              {m.settings_streaming_bilan_reconsider()}
-            </span>
-            <span class="text-dim">
-              {m.settings_streaming_bilan_reconsider_hint()}
-            </span>
-          </p>
-        </div>
-        <ul class="mt-2">
-          {#each asleep as service (service.providerId)}
-            {@render row(service, true)}
-          {/each}
-        </ul>
       {/if}
 
       {#if others.length > 0}
-        <p
-          class="text-dim v2:text-fg v2:mt-7 v2:text-base mt-6 text-sm font-semibold">
+        <p class="text-fg mt-7 text-base font-semibold">
           {m.settings_streaming_bilan_others_title()}
         </p>
         <ul class="mt-2 flex flex-wrap gap-2">
           {#each others as other (other.providerId)}
             <li
-              class="bg-surface-2 v2:bg-surface v2:gap-2.5 v2:rounded-xl v2:p-2 v2:pr-3.5 v2:text-base v2:font-semibold inline-flex items-center gap-2 rounded-full py-0.5 pr-3 pl-0.5 text-sm">
-              {@render logo(
-                other.providerId,
-                v2 ? "h-7.5 w-7.5 rounded-lg" : "h-6 w-6 rounded-full",
-              )}
+              class="bg-surface inline-flex items-center gap-2.5 rounded-xl p-2 pr-3.5 text-base font-semibold">
+              {@render logo(other.providerId, "h-7.5 w-7.5 rounded-lg")}
               {other.name}
-              <span
-                class="text-dim text-micro v2:text-soft v2:text-sm v2:font-normal">
-                {v2
-                  ? inPile(other.pileTitles)
-                  : m.settings_streaming_bilan_other_titles({
-                      count: other.pileTitles,
-                    })}
+              <span class="text-soft text-sm font-normal">
+                {inPile(other.pileTitles)}
               </span>
             </li>
           {/each}
@@ -658,7 +563,7 @@
         </p>
       {/if}
 
-      <p class="text-dim text-micro v2:mt-4 v2:text-sm mt-3 max-w-2xl">
+      <p class="text-dim mt-4 max-w-2xl text-sm">
         {m.settings_streaming_bilan_footnote({
           region: formatRegion(bilan.region),
         })}

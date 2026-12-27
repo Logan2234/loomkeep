@@ -16,12 +16,10 @@
     type GameSortKey,
   } from "@loomkeep/shared/contracts";
   import CoverShelf from "../CoverShelf.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { formatHours } from "#lib/ui/format.js";
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
   import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
-  import PosterRail from "../PosterRail.svelte";
   import type { Snippet } from "svelte";
   import WidgetShell from "../WidgetShell.svelte";
   import { ENTRY_SORTS } from "./sorts";
@@ -63,9 +61,6 @@
           }),
         }
       : undefined;
-
-  const hours = (minutes: number) =>
-    `${Math.round(minutes / 60)} ${m.home_played_hours_suffix()}`;
 </script>
 
 <!-- The first of the shelf, in the widget's own order, with its figures beside
@@ -104,57 +99,32 @@
 {/snippet}
 
 <WidgetShell icon={def.icon} title={def.title()} href="/app/games">
-  {#if isUiV2()}
-    <CoverShelf
-      display={widget.config?.display}
-      label={def.title()}
-      items={games}
-      keyOf={(e) => e.id}
-      itemOf={(e) => {
-        const played =
-          e.playtimeMinutes > 0 ? formatHours(e.playtimeMinutes) : undefined;
-        return {
-          href: hrefOf(e),
-          title: e.game.title,
-          imageUrl: e.game.coverUrl,
-          detail: played,
-          rowDetail:
-            played && e.usualPlaytimeMinutes
-              ? m.home_played_of({
-                  played,
-                  usual: formatHours(e.usualPlaytimeMinutes),
-                })
-              : played,
-          progress: progressOf(e),
-        };
-      }}
-      {size}
-      loading={gamesQuery.loading}
-      emptyArt="controller"
-      empty={m.home_nothing_playing()}
-      customCard={lead} />
-  {:else}
-    <PosterRail
-      display={widget.config?.display}
-      label={def.title()}
-      items={gamesQuery.data ?? []}
-      keyOf={(e) => e.id}
-      info={(e) => ({
-        href: workPath({ domain: "GAMES", sourceId: e.game.sourceId }),
+  <CoverShelf
+    display={widget.config?.display}
+    label={def.title()}
+    items={games}
+    keyOf={(e) => e.id}
+    itemOf={(e) => {
+      const played =
+        e.playtimeMinutes > 0 ? formatHours(e.playtimeMinutes) : undefined;
+      return {
+        href: hrefOf(e),
         title: e.game.title,
         imageUrl: e.game.coverUrl,
-        subtitle: e.playtimeMinutes > 0 ? hours(e.playtimeMinutes) : undefined,
-      })}
-      {size}
-      metaHeight={16}
-      loading={gamesQuery.loading}
-      emptyArt="controller"
-      empty={m.home_nothing_playing()}>
-      {#snippet meta(e)}
-        {#if e.playtimeMinutes > 0}
-          <p class="timecode text-micro">{hours(e.playtimeMinutes)}</p>
-        {/if}
-      {/snippet}
-    </PosterRail>
-  {/if}
+        detail: played,
+        rowDetail:
+          played && e.usualPlaytimeMinutes
+            ? m.home_played_of({
+                played,
+                usual: formatHours(e.usualPlaytimeMinutes),
+              })
+            : played,
+        progress: progressOf(e),
+      };
+    }}
+    {size}
+    loading={gamesQuery.loading}
+    emptyArt="controller"
+    empty={m.home_nothing_playing()}
+    customCard={lead} />
 </WidgetShell>

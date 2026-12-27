@@ -5,7 +5,6 @@
   // outgrow a phone screen — hence the baseline drawn as an inset shadow: a
   // bottom border pulled under the tabs with a negative margin would be
   // clipped by the scroll container. Pair it with TabPanels for the content.
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import {
     adjacentTab,
@@ -33,7 +32,7 @@
       disabledReason?: string;
       /** A "Nouveau" pill after the label, see feature-badges.ts. */
       isNew?: boolean;
-      /** V2 only. */
+
       icon?: IconName;
       /** After the label in amber, hidden at zero. */
       count?: number;
@@ -47,11 +46,10 @@
     class?: string;
     /** Sliding across the page moves between tabs on a touch screen. */
     swipe?: boolean;
-    /** Chips instead of the underline: the V2's filters. */
+    /** Chips instead of the underline: the filters. */
     pills?: boolean;
   } = $props();
 
-  const v2 = isUiV2();
   const buttons: Partial<Record<T, HTMLButtonElement>> = {};
   let list = $state<HTMLDivElement>();
   /** What the content comes after: the strip, or the bar it shares. */
@@ -95,14 +93,14 @@
 
   // Where the underline would go, under the tab being pointed at.
   const HINT =
-    "v2:hover:text-fg v2:relative v2:after:absolute v2:after:inset-x-0 v2:after:-bottom-0.5 v2:after:h-0.5 v2:after:scale-x-0 v2:after:bg-(--surface-2-hover) v2:after:transition-[scale] v2:after:duration-200 v2:hover:after:scale-x-100";
+    "hover:text-fg relative after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:scale-x-0 after:bg-(--surface-2-hover) after:transition-[scale] after:duration-200 hover:after:scale-x-100";
 </script>
 
 <div
   bind:this={list}
   class="no-scrollbar relative flex overflow-x-auto {pills
     ? 'gap-0.5'
-    : 'v2:shadow-none gap-6 shadow-[inset_0_-1px_0_var(--color-border)]'} {className}"
+    : 'gap-6 shadow-none '} {className}"
   role="tablist"
   aria-label={label}>
   {#each tabs as tab (tab.value)}
@@ -115,8 +113,7 @@
       aria-selected={current === tab.value}
       disabled={tab.disabled}
       title={tab.disabled ? tab.disabledReason : undefined}
-      class="shrink-0 disabled:cursor-not-allowed disabled:opacity-40 {v2 &&
-      tab.icon
+      class="shrink-0 disabled:cursor-not-allowed disabled:opacity-40 {tab.icon
         ? 'inline-flex items-center gap-1.5'
         : ''} {pills
         ? current === tab.value
@@ -126,7 +123,7 @@
             current === tab.value ? 'text-fg' : `text-dim ${HINT}`
           }`}"
       onclick={() => onSelect(tab.value)}>
-      {#if v2 && tab.icon}<Icon name={tab.icon} class="h-4.5 w-4.5" />{/if}
+      {#if tab.icon}<Icon name={tab.icon} class="h-4.5 w-4.5" />{/if}
       {tab.label}
       {#if tab.count}
         <span class="text-accent ml-1 tabular-nums">

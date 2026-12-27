@@ -32,7 +32,6 @@
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { deferUndoable } from "#lib/ui/deferred-action.js";
@@ -197,8 +196,8 @@
   </PageHeader>
 
   <section
-    class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:mb-12 mb-5 p-5 md:p-6">
-    <h2 class="font-display v2:text-xl mb-3 text-lg font-bold">
+    class="card mb-12 overflow-visible rounded-none border-0 bg-transparent p-0">
+    <h2 class="font-display mb-3 text-xl font-bold">
       {m.admin_backups()}
     </h2>
 
@@ -211,10 +210,7 @@
         {/each}
       </div>
     {:else if files && files.length > 0}
-      <ul
-        class={isUiV2()
-          ? "setting-list"
-          : "border-border divide-border divide-y overflow-hidden rounded-lg border"}>
+      <ul class="setting-list">
         {#each files as f (f.id)}
           <li
             animate:flip={{ duration: reduced ? 0 : 160 }}
@@ -222,10 +218,10 @@
             out:fade={{ duration: reduced ? 0 : 100 }}
             class="flex items-center gap-3 px-3 py-2.5">
             <div class="min-w-0 flex-1">
-              <p class="text-fg v2:text-base truncate text-sm font-semibold">
+              <p class="text-fg truncate text-base font-semibold">
                 {f.filename}
               </p>
-              <p class="timecode v2:text-sm text-xs">
+              <p class="timecode text-sm">
                 {formatDateTime(f.createdAt, DATETIME_NUMERIC_OPTIONS)} ·
                 {formatBytes(f.sizeBytes)}
               </p>
@@ -268,15 +264,12 @@
   {#if orphans && orphans.length > 0}
     <section
       transition:slide={{ duration: reduced ? 0 : 180 }}
-      class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:mb-12 mb-5 p-5 md:p-6">
-      <h2 class="font-display v2:text-xl mb-1 text-lg font-bold">
+      class="card mb-12 overflow-visible rounded-none border-0 bg-transparent p-0">
+      <h2 class="font-display mb-1 text-xl font-bold">
         {m.admin_backup_orphans()}
       </h2>
       <p class="text-dim mb-3 text-sm">{m.admin_backup_orphans_hint()}</p>
-      <ul
-        class={isUiV2()
-          ? "setting-list"
-          : "border-border divide-border divide-y rounded-lg border"}>
+      <ul class="setting-list">
         {#each orphans as file (file.filename)}
           <li
             animate:flip={{ duration: reduced ? 0 : 160 }}
@@ -284,10 +277,10 @@
             out:fade={{ duration: reduced ? 0 : 100 }}
             class="flex items-center gap-3 px-3 py-2.5">
             <div class="min-w-0 flex-1">
-              <p class="text-fg v2:text-base truncate text-sm font-semibold">
+              <p class="text-fg truncate text-base font-semibold">
                 {file.filename}
               </p>
-              <p class="timecode v2:text-sm text-xs">
+              <p class="timecode text-sm">
                 {formatDateTime(file.createdAt, DATETIME_NUMERIC_OPTIONS)} ·
                 {formatBytes(file.sizeBytes)}
               </p>
@@ -305,57 +298,40 @@
     </section>
   {/if}
 
-  <section
-    class="card border-danger/40 v2:border-transparent v2:rounded-[18px] p-5 md:p-6">
-    <h2
-      class="font-display text-danger v2:text-fg v2:text-xl mb-1 text-lg font-bold">
+  <section class="card rounded-[18px] border-transparent p-5 md:p-6">
+    <h2 class="font-display text-fg mb-1 text-xl font-bold">
       {m.admin_restore()}
     </h2>
-    {#if isUiV2()}
-      <p class="text-soft max-w-[70ch]">{m.admin_backup_restore_short()}</p>
-      <details class="group my-3">
-        <summary
-          class="text-soft hover:text-fg flex w-fit cursor-pointer list-none items-center gap-2 py-1.5 font-semibold transition-colors [&::-webkit-details-marker]:hidden">
-          <Icon
-            name="chevron-right"
-            class="h-4 w-4 transition-[rotate] duration-200 group-open:rotate-90 motion-reduce:transition-none" />
-          {m.admin_backup_encrypted_question()}
-        </summary>
-        <div class="flex max-w-xl flex-col gap-2 pt-1 pl-6">
-          <p class="text-dim text-sm">{m.admin_backup_encrypted_answer()}</p>
-          <div
-            class="bg-bg flex items-center gap-2 rounded-xl py-1 pr-1 pl-3.5">
-            <code
-              class="min-w-0 flex-1 overflow-x-auto bg-transparent! p-0! text-sm whitespace-nowrap">
-              {DECRYPT_COMMAND}
-            </code>
-            <button
-              type="button"
-              class="btn-icon shrink-0"
-              aria-label={m.admin_backup_copy_command()}
-              onclick={() => commandCopy.copy(DECRYPT_COMMAND, true)}>
-              <Icon
-                name={commandCopy.value ? "check" : "copy"}
-                class="h-4.5 w-4.5" />
-            </button>
-          </div>
+
+    <p class="text-soft max-w-[70ch]">{m.admin_backup_restore_short()}</p>
+    <details class="group my-3">
+      <summary
+        class="text-soft hover:text-fg flex w-fit cursor-pointer list-none items-center gap-2 py-1.5 font-semibold transition-colors [&::-webkit-details-marker]:hidden">
+        <Icon
+          name="chevron-right"
+          class="h-4 w-4 transition-[rotate] duration-200 group-open:rotate-90 motion-reduce:transition-none" />
+        {m.admin_backup_encrypted_question()}
+      </summary>
+      <div class="flex max-w-xl flex-col gap-2 pt-1 pl-6">
+        <p class="text-dim text-sm">{m.admin_backup_encrypted_answer()}</p>
+        <div class="bg-bg flex items-center gap-2 rounded-xl py-1 pr-1 pl-3.5">
+          <code
+            class="min-w-0 flex-1 overflow-x-auto bg-transparent! p-0! text-sm whitespace-nowrap">
+            {DECRYPT_COMMAND}
+          </code>
+          <button
+            type="button"
+            class="btn-icon shrink-0"
+            aria-label={m.admin_backup_copy_command()}
+            onclick={() => commandCopy.copy(DECRYPT_COMMAND, true)}>
+            <Icon
+              name={commandCopy.value ? "check" : "copy"}
+              class="h-4.5 w-4.5" />
+          </button>
         </div>
-      </details>
-    {:else}
-      <p class="text-dim mb-4 text-sm">
-        {m.admin_backup_restore_intro()}
-        <strong>{m.admin_backup_restore_entire()}</strong>
-        {m.admin_backup_restore_encrypted()}<code
-          class="bg-surface-2 rounded px-1 py-0.5 text-xs">
-          .sql.age
-        </code>{m.admin_backup_restore_decrypt()}<code
-          class="bg-surface-2 rounded px-1 py-0.5 text-xs">
-          age -d -o dump.sql fichier.sql.age
-        </code>{m.admin_backup_restore_select()}
-        <code class="bg-surface-2 rounded px-1 py-0.5 text-xs">.sql</code>
-        {m.admin_backup_restore_warning()}
-      </p>
-    {/if}
+      </div>
+    </details>
+
     <input
       bind:this={fileInput}
       type="file"
@@ -365,7 +341,7 @@
       class="hidden"
       onchange={onFileSelected} />
     <button class="btn btn-danger" onclick={pickFile}>
-      {isUiV2() ? m.admin_backup_pick() : m.admin_backup_choose_file()}
+      {m.admin_backup_pick()}
     </button>
   </section>
 </div>
@@ -402,10 +378,10 @@
 
 {#if showRestoreModal && pendingFile}
   <Modal
-    title={isUiV2() && !restoreDone
+    title={!restoreDone
       ? m.admin_backup_restore_file({ name: pendingFile.name })
       : m.admin_backup_restore_title()}
-    description={isUiV2() && !restoreDone
+    description={!restoreDone
       ? m.admin_backup_file_size({ size: formatBytes(pendingFile.size) })
       : undefined}
     onclose={closeRestoreModal}
@@ -414,7 +390,7 @@
       <Banner variant="info">
         {m.admin_backup_restored_hint()}
       </Banner>
-    {:else if isUiV2()}
+    {:else}
       <div class="flex flex-col gap-2.5">
         {@render outcome(
           "x",
@@ -444,32 +420,6 @@
           <Banner variant="error">{restoreMut.error}</Banner>
         {/if}
       </div>
-    {:else}
-      <p class="text-dim text-sm">
-        {m.admin_backup_selected_file()}
-        <strong class="text-fg">{pendingFile.name}</strong>
-        ({formatBytes(pendingFile.size)})
-      </p>
-      <p id="restore-confirmation" class="text-dim mt-3 text-sm">
-        {m.admin_backup_overwrite_intro()}
-        <strong>{m.admin_backup_overwrite_all()}</strong>
-        {m.admin_backup_overwrite_warning()}
-        <code class="bg-surface-2 rounded px-1.5 py-0.5 text-xs font-bold">
-          {confirmPhrase}
-        </code>
-        {m.admin_confirmation_below()}
-      </p>
-      <input
-        type="text"
-        name="confirmation"
-        aria-labelledby="restore-confirmation"
-        bind:value={confirmText}
-        disabled={restoreMut.loading}
-        placeholder={confirmPhrase}
-        class="input mt-3 text-sm" />
-      {#if restoreMut.error}
-        <Banner variant="error" class="mt-3">{restoreMut.error}</Banner>
-      {/if}
     {/if}
     {#snippet actions()}
       {#if restoreDone}
@@ -495,9 +445,7 @@
             <BusyLabel
               busy={restoreMut.loading}
               busyLabel={m.admin_backup_restoring()}>
-              {isUiV2()
-                ? m.admin_backup_restore_do()
-                : m.admin_backup_restore_confirm()}
+              {m.admin_backup_restore_do()}
             </BusyLabel>
           </button>
         </div>

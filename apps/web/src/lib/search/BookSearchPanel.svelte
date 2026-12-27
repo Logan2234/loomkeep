@@ -19,7 +19,6 @@
     type SearchPanelProps,
   } from "./panel-search.svelte.js";
   import type { ResultTile } from "./ResultTiles.svelte";
-  import { cardLine } from "./search-card-line.js";
   import SearchResults from "./SearchResults.svelte";
 
   // `mode` is owned by the search page, as MediaSearchPanel's `type` is.
@@ -87,9 +86,6 @@
   query={searchQuery}
   found={results.length > 0}
   {works}
-  cardOf={(i) => ({
-    line: cardLine(shown[i].authors[0], shown[i].year) || m.common_Book(),
-  })}
   onadd={(i) => addMut.mutate(shown[i])}
   empty={props.limit ? undefined : m.search_books_empty()}
   hint={props.limit ? undefined : m.search_books_hint()} />

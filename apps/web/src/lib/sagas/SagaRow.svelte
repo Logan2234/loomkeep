@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A saga in the V2's list: its posters, how far through it the user is, one
+  // A saga in the list: its posters, how far through it the user is, one
   // segment per work leading to that work, and what comes next.
   import SagaMenu from "./SagaMenu.svelte";
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";

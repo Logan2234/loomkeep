@@ -19,7 +19,6 @@
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { type ModerationLegalBasis } from "@loomkeep/shared/enums";
   import type { Snippet } from "svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import DeleteUserModal from "./DeleteUserModal.svelte";
 
   let { detail }: { detail: AdminUserDetailDto } = $props();
@@ -137,74 +136,29 @@
   {/if}
 {/snippet}
 
-{#if isUiV2()}
-  <ul class="divide-border divide-y">
-    {@render action(
-      m.admin_user_reset_title(),
-      appConfig.mailConfigured
-        ? m.admin_user_reset_body()
-        : m.admin_user_reset_url_body(),
-      resetButton,
-    )}
-    {@render action(
-      m.admin_user_verify_title(),
-      user.emailVerified
-        ? m.admin_user_verify_done()
-        : m.admin_user_verify_body(),
-      verifyButton,
-    )}
-    {@render action(
-      m.settings_delete_account_modal_title(),
-      user.id === auth.user?.id
-        ? m.admin_user_delete_own()
-        : m.admin_user_delete_body(),
-      deleteButton,
-    )}
-  </ul>
-{:else}
-  <div class="flex flex-wrap gap-2">
-    <button
-      onclick={() => verifyMut.mutate()}
-      disabled={verifyMut.loading || user.emailVerified}
-      class="btn btn-ghost btn-sm">
-      <BusyLabel
-        busy={verifyMut.loading}
-        done={!verifyMut.error}
-        busyLabel={m.common_sending()}>
-        {m.settings_resend_verification_email()}
-      </BusyLabel>
-    </button>
-    {#if appConfig.mailConfigured}
-      <button
-        onclick={() => resetMut.mutate()}
-        disabled={resetMut.loading}
-        class="btn btn-ghost btn-sm">
-        <BusyLabel
-          busy={resetMut.loading}
-          done={!resetMut.error}
-          busyLabel={m.common_sending()}>
-          {m.admin_users_send_reset()}
-        </BusyLabel>
-      </button>
-    {:else}
-      <button
-        onclick={() => resetUrlMut.mutate()}
-        disabled={resetUrlMut.loading}
-        class="btn btn-ghost btn-sm">
-        {m.admin_users_create_reset_link()}
-      </button>
-    {/if}
-    {#if user.id === auth.user?.id}
-      <p class="text-dim w-full text-xs">
-        {m.admin_users_self_delete_hint()}
-      </p>
-    {:else}
-      <button onclick={openDeleteModal} class="btn btn-danger btn-sm">
-        {m.settings_delete_account_modal_title()}
-      </button>
-    {/if}
-  </div>
-{/if}
+<ul class="divide-border divide-y">
+  {@render action(
+    m.admin_user_reset_title(),
+    appConfig.mailConfigured
+      ? m.admin_user_reset_body()
+      : m.admin_user_reset_url_body(),
+    resetButton,
+  )}
+  {@render action(
+    m.admin_user_verify_title(),
+    user.emailVerified
+      ? m.admin_user_verify_done()
+      : m.admin_user_verify_body(),
+    verifyButton,
+  )}
+  {@render action(
+    m.settings_delete_account_modal_title(),
+    user.id === auth.user?.id
+      ? m.admin_user_delete_own()
+      : m.admin_user_delete_body(),
+    deleteButton,
+  )}
+</ul>
 
 {#if resetUrl}
   <Modal

@@ -1,5 +1,6 @@
 import type { WorkThreadDto } from "#lib/api/generated/contracts.js";
 import { chat } from "#lib/chat/chat.svelte.js";
+import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
@@ -58,7 +59,9 @@ describe("ChatWorkThread", () => {
 
     const link = await screen.findByRole("link", { name: "Severance" });
     expect(link.getAttribute("href")).toBe("/app/media/series/95396#s2e5");
-    expect(screen.getByText("S02E05")).toBeTruthy();
+    expect(
+      screen.getByText(m.media_episode_place({ season: 2, episode: 5 })),
+    ).toBeTruthy();
     await waitFor(() => expect(read).toBe(1));
     expect(chat.workOnScreen).toBe("EPISODE:ep1");
   });

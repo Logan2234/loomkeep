@@ -2,7 +2,6 @@ import type { UserDto } from "#lib/api/generated/contracts.js";
 import { keys } from "#lib/api/keys.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
@@ -35,13 +34,11 @@ const REDUCED = "a11y-reduce-motion";
 afterEach(() => {
   document.documentElement.classList.add(REDUCED);
   auth.user = null;
-  applyUiVersion(false);
 });
 
 const size = { width: 360, height: 208 };
 
-it("tells the active days of the week and spells the streak out in the V2", async () => {
-  applyUiVersion(true);
+it("tells the active days of the week and spells the streak out", async () => {
   renderWithQuery(LevelStreakWidget, { size });
 
   expect(
@@ -53,7 +50,6 @@ it("tells the active days of the week and spells the streak out in the V2", asyn
 });
 
 it("floats up the XP earned while the home is open, not the first load", async () => {
-  applyUiVersion(true);
   // The test setup reduces motion, which keeps the gain from floating.
   document.documentElement.classList.remove(REDUCED);
   const { client } = renderWithQuery(LevelStreakWidget, { size });

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A V2 library entry as a poster: its progress under it, then the title and
+  // A library entry as a poster: its progress under it, then the title and
   // one line that says the most useful thing about it (see card-line.ts). A
   // pointer toggles the favorite from the poster, a finger through the
   // long-press sheet. While selecting, the whole card picks the entry.

@@ -263,7 +263,7 @@ interface ResolvedQuickLink {
 
 // A stored address is only ever rendered as an href when it's http(s) — the
 // API checks it too, this keeps a hand-edited row from becoming a script link.
-export const isWebAddress = (url: string | undefined): url is string =>
+const isWebAddress = (url: string | undefined): url is string =>
   !!url && /^https?:\/\/[^\s]+$/i.test(url);
 
 /**

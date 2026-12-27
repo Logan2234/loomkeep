@@ -2,16 +2,9 @@ import type {
   MediaDetailEpisodeDto,
   MediaDetailSeasonDto,
 } from "#lib/api/generated/contracts.js";
-import { m } from "#lib/paraglide/messages.js";
 import { onBackPress } from "#lib/shell/back-press.js";
-import { episodeCode } from "@loomkeep/shared/rules";
 import { followRangeDrag } from "./episode-range-drag";
-import {
-  selectionActions,
-  selectionRange,
-  selectionSpan,
-  type EpisodeTab,
-} from "./episodes";
+import { selectionActions, selectionRange, type EpisodeTab } from "./episodes";
 
 /**
  * The episodes ticked for a bulk action: it survives changing tabs, and goes
@@ -19,14 +12,12 @@ import {
  */
 export function createEpisodeSelection({
   seasons,
-  tabs,
   activeTab,
   now,
   list,
   edges,
 }: {
   seasons: () => MediaDetailSeasonDto[];
-  tabs: () => EpisodeTab[];
   activeTab: () => EpisodeTab | null;
   now: () => Date;
   /** The open tab's rows. */
@@ -54,22 +45,6 @@ export function createEpisodeSelection({
       now(),
     ),
   );
-  const label = $derived.by(() => {
-    const span = selectionSpan(tabs(), picked, now());
-    if (!span) return "";
-
-    if ("sliced" in span) {
-      return span.sliced
-        ? m.media_selection_slices({ count: span.tabs })
-        : m.media_selection_seasons({ count: span.tabs });
-    }
-
-    if (!span.contiguous) return "";
-    const first = episodeCode(span.seasonNumber, span.first);
-    return span.first === span.last
-      ? first
-      : `${first} → ${episodeCode(span.seasonNumber, span.last)}`;
-  });
 
   function exit() {
     stopDrag?.();
@@ -105,10 +80,6 @@ export function createEpisodeSelection({
     /** What the ticked episodes can be made: watched, rewatched, unwatched. */
     get actions() {
       return actions;
-    },
-    /** Where they are: "S01E02 → S01E05". */
-    get label() {
-      return label;
     },
     /** A finger is ticking rows: the page keeps still. */
     get dragging() {

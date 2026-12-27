@@ -191,7 +191,7 @@ describe("system bars", () => {
 
     expect(calls).toEqual([
       "style DARK",
-      "background #0c0d10",
+      "background #0e0f13",
       "style LIGHT",
       "background #f7f5f3",
     ]);

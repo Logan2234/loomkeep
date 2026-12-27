@@ -1,7 +1,7 @@
 <script lang="ts">
   import EmptyArt from "#lib/ui/EmptyArt.svelte";
   // Messages in one column: the list, and what it opens over it. The phone's
-  // sheet and, in the V2, the computer's floating panel.
+  // sheet and the computer's floating panel.
   import { chat } from "#lib/chat/chat.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
@@ -41,7 +41,7 @@
   const pane = $derived(
     inPanel
       ? "bg-surface absolute inset-0 flex flex-col"
-      : "bg-surface v2:bg-bg absolute inset-0 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+      : " bg-bg absolute inset-0 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
   );
   // On a phone, the swipe around the sheet moves the list by itself.
   const fromSide = (x: number) => ({
@@ -75,7 +75,7 @@
     <h2
       class="font-display min-w-0 flex-1 text-2xl font-extrabold {inPanel
         ? ''
-        : 'v2:text-3xl'}">
+        : 'text-3xl'}">
       {m.chat_title()}
     </h2>
     {#if chat.tab === "friends" && canInvite}
@@ -119,7 +119,6 @@
     <ChatTabs
       unread={inbox.unread}
       worksUnread={inbox.worksUnread}
-      size="h-10"
       onfriends={() => {
         // The tabs show from the list: a conversation still selected from before
         // (a work opened over it) mustn't open instead.
@@ -130,9 +129,7 @@
   {#if chat.tab === "friends"}
     <div class="flex min-h-0 flex-1 flex-col" in:fly={fromSide(-18)}>
       <div class="px-4 pb-1.5">
-        <ChatSearchField
-          bind:value={inbox.search}
-          height="v2:h-11.5 h-11 text-base" />
+        <ChatSearchField bind:value={inbox.search} height="h-11.5 text-base" />
       </div>
       <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-2">
         {#each inbox.shown as conversation (conversation.id)}

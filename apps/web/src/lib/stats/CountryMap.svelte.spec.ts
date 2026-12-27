@@ -30,11 +30,7 @@ describe("the map of countries of origin", () => {
   });
 
   it("ranks by watch time once switched to time", async () => {
-    render(CountryMap, { countries: COUNTRIES });
-
-    await fireEvent.click(
-      screen.getByRole("button", { name: m.common_time() }),
-    );
+    render(CountryMap, { countries: COUNTRIES, metric: "minutes" });
 
     const first = screen.getAllByRole("listitem")[0].textContent ?? "";
     expect(first).toContain(formatRegion("KR"));

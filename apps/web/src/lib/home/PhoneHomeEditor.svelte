@@ -25,19 +25,19 @@
   import { flip } from "svelte/animate";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import Modal from "#lib/ui/Modal.svelte";
-  import WidgetConfigModal from "./WidgetConfigModal.svelte";
   import WidgetSettings from "./WidgetSettings.svelte";
 
   let {
     ondone,
   }: {
     /** Customising on the home itself: leaves it, once everything is saved. */
-    ondone?: () => void;
+    ondone: () => void;
   } = $props();
 
   // The phone home's editor (HOM-04): a list in reading order instead of the
   // desktop grid. Every change is saved at once — a phone has no room for a
-  // "save" bar. On the home itself (V2), they can be undone one by one.
+  // "save" bar. On the home itself, they can be undone one by one.
+
   const gate = $derived(currentHomeGate());
   const reduced = prefersReducedMotion();
   let draft = $state<HomePhoneWidgetBody[]>(
@@ -47,11 +47,6 @@
   let configuring = $state<string | null>(null);
   let confirmingReset = $state(false);
 
-  const saveMut = createApiMutation(() => ({
-    mutate: (widgets: HomePhoneWidgetBody[]) =>
-      saveHomePhoneLayout({ widgets }),
-    errorToast: true,
-  }));
   const resetMut = createApiMutation(() => ({
     mutate: () => resetHomePhoneLayout(),
     onSuccess: () => {
@@ -82,8 +77,7 @@
     const before = pageState();
     draft = next;
     isDefault = false;
-    if (ondone) autosave.change(before, pageState());
-    else saveMut.mutate($state.snapshot(next));
+    autosave.change(before, pageState());
   }
 
   function undo() {
@@ -95,7 +89,6 @@
   }
 
   function reset() {
-    if (!ondone) return resetMut.mutate();
     const before = pageState();
     draft = resolvePhoneLayout(null, gate);
     isDefault = true;
@@ -105,7 +98,7 @@
 
   async function done() {
     await autosave.settled();
-    ondone?.();
+    ondone();
   }
 
   const title = (type: HomeWidgetType) => HOME_WIDGETS[type].title();
@@ -216,23 +209,21 @@
     commit(draft.map((w) => (w.id === id ? { ...w, config } : w)));
 </script>
 
-{#if ondone}
-  <!-- Under the bar PageHeader leaves once scrolled away. -->
-  <div
-    class="bg-bg/95 sticky top-[calc(env(safe-area-inset-top)+3rem)] z-20 -mx-5 mb-2 flex items-center gap-2 px-5 py-2 backdrop-blur">
-    <p class="text-dim min-w-0 flex-1 text-sm">{m.home_editor_autosave()}</p>
-    <button
-      type="button"
-      class="btn btn-ghost px-3"
-      disabled={!autosave.canUndo}
-      onclick={undo}>
-      {m.common_undo()}
-    </button>
-    <button type="button" class="btn btn-primary px-3" onclick={done}>
-      {m.common_finish()}
-    </button>
-  </div>
-{/if}
+<!-- Under the bar PageHeader leaves once scrolled away. -->
+<div
+  class="bg-bg/95 sticky top-[calc(env(safe-area-inset-top)+3rem)] z-20 -mx-5 mb-2 flex items-center gap-2 px-5 py-2 backdrop-blur">
+  <p class="text-dim min-w-0 flex-1 text-sm">{m.home_editor_autosave()}</p>
+  <button
+    type="button"
+    class="btn btn-ghost px-3"
+    disabled={!autosave.canUndo}
+    onclick={undo}>
+    {m.common_undo()}
+  </button>
+  <button type="button" class="btn btn-primary px-3" onclick={done}>
+    {m.common_finish()}
+  </button>
+</div>
 
 <p class="text-dim mb-4 text-sm">{m.home_phone_editor_note()}</p>
 
@@ -317,7 +308,7 @@
   </ul>
 {/if}
 
-{#if ondone ? !isDefault : auth.user?.homePhoneLayout}
+{#if !isDefault}
   <div class="mt-6 flex justify-center">
     <button
       type="button"
@@ -338,7 +329,7 @@
   {/if}
 {/snippet}
 
-{#if configured && ondone}
+{#if configured}
   <Modal
     title={title(configured.type)}
     leading={configuredIcon}
@@ -348,12 +339,6 @@
       widget={configured}
       onchange={(config) => applyConfig(configured.id, config)} />
   </Modal>
-{:else if configured}
-  <WidgetConfigModal
-    phone
-    widget={{ ...configured, x: 0, y: 0, w: 12, h: 1 }}
-    onapply={(config) => applyConfig(configured.id, config)}
-    onclose={() => (configuring = null)} />
 {/if}
 
 {#if confirmingReset}

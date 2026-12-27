@@ -10,7 +10,6 @@
   import Icon from "#lib/ui/Icon.svelte";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import NewsBanner from "#lib/shell/NewsBanner.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     ALERTS_HREF,
     profileHref as resolveProfileHref,
@@ -20,21 +19,18 @@
 
   let { children }: { children: Snippet } = $props();
 
-  const isV2 = isUiV2();
   const menu = useMenu();
   const profileHref = $derived(resolveProfileHref());
   const entryCount = $derived(
     menu.sections.reduce((count, { items }) => count + items.length, 0),
   );
 
-  // The V2 lists more: its buttons shrink so the dock never outgrows a low
+  // The buttons shrink so the dock never outgrows a low
   // window. Around the entries: settings, admin, avatar and sign-out, then
   // the gaps, dividers and paddings.
   const BUTTONS_BELOW = 4;
   const itemSize = $derived(
-    isV2
-      ? `clamp(1.75rem, calc((100svh - 9rem) / ${entryCount + BUTTONS_BELOW}), 2.75rem)`
-      : "2.75rem",
+    `clamp(1.75rem, calc((100svh - 9rem) / ${entryCount + BUTTONS_BELOW}), 2.75rem)`,
   );
 
   const signOut = signOutAndRedirect;
@@ -55,7 +51,7 @@
         : item.label}
       class="relative grid h-(--dock-item) w-(--dock-item) place-items-center rounded-xl transition-all duration-150 ease-out group-hover:scale-110 {active
         ? 'bg-accent/15 text-accent'
-        : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}">
+        : ' text-soft hover:bg-surface-2 '}">
       <Icon name={item.icon} class="h-5 w-5" />
       {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
         <span
@@ -82,12 +78,11 @@
 
 <div class="flex min-h-svh">
   <!-- Centred in the window rather than in the page, which may be shorter. -->
-  <div
-    class="v2:sticky v2:top-0 v2:z-40 v2:flex v2:h-svh v2:items-center contents">
+  <div class="sticky top-0 z-40 flex h-svh items-center">
     <aside
       data-menu
       style="--dock-item: {itemSize}"
-      class="border-border bg-surface/90 v2:static v2:translate-y-0 sticky top-1/2 z-40 hidden h-fit -translate-y-1/2 flex-col gap-1 rounded-2xl border p-2 shadow-xl backdrop-blur md:ml-4 md:flex">
+      class="border-border bg-surface/90 static top-1/2 z-40 hidden h-fit translate-y-0 flex-col gap-1 rounded-2xl border p-2 shadow-xl backdrop-blur md:ml-4 md:flex">
       {#each menu.sections as section, index (section.label)}
         {#if menu.inAdmin && index > 0}
           <div class="border-border my-1 w-7 border-t" aria-hidden="true"></div>
@@ -112,33 +107,30 @@
           </span>
         </div>
       {:else}
-        {#if isV2}
-          {@const inSettings = page.url.pathname.startsWith("/app/settings")}
-          <div class="border-border my-1 border-t"></div>
-          <div class="group relative">
-            <a
-              href="/app/settings"
-              aria-label={m.common_settings()}
-              aria-current={inSettings ? "page" : undefined}
-              class="grid h-(--dock-item) w-(--dock-item) place-items-center rounded-xl transition-all duration-150 ease-out group-hover:scale-110 {inSettings
-                ? 'bg-accent/15 text-accent'
-                : 'text-dim v2:text-soft hover:bg-surface-2 hover:text-fg'}">
-              <Icon name="gear" class="h-5 w-5" />
-            </a>
-            <span
-              class="bg-fg text-bg pointer-events-none absolute top-1/2 left-full ml-3 -translate-y-1/2 rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100">
-              {m.common_settings()}
-            </span>
-          </div>
-        {/if}
+        {@const inSettings = page.url.pathname.startsWith("/app/settings")}
+        <div class="border-border my-1 border-t"></div>
+        <div class="group relative">
+          <a
+            href="/app/settings"
+            aria-label={m.common_settings()}
+            aria-current={inSettings ? "page" : undefined}
+            class="grid h-(--dock-item) w-(--dock-item) place-items-center rounded-xl transition-all duration-150 ease-out group-hover:scale-110 {inSettings
+              ? 'bg-accent/15 text-accent'
+              : ' text-soft hover:bg-surface-2 '}">
+            <Icon name="gear" class="h-5 w-5" />
+          </a>
+          <span
+            class="bg-fg text-bg pointer-events-none absolute top-1/2 left-full ml-3 -translate-y-1/2 rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100">
+            {m.common_settings()}
+          </span>
+        </div>
 
         {#if auth.isAdmin}
-          <div class="border-border v2:hidden my-1 border-t"></div>
           <div class="group relative">
             <a
               href="/app/admin"
               aria-label={m.common_admin()}
-              class="text-dim v2:text-soft hover:bg-surface-2 hover:text-fg relative grid h-(--dock-item) w-(--dock-item) place-items-center rounded-xl transition-all duration-150 ease-out group-hover:scale-110">
+              class="text-soft hover:bg-surface-2 relative grid h-(--dock-item) w-(--dock-item) place-items-center rounded-xl transition-all duration-150 ease-out group-hover:scale-110">
               <Icon name="shield" class="h-5 w-5" />
               {#if menu.hasUpdate("/app/admin")}
                 <span

@@ -8,7 +8,7 @@
   import { slide } from "svelte/transition";
   import SideBlock from "./SideBlock.svelte";
 
-  // Where to play or to listen, beside a V2 work: the viewer's own service
+  // Where to play or to listen, beside a work: the viewer's own service
   // first, the rest once asked for.
   interface ServiceLink {
     service: GameStore | ListenService;

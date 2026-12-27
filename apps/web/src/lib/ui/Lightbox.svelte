@@ -4,7 +4,6 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { cubicOut } from "svelte/easing";
   import { fly, scale } from "svelte/transition";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "./Icon.svelte";
 
   let {
@@ -25,7 +24,6 @@
   const currentImage = $derived(images[video ? index - 1 : index]);
   let touchStartX = $state<number | null>(null);
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
 
   // Which way the slides move: the next one comes in from the right.
   let direction = $state(1);
@@ -152,8 +150,7 @@
             <img
               src={currentImage.src}
               alt={currentImage.alt}
-              class="pointer-events-none max-w-[92vw] object-contain {v2 &&
-              hasMultiple
+              class="pointer-events-none max-w-[92vw] object-contain {hasMultiple
                 ? 'max-h-[calc(100dvh-13rem)] rounded-xl'
                 : 'max-h-[88dvh]'}" />
           </button>
@@ -162,7 +159,7 @@
     {/key}
   </div>
 
-  {#if v2 && (hasMultiple || !isVideoSlide)}
+  {#if hasMultiple || !isVideoSlide}
     <div
       class="absolute top-4 left-5 z-20 flex h-9 items-center font-semibold text-white">
       {#if hasMultiple}
@@ -184,7 +181,7 @@
     {/if}
   {/if}
 
-  {#if hasMultiple && v2}
+  {#if hasMultiple}
     <!-- Dragging the strip scrolls it; it must not turn the page as well. -->
     <div
       class="no-scrollbar absolute inset-x-0 bottom-4 z-20 mx-auto flex w-fit max-w-full gap-2 overflow-x-auto px-4 py-2"
@@ -212,20 +209,6 @@
           {:else}
             <Icon name="play" class="h-5 w-5" />
           {/if}
-        </button>
-      {/each}
-    </div>
-  {:else if hasMultiple}
-    <div class="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-1.5">
-      {#each Array(totalCount) as _, i (i)}
-        <button
-          type="button"
-          aria-label={slideLabel(i)}
-          aria-current={i === index}
-          onclick={() => goTo(i)}
-          class="h-1.5 w-1.5 rounded-full transition-colors {i === index
-            ? 'bg-white'
-            : 'bg-white/40 hover:bg-white/70'}">
         </button>
       {/each}
     </div>
