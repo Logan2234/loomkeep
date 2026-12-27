@@ -166,7 +166,7 @@
   "apierr_users_export_too_soon": "You can download all your data once an hour: try again a little later.",
   "apierr_reviews_cannot_vote_self": "You can't vote on your own review.",
   "apierr_social_cannot_follow_self": "You can't follow yourself.",
-  "apierr_social_ghost_public_only": "In Figurant mode, you can only follow public profiles.",
+  "apierr_social_ghost_public_only": "In Ghost mode, you can only follow public profiles.",
   "apierr_social_unblock_first": "Unblock this user first.",
   "apierr_social_follow_request_not_found": "This follow request could not be found.",
   "apierr_social_cannot_block_self": "You can't block yourself.",

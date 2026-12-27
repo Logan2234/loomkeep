@@ -4,12 +4,12 @@
   "version": "1.17.0",
   "author": {
     "name": "Logan WILLEM",
-    "email": "loganwi322.dev@gmail.com"
+    "email": "contact@loomkeep.app"
   },
   "private": true,
   "license": "AGPL-3.0-only",
   "bugs": {
-    "email": "loganwi322.dev@gmail.com",
+    "email": "contact@loomkeep.app",
     "url": "https://feedback.loomkeep.app/?board=bug-reports"
   },
   "sideEffects": false,

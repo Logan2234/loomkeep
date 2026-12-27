@@ -51,23 +51,23 @@ time: `grep -rn "queryRaw\|executeRaw"`, `": any\|as any"`, `"TODO\|FIXME\|HACK"
 
 Whole-file reads, in roughly this order — this is where findings actually come from:
 
-- **Write paths first.** `auth.service.ts`, the four `*-library.service.ts`, `media-item.service.ts`,
+- **Write paths first.** `auth.service.ts`, the five `*-library.service.ts`, `media-item.service.ts`,
   `xp.service.ts`, `import-job.service.ts`, `comment.service.ts`. Look for check-then-act races,
   unhandled Prisma `P2002`, missing ownership assertions, and side effects that escape their
   transaction.
-- **Cross-service duplication.** The four domain stacks (media / games / books / music) mirror
-  each other by design; that's where copy-drift hides. A fix applied to three of four is the
+- **Cross-service duplication.** The domain stacks (media / games / books / music / podcasts) mirror
+  each other by design; that's where copy-drift hides. A fix applied to all but one is the
   recurring failure mode here.
 - **Guards and boundaries.** Every `*.guard.ts`, `main.ts` (CORS, helmet, body limits, trust proxy),
   `auth-cookies.ts`, `all-exceptions.filter.ts`, `env.validation.ts`, `docker/Caddyfile`.
 - **The schema.** Read `@@index` against the actual query predicates in the services and crons —
   missing indexes on job paths are invisible until the table is big.
 - **The web API layer.** `lib/api/core.ts`, `query.svelte.ts`, `mutation.svelte.ts`, then grep for
-  components that bypass them (hand-rolled `loading`/`error` `$state`) — CLAUDE.md names
-  `CommentThread.svelte` as the only sanctioned exception, so anything else is drift.
+  components that bypass them (hand-rolled `loading`/`error` `$state`) — `apps/web/CLAUDE.md`
+  lists the sanctioned exceptions, so anything else is drift.
 - **Coverage gaps by construction**, not by coverage report:
   `for f in $(find apps/api/src -name "*.service.ts" ! -name "*.spec.ts"); do [ -f "${f%.ts}.spec.ts" ] || echo "$f"; done`
-- **Documentation drift.** Verify each factual claim in CLAUDE.md against the code. This section
+- **Documentation drift.** Verify each factual claim in the three CLAUDE.md files against the code. This section
   reliably yields findings and is cheap — a context file everyone trusts and nobody re-reads is
   exactly where stale facts survive.
 
@@ -102,7 +102,9 @@ Two rules that make the report usable rather than impressive:
 
 ## 4. Deliver as an artifact
 
-Load the `artifact-design` skill first, then publish with the `Artifact` tool.
+Load the `artifact-design` skill first, then publish with the `Artifact` tool. Where a session has
+neither, the `claude-artifacts` MCP server does both: its `guide` (design and pages topics), then
+`publish_files`.
 
 Required interactions (Logan works through the report over weeks, so it's a tool, not a document):
 
@@ -113,9 +115,9 @@ Required interactions (Logan works through the report over weeks, so it's a tool
   and a global progress bar. In-memory for the session is enough — no persistence needed.
 - Per-section counters that update with the active filters, and an empty state.
 
-**Visual identity: reuse the project's own.** `apps/web/DESIGN.md` defines "Séance" — projector
-amber accent, Bricolage Grotesque / Hanken Grotesk / Space Mono, the light and dark palettes,
-and the mono-timecode device. Take the palette values from that file rather than inventing one;
+**Visual identity: reuse the project's own.** `apps/web/DESIGN.md` defines it: dark first, clean
+and quiet, an amber accent, Bricolage Grotesque for titles and Hanken Grotesk for the rest, the
+light and dark palettes. Take the palette values from that file rather than inventing one;
 the report should look like it belongs to Loomkeep. Severity colors must stay clearly distinct
 from the amber accent (a red → rust → slate → grey ramp works; keep amber for the accent alone).
 

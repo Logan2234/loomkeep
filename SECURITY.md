@@ -18,9 +18,9 @@ instance on the latest one.
 ## Rotating secrets
 
 Rotating a secret "for hygiene" is good practice in general and **breaks
-this instance** for two of them. Neither is a bug to be fixed later: both
-are a deliberate consequence of encrypting at rest with a key derived from
-configuration, and they are written down here because nothing at runtime
+this instance** for some of them. The first two are not bugs to be fixed
+later, but a deliberate consequence of encrypting at rest with a key derived
+from configuration. They are written down here because nothing at runtime
 warns you.
 
 **`JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET`** — the cookie encryption key
@@ -42,9 +42,16 @@ them re-enrol. There is no migration path that re-encrypts existing secrets
 under a new key — implementing one would mean holding both keys during the
 transition, which is on the roadmap only if the need turns out to be real.
 
-Everything else in `.env` is rotatable freely: provider API keys, SMTP
-credentials, webhook secrets, `METRICS_API_KEY`.
-None of them decrypts stored data.
+**`POSTGRES_PASSWORD`** — PostgreSQL only reads it when it creates its data
+volume. Change the password in the database first (`ALTER ROLE … PASSWORD …`),
+then in `.env`, and restart; `.env` alone leaves the API unable to connect.
+
+**`BACKUP_ENCRYPTION_PUBLIC_KEY`** — a new key only applies to the dumps made
+after it: keep the old private key as long as you keep older dumps.
+
+Provider API keys, SMTP credentials, webhook secrets and `METRICS_API_KEY`
+are rotatable freely: none of them decrypts stored data. Change them on both
+sides, the service and `.env`.
 
 ## Reporting a vulnerability
 
@@ -58,4 +65,5 @@ instead. Both are also listed in every instance's
 `/.well-known/security.txt`.
 
 Dependency vulnerabilities are additionally tracked automatically via
-Dependabot and CodeQL, both enabled on this repository.
+Dependabot, and those of the Docker images via Trivy; CodeQL scans the code
+itself.

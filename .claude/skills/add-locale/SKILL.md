@@ -16,9 +16,9 @@ breaks the app.
 ## 1. Translate the web catalogs
 
 see files: `apps/web/messages/en/*.json`
-(~4 200 keys over twelve files, split by key prefix — see `prefixHomes` in
-`apps/web/src/catalogs.spec.ts`; the largest are `admin.json` ~820 and
-`settings.json` ~590). Produce `apps/web/messages/<code>/` with the same file
+(~5 500 keys over twelve files, split by key prefix — see `prefixHomes` in
+`apps/web/src/catalogs.spec.ts`; the largest are `admin.json` ~1 080 and
+`settings.json` ~820). Produce `apps/web/messages/<code>/` with the same file
 names.
 
 - Translate from English, glance at French when the English is terse or ambiguous.
@@ -27,7 +27,7 @@ names.
 - Informal address (the French copy uses _tu_): pick the equivalent register.
 - Some messages are sentence **fragments** stitched around a link, a code span or
   an icon in the template (keys ending `_prefix`, `_suffix`, `_middle`, `_intro`,
-  `_trail`, or `admin_backup_restore_*`). Check the call site before reordering
+  or `admin_backup_restore_*`). Check the call site before reordering
   words — the surrounding pieces don't move.
 - Keep in English, verbatim: `datasource_tmdb_notice`, `datasource_igdb_notice`
   (attribution wording required by the providers), nav style names ("Marquee",
@@ -92,8 +92,9 @@ Skipping this step is valid: a shipped locale without API copy receives English.
 
 ## 5. Out of scope
 
-- Legal pages (`apps/web/src/routes/legal/*`) stay in French: that version is the
-  one that is legally binding.
+- The terms, privacy policy and legal notice (`apps/web/src/routes/legal/`) stay in
+  French: that version is the one that is legally binding. The accessibility and
+  transparency pages are translated like the rest.
 - IGDB, AniList and Open Library return English-only metadata; only TMDB follows
   the locale.
 - Plurals are separate `_one` / `_many` keys. Fine for Romance and Germanic
@@ -106,9 +107,6 @@ Skipping this step is valid: a shipped locale without API copy receives English.
   and, if step 4 was done, the API `src/common src/mail src/notifications src/ee` tests.
 - Update `src/lib/shell/locales.spec.ts` (the options list) and
   `packages/shared/src/catalog/locale.spec.ts` / `copy-locale.util.spec.ts` for the new code.
-- A running dev server keeps a stale pre-bundle of `@loomkeep/shared`: after
-  `build:package`, restart `pnpm dev` (delete `apps/web/node_modules/.vite` if the
-  app renders blank with "… is not a function").
 - Tell Logan what to check: switch to the language in Settings → Appearance and
   browse home, a library, a detail page and settings; preview an email in Admin →
   Communications; switch back afterwards (the locale is saved on the account).
