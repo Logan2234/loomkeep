@@ -40,6 +40,8 @@ history from before it was started.
 
 ### Other changes
 
+- A review card in a conversation that someone other than its author passed on
+  now shows only to people who may see that review.
 - A new interface, for everyone: the posters give the light and the colour, one
   colour, icon and name per domain, a quieter menu, redrawn pages, settings,
   administration and emails.

@@ -839,6 +839,28 @@ describe("ChatService", () => {
       expect(message.gone).toBeNull();
     });
 
+    // Who sent it decides whether the review's audience applies.
+    it("checks a review card against the viewer reading it", async () => {
+      const { service, prisma, reviews } = setup();
+      (prisma.message.findMany as Mock).mockResolvedValue([
+        messageRow({
+          authorId: LEA,
+          text: null,
+          command: { reviewId: "r1" },
+        }),
+      ]);
+
+      await service.messages(
+        ME,
+        "cv1",
+        parsePageQuery(undefined, undefined, 40),
+      );
+
+      expect(reviews.messageCards).toHaveBeenCalledWith(ME, [
+        { reviewId: "r1", senderId: LEA },
+      ]);
+    });
+
     it("stores no command row for a plain message", async () => {
       const { service, prisma } = setup();
 
