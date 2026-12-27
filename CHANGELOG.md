@@ -52,6 +52,8 @@ history from before it was started.
 - Framing a profile photo: zoom buttons, and a line that says to drag it.
 - On a phone, a film's, a series' or a game's page shows its poster again, beside
   the title: a tapped card flies to it, and it opens the pictures.
+- On a phone, the alerts and messages button is larger, stays in sight while
+  scrolling, and shows a bubble instead of the bell when a message came in last.
 - When a catalog is down, the page of a game, a book, an album or a podcast
   already known to the instance no longer says that it won't open above its own
   content: one line says the catalog is unavailable.

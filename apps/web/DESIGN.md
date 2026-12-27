@@ -235,6 +235,10 @@ than with an empty field.
 - Phone: "Library" and "Profile" get short labels (`tabLabel`), the avatar stays. The active
   tab's amber disc, the menu handle and the edge tab (alerts and messages)
   don't change: icons beside a long page title don't fit.
+- The edge tab shows 32 px of itself with a 20 px icon: the bell, or the bubble
+  when a message came in last. Something coming in makes it lean out, ring and
+  lean back; scrolling down draws it back by 14 px, never out of sight. A tap
+  always offers both.
 
 **Home** (`lib/home/`):
 
