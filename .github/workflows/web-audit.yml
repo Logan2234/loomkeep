@@ -27,6 +27,9 @@ env:
   JWT_ACCESS_SECRET: ci-audit-access-secret
   JWT_REFRESH_SECRET: ci-audit-refresh-secret
   BACKUP_ENCRYPTION_PUBLIC_KEY: ci-audit-unused-backup-key
+  # Nothing to dump in an empty database, and age refuses the key above: the
+  # API would stop before its first migration.
+  PRE_MIGRATION_BACKUP: "false"
 
 jobs:
   # Three pages of the public site and a dozen screens of the app (one per
