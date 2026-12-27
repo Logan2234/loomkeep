@@ -43,6 +43,7 @@ history from before it was started.
 - When a catalog is down, the page of a game, a book, an album or a podcast
   already known to the instance no longer says that it won't open above its own
   content: one line says the catalog is unavailable.
+- `DELETE /api/books/reading-goal/{year}` removes a year's reading goal.
 - An import tells the titles the catalogue didn't answer for from the ones it
   doesn't have, and offers to analyze again instead of matching them by hand.
 - Admin › Users › Invitations says when each invitation was last emailed.

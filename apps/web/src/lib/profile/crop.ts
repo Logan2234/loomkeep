@@ -14,7 +14,7 @@ export interface Size {
 export const MAX_ZOOM = 4;
 
 /** The side of the frame, in the photo's pixels: all its short side at zoom 1. */
-export const frameSide = (photo: Size, zoom: number) =>
+const frameSide = (photo: Size, zoom: number) =>
   Math.min(photo.width, photo.height) / zoom;
 
 export const centered = (photo: Size): Framing => ({

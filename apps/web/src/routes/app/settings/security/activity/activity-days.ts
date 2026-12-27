@@ -1,7 +1,7 @@
 import type { AccountSecurityEventDto } from "#lib/api/generated/contracts.js";
 
 /** Refused sign-ins in a row from one place count as one line. */
-export type ActivityRow =
+type ActivityRow =
   | { kind: "event"; event: AccountSecurityEventDto }
   | { kind: "refused"; events: AccountSecurityEventDto[] };
 
