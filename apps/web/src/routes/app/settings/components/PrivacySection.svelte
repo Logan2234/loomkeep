@@ -22,19 +22,16 @@
   import Combobox from "#lib/ui/Combobox.svelte";
   import GhostSwitchModal from "#lib/profile/GhostSwitchModal.svelte";
   import { profilePreviewHref } from "#lib/profile/profile-preview.js";
-  import Modal from "#lib/ui/Modal.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import Switch from "#lib/ui/Switch.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { DOMAINS } from "#lib/constants/domains.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
-    ACCESS,
     ACCESS_OPTIONS,
     AUDIENCES,
     commonAudience,
     FACETS,
-    MODE_MATRIX,
   } from "#lib/social/privacy-options.js";
   import {
     Domain,
@@ -47,6 +44,7 @@
   } from "@loomkeep/shared/enums";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
+  import PrivacyModesModal from "./PrivacyModesModal.svelte";
   import SettingRow from "./SettingRow.svelte";
 
   const PREVIEW_LABEL: Record<ProfilePreviewAudience, () => string> = {
@@ -431,7 +429,7 @@
     {@const chatUser = auth.user}
     <section class="setting-block mt-10">
       <h2 class="setting-title">{m.settings_chat_title()}</h2>
-      <p class="text-soft mt-0.5 mb-3 text-xs text-[15px]">
+      <p class="text-soft mt-0.5 mb-3 text-xs text-[0.9375rem]">
         {m.settings_chat_description()}
       </p>
       <div class="setting-rows">
@@ -495,41 +493,9 @@
 </ul>
 
 {#if showModesModal}
-  <Modal
-    title={m.settings_privacy_modes_title()}
-    wide
-    onclose={() => (showModesModal = false)}>
-    <div class="space-y-3">
-      {#each ACCESS as a (a.id)}
-        <div>
-          <p class="font-semibold">{a.label}</p>
-          <p class="text-dim text-sm">{a.desc}</p>
-        </div>
-      {/each}
-    </div>
-    <div class="mt-5 overflow-x-auto">
-      <table class="w-full text-left text-sm">
-        <thead>
-          <tr class="border-border border-b">
-            <th class="py-2 pr-3 font-semibold">{m.common_action()}</th>
-            <th class="px-3 py-2 font-semibold">{m.common_public()}</th>
-            <th class="px-3 py-2 font-semibold">{m.common_private()}</th>
-            <th class="py-2 pl-3 font-semibold">{m.profile_ghost()}</th>
-          </tr>
-        </thead>
-        <tbody class="divide-border divide-y">
-          {#each MODE_MATRIX as row (row.action)}
-            <tr>
-              <td class="text-dim py-2 pr-3">{row.action}</td>
-              <td class="px-3 py-2">{row.public}</td>
-              <td class="px-3 py-2">{row.private}</td>
-              <td class="py-2 pl-3">{row.ghost}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    </div>
-  </Modal>
+  <PrivacyModesModal
+    current={settings?.profileAccess ?? ProfileAccess.PUBLIC}
+    onclose={() => (showModesModal = false)} />
 {/if}
 
 {#if confirmingGhost && ghostImpact}

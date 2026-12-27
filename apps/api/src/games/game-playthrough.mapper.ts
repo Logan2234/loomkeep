@@ -10,7 +10,6 @@ export function toPlaythroughDto(
       startedAt: true;
       finishedAt: true;
       trackedMinutes: true;
-      legacyIncomplete: true;
       _count: { select: { sessions: true } };
     };
   }>,
@@ -23,6 +22,5 @@ export function toPlaythroughDto(
     finishedAt: playthrough.finishedAt?.toISOString() ?? null,
     sessionCount: playthrough._count.sessions,
     trackedMinutes: playthrough.trackedMinutes,
-    legacyIncomplete: playthrough.legacyIncomplete,
   };
 }

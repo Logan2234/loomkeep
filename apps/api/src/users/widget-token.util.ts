@@ -15,7 +15,7 @@ interface WidgetTokenPayload {
  * rather than going through @nestjs/jwt: a different signing audience and
  * secret from the app's own access/refresh tokens.
  */
-export function signWidgetToken(
+export function signFeedbackSsoToken(
   payload: WidgetTokenPayload,
   secret: string,
 ): string {

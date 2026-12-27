@@ -116,7 +116,7 @@
             square={isSquare(work)} />
         </span>
       </span>
-      <span class="mt-1.5 block truncate text-[13.5px] font-semibold">
+      <span class="mt-1.5 block truncate text-[0.84375rem] font-semibold">
         {work.title}
       </span>
     {:else}

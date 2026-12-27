@@ -70,7 +70,7 @@
   import { scale } from "svelte/transition";
   import Avatar from "../ui/Avatar.svelte";
   import BrandMark from "../ui/BrandMark.svelte";
-  import EditAvatarModal from "../profile/EditAvatarModal.svelte";
+  import ProfileEditor from "../profile/ProfileEditor.svelte";
   import GhostSwitchModal from "../profile/GhostSwitchModal.svelte";
   import EarlyAccessBadge from "../premium/EarlyAccessBadge.svelte";
   import Icon from "../ui/Icon.svelte";
@@ -991,7 +991,7 @@
         class="member-card bg-surface relative mb-6 flex max-w-xl overflow-hidden rounded-[18px] border border-transparent shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] md:rounded-[22px]">
         <div class="min-w-0 flex-1 py-4.5 pr-4 pl-4.5 md:px-7 md:py-6.5">
           <p
-            class="timecode text-[13px] tracking-normal normal-case md:text-xs">
+            class="timecode text-[0.8125rem] tracking-normal normal-case md:text-xs">
             {m.onboarding_done_member_since({ date: memberSince })}
           </p>
           <p
@@ -1111,11 +1111,12 @@
 {/snippet}
 
 {#if avatarModalOpen && auth.user}
-  <EditAvatarModal
-    seed={auth.user.username}
-    avatarUrl={auth.user.avatarUrl}
-    onSaved={(url) => {
-      if (auth.user) auth.user.avatarUrl = url;
+  <ProfileEditor
+    user={auth.user}
+    view="photo"
+    photoOnly
+    onSaved={({ avatarUrl }) => {
+      if (auth.user) auth.user.avatarUrl = avatarUrl;
     }}
     onclose={() => (avatarModalOpen = false)} />
 {/if}

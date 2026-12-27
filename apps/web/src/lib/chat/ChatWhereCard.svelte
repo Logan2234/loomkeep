@@ -130,7 +130,7 @@
   </a>
   {#if where}
     {#if where.offers.length === 0}
-      <p class="text-soft text-[15px]">{m.chat_where_none()}</p>
+      <p class="text-soft text-[0.9375rem]">{m.chat_where_none()}</p>
     {/if}
     {#if both}
       <div
@@ -154,7 +154,7 @@
     {#if sorted.length > SHOWN}
       <button
         type="button"
-        class="link-accent mt-1.5 text-[15px]"
+        class="link-accent mt-1.5 text-[0.9375rem]"
         onclick={() => (allOpen = true)}>
         {m.media_watch_offers_link()} ({sorted.length})
       </button>

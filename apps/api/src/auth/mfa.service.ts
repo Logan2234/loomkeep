@@ -12,7 +12,6 @@ import { Secret, TOTP } from "otpauth";
 import { AppException } from "../common/app.exception";
 
 import { EventsGateway } from "../events/events.gateway";
-import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
 import { TotpEnabledEvent } from "./auth.events";
@@ -35,7 +34,6 @@ export class MfaService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
-    private readonly mail: MailService,
     private readonly eventBus: EventEmitter2,
     private readonly security: SecurityEventService,
     private readonly sessionCache: SessionCacheService,

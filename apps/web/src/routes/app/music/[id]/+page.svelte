@@ -276,7 +276,11 @@
 </svelte:head>
 
 {#if error}
-  <PageError message={error} icon="music" backHref="/app/music" />
+  <PageError
+    message={error}
+    stale={!!detail}
+    icon="music"
+    backHref="/app/music" />
 {/if}
 
 {#if detail}

@@ -244,8 +244,9 @@
   {@const session = deleting}
   <ConfirmationModal
     title={m.session_delete_title()}
+    icon="timer"
     message={m.session_delete_message()}
-    confirmLabel={m.common_delete()}
+    confirmLabel={m.session_delete_confirm()}
     danger
     busy={deleteMut.loading}
     onConfirm={() => deleteMut.mutate(session)}

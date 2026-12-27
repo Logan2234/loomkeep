@@ -125,6 +125,7 @@
       match && match.title !== sourceTitle ? sourceTitle : null,
       importItemSubtitle(item, { marks: false }),
       item.alreadyInLibrary ? m.import_already_tracked() : null,
+      !match && item.apiError ? m.import_item_unanswered() : null,
     ].filter((fact) => fact !== null)}
     <li class="flex flex-col gap-2 py-2.5">
       <div class="flex items-center gap-3 md:gap-4">
@@ -161,7 +162,7 @@
             {/if}
           </p>
           {#if facts.length > 0}
-            <p class="text-soft text-[15px] leading-snug wrap-anywhere">
+            <p class="text-soft text-[0.9375rem] leading-snug wrap-anywhere">
               {facts.join(" · ")}
             </p>
           {/if}
@@ -194,7 +195,7 @@
         {:else}
           <button
             type="button"
-            class="text-dim hover:text-fg shrink-0 text-[15px] transition-colors"
+            class="text-dim hover:text-fg shrink-0 text-[0.9375rem] transition-colors"
             onclick={() => search.toggle(item, match)}>
             {m.common_change()}
           </button>

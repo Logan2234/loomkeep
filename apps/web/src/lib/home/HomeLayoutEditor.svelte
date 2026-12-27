@@ -41,7 +41,7 @@
   import { fade, fly, scale } from "svelte/transition";
   import HomeWidget from "./HomeWidget.svelte";
   import WidgetCatalogModal from "./WidgetCatalogModal.svelte";
-  import WidgetConfigModal from "./WidgetConfigModal.svelte";
+  import WidgetPanel from "./WidgetPanel.svelte";
 
   let {
     ondone,
@@ -502,7 +502,9 @@
           <div
             class="relative h-full rounded-xl transition-[box-shadow,scale] duration-150 {lifted
               ? 'ring-accent scale-[1.015] shadow-2xl ring-2'
-              : 'group-hover:ring-accent/50 group-focus-within:ring-accent/70 ring-1 ring-transparent'} {!lifted &&
+              : configuring === widget.id
+                ? 'ring-accent ring-2'
+                : 'group-hover:ring-accent/50 group-focus-within:ring-accent/70 ring-1 ring-transparent'} {!lifted &&
             !isUntitled(widget.type)
               ? 'bg-surface shadow-[0_0_0_1px_var(--border)]'
               : 'bg-surface'} {arrived === widget.id ? 'arrive' : ''}"
@@ -616,6 +618,22 @@
           </div>
         </div>
       {/each}
+
+      {#if configuredWidget}
+        {#key configuredWidget.id}
+          <WidgetPanel
+            widget={configuredWidget}
+            box={{
+              left: left(configuredWidget.x),
+              top: top(configuredWidget.y),
+              width: spanX(configuredWidget.w),
+              height: spanY(configuredWidget.h),
+            }}
+            room={width}
+            onchange={(config) => applyConfig(configuredWidget.id, config)}
+            onclose={() => (configuring = null)} />
+        {/key}
+      {/if}
     </div>
 
     <p class="text-dim mt-6 hidden text-center text-xs md:block">
@@ -701,16 +719,10 @@
     onclose={() => (catalogOpen = false)} />
 {/if}
 
-{#if configuredWidget}
-  <WidgetConfigModal
-    widget={configuredWidget}
-    onapply={(config) => applyConfig(configuredWidget.id, config)}
-    onclose={() => (configuring = null)} />
-{/if}
-
 {#if confirmingReset}
   <ConfirmationModal
     title={m.home_editor_reset()}
+    icon="refresh"
     message={m.home_editor_reset_confirm()}
     confirmLabel={m.common_reset()}
     busy={resetMut.loading}

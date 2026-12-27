@@ -144,6 +144,16 @@
     return n;
   });
 
+  // Titles the catalogue didn't answer for, less those matched by hand since.
+  const unanswered = $derived(
+    plan
+      ? plan.counts.apiErrors -
+          plan.groups
+            .flatMap((group) => group.items)
+            .filter((item) => item.apiError && matchOf(item)).length
+      : 0,
+  );
+
   // The review, on the tab of what is left to match when sent there.
   let reviewTab = $state<string>();
   const STEP = {
@@ -479,6 +489,20 @@
         </button>
       </Banner>
     {/if}
+    {#if unanswered > 0}
+      <Banner variant="warning" class="mb-4">
+        {unanswered === 1
+          ? m.import_unanswered_one()
+          : m.import_unanswered_many({ count: formatNumber(unanswered) })}
+        <!-- An authorization code only works once: that source starts over
+             from its own page. -->
+        {#if !autoInput}
+          <button type="button" class="link-accent ml-1" onclick={analyze}>
+            {m.import_analyze_again()}
+          </button>
+        {/if}
+      </Banner>
+    {/if}
     {#if plan.skippedLines}
       <Banner variant="info" class="mb-4">
         {plan.skippedLines === 1
@@ -566,6 +590,7 @@
 {#if showOverwriteConfirm}
   <ConfirmationModal
     title={m.import_overwrite_title()}
+    icon="library"
     message={m.import_overwrite_confirm_message()}
     confirmLabel={m.import_overwrite_confirm()}
     danger

@@ -10,11 +10,10 @@
     content="Conditions générales d'utilisation de loomkeep.app : compte, contenus publiés, règles de conduite, modération et responsabilités." />
 </svelte:head>
 
-<main lang="fr" class="mx-auto max-w-3xl px-5 py-10 md:py-16">
+<main
+  lang="fr"
+  class="mx-auto max-w-3xl px-5 py-10 max-lg:pt-7 md:py-16 lg:mx-0">
   <header class="border-border mb-10 border-b-0 pb-0">
-    <p class="timecode mb-2 text-sm tracking-normal normal-case">
-      Loomkeep / informations légales
-    </p>
     <h1 class="font-display text-3xl font-extrabold tracking-tight md:text-5xl">
       Conditions générales d'utilisation
     </h1>

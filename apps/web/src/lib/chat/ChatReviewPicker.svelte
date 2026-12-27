@@ -62,13 +62,13 @@
         </span>
         {#if review.spoilerTag}
           <span
-            class="border-accent text-accent shrink-0 rounded-full border px-1.5 font-mono text-[0.6rem] font-bold tracking-wider uppercase">
+            class="border-accent text-accent bg-accent/15 shrink-0 rounded-md border-0 px-2 py-0.5 font-mono text-xs font-semibold tracking-normal normal-case">
             {m.reviews_spoiler_tag()}
           </span>
         {/if}
       </span>
       <span
-        class="text-soft line-clamp-2 text-xs text-[14.5px] leading-snug whitespace-normal">
+        class="text-soft line-clamp-2 text-xs text-[0.90625rem] leading-snug whitespace-normal">
         {review.text ?? m.chat_review_rating_only()}
       </span>
     </span>

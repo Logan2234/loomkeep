@@ -400,6 +400,7 @@
 {#if showBroadcastConfirm}
   <ConfirmationModal
     title={m.admin_communications_confirm_broadcast()}
+    icon="bell"
     message={m.admin_communications_broadcast_message({
       accounts: accountCount ?? 0,
       devices: deviceCount ?? 0,

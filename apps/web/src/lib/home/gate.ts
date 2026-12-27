@@ -8,5 +8,6 @@ export const currentHomeGate = (): HomeGate => ({
   isDomainEnabled,
   socialEnabled: appConfig.socialEnabled,
   gamificationEnabled: appConfig.gamificationEnabled,
+  chatEnabled: appConfig.chatEnabled,
   isAdmin: auth.isAdmin,
 });

@@ -188,7 +188,7 @@
   {/if}
 
   {#if showThread}
-    <main class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <main class="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {#if worksTab && chat.activeWork}
         {#key `${chat.activeWork.targetType}:${chat.activeWork.targetId}`}
           <ChatWorkThread

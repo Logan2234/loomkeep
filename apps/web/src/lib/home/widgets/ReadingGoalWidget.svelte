@@ -75,19 +75,19 @@
             class="font-display group-hover/goal:text-accent text-[2.5rem] leading-10 font-extrabold transition-colors duration-150">
             {goal.completed}
           </b>
-          <span class="text-[17px]">
+          <span class="text-[1.0625rem]">
             {(goal.completed > 1
               ? m.home_goal_noun_many
               : m.home_goal_noun_one)({ target: goal.target })}
           </span>
         </span>
-        <span class="text-soft mt-1.5 block text-[15px]">
+        <span class="text-soft mt-1.5 block text-[0.9375rem]">
           {remaining > 0
             ? m.home_goal_left({ count: remaining, year })
             : m.reading_goal_reached()}
         </span>
       {:else}
-        <span class="mt-2 block truncate text-[15px]">
+        <span class="mt-2 block truncate text-[0.9375rem]">
           <b
             class="group-hover/goal:text-accent transition-colors duration-150">
             {(goal.completed > 1

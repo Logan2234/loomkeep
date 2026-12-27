@@ -54,7 +54,7 @@
     {/each}
   </div>
 
-  {#if note}<p class="text-soft mt-6 text-[15px]">{note}</p>{/if}
+  {#if note}<p class="text-soft mt-6 text-[0.9375rem]">{note}</p>{/if}
 
   <div class="mt-8 flex flex-wrap gap-2.5">
     <a {href} class="btn btn-primary">{m.library_view_own()}</a>

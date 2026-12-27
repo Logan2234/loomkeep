@@ -89,7 +89,7 @@ function renderPage(over: Partial<LibraryEntryDto> | null, upcoming = false) {
 // The header's row and the bar that takes over from it hold the same actions.
 const button = (name: string) => screen.getAllByRole("button", { name })[0];
 
-describe("a film's V2 page", () => {
+describe("a film's page", () => {
   it("only offers to add a film that isn't tracked", async () => {
     const { onAdd, user } = renderPage(null);
 

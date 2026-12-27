@@ -149,7 +149,7 @@
           {mediaItem.title}
         </a>
       </h3>
-      <p class="text-soft mt-2 text-[17px] leading-snug">
+      <p class="text-soft mt-2 text-[1.0625rem] leading-snug">
         {#if next}
           {m.home_episode_long({
             season: next.seasonNumber,
@@ -175,7 +175,7 @@
           })}
           height="h-2"
           class="mt-3 max-w-95" />
-        <p class="text-soft mt-1.5 text-[14.5px]">
+        <p class="text-soft mt-1.5 text-[0.90625rem]">
           {next?.runtimeMin
             ? m.home_left_time({
                 left: leftLabel(work),

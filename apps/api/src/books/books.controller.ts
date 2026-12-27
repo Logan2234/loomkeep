@@ -10,6 +10,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   Put,
@@ -306,6 +307,15 @@ export class BooksController {
     return this.goals.upsertReadingGoal(user.sub, dto);
   }
 
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete("reading-goal/:year")
+  deleteReadingGoal(
+    @CurrentUser() user: JwtPayload,
+    @Param("year", ParseIntPipe) year: number,
+  ): Promise<void> {
+    return this.goals.deleteReadingGoal(user.sub, year);
+  }
+
   /**
    * The distinct editions (by language) available for the manual selector.
    * `lang`: the client's active UI locale — each edition's `language` is
@@ -314,16 +324,12 @@ export class BooksController {
   @Get(":source/:sourceId/editions")
   @ApiOkResponse({ type: [BookEditionResponseDto] })
   async getBookEditions(
-    @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
     @Query("lang") lang?: string,
   ): Promise<BookEditionResponseDto[]> {
-    return this.bookItemService.getEditions(
-      parseBookSource(sourceParam),
-      sourceId,
-      safeLang(lang),
-    );
+    parseBookSource(sourceParam);
+    return this.bookItemService.getEditions(sourceId, safeLang(lang));
   }
 
   /** The page's first paint, from the stored book alone (no Open Library call). */
@@ -367,6 +373,7 @@ export class BooksController {
   }
 }
 
+/** Refuses an unknown source: also called for that alone. */
 function parseBookSource(value: string): BookSource {
   return parseEnumParam(value, [BookSource.OPEN_LIBRARY], "book source");
 }

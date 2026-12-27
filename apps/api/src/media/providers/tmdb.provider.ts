@@ -4,7 +4,7 @@ import {
   PREMIERE_NETWORKS,
   regionalLocale,
 } from "@loomkeep/shared/catalog";
-import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
+import { MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
@@ -23,11 +23,7 @@ import type { PremiereResponseDto } from "../dto/premiere-response.dto";
 import type { SeasonImagesResponseDto } from "../dto/season-images-response.dto";
 import type { WatchProviderResponseDto } from "../dto/watch-provider-response.dto";
 import { OmdbService } from "../omdb.service";
-import type {
-  CatalogProvider,
-  ProviderMediaDetails,
-  ProviderSeason,
-} from "./provider.types";
+import type { ProviderMediaDetails, ProviderSeason } from "./provider.types";
 import {
   isTmdbAnime,
   TMDB_ANIMATION_GENRE_ID,
@@ -101,8 +97,7 @@ const SEASON_FETCH_CONCURRENCY = 4;
 
 /** Films and (western) series, from The Movie Database. */
 @Injectable()
-export class TmdbProvider implements CatalogProvider {
-  readonly source = CatalogSource.TMDB;
+export class TmdbProvider {
   private readonly logger = new Logger(TmdbProvider.name);
 
   // Episode and season galleries barely move either, and a panel tends to
@@ -192,10 +187,9 @@ export class TmdbProvider implements CatalogProvider {
   async search(
     query: string,
     type?: MediaType,
-    page = 1,
     lang?: string,
   ): Promise<MediaSummaryResponseDto[]> {
-    return (await this.searchPage(query, type, page, lang)).items;
+    return (await this.searchPage(query, type, 1, lang)).items;
   }
 
   /**
@@ -494,7 +488,10 @@ export class TmdbProvider implements CatalogProvider {
     return this.galleries.getOrLoad(key, fetch) as Promise<T>;
   }
 
-  /** Live extras (where to watch, cast, similar) in a single append call. */
+  /**
+   * Live extras (where to watch, cast, similar) in a single append call.
+   * `watchRegion` (ISO 3166-1, e.g. "FR"): the country of the offers.
+   */
   async getExtras(
     sourceId: string,
     type: MediaType,

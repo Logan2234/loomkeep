@@ -6,7 +6,9 @@ import {
   addToList,
   applyBulkUpdate,
   assertBulkUpdate,
+  bulkDeleteEntries,
   type BulkEntryRow,
+  bulkTargetWhere,
 } from "./bulk-entries.util";
 
 const row = (overrides: Partial<BulkEntryRow> = {}): BulkEntryRow => ({
@@ -147,5 +149,65 @@ describe("addToList", () => {
     await expect(
       addToList(lists, "user-1", "list-1", "GAME", "item-1"),
     ).resolves.toBe(false);
+  });
+});
+
+describe("bulkTargetWhere", () => {
+  const entryWhere = vi.fn((userId: string) => ({ userId, status: "PLANNED" }));
+
+  it("keeps an explicit selection to the caller's own entries", () => {
+    expect(bulkTargetWhere("u1", { ids: ["a", "b"] }, entryWhere)).toEqual({
+      userId: "u1",
+      id: { in: ["a", "b"] },
+    });
+  });
+
+  it("resumes the caller's filtered entries after the previous batch", () => {
+    expect(
+      bulkTargetWhere("u1", { filters: {}, after: "a" }, entryWhere),
+    ).toEqual({
+      AND: [{ userId: "u1", status: "PLANNED" }, { id: { gt: "a" } }],
+    });
+  });
+});
+
+describe("bulkDeleteEntries", () => {
+  const entries = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ id: `e${i}` }));
+
+  it("removes every entry of an explicit selection", async () => {
+    const remove = vi.fn();
+
+    await expect(
+      bulkDeleteEntries(
+        { ids: ["e0", "e1"] },
+        () => Promise.resolve(entries(2)),
+        remove,
+      ),
+    ).resolves.toEqual({ updated: 2, skipped: 0, next: null });
+    expect(remove.mock.calls).toEqual([["e0"], ["e1"]]);
+  });
+
+  it("stops at one batch of a filtered library, and says where to resume", async () => {
+    const remove = vi.fn();
+
+    const result = await bulkDeleteEntries(
+      { filters: {} },
+      // One more than a batch: what `find` is asked for.
+      (batch) => Promise.resolve(entries(batch!.take)),
+      remove,
+    );
+
+    expect(remove).toHaveBeenCalledTimes(100);
+    expect(result).toEqual({ updated: 100, skipped: 0, next: "e99" });
+  });
+
+  it("removes nothing without exactly one target", async () => {
+    const find = vi.fn();
+
+    await expect(bulkDeleteEntries({}, find, vi.fn())).rejects.toMatchObject({
+      code: "library.bulk_invalid",
+    });
+    expect(find).not.toHaveBeenCalled();
   });
 });

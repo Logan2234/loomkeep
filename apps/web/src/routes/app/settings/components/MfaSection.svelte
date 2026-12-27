@@ -433,6 +433,7 @@
 {#if openModal === "totp-disable"}
   <ConfirmationModal
     title={m.settings_mfa_totp_disable_title()}
+    icon="smartphone"
     message={m.settings_mfa_totp_disable_hint()}
     confirmLabel={m.common_disable()}
     danger
@@ -511,6 +512,7 @@
 {#if openModal === "webauthn-remove"}
   <ConfirmationModal
     title={m.settings_mfa_webauthn_remove_title()}
+    icon="key"
     message={m.settings_mfa_webauthn_remove_hint()}
     confirmLabel={m.common_delete()}
     danger
@@ -522,6 +524,7 @@
 {#if openModal === "recovery-regenerate-confirm"}
   <ConfirmationModal
     title={m.settings_mfa_recovery_regenerate_confirm_title()}
+    icon="refresh"
     message={m.settings_mfa_recovery_regenerate_confirm_message()}
     confirmLabel={m.common_regenerate()}
     danger

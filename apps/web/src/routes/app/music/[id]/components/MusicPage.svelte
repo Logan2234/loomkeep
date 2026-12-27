@@ -59,7 +59,7 @@
   import ListensBlock from "./ListensBlock.svelte";
   import TrackList from "./TrackList.svelte";
 
-  // An album's page in the V2. The route keeps the queries and the mutations;
+  // An album's page. The route keeps the queries and the mutations;
   // this lays them out.
   type Patch = Partial<
     Pick<
@@ -410,11 +410,7 @@
 
 {#snippet friends()}
   {#if detail.commentTargetId}
-    <FriendsBlock
-      domain="MUSIC"
-      targetType="MUSIC"
-      targetId={detail.commentTargetId}
-      data={friendsQuery.data} />
+    <FriendsBlock domain="MUSIC" data={friendsQuery.data} />
   {/if}
 {/snippet}
 

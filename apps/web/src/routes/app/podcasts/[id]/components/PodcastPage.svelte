@@ -33,7 +33,7 @@
   import PodcastEpisodes from "./PodcastEpisodes.svelte";
   import type { PodcastFact } from "./podcast-facts";
 
-  // A podcast's page in the V2. The route keeps the query and the mutations;
+  // A podcast's page. The route keeps the query and the mutations;
   // this lays them out.
   let {
     detail,
@@ -215,11 +215,7 @@
     </SideBlock>
   {/if}
   {#if detail.commentTargetId}
-    <FriendsBlock
-      domain="PODCASTS"
-      targetType="PODCAST"
-      targetId={detail.commentTargetId}
-      data={friendsQuery.data} />
+    <FriendsBlock domain="PODCASTS" data={friendsQuery.data} />
   {/if}
   {#if entry}
     {#key entry.id}

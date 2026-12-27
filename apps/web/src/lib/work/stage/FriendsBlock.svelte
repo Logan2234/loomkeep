@@ -2,11 +2,10 @@
   import type { WorkFriendsDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import { friendLine, reelMode } from "#lib/social/work-friends.js";
-  import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
+  import WorkFriendsReel from "#lib/social/WorkFriendsReel.svelte";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import type { WorkDomain } from "@loomkeep/shared/catalog";
-  import type { ListItemTargetType } from "@loomkeep/shared/contracts";
   import { profilePath } from "@loomkeep/shared/rules";
   import SideBlock from "./SideBlock.svelte";
 
@@ -14,13 +13,9 @@
   // everyone, on the episodes or the pages. No friend, no block.
   let {
     domain,
-    targetType,
-    targetId,
     data,
   }: {
     domain: WorkDomain;
-    targetType: ListItemTargetType;
-    targetId: string;
     data: WorkFriendsDto | undefined;
   } = $props();
 
@@ -67,8 +62,8 @@
   </SideBlock>
 {/if}
 
-{#if open}
+{#if open && data}
   <Modal title={m.work_friends_title()} wide onclose={() => (open = false)}>
-    <WorkFriendsStrip {domain} {targetType} {targetId} reelOnly />
+    <WorkFriendsReel {domain} {data} />
   </Modal>
 {/if}

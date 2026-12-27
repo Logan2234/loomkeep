@@ -370,7 +370,7 @@
           role="tab"
           aria-selected={d === domain}
           title={DOMAINS[d].label}
-          class="flex items-center justify-center gap-1.5 rounded-[11px] border border-transparent px-3.5 py-2 text-sm text-[15px] font-semibold transition-colors duration-150 {aside
+          class="flex items-center justify-center gap-1.5 rounded-[11px] border border-transparent px-3.5 py-2 text-sm text-[0.9375rem] font-semibold transition-colors duration-150 {aside
             ? 'md:min-h-11.5 md:justify-start md:gap-3 md:text-base'
             : ''} {d === domain
             ? 'bg-fg text-bg'
@@ -508,7 +508,7 @@
               class="font-display truncate text-xl leading-tight font-bold md:text-2xl">
               {work.title}
             </p>
-            <p class="text-soft truncate text-[15px]">
+            <p class="text-soft truncate text-[0.9375rem]">
               {[workLine(work), work.creator].filter(Boolean).join(", ")}
             </p>
           </div>
@@ -616,7 +616,7 @@
       </p>
     {:else}
       <dl
-        class="text-soft flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 pt-4 text-[15px] {aside
+        class="text-soft flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 pt-4 text-[0.9375rem] {aside
           ? 'md:col-start-2 md:row-start-4 md:flex-col md:items-start md:justify-start md:pt-6'
           : ''}">
         {#each HINTS as hint (hint.what())}

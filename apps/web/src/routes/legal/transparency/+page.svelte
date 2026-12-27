@@ -82,11 +82,8 @@
   <meta name="description" content={m.transparency_page_description()} />
 </svelte:head>
 
-<main class="mx-auto max-w-3xl px-5 py-10 md:py-16">
+<main class="mx-auto max-w-3xl px-5 py-10 max-lg:pt-7 md:py-16 lg:mx-0">
   <header class="border-border mb-10 border-b-0 pb-0">
-    <p class="timecode mb-2 text-sm tracking-normal normal-case">
-      {m.transparency_eyebrow()}
-    </p>
     <h1 class="font-display text-3xl font-extrabold tracking-tight md:text-5xl">
       {m.transparency_page_title()}
     </h1>
@@ -102,10 +99,7 @@
         {#each data.years as y (y)}
           <button
             type="button"
-            class="rounded-lg border px-3 py-1.5 font-sans text-sm font-bold transition-colors {y ===
-            data.year
-              ? 'border-accent bg-accent text-accent-fg'
-              : 'border-border text-dim hover:text-fg'}"
+            class="answer"
             aria-pressed={y === data.year}
             onclick={() => (year = y)}>
             {y}

@@ -4,7 +4,7 @@ import { renderWithQuery } from "#lib/test/render.js";
 import { downloadBlob } from "#lib/ui/download.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import MigrationExportCard from "./MigrationExportCard.svelte";
 
@@ -66,5 +66,20 @@ describe("export to another service", () => {
         }),
       ),
     ).toBeTruthy();
+  });
+
+  it("keeps the service's name in its button while it prepares the file", async () => {
+    server.use(
+      http.get(apiUrl("/users/me/export/goodreads"), () => delay("infinite")),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(MigrationExportCard, {});
+
+    await user.click(screen.getByRole("button", { name: "Goodreads" }));
+
+    const button = await screen.findByRole("button", {
+      name: m.settings_export_action_loading(),
+    });
+    expect(button.textContent).toContain("Goodreads");
   });
 });

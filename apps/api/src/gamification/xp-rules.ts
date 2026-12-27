@@ -243,15 +243,6 @@ export const XP_RULES: Record<XpReason, XpRule> = {
 };
 
 /**
- * `XP_RULES` as an array, for iteration (registries, reconciliation, tests).
- * @public No current caller — kept for whoever needs to iterate every rule
- * (e.g. a future admin page listing the barème, or a reconciliation script).
- * Flagged as unused by knip otherwise; this tag is a standing call to keep
- * it, not delete it.
- */
-export const XP_RULE_LIST: XpRule[] = Object.values(XP_RULES);
-
-/**
  * SAGA_COMPLETED's amount for a saga of `works` released works: grows faster
  * than the saga, so finishing a long one pays more per work than a diptych
  * (2 → 60, 3 → 105, 8 → 480), capped for the 40-volume series.

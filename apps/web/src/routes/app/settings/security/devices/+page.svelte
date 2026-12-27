@@ -15,7 +15,7 @@
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
-  import RelativeTime from "#lib/ui/RelativeTime.svelte";
+  import { formatRelative } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import { deviceLabel } from "@loomkeep/shared/rules";
@@ -64,14 +64,53 @@
     revokeMut.mutate();
   }
 
-  let hasOthers = $derived(sessions.some((s) => !s.isCurrent));
   const currentSession = $derived(
     sessions.find((session) => session.isCurrent),
   );
   const otherSessions = $derived(
     sessions.filter((session) => !session.isCurrent),
   );
+
+  const nameOf = (session: SessionDto) =>
+    deviceLabel(session.userAgent, m.settings_sessions_device) ??
+    m.settings_sessions_unknown_device();
+  // One line per browser: the same one signs in again and again.
+  const devices = $derived.by(() => {
+    const groups: { label: string; sessions: SessionDto[] }[] = [];
+    for (const session of otherSessions) {
+      const label = nameOf(session);
+      const group = groups.find((g) => g.label === label);
+      if (group) group.sessions.push(session);
+      else groups.push({ label, sessions: [session] });
+    }
+    return groups;
+  });
 </script>
+
+{#snippet device(session: SessionDto, label: string | null)}
+  {@const active = m.settings_devices_active({
+    when: formatRelative(session.lastUsedAt),
+  })}
+  <span class="setting-mark {label ? '' : 'bg-transparent!'}">
+    {#if label}
+      <Icon name={deviceIcon(session.userAgent)} class="text-soft h-5 w-5" />
+    {/if}
+  </span>
+  <div class="min-w-0 flex-1">
+    {#if label}<p class="truncate font-semibold">{label}</p>{/if}
+    <p class="text-dim text-sm">{active}</p>
+  </div>
+  <button
+    type="button"
+    class="btn-icon hover:text-danger shrink-0"
+    aria-label={m.settings_devices_disconnect_one({
+      device: label ?? active,
+    })}
+    title={m.settings_sessions_disconnect()}
+    onclick={() => (confirmTarget = { kind: "one", session })}>
+    <Icon name="logout" class="h-5 w-5" />
+  </button>
+{/snippet}
 
 <SettingsSection slug="security/devices">
   {#if loading}
@@ -102,54 +141,77 @@
                 ) ?? m.settings_sessions_unknown_device()}
               </span>
             </p>
-            <p class="text-dim flex items-center gap-2 text-sm">
-              <span>{m.common_active()}</span>
-              <span aria-hidden="true" class="bg-dim h-1 w-1 rounded-full"
-              ></span>
-              <RelativeTime iso={currentSession.lastUsedAt} class="timecode" />
-            </p>
+
+            <p class="text-soft text-sm">{m.settings_devices_online()}</p>
           </div>
         </div>
       </section>
     {/if}
 
     {#if otherSessions.length > 0}
-      <h2 class="setting-title">{m.settings_sessions_others()}</h2>
-      <p class="text-soft mt-0.5 mb-3 text-[15px]">
-        {m.settings_sessions_others_hint()}
-      </p>
-
-      <section class="setting-list">
-        {#each otherSessions as session (session.id)}
-          <div class="flex items-center gap-4 p-4">
-            <span class="setting-mark">
-              <Icon
-                name={deviceIcon(session.userAgent)}
-                class="text-soft h-5 w-5 shrink-0" />
-            </span>
-            <div class="min-w-0 flex-1">
-              <p class="truncate font-semibold">
-                {deviceLabel(session.userAgent, m.settings_sessions_device) ??
-                  m.settings_sessions_unknown_device()}
-              </p>
-              <p class="text-dim flex flex-wrap items-center gap-x-2 text-sm">
-                <span class="max-sm:hidden">{m.common_active()}</span>
-                <span
-                  aria-hidden="true"
-                  class="bg-dim h-1 w-1 rounded-full max-sm:hidden"></span>
-                <RelativeTime
-                  iso={session.lastUsedAt}
-                  class="timecode whitespace-nowrap" />
-              </p>
-            </div>
-            <button
-              class="btn btn-ghost btn-sm text-danger shrink-0"
-              onclick={() => (confirmTarget = { kind: "one", session })}>
-              {m.settings_sessions_disconnect()}
-            </button>
-          </div>
+      <div class="mb-3 flex justify-between gap-3 max-sm:flex-col sm:items-end">
+        <div>
+          <h2 class="setting-title">{m.settings_sessions_others()}</h2>
+          <p class="text-soft mt-0.5 text-[0.9375rem]">
+            {m.settings_sessions_others_hint()}
+          </p>
+        </div>
+        <div
+          id="sessions-revoke-all"
+          use:flashAnchor={{
+            anchor: "sessions-revoke-all",
+            hash: page.url.hash,
+          }}
+          class="shrink-0 rounded-xl">
+          <button
+            type="button"
+            class="btn btn-danger btn-sm"
+            onclick={() => (confirmTarget = { kind: "others" })}>
+            {m.settings_devices_disconnect_all()}
+          </button>
+        </div>
+      </div>
+      <ul class="setting-list">
+        {#each devices as { label, sessions: signIns } (label)}
+          <li class="p-0!">
+            {#if signIns.length === 1}
+              <div class="flex items-center gap-4 p-4">
+                {@render device(signIns[0], label)}
+              </div>
+            {:else}
+              <details class="group">
+                <summary
+                  class="hover:bg-surface-2 flex cursor-pointer list-none items-center gap-4 rounded-[inherit] p-4 transition-colors [&::-webkit-details-marker]:hidden">
+                  <span class="setting-mark">
+                    <Icon
+                      name={deviceIcon(signIns[0].userAgent)}
+                      class="text-soft h-5 w-5" />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate font-semibold">{label}</span>
+                    <span class="text-dim block text-sm">
+                      {m.settings_devices_many({
+                        count: signIns.length,
+                        when: formatRelative(signIns[0].lastUsedAt),
+                      })}
+                    </span>
+                  </span>
+                  <Icon
+                    name="chevron-down"
+                    class="text-dim h-4.5 w-4.5 shrink-0 transition-[rotate] duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <ul class="pb-2">
+                  {#each signIns as session (session.id)}
+                    <li class="flex items-center gap-4 px-4 py-1.5">
+                      {@render device(session, null)}
+                    </li>
+                  {/each}
+                </ul>
+              </details>
+            {/if}
+          </li>
         {/each}
-      </section>
+      </ul>
     {:else if currentSession}
       <EmptyState
         class="mb-3"
@@ -161,19 +223,6 @@
       <EmptyState art="shield" title={m.settings_empty_devices_title()}>
         <p class="text-sm">{m.settings_empty_devices_body()}</p>
       </EmptyState>
-    {/if}
-
-    {#if hasOthers}
-      <div
-        id="sessions-revoke-all"
-        use:flashAnchor={{ anchor: "sessions-revoke-all", hash: page.url.hash }}
-        class="mt-3 rounded-lg">
-        <button
-          class="btn btn-danger"
-          onclick={() => (confirmTarget = { kind: "others" })}>
-          {m.settings_sessions_disconnect_all()}
-        </button>
-      </div>
     {/if}
   {/if}
 

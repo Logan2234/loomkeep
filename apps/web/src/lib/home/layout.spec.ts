@@ -13,6 +13,7 @@ const gate = (
   isDomainEnabled: (d) => domains.includes(d),
   socialEnabled,
   gamificationEnabled,
+  chatEnabled: true,
   isAdmin: false,
 });
 const ALL = [Domain.MEDIA, Domain.GAMES, Domain.BOOKS, Domain.MUSIC];

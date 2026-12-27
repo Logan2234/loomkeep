@@ -37,6 +37,8 @@ const DUMP_ARGS = ["--no-owner", "--no-privileges", "--clean", "--if-exists"];
  * kept.
  */
 const PRE_RESTORE_PREFIX = "loomkeep-pre-restore-";
+/** What a file is renamed with while its row is being deleted. */
+const DELETING_SUFFIX = /\.deleting-[a-f0-9-]{36}$/;
 const BACKUP_FILENAME =
   /^loomkeep-(?:pre-restore-)?\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}(?:-[a-f0-9]{8})?\.sql\.age(?:\.deleting-[a-f0-9-]{36})?$/;
 
@@ -249,7 +251,7 @@ export class BackupService {
     const orphans: AdminOrphanBackupFileResponseDto[] = [];
 
     for (const name of names) {
-      const originalName = name.replace(/\.deleting-[a-f0-9-]{36}$/, "");
+      const originalName = name.replace(DELETING_SUFFIX, "");
       if (!BACKUP_FILENAME.test(name) || registeredNames.has(originalName))
         continue;
       const details = await stat(join(this.dir, name));
@@ -302,7 +304,7 @@ export class BackupService {
       }
 
       const registered = await this.prisma.backupFile.findFirst({
-        where: { filename: filename.replace(/\.deleting-[a-f0-9-]{36}$/, "") },
+        where: { filename: filename.replace(DELETING_SUFFIX, "") },
       });
 
       if (registered) {
@@ -541,27 +543,12 @@ export class BackupService {
     return { child, exited };
   }
 
-  private async run(
-    command: string,
-    args: string[],
-    stdin?: Readable,
-  ): Promise<void> {
+  private async run(command: string, args: string[]): Promise<void> {
     const { child, exited } = this.spawnTool(command, args);
     // Drained, never kept: a full stdout pipe would stall psql mid-restore.
     child.stdout.resume();
-
-    if (!stdin) {
-      child.stdin.end();
-      await exited;
-      return;
-    }
-
-    try {
-      await Promise.all([pipeline(stdin, child.stdin), exited]);
-    } catch (error) {
-      child.kill();
-      throw error;
-    }
+    child.stdin.end();
+    await exited;
   }
 }
 

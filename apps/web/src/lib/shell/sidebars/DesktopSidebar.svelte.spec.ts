@@ -22,6 +22,9 @@ const listed = () =>
     .getAllByRole("link")
     .map((link) => link.getAttribute("href"));
 
+const titleShown = () =>
+  !screen.getByText(m.common_library()).closest('[aria-hidden="true"]');
+
 beforeEach(() => {
   visit("/app");
   localStorage.setItem(STORAGE_KEYS.railPinned, "true");
@@ -71,7 +74,12 @@ it("holds the bell under Messages, in the admin too", async () => {
   const link = await screen.findByRole("link", {
     name: `${m.common_notifications()} 6`,
   });
-  expect(listed().slice(-2)).toEqual(["/app/messages", "/app/notifications"]);
+  expect(listed().slice(0, 4)).toEqual([
+    "/app",
+    "/app/search",
+    "/app/messages",
+    "/app/notifications",
+  ]);
 
   await fireEvent.click(link);
   expect(bell.open).toBe(true);
@@ -138,18 +146,18 @@ it("stays folded under the pointer, until its button opens it", async () => {
   const { container } = renderWithQuery(DesktopSidebar, { children });
 
   await fireEvent.mouseEnter(container.querySelector("aside")!);
-  expect(screen.queryByText(m.common_library())).toBeNull();
+  expect(titleShown()).toBe(false);
 
   await fireEvent.click(
     screen.getByRole("button", { name: m.nav_expand_menu() }),
   );
-  expect(screen.getByText(m.common_library())).toBeTruthy();
+  expect(titleShown()).toBe(true);
   expect(localStorage.getItem(STORAGE_KEYS.railPinned)).toBe("true");
 
   const collapse = screen.getByRole("button", { name: m.nav_collapse_menu() });
   await vi.waitFor(() => expect(document.activeElement).toBe(collapse));
   await fireEvent.click(collapse);
-  expect(screen.queryByText(m.common_library())).toBeNull();
+  expect(titleShown()).toBe(false);
   expect(localStorage.getItem(STORAGE_KEYS.railPinned)).toBe("false");
 });
 
@@ -160,5 +168,5 @@ it("folds in the settings, where its button still opens it", async () => {
   await fireEvent.click(
     screen.getByRole("button", { name: m.nav_expand_menu() }),
   );
-  expect(screen.getByText(m.common_library())).toBeTruthy();
+  expect(titleShown()).toBe(true);
 });

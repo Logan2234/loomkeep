@@ -13,6 +13,7 @@ import {
 } from "../common/catalog-sync.util";
 import { mapWithConcurrency } from "../common/concurrency.util";
 import { DAY_MS } from "../common/date.util";
+import { canonicalExternalId } from "../common/external-id.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
@@ -25,10 +26,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import type { BookDetails } from "./dto/book-detail-response.dto";
 import type { BookEditionResponseDto } from "./dto/book-edition-response.dto";
 import type { BookSummaryResponseDto } from "./dto/book-summary-response.dto";
-import type {
-  BookCatalogProvider,
-  ProviderBookDetails,
-} from "./providers/book-provider.types";
+import type { ProviderBookDetails } from "./providers/book-provider.types";
 import { OpenLibraryProvider } from "./providers/open-library.provider";
 
 // A cached book referenced by users is refreshed at most once a day.
@@ -107,11 +105,6 @@ export class BookItemService {
     };
   }
 
-  /** Open Library is the only source today. */
-  providerFor(): BookCatalogProvider {
-    return this.openLibraryProvider;
-  }
-
   /** Free-text catalogue search. `lang`: the signed-in user's locale, when known. */
   async search(
     query: string,
@@ -126,20 +119,12 @@ export class BookItemService {
   }
 
   /**
-   * Resolve one book (an ISBN and/or a free-text query) to a single catalogue
-   * work: ISBN first, then by query. Unlike `search()`, this does NOT swallow
-   * provider errors — a bulk import needs to tell "the API call failed" apart
-   * from "genuinely no match", so callers catch and handle it themselves.
+   * The catalogue's best match for a free-text query. Unlike `search()`, this
+   * does NOT swallow provider errors — a bulk import needs to tell "the API
+   * call failed" apart from "genuinely no match", so callers catch and handle
+   * it themselves.
    */
-  async resolve(
-    isbn: string | null,
-    query: string,
-  ): Promise<BookSummaryResponseDto | null> {
-    if (isbn) {
-      const byIsbn = await this.openLibraryProvider.searchByIsbn(isbn);
-      if (byIsbn) return byIsbn;
-    }
-
+  async firstMatch(query: string): Promise<BookSummaryResponseDto | null> {
     const results = await this.openLibraryProvider.search(query);
     return results[0] ?? null;
   }
@@ -162,12 +147,11 @@ export class BookItemService {
    * from `getEditions()`, to show that edition instead of `lang`'s auto-pick.
    */
   async getLiveDetails(
-    source: BookSource,
     sourceId: string,
     lang?: string,
     editionKey?: string,
   ): Promise<BookDetails> {
-    const details = await this.providerFor().getDetails(
+    const details = await this.openLibraryProvider.getDetails(
       sourceId,
       lang,
       editionKey,
@@ -196,17 +180,21 @@ export class BookItemService {
     };
   }
 
+  /** What a stored book keeps, from the provider: nothing is persisted. */
+  getStoredDetails(sourceId: string): Promise<ProviderBookDetails> {
+    return this.openLibraryProvider.getStoredDetails(sourceId);
+  }
+
   /**
    * The distinct editions (by language) available for the manual selector.
    * `lang`: the signed-in user's locale, when known — each edition's
    * `language` is translated into it.
    */
   async getEditions(
-    source: BookSource,
     sourceId: string,
     lang?: string,
   ): Promise<BookEditionResponseDto[]> {
-    return this.providerFor().getEditions(sourceId, lang);
+    return this.openLibraryProvider.getEditions(sourceId, lang);
   }
 
   /**
@@ -230,7 +218,7 @@ export class BookItemService {
     let details: ProviderBookDetails;
 
     try {
-      details = await this.providerFor().getStoredDetails(sourceId);
+      details = await this.openLibraryProvider.getStoredDetails(sourceId);
     } catch (err) {
       // A provider outage or rate limit mustn't block tracking a work the
       // cache already holds: the stale copy serves until the next refresh.
@@ -291,15 +279,13 @@ export class BookItemService {
       where: { id: bookItemId },
       include: { externalIds: true },
     });
-    const sourceId = item.externalIds.find(
-      (ext) => ext.source === item.canonicalSource,
-    )?.externalId;
+    const sourceId = canonicalExternalId(item, item.externalIds);
 
     if (!sourceId) {
       throw new Error(`Book ${bookItemId} has no ${item.canonicalSource} id`);
     }
 
-    const details = await this.providerFor().getStoredDetails(sourceId);
+    const details = await this.openLibraryProvider.getStoredDetails(sourceId);
     return this.persistDetails(item.canonicalSource as BookSource, details);
   }
 

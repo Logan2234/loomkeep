@@ -50,6 +50,7 @@
     onback?: () => void;
   } = $props();
 
+  const returns = $derived(mode !== "full" && !!onback);
   const queryClient = useQueryClient();
 
   const threadQuery = createApiQuery(() => ({
@@ -195,13 +196,14 @@
 
 <header
   bind:this={root}
-  class="border-border flex shrink-0 items-center gap-1.5 border-b-0 py-3.5
-    {mode === 'sheet' ? 'pl-1' : 'pl-4'}
+  class="border-border shrink-0 items-center gap-1.5 border-b-0 py-3
+    {searching ? 'hidden' : 'flex'}
+    {returns ? 'pl-1' : 'pl-4'}
     {mode === 'full' ? 'pr-5 ' : 'pr-2.5'}">
-  {#if mode === "sheet"}
+  {#if returns}
     <button
       type="button"
-      class="btn-icon h-11 w-11"
+      class="btn-icon {mode === 'sheet' ? 'h-11 w-11' : 'h-9 w-9'}"
       aria-label={m.common_back()}
       onclick={onback}>
       <Icon name="chevron-left" class="h-5 w-5" />
@@ -339,6 +341,7 @@
 
 {#if searching}
   <ChatSearchBar
+    {mode}
     key={(query) =>
       keys.chat.commentSearch(work.targetType, work.targetId, query)}
     search={(query) =>

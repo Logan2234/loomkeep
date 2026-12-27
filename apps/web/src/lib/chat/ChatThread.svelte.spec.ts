@@ -132,7 +132,7 @@ describe("ChatThread", () => {
     renderWithQuery(ChatThread, { conversationId: "cv1", mode: "sheet" });
 
     expect(screen.queryByText(m.chat_deleted_account())).toBeNull();
-    expect(await screen.findByRole("link", { name: "Léa" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /Léa/ })).toBeTruthy();
   });
 
   it('drops the "new" line once the conversation was read and reopened', async () => {

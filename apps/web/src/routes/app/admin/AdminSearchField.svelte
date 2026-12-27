@@ -31,7 +31,7 @@
     enterkeyhint="search"
     bind:this={input}
     bind:value={adminSearch.query}
-    class="input bg-surface border-transparent py-2 pr-20 pl-9 text-sm text-[15px]"
+    class="input bg-surface border-transparent py-2 pr-20 pl-9 text-sm text-[0.9375rem]"
     placeholder={m.admin_search_placeholder()}
     onkeydown={(event) => {
       if (event.key === "Escape") {

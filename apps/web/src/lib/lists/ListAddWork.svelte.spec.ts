@@ -72,7 +72,7 @@ it("adds the highlighted work, then marks it as on the list", async () => {
   ).toBeTruthy();
 });
 
-describe("in the new interface", () => {
+describe("on the list's page", () => {
   const album = {
     ...hit("Dummy", "/app/music/mb-1"),
     kind: "MUSIC",

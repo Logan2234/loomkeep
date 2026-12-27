@@ -17,7 +17,6 @@ import { MusicItemService } from "../music/music-item.service";
 import { PodcastItemService } from "../podcasts/podcast-item.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AdminCacheDeleteOrphansResultResponseDto } from "./dto/admin-cache-delete-orphans-result-response.dto";
-import type { AdminCacheItemDetailResponseDto } from "./dto/admin-cache-item-detail-response.dto";
 import type { AdminCacheItemResponseDto } from "./dto/admin-cache-item-response.dto";
 import type { AdminCacheListResultResponseDto } from "./dto/admin-cache-list-response.dto";
 import type { AdminCacheResyncStaleResultResponseDto } from "./dto/admin-cache-resync-stale-result-response.dto";
@@ -79,18 +78,11 @@ interface CacheRow {
   canonicalSource: string;
   lastSyncedAt: Date;
   createdAt: Date;
-  updatedAt: Date;
   coverUrl: string | null;
   /** MEDIA's MediaType, part of its in-app path. */
   type?: MediaType;
   _count: { entries: number };
   externalIds: { source: string; externalId: string }[];
-  /** MEDIA only, when the detail query includes them. */
-  seasons?: {
-    number: number;
-    title: string | null;
-    _count: { episodes: number };
-  }[];
 }
 
 /**
@@ -218,7 +210,10 @@ export class AdminCacheService {
         orderBy: orderByFor(options.sort),
         skip,
         take,
-        include: { _count: { select: { entries: true } } },
+        include: {
+          externalIds: true,
+          _count: { select: { entries: true } },
+        },
       }),
       model.count({ where }),
       model.count({ where: { lastSyncedAt: { lt: this.staleBefore() } } }),
@@ -235,58 +230,6 @@ export class AdminCacheService {
       staleTotal,
       orphanTotal,
       items: rows.map((r) => this.toDto(domain, r, locales.get(r.id))),
-    };
-  }
-
-  /** Cache-state detail of one item (freshness, external ids, media seasons, in-app link). */
-  async detail(
-    domain: WorkDomain,
-    id: string,
-  ): Promise<AdminCacheItemDetailResponseDto> {
-    const item = await this.domainModel(domain).findUnique({
-      where: { id },
-      include: {
-        externalIds: true,
-        _count: { select: { entries: true } },
-        ...(domain === "MEDIA"
-          ? {
-              seasons: {
-                orderBy: { number: "asc" },
-                include: { _count: { select: { episodes: true } } },
-              },
-            }
-          : {}),
-      },
-    });
-    if (!item)
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.AdminCacheItemNotFound,
-      );
-
-    const sourceId = canonicalExternalId(
-      { canonicalSource: item.canonicalSource },
-      item.externalIds,
-      item.externalIds[0]?.externalId ?? "",
-    );
-    const locales =
-      domain === "MEDIA"
-        ? await this.translatedLocales([item.id])
-        : new Map<string, string[]>();
-
-    return {
-      ...this.toDto(domain, item, locales.get(item.id)),
-      updatedAt: item.updatedAt.toISOString(),
-      externalIds: item.externalIds.map((e) => ({
-        source: e.source,
-        externalId: e.externalId,
-      })),
-      seasons: (item.seasons ?? []).map((s) => ({
-        number: s.number,
-        title: s.title,
-        episodeCount: s._count.episodes,
-      })),
-      detailPath: this.domains[domain].detailPath(item, sourceId),
     };
   }
 
@@ -500,6 +443,11 @@ export class AdminCacheService {
     item: CacheRow,
     cachedLocales: string[] = [],
   ): AdminCacheItemResponseDto {
+    const sourceId = canonicalExternalId(
+      { canonicalSource: item.canonicalSource },
+      item.externalIds,
+      item.externalIds[0]?.externalId ?? "",
+    );
     return {
       id: item.id,
       domain,
@@ -511,6 +459,7 @@ export class AdminCacheService {
       referenceCount: item._count.entries,
       stale: !isCatalogFresh(item.lastSyncedAt),
       cachedLocales,
+      detailPath: this.domains[domain].detailPath(item, sourceId),
     };
   }
 }

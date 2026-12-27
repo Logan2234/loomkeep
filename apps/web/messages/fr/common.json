@@ -33,7 +33,6 @@
   "common_coming_soon": "Bientôt",
   "common_premium": "Premium",
   "common_new": "Nouveau",
-  "common_refresh": "Rafraîchir",
   "common_ok": "OK",
   "common_failure": "Échec",
   "common_welcome": "Bienvenue",
@@ -95,7 +94,6 @@
   "common_code": "Code",
   "common_verifying": "Vérification…",
   "common_security": "Sécurité",
-  "common_enable": "Activer",
   "common_disable": "Désactiver",
   "common_copy": "Copier",
   "common_copied": "Copié",
@@ -120,7 +118,6 @@
   "common_apply": "Appliquer",
   "common_skip": "Passer",
   "common_skip_to_content": "Aller au contenu",
-  "common_continue": "Continuer",
   "common_select": "Sélectionner",
   "common_clear": "Effacer",
   "common_collapse": "Réduire",
@@ -183,7 +180,6 @@
   "common_suggest_idea": "Proposer une idée",
   "common_report_bug": "Signaler un bug",
   "common_overview": "Vue d'ensemble",
-  "common_detail": "Détail",
   "common_notifications": "Notifications",
   "common_albums": "Albums",
   "common_album": "album",
@@ -195,7 +191,6 @@
   "common_type": "Type",
   "common_links": "Liens",
   "common_more_actions": "Plus d'actions",
-  "common_action": "Action",
   "common_users": "Utilisateurs",
   "common_visibility": "Visibilité",
   "common_learn_more": "En savoir plus",
@@ -259,5 +254,7 @@
   "common_date_range": "Du {from} au {to}",
   "common_date_since": "Depuis le {date}",
   "common_date_until": "Jusqu'au {date}",
-  "common_date_invalid": "Cette date n'existe pas ou n'est pas complète."
+  "common_date_invalid": "Cette date n'existe pas ou n'est pas complète.",
+  "common_image_position": "{index} sur {total}",
+  "common_image_open": "Ouvrir l'image dans un nouvel onglet"
 }

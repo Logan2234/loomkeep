@@ -60,7 +60,7 @@
   import { bookProgress } from "./book-progress";
   import BookSagaSection from "./BookSagaSection.svelte";
 
-  // A book's page in the V2. The route keeps the queries, the mutations and
+  // A book's page. The route keeps the queries, the mutations and
   // the choice of an edition; this lays them out.
   type Patch = Partial<
     Pick<
@@ -435,11 +435,7 @@
 
 {#snippet friends()}
   {#if detail.commentTargetId}
-    <FriendsBlock
-      domain="BOOKS"
-      targetType="BOOK"
-      targetId={detail.commentTargetId}
-      data={friendsQuery.data} />
+    <FriendsBlock domain="BOOKS" data={friendsQuery.data} />
   {/if}
 {/snippet}
 

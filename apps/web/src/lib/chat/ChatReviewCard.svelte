@@ -71,7 +71,7 @@
     {#if review.spoiler && !revealed}
       <button
         type="button"
-        class="bg-surface mb-3 flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-left text-[15px] font-semibold transition-[filter] duration-150 hover:brightness-110"
+        class="bg-surface mb-3 flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-left text-[0.9375rem] font-semibold transition-[filter] duration-150 hover:brightness-110"
         onclick={() => (revealed = true)}>
         <Icon name="eye-off" class="h-4 w-4 shrink-0" />
         {m.chat_spoiler_touch()}
@@ -85,7 +85,7 @@
     {/if}
   </div>
   <figcaption
-    class="flex items-baseline justify-between gap-3 px-4 pb-4 text-[14.5px]">
+    class="flex items-baseline justify-between gap-3 px-4 pb-4 text-[0.90625rem]">
     <span class="text-soft min-w-0 truncate">
       {mine ? m.chat_review_by_you() : m.chat_review_by({ name: peerName })}
     </span>

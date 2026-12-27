@@ -1,5 +1,8 @@
 <script lang="ts">
-  import type { HomePhoneWidgetBody } from "#lib/api/generated/contracts.js";
+  import type {
+    HomePhoneWidgetBody,
+    HomeWidgetConfigBody,
+  } from "#lib/api/generated/contracts.js";
   import {
     resetHomePhoneLayout,
     saveHomePhoneLayout,
@@ -21,7 +24,8 @@
   import { tick } from "svelte";
   import { flip } from "svelte/animate";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import WidgetConfigModal from "./WidgetConfigModal.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
+  import WidgetSettings from "./WidgetSettings.svelte";
 
   let {
     ondone,
@@ -200,6 +204,9 @@
   }
 
   const configured = $derived(draft.find((w) => w.id === configuring));
+
+  const applyConfig = (id: string, config: HomeWidgetConfigBody) =>
+    commit(draft.map((w) => (w.id === id ? { ...w, config } : w)));
 </script>
 
 <!-- Under the bar PageHeader leaves once scrolled away. -->
@@ -314,18 +321,30 @@
 
 <p class="sr-only" aria-live="polite">{announcement}</p>
 
+{#snippet configuredIcon()}
+  {#if configured}
+    <Icon
+      name={HOME_WIDGETS[configured.type].icon}
+      class="text-accent h-6 w-6 shrink-0" />
+  {/if}
+{/snippet}
+
 {#if configured}
-  <WidgetConfigModal
-    phone
-    widget={{ ...configured, x: 0, y: 0, w: 12, h: 1 }}
-    onapply={(config) =>
-      commit(draft.map((w) => (w.id === configured.id ? { ...w, config } : w)))}
-    onclose={() => (configuring = null)} />
+  <Modal
+    title={title(configured.type)}
+    leading={configuredIcon}
+    onclose={() => (configuring = null)}>
+    <WidgetSettings
+      phone
+      widget={configured}
+      onchange={(config) => applyConfig(configured.id, config)} />
+  </Modal>
 {/if}
 
 {#if confirmingReset}
   <ConfirmationModal
     title={m.home_editor_reset()}
+    icon="refresh"
     message={m.home_editor_reset_confirm()}
     busy={resetMut.loading}
     onConfirm={reset}

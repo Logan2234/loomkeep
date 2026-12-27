@@ -33,16 +33,34 @@ history from before it was started.
 - A malformed `SMTP_FROM` is now refused instead of repaired, and no email
   leaves: check that yours is `noreply@example.com` or
   `Loomkeep <noreply@example.com>`, without quotes around the whole value.
+- `GET /api/media/entries/{id}/episodes`, which the app stopped using, is
+  removed: read `GET /api/media/{type}/{sourceId}` instead, which has the same
+  seasons and watch counts. The `legacyIncomplete` field of readings and
+  playthroughs, which nothing showed, is dropped with its columns.
 
 ### Other changes
 
 - A new interface, for everyone: the posters give the light and the colour, one
   colour, icon and name per domain, a quieter menu, redrawn pages, settings,
   administration and emails.
+- When a catalog is down, the page of a game, a book, an album or a podcast
+  already known to the instance no longer says that it won't open above its own
+  content: one line says the catalog is unavailable.
+- `DELETE /api/books/reading-goal/{year}` removes a year's reading goal.
+- An import tells the titles the catalogue didn't answer for from the ones it
+  doesn't have, and offers to analyze again instead of matching them by hand.
+- Admin › Users › Invitations says when each invitation was last emailed.
 - In the administration, an account's page says how many reviews, comments,
   follows, lists and reports it has before you open them, and names its devices
   ("Chrome on Linux"). The newsletter page no longer filters by date.
-
+- The density setting, and the system's font size in the Android app, now reach
+  every text.
+- Quick links on the home can also lead to Messages, Notifications, your
+  sagas, imports, exports and the main settings; the calendar is offered to
+  whoever follows only games.
+- The administration keeps itself up to date: Jobs, Statistics, Reports and
+  Security no longer need a refresh button. Services has "Test again".
+- In Admin › Users, a click anywhere on a row opens the account.
 - Emails and notifications no longer say "we": they read right whoever hosts the
   instance.
 - A disabled button, chip or tab no longer lights up under the pointer.

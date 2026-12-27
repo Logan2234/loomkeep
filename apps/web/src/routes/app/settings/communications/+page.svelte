@@ -303,7 +303,7 @@
         <h2 class="setting-title">
           {m.settings_communications_releases_title()}
         </h2>
-        <p class="text-soft mt-1 text-sm text-[15px]">
+        <p class="text-soft mt-1 text-sm text-[0.9375rem]">
           {m.settings_communications_releases_desc()}
         </p>
         <div class="setting-rows mt-2">

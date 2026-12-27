@@ -29,6 +29,13 @@
   import { useQueryClient } from "@tanstack/svelte-query";
 
   const queryClient = useQueryClient();
+  // Reading the page again asks every service again.
+  let testing = $state(false);
+  async function testAgain() {
+    testing = true;
+    await queryClient.refetchQueries({ queryKey: keys.admin.services() });
+    testing = false;
+  }
 
   const servicesQuery = createApiQuery(() => ({
     key: keys.admin.services(),
@@ -104,12 +111,14 @@
   <PageHeader icon="monitor" title={m.admin_services_title()} back="/app/admin">
     {#snippet actions()}
       <button
-        onclick={() =>
-          queryClient.refetchQueries({ queryKey: keys.admin.services() })}
-        disabled={loading}
+        onclick={testAgain}
+        disabled={loading || testing}
         class="btn btn-ghost shrink-0">
-        <BusyLabel busy={loading} busyLabel={m.common_loading()}>
-          {m.common_refresh()}
+        <BusyLabel
+          busy={testing}
+          done={!servicesQuery.error}
+          busyLabel={m.common_loading()}>
+          {m.admin_services_test_again()}
         </BusyLabel>
       </button>
     {/snippet}

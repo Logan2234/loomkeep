@@ -150,7 +150,7 @@
       <p class="text-dim mt-3 text-sm">{m.chat_work_removed()}</p>
     {:else if available && tracked}
       <p
-        class="text-soft mt-3.5 flex h-11 items-center justify-center gap-2 text-[15px]">
+        class="text-soft mt-3.5 flex h-11 items-center justify-center gap-2 text-[0.9375rem]">
         <Icon name="check" class="text-success h-4.5 w-4.5" />
         {m.chat_work_in_library()}
       </p>

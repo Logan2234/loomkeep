@@ -19,7 +19,6 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
-  import Banner from "#lib/ui/Banner.svelte";
   import PageError from "#lib/ui/PageError.svelte";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import { mediaWork } from "#lib/chat/work-search.js";
@@ -209,12 +208,8 @@
       : m.common_loomkeep()}</title>
 </svelte:head>
 
-{#if error && detail}
-  <div class="mx-auto max-w-4xl px-5 py-6 md:px-8">
-    <Banner variant="error">{error}</Banner>
-  </div>
-{:else if error}
-  <PageError message={error} icon="tv" backHref="/app/media" />
+{#if error}
+  <PageError message={error} stale={!!detail} icon="tv" backHref="/app/media" />
 {/if}
 
 {#if detail}

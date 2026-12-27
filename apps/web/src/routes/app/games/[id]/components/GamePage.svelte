@@ -75,7 +75,7 @@
   import GameSagaSection from "./GameSagaSection.svelte";
   import GameVersionsSection from "./GameVersionsSection.svelte";
 
-  // A game's page in the V2. The route keeps the queries and the mutations;
+  // A game's page. The route keeps the queries and the mutations;
   // this lays them out.
   type Patch = Partial<
     Pick<
@@ -491,11 +491,7 @@
 
 {#snippet friends()}
   {#if detail.commentTargetId}
-    <FriendsBlock
-      domain="GAMES"
-      targetType="GAME"
-      targetId={detail.commentTargetId}
-      data={friendsQuery.data} />
+    <FriendsBlock domain="GAMES" data={friendsQuery.data} />
   {/if}
 {/snippet}
 

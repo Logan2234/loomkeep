@@ -53,7 +53,7 @@
   import MovieReplays from "./MovieReplays.svelte";
   import SagaSection from "./SagaSection.svelte";
 
-  // A film's, a series' or an anime's page in the V2. The route keeps the
+  // A film's, a series' or an anime's page. The route keeps the
   // queries and the mutations; this lays them out.
   type Patch = Partial<
     Pick<
@@ -507,11 +507,7 @@
 
 {#snippet friends()}
   {#if detail.commentTargetId}
-    <FriendsBlock
-      domain="MEDIA"
-      targetType="MEDIA"
-      targetId={detail.commentTargetId}
-      data={friendsQuery.data} />
+    <FriendsBlock domain="MEDIA" data={friendsQuery.data} />
   {/if}
 {/snippet}
 

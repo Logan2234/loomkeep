@@ -82,11 +82,12 @@
   {#if mark.place}
     <span
       aria-hidden="true"
-      class="bg-fg absolute inset-y-1 left-0 rounded-[9px] {mark.animate
-        ? 'transition-[translate,width] duration-260 ease-out'
+      class="bg-fg absolute top-0 left-0 rounded-[9px] {mark.animate
+        ? 'transition-[translate,width,height] duration-260 ease-out'
         : ''}"
       style:width={`${mark.place.width}px`}
-      style:translate={`${mark.place.left}px`}></span>
+      style:height={`${mark.place.height}px`}
+      style:translate={`${mark.place.left}px ${mark.place.top}px`}></span>
   {/if}
   {#each options as opt (opt.value)}
     {#if opt.locked}

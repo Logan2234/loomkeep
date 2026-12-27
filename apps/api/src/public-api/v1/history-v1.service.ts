@@ -292,7 +292,7 @@ export class HistoryV1Service {
     const where = (scope: Scope): Prisma.MovieReplayWhereInput => ({
       mediaEntryId: scope.entryId,
       mediaEntry: { userId: scope.userId },
-      finishedAt: scope.range && { gte: scope.range.gte, lt: scope.range.lt },
+      finishedAt: during(scope),
     });
 
     return {
@@ -339,7 +339,7 @@ export class HistoryV1Service {
     const where = (scope: Scope): Prisma.GameSessionWhereInput => ({
       gameEntryId: scope.entryId,
       gameEntry: { userId: scope.userId },
-      occurredAt: scope.range && { gte: scope.range.gte, lt: scope.range.lt },
+      occurredAt: during(scope),
     });
 
     return {
@@ -426,7 +426,7 @@ export class HistoryV1Service {
     const where = (scope: Scope): Prisma.BookSessionWhereInput => ({
       bookEntryId: scope.entryId,
       bookEntry: { userId: scope.userId },
-      occurredAt: scope.range && { gte: scope.range.gte, lt: scope.range.lt },
+      occurredAt: during(scope),
     });
 
     return {
@@ -557,7 +557,7 @@ export class HistoryV1Service {
     const where = (scope: Scope): Prisma.MusicRelistenWhereInput => ({
       musicEntryId: scope.entryId,
       musicEntry: { userId: scope.userId },
-      finishedAt: scope.range && { gte: scope.range.gte, lt: scope.range.lt },
+      finishedAt: during(scope),
     });
 
     return {
@@ -632,9 +632,14 @@ export class HistoryV1Service {
   }
 }
 
+/** The window asked for, if any. */
+function during({ range }: Scope): DateRange | undefined {
+  return range && { gte: range.gte, lt: range.lt };
+}
+
 /** Over a window, only dated events; for one entry, all of them. */
 function datedIn(scope: Scope): Prisma.DateTimeNullableFilter | undefined {
-  return scope.range && { not: null, gte: scope.range.gte, lt: scope.range.lt };
+  return scope.range && { not: null, ...during(scope) };
 }
 
 function withSourceId<

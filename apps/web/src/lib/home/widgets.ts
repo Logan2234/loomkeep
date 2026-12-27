@@ -13,6 +13,7 @@ export interface HomeGate {
   isDomainEnabled: (domain: Domain) => boolean;
   socialEnabled: boolean;
   gamificationEnabled: boolean;
+  chatEnabled: boolean;
   isAdmin: boolean;
 }
 

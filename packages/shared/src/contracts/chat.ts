@@ -56,6 +56,9 @@ export type WatchOfferKind = "flatrate" | "free" | "ads" | "rent" | "buy";
 /** Shortest query `GET /chat/conversations/:id/search` looks for. */
 export const CHAT_SEARCH_MIN_LENGTH = 2;
 
+/** Most results a search in a conversation or a discussion gives. */
+export const CHAT_SEARCH_LIMIT = 40;
+
 /** Max friends one recommendation goes to. */
 export const RECOMMEND_MAX_FRIENDS = 20;
 

@@ -160,7 +160,11 @@
 </svelte:head>
 
 {#if error}
-  <PageError message={error} icon="book" backHref="/app/books" />
+  <PageError
+    message={error}
+    stale={!!detail}
+    icon="book"
+    backHref="/app/books" />
 {/if}
 
 {#if detail}

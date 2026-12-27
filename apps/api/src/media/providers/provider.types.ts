@@ -1,10 +1,5 @@
-import type {
-  CatalogSource,
-  MediaSource,
-  MediaType,
-} from "@loomkeep/shared/enums";
+import type { MediaSource } from "@loomkeep/shared/enums";
 import type { ProviderExternalId as GenericProviderExternalId } from "../../common/provider-external-id";
-import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
 import type { MediaSummaryResponseDto } from "../dto/media-summary-response.dto";
 
 export type ProviderExternalId = GenericProviderExternalId<MediaSource>;
@@ -70,32 +65,4 @@ export interface ProviderStreamingOffer {
   region: string;
   /** TMDB watch provider id. */
   providerId: number;
-}
-
-export interface CatalogProvider {
-  readonly source: CatalogSource;
-  /** `lang` (ISO 639-1, e.g. "fr"): the signed-in user's locale, when known. */
-  search(
-    query: string,
-    type?: MediaType,
-    page?: number,
-    lang?: string,
-  ): Promise<MediaSummaryResponseDto[]>;
-  /** `lang` (ISO 639-1, e.g. "fr"): the signed-in user's locale, when known. */
-  getDetails(
-    sourceId: string,
-    type: MediaType,
-    lang?: string,
-  ): Promise<ProviderMediaDetails>;
-  /**
-   * Live, non-persisted extras: where to watch, cast, similar titles.
-   * `lang` (ISO 639-1, e.g. "fr"): the signed-in user's locale, when known.
-   * `watchRegion` (ISO 3166-1, e.g. "FR"): the country of the offers.
-   */
-  getExtras(
-    sourceId: string,
-    type: MediaType,
-    lang: string | undefined,
-    watchRegion: string,
-  ): Promise<MediaExtrasResponseDto>;
 }

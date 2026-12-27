@@ -25,7 +25,7 @@
           </small>{/if}
       </div>
       <div
-        class="text-soft mt-1.5 font-sans text-[15px] leading-snug tracking-normal normal-case">
+        class="text-soft mt-1.5 font-sans text-[0.9375rem] leading-snug tracking-normal normal-case">
         {tile.label}
       </div>
     </div>

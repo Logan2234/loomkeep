@@ -78,7 +78,7 @@ describe("MediaSagaService", () => {
       ["2", null],
       ["3", null],
     ]);
-    expect(sagas.read).toHaveBeenCalledWith("MOVIE", "2", "fr");
+    expect(sagas.read).toHaveBeenCalledWith("2", "fr");
     expect(library.statusesBySourceId).toHaveBeenCalledWith(
       "user-1",
       "TMDB",
@@ -86,7 +86,6 @@ describe("MediaSagaService", () => {
       ["1", "2", "3"],
     );
     expect(sagas.rememberMembership).toHaveBeenCalledWith(
-      "MOVIE",
       ["1", "2", "3"],
       "TMDB:1",
     );
@@ -98,7 +97,7 @@ describe("MediaSagaService", () => {
 
     await service.getSaga("user-1", "MOVIE", "2");
 
-    expect(sagas.sync).toHaveBeenCalledWith("MOVIE", "2");
+    expect(sagas.sync).toHaveBeenCalledWith("2");
   });
 
   it("leaves 18+ works out for an account that can't see them", async () => {

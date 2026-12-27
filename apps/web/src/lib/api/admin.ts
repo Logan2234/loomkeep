@@ -418,9 +418,6 @@ export function getAdminCache(filters: {
   });
 }
 
-export const getAdminCacheItem = (domain: Domain, id: string) =>
-  typedRequest("/admin/cache/{domain}/{id}", { params: { domain, id } });
-
 /** Bypasses the cache TTL. */
 export const resyncAdminCacheItem = (
   domain: Domain,

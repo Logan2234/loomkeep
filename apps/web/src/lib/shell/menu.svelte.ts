@@ -44,11 +44,8 @@ const OVERVIEW: MenuEntry = {
  */
 export function useMenu({
   includeComingSoon = false,
-  alertsInAdmin = true,
 }: {
   includeComingSoon?: boolean;
-  /** Off for a menu that keeps the admin's bell out of the list. */
-  alertsInAdmin?: boolean;
 } = {}) {
   const chatUnread = useChatUnreadCount();
   const reportsPending = useReportsPendingCount();
@@ -59,7 +56,7 @@ export function useMenu({
     inAdmin
       ? [
           {
-            items: alertsInAdmin ? [OVERVIEW, ALERTS_ENTRY] : [OVERVIEW],
+            items: [OVERVIEW, ALERTS_ENTRY],
           },
           ...VISIBLE_ADMIN_NAV_GROUPS,
         ]

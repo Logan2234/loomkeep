@@ -43,6 +43,11 @@ only `code`, `kbd` and `pre` stay monospaced. Sizes are 13 (`text-xs`,
 `.text-micro`), 15 (`text-sm`), 16, 20 (`text-xl`), 28 (`text-3xl`) and 44 px
 (`text-5xl`); a redone screen uses no other, the landing's headline aside.
 Titles are in sentence case, never small capitals.
+On a computer the root is 15px: these become 12, 14, 15, 19, 26 and 41, read
+from further away but on a screen that holds more. So a size is always in rem
+(`text-sm`, `text-[1.05rem]`), never in px, which would ignore this and the
+density setting; `text-sizes.spec.ts` checks it. Spacing and page widths are in
+px and don't move.
 
 **Shapes**: space separates blocks, not lines; a block gets a background when
 it can be moved or clicked. Radius 10px for controls, 44px high at least on
@@ -113,7 +118,10 @@ the classes are at the end of `app.css`:
   `.link-accent`, `.btn-text`) fills its line from the left.
 - A file to drop: the arrow falls into the tray (`.drop-zone`).
 - The icon of a button makes the gesture of what it does: a plus turns, a lid
-  lifts, an arrow goes down (by its `data-icon`, nothing to add in the markup).
+  lifts, an arrow goes down. One rule per icon in `icon-motion.css`, by its
+  `data-icon`: nothing to add in the markup. It plays when the icon is a direct
+  child of a button or a link, or in the menu. A new icon of an action gets its
+  own; one that only marks a state has none.
 - A password that shows comes from the left as a bar crosses the eye.
 - What waits keeps its size: `BusyLabel` in a button, `.skeleton` for content.
 
@@ -173,6 +181,36 @@ happened in plain words: no cinema vocabulary, someone may only track books.
 Its number is on an amber ticket (`ErrorTicket`): whole and "valid nowhere" for
 a 404, torn as the page arrives for any failure, which also offers a retry.
 
+**Legal pages** (`routes/legal/LegalShell`): the mark and the way back, the other
+documents as tabs, and the contents beside the text (folded on a phone), read
+from its titles. The texts are never touched by the design.
+
+**Windows**: a window says what it does with what the app already knows, rather
+than with an empty field.
+
+- A number is set between a minus and a plus (`.number-big`), with a sentence on
+  what it means: a goal's pace, the episode it leads to.
+- A code is always six boxes (`OtpInput`), sent by the last digit.
+- The answers to a question are filled and turn light once picked (`.answer`).
+  A `.chip` has no ground at rest: it filters a list, it answers nothing.
+- A list of people goes from the furthest to the least far, the viewer among
+  them (`WorkFriendsReel`).
+- Selecting anything brings the same floating bar, its actions in words.
+- A new password is typed once: the eye checks it.
+- Removing or overwriting shows what goes and what stays, before the button.
+- A question (`ConfirmationModal`) is centred, under a picture of what it is
+  about: the work, the person, else an icon. No cross: its two buttons answer it.
+- A choice that opens another folds the rest: the tile picked in a report stays
+  alone, with "Change", above what it asks next.
+- Paper is the home's Note widget only: a work's note in a list is a quiet filled
+  field, next to an amber button.
+- Who may do something is one list to tick, the search above it, never a tab for
+  those who can and a tab for the others.
+- Large images: thumbnails instead of dots, the place in the set at the top.
+- Every window is in Admin › Components with made-up data, and
+  `windows/examples.spec.ts` fails when one is missing: that list is the
+  inventory to go through when the design changes.
+
 **Menu**:
 
 - Desktop: the menu blends into the page, without panel or rule. Section
@@ -186,7 +224,11 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   under the pointer: in place of the logo when folded, right of the name when
   open. The choice is kept on the device; without one, it starts open from
   1024px. The settings, which have a column of their own, fold it.
-- The bell is an entry under Messages, in the admin too: its panel opens beside
+- Messages and the bell come right after Search, before the works: they say what
+  waits for an answer. The admin's list keeps the bell in the same place.
+- Folded, a line takes the place of each section title: the entries move up
+  rather than leaving a hole.
+- The bell's panel opens beside
   the menu (`bell.svelte.ts`), and nothing floats over the page's top.
 - The first-steps pill and the three navigation styles stay; this menu takes the place of Marquee. Dock sizes its buttons on
   the height of the window, so seven domains still fit.
@@ -241,6 +283,12 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   names the mode, one line under it says what matters now, and the actions float
   in a bar at the bottom, like a selection's: nothing crosses the page. A phone
   edits its own home as a list.
+- A widget is set beside itself (`WidgetPanel`, a sheet on a phone): the page
+  stays in view and the widget answers each choice, saved at once and undone
+  from the bar. No "Apply". A display is chosen on a drawing, which under the
+  pointer does what the display does; kinds are chips, none picked meaning all;
+  more than three orders, a list or a view are lines (`ChoiceRows`). Quick links
+  have one field, for a page of the app or an address.
 - Phone: a block is only as tall as what it shows. The level and streak pills,
   the first-steps card and the dots under a row stay.
 
@@ -460,13 +508,21 @@ nothing out of season. Screens never name a season.
 **Messages** (`lib/chat`, `routes/app/messages`), one markup for the page, the
 floating window and the phone's sheet:
 
-- The list is frameless rows under underlined tabs; the one being read is filled,
-  or ringed in amber in the window's folded rail. Works are searched too.
+- The list is frameless rows under underlined tabs; the one being read is filled.
+  Works are searched too.
+- The floating window is one column, the phone's sheet in a frame
+  (`ChatColumn`): the list, then the conversation over it, with a way back. The
+  full screen is the one with two columns.
+- The bubble that opens it is grey: amber is for its count and for the page's
+  main button. It turns into the cross that closes the window.
 - What's written is in a bubble, the viewer's in an amber wash. A card (work,
   poll, review…) is never in a bubble: it is one itself. A work's card opens
   whole, and says what adding does in its domain's words ("To read").
-- Searching and the shared works are in the header, the pinned message in a band
-  under it: alone, it is reached and unpinned there; several open their list.
+- The header is the friend (picture and name, one link to the profile), the
+  search and "…", which holds the shared works. Searching takes the header's
+  place, the results that of the messages, with the words found marked.
+- Shared works are covers, by month, with who shared them under the title.
+- The pinned message is in a band under the header: alone, it is reached and unpinned there; several open their list.
 - "+" opens the commands, and gives back what was being written. Typing "/"
   still does.
 - The commands lead with what they do, `/reco` and the like under it. Each picker
@@ -536,6 +592,11 @@ refuses to copy it.
 
 **Profile** (`lib/profile`):
 
+- Editing it is one window (`ProfileEditor`): the photo, the name and the bio,
+  seen above the fields as others will see them. The photo is dragged and zoomed
+  in its own view; nothing is sent before "Save".
+- A choice with consequences shows them before and after, with their real
+  numbers (`GhostSwitchModal`), never as a paragraph.
 - Who they are sits straight on the page; the level is the only framed block.
 - A domain is named once (`ProfileDomains`): what it holds, then what was made of
   it.

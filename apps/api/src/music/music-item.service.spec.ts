@@ -27,7 +27,6 @@ const details: ProviderMusicDetails = {
   trackCount: null,
   releaseDate: null,
   releaseDatePrecision: null,
-  primaryArtistId: "artist-1",
   artistCredits: [{ id: "artist-1", name: "Someone", sortName: "Someone" }],
   wikidataId: "Q42",
   disambiguation: null,
@@ -152,10 +151,10 @@ describe("MusicItemService.getLiveDetails / getExtras", () => {
       provider: { extraCoverImages },
     });
 
-    await service.getLiveDetails("MUSICBRAINZ", "mbid-42");
-    await service.getLiveDetails("MUSICBRAINZ", "mbid-42");
-    await service.getExtras("MUSICBRAINZ", "mbid-42");
-    await service.getExtras("MUSICBRAINZ", "mbid-42");
+    await service.getLiveDetails("mbid-42");
+    await service.getLiveDetails("mbid-42");
+    await service.getExtras("mbid-42");
+    await service.getExtras("mbid-42");
 
     expect(musicBrainzProvider.getDetails).toHaveBeenCalledOnce();
     expect(extraCoverImages).toHaveBeenCalledExactlyOnceWith("mbid-42");
@@ -165,10 +164,10 @@ describe("MusicItemService.getLiveDetails / getExtras", () => {
     const extraCoverImages = vi.fn().mockResolvedValue(null);
     const { service } = makeService({ provider: { extraCoverImages } });
 
-    await expect(service.getExtras("MUSICBRAINZ", "mbid-42")).resolves.toEqual({
+    await expect(service.getExtras("mbid-42")).resolves.toEqual({
       extraCoverImages: [],
     });
-    await service.getExtras("MUSICBRAINZ", "mbid-42");
+    await service.getExtras("mbid-42");
 
     expect(extraCoverImages).toHaveBeenCalledTimes(2);
   });
@@ -177,8 +176,8 @@ describe("MusicItemService.getLiveDetails / getExtras", () => {
     const getDetails = vi.fn().mockResolvedValue({ ...details, partial: true });
     const { service } = makeService({ getDetails });
 
-    await service.getLiveDetails("MUSICBRAINZ", "mbid-42");
-    await service.getLiveDetails("MUSICBRAINZ", "mbid-42");
+    await service.getLiveDetails("mbid-42");
+    await service.getLiveDetails("mbid-42");
 
     expect(getDetails).toHaveBeenCalledTimes(2);
   });
@@ -198,11 +197,11 @@ describe("MusicItemService.getWikipediaSummary", () => {
       .mockResolvedValueOnce(null);
     const { service } = makeService({ summary: fetchSummary });
 
-    await service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "en");
-    await service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "en");
-    await service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "fr");
+    await service.getWikipediaSummary("mbid-42", "en");
+    await service.getWikipediaSummary("mbid-42", "en");
+    await service.getWikipediaSummary("mbid-42", "fr");
     await expect(
-      service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "fr"),
+      service.getWikipediaSummary("mbid-42", "fr"),
     ).resolves.toBeNull();
 
     expect(fetchSummary).toHaveBeenCalledTimes(2);
@@ -218,11 +217,11 @@ describe("MusicItemService.getWikipediaSummary", () => {
     const { service } = makeService({ summary: fetchSummary });
 
     await expect(
-      service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "en"),
+      service.getWikipediaSummary("mbid-42", "en"),
     ).resolves.toBeNull();
-    await expect(
-      service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "en"),
-    ).resolves.toEqual(summary);
+    await expect(service.getWikipediaSummary("mbid-42", "en")).resolves.toEqual(
+      summary,
+    );
     vi.restoreAllMocks();
   });
 
@@ -234,7 +233,7 @@ describe("MusicItemService.getWikipediaSummary", () => {
     });
 
     await expect(
-      service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "en"),
+      service.getWikipediaSummary("mbid-42", "en"),
     ).resolves.toBeNull();
     expect(fetchSummary).not.toHaveBeenCalled();
   });
@@ -456,7 +455,7 @@ describe("MusicItemService — local MusicBrainz catalog (ADR 0008)", () => {
       getDetails,
     });
 
-    await service.getLiveDetails("MUSICBRAINZ" as never, "mbid-42");
+    await service.getLiveDetails("mbid-42");
 
     expect(withEditions).toHaveBeenCalledWith(core);
     expect(getDetails).not.toHaveBeenCalled();
@@ -469,7 +468,7 @@ describe("MusicItemService — local MusicBrainz catalog (ADR 0008)", () => {
       getDetails,
     });
 
-    await service.getLiveDetails("MUSICBRAINZ" as never, "mbid-42");
+    await service.getLiveDetails("mbid-42");
 
     expect(getDetails).toHaveBeenCalledWith("mbid-42");
   });
@@ -629,10 +628,8 @@ describe("MusicItemService.getTrackCredits (MUS-41)", () => {
       provider: { trackCredits },
     });
 
-    await service.getTrackCredits("MUSICBRAINZ", "mbid-42");
-    await expect(
-      service.getTrackCredits("MUSICBRAINZ", "mbid-42"),
-    ).resolves.toEqual(credits);
+    await service.getTrackCredits("mbid-42");
+    await expect(service.getTrackCredits("mbid-42")).resolves.toEqual(credits);
 
     expect(trackCredits).toHaveBeenCalledExactlyOnceWith("rel-1");
   });
@@ -648,12 +645,8 @@ describe("MusicItemService.getTrackCredits (MUS-41)", () => {
       provider: { trackCredits },
     });
 
-    await expect(
-      service.getTrackCredits("MUSICBRAINZ", "mbid-42"),
-    ).resolves.toEqual([]);
-    await expect(
-      service.getTrackCredits("MUSICBRAINZ", "mbid-42"),
-    ).resolves.toEqual(credits);
+    await expect(service.getTrackCredits("mbid-42")).resolves.toEqual([]);
+    await expect(service.getTrackCredits("mbid-42")).resolves.toEqual(credits);
     vi.restoreAllMocks();
   });
 
@@ -661,9 +654,7 @@ describe("MusicItemService.getTrackCredits (MUS-41)", () => {
     const trackCredits = vi.fn();
     const { service } = makeService({ provider: { trackCredits } });
 
-    await expect(
-      service.getTrackCredits("MUSICBRAINZ", "mbid-42"),
-    ).resolves.toEqual([]);
+    await expect(service.getTrackCredits("mbid-42")).resolves.toEqual([]);
     expect(trackCredits).not.toHaveBeenCalled();
   });
 });

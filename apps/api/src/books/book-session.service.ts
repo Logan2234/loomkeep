@@ -380,7 +380,7 @@ export class BookSessionService {
     const now = new Date();
     const paceSince = new Date(now);
     paceSince.setUTCDate(paceSince.getUTCDate() - PACE_WINDOW_DAYS);
-    const [rows, recent, totals, entry] = await Promise.all([
+    const [rows, recent, totalSessions, entry] = await Promise.all([
       this.prisma.bookSession.findMany({
         where: { bookEntryId: entryId },
         orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
@@ -392,11 +392,7 @@ export class BookSessionService {
         where: { bookEntryId: entryId, occurredAt: { gte: paceSince } },
         select: { occurredAt: true, durationMinutes: true, pagesRead: true },
       }),
-      this.prisma.bookSession.aggregate({
-        where: { bookEntryId: entryId },
-        _count: true,
-        _sum: { pagesRead: true },
-      }),
+      this.prisma.bookSession.count({ where: { bookEntryId: entryId } }),
       this.prisma.bookEntry.findUniqueOrThrow({
         where: { id: entryId },
         select: {
@@ -418,7 +414,6 @@ export class BookSessionService {
               finishedAt: true,
               trackedMinutes: true,
               pagesRead: true,
-              legacyIncomplete: true,
               _count: { select: { sessions: true } },
             },
           },
@@ -452,9 +447,8 @@ export class BookSessionService {
         toBookSessionDto(session, session.reading?.number ?? null),
       ),
       hasMore,
-      totalSessions: totals._count,
+      totalSessions,
       totalTrackedMinutes: entry.trackedReadingMinutes,
-      totalPagesRead: totals._sum.pagesRead ?? 0,
       activeReading: entry.readings[0] ? toReadingDto(entry.readings[0]) : null,
       ...periods,
       averagePagesPerDay,

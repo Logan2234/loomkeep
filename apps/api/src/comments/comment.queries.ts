@@ -1,13 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { USER_SUMMARY_SELECT } from "../users/user.queries";
-
-export const AUTHOR_SELECT = {
-  ...USER_SUMMARY_SELECT,
-  // Only ever used locally to build the withXp gating map below — never
-  // forwarded to toUserSummaryDto/the client (that would leak the setting
-  // itself, not just its effect).
-  preferences: { select: { hideProgression: true } },
-} satisfies Prisma.UserSelect;
+import { AUTHOR_SELECT } from "../users/user.queries";
 
 const MENTION_SELECT = {
   userId: true,

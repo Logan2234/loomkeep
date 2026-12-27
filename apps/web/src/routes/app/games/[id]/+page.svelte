@@ -152,7 +152,11 @@
 </svelte:head>
 
 {#if error}
-  <PageError message={error} icon="gamepad" backHref="/app/games" />
+  <PageError
+    message={error}
+    stale={!!detail}
+    icon="gamepad"
+    backHref="/app/games" />
 {/if}
 
 {#if detail}

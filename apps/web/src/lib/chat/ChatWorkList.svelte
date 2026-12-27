@@ -12,9 +12,11 @@
 
   let {
     active = null,
+    mode = "full",
     onselect,
   }: {
     active?: WorkThreadRef | null;
+    mode?: "panel" | "full" | "sheet";
     onselect: (work: WorkThreadRef) => void;
   } = $props();
 
@@ -42,7 +44,7 @@
 {:else if threads.length === 0}
   <ChatWorksEmpty />
 {:else}
-  <div class="max-md:px-4 max-md:pb-1.5">
+  <div class={mode === "full" ? "" : "px-4 pb-1.5"}>
     <ChatSearchField
       bind:value={search}
       label={m.reviews_search()}
@@ -50,7 +52,10 @@
   </div>
 
   <div
-    class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 md:px-0">
+    class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 {mode ===
+    'full'
+      ? 'px-0'
+      : ''}">
     {#each shown as thread (`${thread.targetType}:${thread.targetId}`)}
       <ChatWorkRow
         {thread}

@@ -268,6 +268,7 @@
     title={expired
       ? m.settings_api_keys_delete_title({ name: revoking.name })
       : m.settings_api_keys_revoke_title({ name: revoking.name })}
+    icon="key"
     message={expired
       ? m.settings_api_keys_delete_body()
       : m.settings_api_keys_revoke_body()}
@@ -283,6 +284,7 @@
 {#if revokingAll}
   <ConfirmationModal
     title={m.settings_api_keys_revoke_all_title()}
+    icon="key"
     message={m.settings_api_keys_revoke_all_body()}
     confirmLabel={m.settings_api_keys_revoke_all()}
     danger

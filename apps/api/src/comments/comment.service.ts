@@ -1,5 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
+  CHAT_SEARCH_LIMIT,
   CHAT_SEARCH_MIN_LENGTH,
   RealtimeEvent,
   type PagedResult,
@@ -15,7 +16,6 @@ import type { Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import {
   DEFAULT_PAGE_SIZE,
-  parsePageQuery,
   toPagedResult,
   type ParsedPage,
 } from "../common/pagination.util";
@@ -63,7 +63,6 @@ export { DEFAULT_PAGE_SIZE as COMMENT_PAGE_SIZE } from "../common/pagination.uti
  * `listReplies` on demand.
  */
 export const REPLY_PREVIEW_LIMIT = 3;
-const COMMENT_SEARCH_LIMIT = 20;
 
 @Injectable()
 export class CommentService {
@@ -91,7 +90,7 @@ export class CommentService {
     viewerId: string,
     targetType: WorkTargetType,
     targetId: string,
-    page: ParsedPage = parsePageQuery(undefined, undefined, DEFAULT_PAGE_SIZE),
+    page: ParsedPage,
   ): Promise<PagedResult<CommentResponseDto>> {
     const { skip, take, limit } = page;
     const rows = await this.prisma.comment.findMany({
@@ -168,7 +167,7 @@ export class CommentService {
         text: { contains: needle, mode: "insensitive" },
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: COMMENT_SEARCH_LIMIT,
+      take: CHAT_SEARCH_LIMIT,
       include: COMMENT_INCLUDE,
     });
     const visible = await this.filterBlocked(viewerId, rows);
@@ -185,7 +184,7 @@ export class CommentService {
   async listReplies(
     viewerId: string,
     parentId: string,
-    page: ParsedPage = parsePageQuery(undefined, undefined, DEFAULT_PAGE_SIZE),
+    page: ParsedPage,
   ): Promise<PagedResult<CommentResponseDto>> {
     const { skip, take, limit } = page;
     const rows = await this.prisma.comment.findMany({
@@ -385,24 +384,7 @@ export class CommentService {
     // "comment" is one of the onboarding checklist's steps (OnboardingService).
     this.events.emitToUser(authorId, RealtimeEvent.ONBOARDING_UPDATED);
 
-    const [reactions, xpMap] = await Promise.all([
-      this.loadReactions(authorId, [row.id]),
-      fetchXpByUser(this.prisma, [authorId]),
-    ]);
-    const hideProgressionByUser = new Map(
-      row.author
-        ? [[row.author.id, row.author.preferences?.hideProgression ?? false]]
-        : [],
-    );
-    const dto = await this.toDto(
-      row,
-      reactions,
-      authorId,
-      xpMap,
-      hideProgressionByUser,
-    );
-    dto.replies = [];
-    return dto;
+    return (await this.dtoMapper(authorId, [row]))(row);
   }
 
   async update(
@@ -448,24 +430,7 @@ export class CommentService {
       "comment-changed",
     );
 
-    const [reactions, xpMap] = await Promise.all([
-      this.loadReactions(authorId, [row.id]),
-      fetchXpByUser(this.prisma, [authorId]),
-    ]);
-    const hideProgressionByUser = new Map(
-      row.author
-        ? [[row.author.id, row.author.preferences?.hideProgression ?? false]]
-        : [],
-    );
-    const dto = await this.toDto(
-      row,
-      reactions,
-      authorId,
-      xpMap,
-      hideProgressionByUser,
-    );
-    dto.replies = [];
-    return dto;
+    return (await this.dtoMapper(authorId, [row]))(row);
   }
 
   /** Soft-delete: clears the text and tombstones the row so replies stay attached. */

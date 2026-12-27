@@ -87,7 +87,7 @@
   use:flashAnchor={{ anchor: "mobile-nav", hash: page.url.hash }}
   class="setting-block">
   <h2 class="setting-title mb-2">{m.settings_mobile_nav_bar_label()}</h2>
-  <p class="text-soft mb-3 text-sm text-[15px]">
+  <p class="text-soft mb-3 text-sm text-[0.9375rem]">
     {m.settings_mobile_nav_bar_description({
       min: MOBILE_NAV_SHORTCUT_LIMITS.min,
       max: MOBILE_NAV_SHORTCUT_LIMITS.max,

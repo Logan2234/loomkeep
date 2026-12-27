@@ -184,6 +184,13 @@
     }
     const dates = dateLine(invitation);
     if (dates) parts.push(dates);
+    if (invitation.emailedAt) {
+      parts.push(
+        m.admin_invitations_emailed_on({
+          date: formatDate(invitation.emailedAt),
+        }),
+      );
+    }
     if (invitation.createdByName) {
       parts.push(
         m.admin_invitations_created_by({ name: invitation.createdByName }),
@@ -377,6 +384,7 @@
 {#if revoking}
   <ConfirmationModal
     title={m.admin_invitations_revoke_title()}
+    icon="mail"
     message={m.admin_invitations_revoke_identified({
       invitation:
         revoking.email ?? revoking.label ?? m.admin_invitations_shared_link(),
@@ -390,6 +398,7 @@
 {#if renewing}
   <ConfirmationModal
     title={m.admin_invitations_renew_title()}
+    icon="refresh"
     message={m.admin_invitations_renew_warning() +
       (renewing.email
         ? " " + m.admin_invitations_renew_email({ email: renewing.email })

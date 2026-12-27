@@ -53,7 +53,7 @@
 )}
   <div class="min-w-0 flex-1 basis-40">
     <p class="font-semibold md:text-lg">{title}</p>
-    <p class="text-soft mt-0.5 text-[15px] leading-snug">{body}</p>
+    <p class="text-soft mt-0.5 text-[0.9375rem] leading-snug">{body}</p>
   </div>
   <div class="flex basis-full gap-2.5 md:basis-auto">
     <a {href} class="btn btn-primary flex-1 md:min-w-36">
@@ -79,7 +79,7 @@
         <h2 class="text-lg font-semibold">
           {m.gamification_premiere_seance_name()}
         </h2>
-        <span class="text-soft text-[15px]">
+        <span class="text-soft text-[0.9375rem]">
           {m.gamification_family_count({ unlocked: checklist.done, total })}
         </span>
       </div>
@@ -139,7 +139,7 @@
     {#if total > 0}
       <button
         type="button"
-        class="btn-text text-soft mt-4 gap-1.5 text-[15px]"
+        class="btn-text text-soft mt-4 gap-1.5 text-[0.9375rem]"
         aria-expanded={checklist.open}
         onclick={() => (checklist.open = !checklist.open)}>
         {m.first_steps_all()}

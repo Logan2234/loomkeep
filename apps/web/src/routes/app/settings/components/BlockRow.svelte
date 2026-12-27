@@ -61,7 +61,7 @@
     <span class="min-w-0 flex-1">
       <span class="block font-semibold">{title}</span>
       {#if detail}
-        <span class="text-soft block text-[15px]">{detail}</span>
+        <span class="text-soft block text-[0.9375rem]">{detail}</span>
       {/if}
       {#if note}
         <span class="text-dim mt-1 block text-sm">{note}</span>

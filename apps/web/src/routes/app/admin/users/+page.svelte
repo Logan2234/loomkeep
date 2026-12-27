@@ -308,6 +308,12 @@
                 : formatDate(advanced[key], DATE_MEDIUM_OPTIONS),
       })),
   );
+
+  // The name is the row's one link; a click anywhere else follows it too.
+  function onRowClick(e: MouseEvent, id: string) {
+    if ((e.target as HTMLElement).closest("a")) return;
+    void goto(`/app/admin/users/${id}`);
+  }
 </script>
 
 <div>
@@ -487,7 +493,7 @@
           transition:fade={{ duration: reduced ? 0 : 120 }}
           aria-busy={filtering}
           class="card overflow-x-auto rounded-[18px] border-0 px-4.5 py-1.5">
-          <table class="w-full border-collapse text-sm text-[15px]">
+          <table class="w-full border-collapse text-sm text-[0.9375rem]">
             <thead>
               <tr
                 class="border-border text-dim border-b text-left text-sm font-normal normal-case">
@@ -540,11 +546,12 @@
                   animate:flip={{ duration: reduced ? 0 : 160 }}
                   in:fade|global={{ duration: reduced ? 0 : 140 }}
                   out:fade={{ duration: reduced ? 0 : 100 }}
-                  class="border-border hover:bg-surface-2/60 border-b transition-colors last:border-b-0">
+                  class="border-border hover:bg-hover cursor-pointer border-b transition-colors last:border-b-0"
+                  onclick={(e) => onRowClick(e, u.id)}>
                   <td class="px-0 py-3">
                     <a
                       href="/app/admin/users/{u.id}"
-                      class="hover:bg-surface-2 -m-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg p-2 text-left transition-colors">
+                      class="-m-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg p-2 text-left">
                       <span class="relative shrink-0">
                         <Avatar seed={u.username} url={u.avatarUrl} size={36} />
                         {#if u.online}
@@ -640,7 +647,7 @@
                   </td>
                   <td class="hidden px-2.5 py-3 md:table-cell">
                     <div
-                      class="flex flex-col text-xs text-[15px] whitespace-nowrap">
+                      class="flex flex-col text-xs text-[0.9375rem] whitespace-nowrap">
                       <span
                         title={u.lastActiveAt
                           ? formatDateTime(u.lastActiveAt)
@@ -653,7 +660,7 @@
                     </div>
                   </td>
                   <td
-                    class="timecode text-soft hidden px-2.5 py-3 text-xs text-[15px] md:table-cell">
+                    class="timecode text-soft hidden px-2.5 py-3 text-xs text-[0.9375rem] md:table-cell">
                     {formatDate(u.createdAt, {
                       day: "2-digit",
                       month: "2-digit",
@@ -681,7 +688,7 @@
                   </td>
 
                   <td
-                    class="hidden px-2.5 py-3 text-xs text-[15px] whitespace-nowrap lg:table-cell">
+                    class="hidden px-2.5 py-3 text-xs text-[0.9375rem] whitespace-nowrap lg:table-cell">
                     {#if u.secondFactors.length}
                       <span class="text-success flex items-center gap-1">
                         <Icon name="lock" class="h-3.5 w-3.5" />

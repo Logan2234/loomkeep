@@ -32,3 +32,38 @@ export function viewerLanguageFirst(
     l.locale.split("-")[0].toLowerCase() === base;
   return [...languages.filter(isMine), ...languages.filter((l) => !isMine(l))];
 }
+
+export interface LanguageGroups {
+  /** The viewer's own, one row for all its regional variants. */
+  mine: Omit<GameLanguageDto, "locale"> | null;
+  /** Voiced and written. */
+  full: GameLanguageDto[];
+  /** The others: what they lack is said beside each. */
+  partial: GameLanguageDto[];
+}
+
+/** The languages by what they give: the viewer's own apart, then the rest. */
+export function groupLanguages(
+  languages: GameLanguageDto[],
+  locale: string,
+): LanguageGroups {
+  const base = locale.split("-")[0].toLowerCase();
+  const isMine = (l: GameLanguageDto) =>
+    l.locale.split("-")[0].toLowerCase() === base;
+  const isFull = (l: GameLanguageDto) => l.audio && l.subtitles && l.interface;
+
+  const mine = languages.filter(isMine);
+  const others = languages.filter((l) => !isMine(l));
+  return {
+    mine:
+      mine.length > 0
+        ? {
+            audio: mine.some((l) => l.audio),
+            subtitles: mine.some((l) => l.subtitles),
+            interface: mine.some((l) => l.interface),
+          }
+        : null,
+    full: others.filter(isFull),
+    partial: others.filter((l) => !isFull(l)),
+  };
+}

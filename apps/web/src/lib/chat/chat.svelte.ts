@@ -1,7 +1,7 @@
 import { layout } from "#lib/shell/layout.svelte.js";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
 
-export type ChatTab = "friends" | "works";
+type ChatTab = "friends" | "works";
 
 /** A work's discussion to open in the "Œuvres" tab. */
 export interface WorkThreadRef {

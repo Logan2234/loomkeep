@@ -212,7 +212,6 @@
   "landing_footer_data_sources": "Données et images des catalogues :",
   "transparency_page_title": "Transparence de la modération",
   "transparency_page_description": "Le bilan annuel des signalements reçus et des mesures de modération prises sur cette instance de Loomkeep, chacune décidée par une personne.",
-  "transparency_eyebrow": "Loomkeep / informations légales",
   "transparency_lead": "Le bilan annuel des signalements reçus et des mesures prises sur cette instance. Chaque décision est prise par une personne : aucune n'est automatisée.",
   "transparency_reports_heading": "Signalements reçus",
   "transparency_duration_under_hour": "moins d'une heure",
@@ -249,7 +248,6 @@
   "transparency_measure_suspended": "Compte désactivé",
   "accessibility_page_title": "Accessibilité",
   "accessibility_page_description": "Ce qui est vérifié dans l'accessibilité de Loomkeep, ce qui ne l'est pas encore, et comment signaler un obstacle.",
-  "accessibility_eyebrow": "Loomkeep / informations légales",
   "accessibility_lead": "Loomkeep doit pouvoir s'utiliser au clavier, avec un lecteur d'écran, en grands caractères ou sans animation. Cette page dit ce qui est vérifié, ce qui ne l'est pas encore, et comment signaler un obstacle.",
   "accessibility_updated": "Dernière mise à jour : {date}",
   "accessibility_target_heading": "Objectif",
@@ -280,5 +278,8 @@
   "transparency_reports_figure": "signalements reçus",
   "transparency_median_figure": "délai médian",
   "transparency_by_category": "Par motif",
-  "transparency_by_basis": "Par fondement"
+  "transparency_by_basis": "Par fondement",
+  "legal_nav_label": "Pages légales",
+  "legal_contents": "Sommaire",
+  "legal_open_app": "Ouvrir l'app"
 }

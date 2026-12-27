@@ -168,7 +168,7 @@
           </CoverFrame>
           {#if entry.badge}
             <span
-              class="absolute top-1.75 left-1.75 rounded-lg bg-[#101116]/86 px-2 py-0.5 text-[13.5px] font-bold text-[#f1efe9]">
+              class="absolute top-1.75 left-1.75 rounded-lg bg-[#101116]/86 px-2 py-0.5 text-[0.84375rem] font-bold text-[#f1efe9]">
               {entry.badge}
             </span>
           {/if}
@@ -181,11 +181,11 @@
           {/if}
         </div>
       {/if}
-      <p class="mt-1.5 truncate text-[14.5px] leading-5.5 font-semibold">
+      <p class="mt-1.5 truncate text-[0.90625rem] leading-5.5 font-semibold">
         {entry.title}
       </p>
       {#if withDetail}
-        <p class="text-soft h-5 truncate text-[13.5px] leading-5">
+        <p class="text-soft h-5 truncate text-[0.84375rem] leading-5">
           {entry.detail ?? ""}
         </p>
       {/if}
@@ -256,7 +256,7 @@
           </span>
           <span class="min-w-0 flex-1">
             <span
-              class="group-hover:text-accent block truncate text-[15.5px] leading-6 font-semibold transition-colors duration-150">
+              class="group-hover:text-accent block truncate text-[0.96875rem] leading-6 font-semibold transition-colors duration-150">
               {entry.title}
             </span>
             {#if entry.rowDetail ?? entry.detail}
@@ -272,7 +272,9 @@
             {/if}
           </span>
           {#if !entry.action && (entry.rowBadge ?? entry.badge)}
-            <b class="shrink-0 text-[15px]">{entry.rowBadge ?? entry.badge}</b>
+            <b class="shrink-0 text-[0.9375rem]">
+              {entry.rowBadge ?? entry.badge}
+            </b>
           {/if}
         </svelte:element>
         {@render action(entry, "relative")}

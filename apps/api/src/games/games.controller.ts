@@ -61,16 +61,16 @@ import { UpsertGameEntryDto } from "./dto/upsert-game-entry.dto";
 import { GameBrowseService } from "./game-browse.service";
 import { GameDetailService } from "./game-detail.service";
 import { GameEntryAddonService } from "./game-entry-addon.service";
-import { GameItemService } from "./game-item.service";
 import { GameLibraryService } from "./game-library.service";
 import { GameSagaService } from "./game-saga.service";
 import { GameSessionService } from "./game-session.service";
+import { IgdbProvider } from "./providers/igdb.provider";
 
 @DomainGated(Domain.GAMES)
 @Controller("games")
 export class GamesController {
   constructor(
-    private readonly gameItemService: GameItemService,
+    private readonly igdb: IgdbProvider,
     private readonly gameLibraryService: GameLibraryService,
     private readonly gameBrowse: GameBrowseService,
     private readonly gameDetail: GameDetailService,
@@ -100,7 +100,7 @@ export class GamesController {
     }
 
     const [results, allowAdult] = await Promise.all([
-      this.gameItemService.providerFor().search(query),
+      this.igdb.search(query),
       this.ageGate.allowsAdultContent(user.sub),
     ]);
     return { results: filterAdultContent(results, allowAdult) };

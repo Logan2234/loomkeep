@@ -117,7 +117,7 @@
     {#each groups as group (group.id)}
       <div>
         <p
-          class="timecode mb-1 px-3 text-[13px] leading-[1.3] tracking-normal normal-case">
+          class="timecode mb-1 px-3 text-[0.8125rem] leading-[1.3] tracking-normal normal-case">
           {group.label}
         </p>
         <ul>
@@ -128,7 +128,7 @@
                 href={sectionHref(section.slug)}
                 aria-current={active ? "page" : undefined}
                 onclick={() => settingsSearch.clear()}
-                class="relative flex items-center gap-2 rounded-[10px] py-2 pr-2 pl-3 text-sm text-[15px] font-medium transition-colors {active
+                class="relative flex items-center gap-2 rounded-[10px] py-2 pr-2 pl-3 text-sm text-[0.9375rem] font-medium transition-colors {active
                   ? ' text-accent '
                   : section.danger
                     ? 'text-soft hover:bg-surface-2'

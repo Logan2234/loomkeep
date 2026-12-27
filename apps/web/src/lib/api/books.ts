@@ -138,6 +138,12 @@ export const getReadingGoal = (year: number) =>
 export const upsertReadingGoal = (body: UpsertReadingGoalDto) =>
   typedRequest("/books/reading-goal", { method: "PUT", body });
 
+export const deleteReadingGoal = (year: number) =>
+  typedRequest("/books/reading-goal/{year}", {
+    method: "DELETE",
+    params: { year: String(year) },
+  });
+
 export const bulkUpdateBookEntries = (body: BulkUpdateBookEntriesBody) =>
   typedRequest("/books/entries/bulk", { method: "POST", body });
 

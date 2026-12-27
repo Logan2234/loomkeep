@@ -339,7 +339,7 @@
         <li
           class="border-border relative flex min-h-14 items-center gap-4 border-b py-2 last:border-b-0">
           <div
-            class="grid min-w-0 flex-1 items-center gap-x-4 text-[15px] md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.3fr)_5rem_7rem]">
+            class="grid min-w-0 flex-1 items-center gap-x-4 text-[0.9375rem] md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.3fr)_5rem_7rem]">
             <!-- The whole line opens the details; the account link sits above it. -->
             <button
               type="button"

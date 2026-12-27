@@ -64,7 +64,11 @@
 </svelte:head>
 
 {#if error}
-  <PageError message={error} icon="podcast" backHref="/app/podcasts" />
+  <PageError
+    message={error}
+    stale={!!detail}
+    icon="podcast"
+    backHref="/app/podcasts" />
 {/if}
 
 {#if detail}

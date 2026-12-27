@@ -41,7 +41,10 @@
   });
 </script>
 
-<Modal title={m.chat_shared_works()} {onclose}>
+<Modal
+  title={m.chat_shared_works()}
+  description={m.chat_shared_with({ name: peerName })}
+  {onclose}>
   {#if worksQuery.data && worksQuery.data.length > 0}
     <div class="flex flex-col">
       {#each months as month (month.label)}
@@ -49,7 +52,8 @@
           class="text-soft mt-4 mb-0.5 block items-center gap-2 font-sans text-sm font-semibold tracking-normal normal-case first-letter:uppercase">
           {month.label}
         </h3>
-        <ul class="flex flex-col">
+        <ul
+          class="mt-2 mb-2 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-4">
           {#each month.works as work (work.href)}
             <ChatSharedWorkRow {work} {peerName} />
           {/each}
@@ -57,20 +61,11 @@
       {/each}
     </div>
   {:else if worksQuery.loading}
-    <ul class="flex flex-col" aria-busy="true">
-      {#each [0, 1, 2, 3] as i (i)}
-        <li
-          class="border-surface-2 flex items-center gap-3 border-b py-2.5 last:border-b-0">
-          <span
-            class="bg-surface-2 h-[57px] w-[38px] animate-pulse rounded-[5px]"
-          ></span>
-          <span class="flex flex-1 flex-col gap-2">
-            <span class="bg-surface-2 h-3.5 w-36 animate-pulse rounded"></span>
-            <span class="bg-surface-2 h-2.5 w-20 animate-pulse rounded"></span>
-          </span>
-          <span class="bg-surface-2 h-2.5 w-16 animate-pulse rounded"></span>
-          <span class="bg-surface-2 h-7 w-7 animate-pulse rounded-full"></span>
-        </li>
+    <ul
+      class="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-3"
+      aria-busy="true">
+      {#each [0, 1, 2] as i (i)}
+        <li class="skeleton aspect-2/3 rounded-xl"></li>
       {/each}
     </ul>
   {:else}

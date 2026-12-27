@@ -1,5 +1,4 @@
 <script lang="ts">
-  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -27,7 +26,6 @@
     formatNumber,
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { useQueryClient } from "@tanstack/svelte-query";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { importSourceLabel } from "#lib/import/import-presentation.js";
@@ -39,14 +37,6 @@
   import CatalogueSection from "./components/CatalogueSection.svelte";
   import SocialSection from "./components/SocialSection.svelte";
   import SystemSection from "./components/SystemSection.svelte";
-
-  const queryClient = useQueryClient();
-  const STATS_KEYS = [
-    keys.admin.accountsStats(),
-    keys.admin.catalogueStats(),
-    keys.admin.socialStats(),
-    keys.admin.systemStats(),
-  ];
 
   // Each section fails independently — one down endpoint no longer blanks
   // the whole page.
@@ -120,10 +110,6 @@
       socialQuery.loading ||
       systemQuery.loading,
   );
-  function refresh() {
-    for (const key of STATS_KEYS)
-      void queryClient.refetchQueries({ queryKey: key });
-  }
 
   const socialStats = $derived(social && social.enabled ? social : null);
 
@@ -179,16 +165,6 @@
 
 <div>
   <PageHeader icon="stats" title={m.admin_stats_title()} back="/app/admin">
-    {#snippet actions()}
-      <button
-        onclick={refresh}
-        disabled={loading}
-        class="btn btn-ghost shrink-0">
-        <BusyLabel busy={loading} busyLabel={m.common_loading()}>
-          {m.common_refresh()}
-        </BusyLabel>
-      </button>
-    {/snippet}
   </PageHeader>
 
   {#if loading && !accounts && !catalogue && !social && !system}
@@ -251,10 +227,7 @@
             message={accountsQuery.error}
             queryKey={keys.admin.accountsStats()} />
         {:else if accounts}
-          <!-- Remount on refresh so the cards' own local pickers reset with it. -->
-          {#key accounts.generatedAt}
-            <AccountsSection stats={accounts} />
-          {/key}
+          <AccountsSection stats={accounts} />
         {/if}
       </section>
     {/if}
@@ -289,9 +262,7 @@
             message={socialQuery.error}
             queryKey={keys.admin.socialStats()} />
         {:else if socialStats}
-          {#key socialStats.generatedAt}
-            <SocialSection stats={socialStats} />
-          {/key}
+          <SocialSection stats={socialStats} />
         {/if}
       </section>
     {/if}

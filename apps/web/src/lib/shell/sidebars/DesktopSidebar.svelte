@@ -16,7 +16,6 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import {
-    ALERTS_ENTRY,
     ALERTS_HREF,
     profileHref as resolveProfileHref,
   } from "#lib/shell/navigation.js";
@@ -57,8 +56,7 @@
 
   let { children }: { children: Snippet } = $props();
 
-  // The admin's bell sits at the foot of this one, above the way back.
-  const menu = useMenu({ includeComingSoon: true, alertsInAdmin: false });
+  const menu = useMenu({ includeComingSoon: true });
   const myLevel = useMyLevel();
   // "Mon profil" only exists when social is enabled — self-host without it
   // still needs a way to the account settings from the sidebar footer.
@@ -103,6 +101,7 @@
   let indicatorTop = $state(0);
   let indicatorHeight = $state(0);
   let indicatorVisible = $state(false);
+  let indicatorSlides = $state(false);
 
   function positionIndicator() {
     const el = navEl;
@@ -116,6 +115,23 @@
     indicatorHeight = active.offsetHeight;
     indicatorVisible = true;
   }
+
+  // Folding squeezes the titles and moves every entry under them: the pill
+  // follows frame by frame, without its slide, which would trail behind.
+  const titleSizes = new ResizeObserver(() => {
+    indicatorSlides = false;
+    updateScroll();
+    positionIndicator();
+  });
+  function followsHeight(title: HTMLElement) {
+    titleSizes.observe(title);
+    return { destroy: () => titleSizes.unobserve(title) };
+  }
+
+  $effect(() => {
+    void page.url.pathname;
+    indicatorSlides = true;
+  });
 
   $effect(() => {
     window.addEventListener("resize", updateScroll);
@@ -269,7 +285,9 @@
         onscroll={updateScroll}
         class="lk-rail-scroll relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
         <div
-          class="bg-accent/15 pointer-events-none absolute inset-x-0 rounded-xl transition-[top,height,opacity] duration-300 ease-out {indicatorVisible
+          class="bg-accent/15 pointer-events-none absolute inset-x-0 rounded-xl duration-300 ease-out {indicatorSlides
+            ? 'transition-[top,height,opacity]'
+            : 'transition-opacity'} {indicatorVisible
             ? 'opacity-100'
             : 'opacity-0'}"
           style="top: {indicatorTop}px; height: {indicatorHeight}px"
@@ -277,15 +295,24 @@
         </div>
 
         {#each menu.sections as section (section.label)}
-          {#if section.label && expanded}
+          {#if section.label}
+            <!-- Folded, a line takes the place of the title. -->
             <div
-              class="text-dim text-micro px-3 pt-3 pb-2 font-medium tracking-normal whitespace-nowrap normal-case">
-              {section.label}
-            </div>
-          {:else if section.label}
-            <div
-              class="mx-3 mt-4.75 mb-4 border-t border-transparent"
-              aria-hidden="true">
+              use:followsHeight
+              aria-hidden={!expanded}
+              class="relative flex shrink-0 items-center overflow-hidden transition-[height] duration-200 motion-reduce:transition-none {expanded
+                ? 'h-9'
+                : 'h-3'}">
+              <span
+                class="text-dim px-3 text-sm font-medium whitespace-nowrap transition-opacity duration-150 {expanded
+                  ? 'opacity-100'
+                  : 'opacity-0'}">
+                {section.label}
+              </span>
+              <span
+                class="bg-surface-2 absolute inset-x-2 top-1/2 h-px transition-opacity duration-150 {expanded
+                  ? 'opacity-0'
+                  : 'opacity-100'}"></span>
             </div>
           {/if}
 
@@ -333,9 +360,7 @@
     </div>
 
     <div class="mt-2 flex flex-col gap-1 border-t border-transparent pt-2">
-      {#if menu.inAdmin}
-        {@render menuLink(ALERTS_ENTRY)}
-      {:else}
+      {#if !menu.inAdmin}
         {@render footerLink({
           href: "/app/settings",
           label: m.common_settings(),

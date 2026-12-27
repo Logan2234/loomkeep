@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./icon-motion.css";
 /* stylelint-disable at-rule-no-unknown */
 
 /* Loomkeep — "Séance" design system.
@@ -555,6 +556,36 @@ body {
     }
   }
 
+  /* One of the possible answers to a question: filled, so that it reads as
+       something to press, and light once picked. */
+  .answer {
+    @apply bg-surface-2 text-soft inline-flex min-h-10 items-center rounded-xl px-3.5 text-[0.95rem] font-semibold transition-[background-color,color,scale] duration-150 active:scale-96;
+
+    &[aria-pressed="true"] {
+      @apply bg-fg text-bg;
+    }
+  }
+
+  @media (hover: hover) {
+    .answer:hover:not(
+        :where([aria-pressed="true"], :disabled, [aria-disabled="true"])
+      ) {
+      background: var(--surface-2-hover);
+    }
+  }
+
+  /* The number typed between a minus and a plus. */
+  .number-big {
+    @apply font-display w-36 min-w-0 appearance-none rounded-2xl bg-transparent text-center text-5xl font-extrabold tabular-nums;
+
+    -moz-appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+    }
+  }
+
   /* One figure, filled so that neighbours read apart. It leads somewhere
        only when it wears a chevron. */
   .figure-tile {
@@ -882,7 +913,29 @@ html.a11y-comfortable {
 
 .legal-document td {
   @apply border-border text-dim border-t px-4 py-3 align-top;
+} /* A computer's text is a step under a phone's. Sizes follow the root's, spacing
+   is in px: only the text shrinks. The density setting keeps its two steps. */
+@media (width >= 768px) and (height >= 600px) and (pointer: fine) {
+  :root {
+    font-size: calc(93.75% * var(--system-font-scale, 1)) !important;
+
+    /* A page is as wide as it was. */
+    --container-3xl: 768px;
+    --container-4xl: 896px;
+    --container-5xl: 1024px;
+    --container-6xl: 1152px;
+    --container-7xl: 1280px;
+  }
+
+  html.a11y-compact {
+    font-size: calc(14px * var(--system-font-scale, 1)) !important;
+  }
+
+  html.a11y-comfortable {
+    font-size: calc(16px * var(--system-font-scale, 1)) !important;
+  }
 }
+
 html.a11y-high-contrast {
   --field: var(--border);
   --soft: var(--fg);
@@ -1022,7 +1075,7 @@ html:not(.a11y-high-contrast)
 
 .legal-document {
   h2 {
-    @apply mb-3 border-b-0 pb-0 text-xl;
+    @apply mb-3 scroll-mt-34 border-b-0 pb-0 text-xl;
   }
 
   h3 {
@@ -1466,12 +1519,6 @@ a[href^="/app/u/"] > [role="img"] {
 }
 
 /* The entries of the menu. */
-.nav-link [data-icon] {
-  transition:
-    scale 240ms var(--ease-pop),
-    rotate 240ms var(--ease-pop);
-}
-
 .nav-label {
   transition:
     opacity 150ms,
@@ -1509,11 +1556,6 @@ a[href^="/app/u/"] > [role="img"] {
 
 @media (hover: hover) {
   .nav-link:hover {
-    [data-icon] {
-      rotate: -6deg;
-      scale: 1.15;
-    }
-
     .nav-label {
       translate: 3px 0;
     }
@@ -1531,58 +1573,6 @@ a[href^="/app/u/"] > [role="img"] {
 
   .rank-bar:hover .rank-value {
     color: var(--accent);
-  }
-}
-
-/* The icon of a button does what the button does. */
-:is(.btn, .btn-icon, .btn-icon-bordered, .stage-icon, .stage-button)
-  > [data-icon] {
-  &,
-  path {
-    transition:
-      rotate 300ms var(--ease-pop),
-      translate 240ms var(--ease-pop),
-      scale 240ms var(--ease-pop);
-  }
-}
-
-@media (hover: hover) {
-  :is(.btn, .btn-icon, .btn-icon-bordered, .stage-icon, .stage-button):not(
-      :disabled
-    ):hover:not(:where(:disabled, [aria-disabled="true"])) {
-    > :is([data-icon="plus"], [data-icon="x"]) {
-      rotate: 90deg;
-    }
-
-    > [data-icon="refresh"] {
-      rotate: 180deg;
-    }
-
-    > [data-icon="gear"] {
-      rotate: 60deg;
-    }
-
-    > [data-icon="edit"] {
-      rotate: -14deg;
-    }
-
-    > [data-icon="download"] > path:first-of-type {
-      translate: 0 2px;
-    }
-
-    > [data-icon="trash"] > path:first-of-type {
-      rotate: -10deg;
-      transform-origin: 20% 30%;
-      translate: 0 -1.5px;
-    }
-
-    > :is([data-icon="share"], [data-icon="play"], [data-icon="calendar"]) {
-      scale: 1.14;
-    }
-
-    > :is([data-icon="send"], [data-icon="external"]) {
-      translate: 2px -2px;
-    }
   }
 }
 

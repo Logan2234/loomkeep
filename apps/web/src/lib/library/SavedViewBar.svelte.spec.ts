@@ -89,6 +89,7 @@ beforeEach(() => {
 function renderBar(
   current: SavedViewFiltersDto = {},
   activeId: string | null = null,
+  words: { kept?: string[]; keptSort?: string | null } = {},
 ) {
   const props = $state({
     domain: "BOOKS" as const,
@@ -96,6 +97,7 @@ function renderBar(
     defaultSort: "addedAt",
     activeId,
     onApply: vi.fn(),
+    ...words,
   });
   renderWithQuery(SavedViewBar, props);
   return { props, user: userEvent.setup() };
@@ -312,5 +314,26 @@ describe("SavedViewBar", () => {
     const restored = await chip("En cours");
     expect(restored.getAttribute("aria-pressed")).toBe("true");
     expect(calls).toEqual([]);
+  });
+
+  it("names a new view after its filters and says what it keeps", async () => {
+    const { user } = renderBar({ statuses: ["TO_READ"] }, null, {
+      kept: ["To read", "Favorites"],
+      keptSort: "Title",
+    });
+
+    await user.click(await chip(m.saved_view_save_this()));
+    const dialog = within(screen.getByRole("dialog"));
+    const field = dialog.getByLabelText<HTMLInputElement>(m.common_name());
+    expect(field.value).toBe("To read, Favorites");
+    expect(dialog.getByText("Favorites")).toBeTruthy();
+    expect(
+      dialog.getByText(m.saved_view_keeps_sort({ sort: "Title" })),
+    ).toBeTruthy();
+
+    await user.click(dialog.getByRole("button", { name: m.common_save() }));
+    await waitFor(() =>
+      expect(calls[0]?.body).toMatchObject({ name: "To read, Favorites" }),
+    );
   });
 });

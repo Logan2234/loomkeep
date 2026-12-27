@@ -623,10 +623,7 @@ describe("EpisodesSection", () => {
       await user.click(
         screen.getByRole("button", { name: m.media_goto_open() }),
       );
-      const field = screen.getByLabelText(m.media_goto_label({ max: "250" }));
-      await user.type(field, "999");
-      expect(screen.getByText(m.media_goto_not_found())).toBeTruthy();
-
+      const field = screen.getByRole("spinbutton");
       await user.clear(field);
       await user.type(field, "212{Enter}");
 
@@ -840,7 +837,7 @@ describe("EpisodesSection", () => {
 
       expect(box("S01E02").getAttribute("aria-checked")).toBe("true");
       expect(box("S01E01").getAttribute("aria-checked")).toBe("false");
-      expect(screen.getByText(m.media_selection_count_one())).toBeTruthy();
+      expect(screen.getByText(m.media_selection_episodes_one())).toBeTruthy();
     });
 
     it("ticks by row without opening it, across tabs, and leaves unaired ones out", async () => {
@@ -862,10 +859,11 @@ describe("EpisodesSection", () => {
         await user.click(box("S02E01"));
 
         expect(
-          screen.getByText(m.media_selection_count({ count: 3 })),
-        ).toBeTruthy();
-        expect(
-          screen.getByText(m.media_selection_seasons({ count: 2 })),
+          within(
+            screen.getByRole("toolbar", {
+              name: m.media_selection_toolbar(),
+            }),
+          ).getByText(m.media_selection_episodes({ count: 3 })),
         ).toBeTruthy();
       });
     });
@@ -880,37 +878,36 @@ describe("EpisodesSection", () => {
         await user.keyboard("{/Shift}");
 
         expect(
-          screen.getByText(m.media_selection_count({ count: 4 })),
+          screen.getByText(m.media_selection_episodes({ count: 4 })),
         ).toBeTruthy();
-        expect(screen.getByText("S01E01 → S01E04")).toBeTruthy();
       });
     });
 
-    it("offers only what makes sense, counting what's really touched", async () => {
+    it("offers only what makes sense for what is ticked", async () => {
       await desktop(async () => {
         const { user } = renderSection([season(1, [1], 3)]);
 
         await user.click(box("S01E02"));
         expect(
           screen.getByRole("button", {
-            name: m.media_bulk_watch({ count: 1 }),
+            name: m.media_bulk_watch_short(),
           }),
         ).toBeTruthy();
         expect(
           screen.queryByRole("button", {
-            name: m.media_bulk_rewatch({ count: 1 }),
+            name: m.media_bulk_rewatch_short(),
           }),
         ).toBeNull();
 
         await user.click(box("S01E01"));
         expect(
           screen.getByRole("button", {
-            name: m.media_bulk_rewatch({ count: 1 }),
+            name: m.media_bulk_rewatch_short(),
           }),
         ).toBeTruthy();
         expect(
           screen.getByRole("button", {
-            name: m.media_bulk_unwatch({ count: 1 }),
+            name: m.media_bulk_unwatch_short(),
           }),
         ).toBeTruthy();
       });
@@ -924,7 +921,7 @@ describe("EpisodesSection", () => {
         await user.click(box("S01E02"));
         await user.click(
           screen.getByRole("button", {
-            name: m.media_bulk_watch({ count: 2 }),
+            name: m.media_bulk_watch_short(),
           }),
         );
 
@@ -938,7 +935,7 @@ describe("EpisodesSection", () => {
         ]);
         expect(props.reload).toHaveBeenCalled();
         expect(
-          screen.queryByText(m.media_selection_count({ count: 2 })),
+          screen.queryByText(m.media_selection_episodes({ count: 2 })),
         ).toBeNull();
         expect(screen.queryByText(m.media_catch_up_title())).toBeNull();
 
@@ -960,7 +957,7 @@ describe("EpisodesSection", () => {
 
         await user.click(box("S01E01"));
         await user.click(
-          screen.getByRole("button", { name: m.media_selection_exit() }),
+          screen.getAllByRole("button", { name: m.media_selection_exit() })[0],
         );
 
         expect(box("S01E01").getAttribute("aria-checked")).toBe("false");

@@ -10,12 +10,13 @@ import { notificationCopy } from "../notifications/notification-copy";
 import type { NotificationService } from "../notifications/notification.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { BlockService } from "../social/block.service";
-import type { VisibilityService } from "../social/visibility.service";
 import type { ViewerRelation } from "../social/visibility.util";
 import { stubAchievements, stubXp } from "../test-utils/stubs";
 import { CommentMentionService } from "./comment-mention.service";
 import { CommentNotifierService } from "./comment-notifier.service";
 import { CommentService, REPLY_PREVIEW_LIMIT } from "./comment.service";
+
+const FIRST_PAGE = parsePageQuery("1", "20", 20);
 
 const TARGET_ROW = {
   id: "target-1",
@@ -82,6 +83,10 @@ function commentRow(over: Partial<Record<string, unknown>> = {}) {
   };
 }
 
+/** Whose blocks a query asks for: the first side of `blockedEitherWayIds`. */
+const actorOf = (where: Prisma.BlockWhereInput | undefined) =>
+  (where?.OR as Prisma.BlockWhereInput[])[0].blockerId;
+
 function make(
   overrides: Partial<{
     comment: Partial<Record<string, Mock>>;
@@ -139,12 +144,14 @@ function make(
     block: {
       findMany: vi
         .fn()
-        .mockImplementation(() =>
+        .mockImplementation(({ where }: Prisma.BlockFindManyArgs) =>
           Promise.resolve(
             Object.entries(overrides.relations ?? {}).flatMap(([id, rel]) => [
-              ...(rel.blocking ? [{ blockerId: "viewer", blockedId: id }] : []),
+              ...(rel.blocking
+                ? [{ blockerId: actorOf(where), blockedId: id }]
+                : []),
               ...(rel.blockedByTarget
-                ? [{ blockerId: id, blockedId: "viewer" }]
+                ? [{ blockerId: id, blockedId: actorOf(where) }]
                 : []),
             ]),
           ),
@@ -172,12 +179,6 @@ function make(
     commentThreadRead: { upsert: vi.fn() },
   } as unknown as PrismaService;
 
-  const visibility = {
-    getRelation: vi.fn((_v: string, target: { id: string }) =>
-      Promise.resolve(overrides.relations?.[target.id] ?? relation()),
-    ),
-  } as unknown as VisibilityService;
-
   const notifications = {
     create: vi.fn(),
     copyFor: () => notificationCopy("fr"),
@@ -190,7 +191,7 @@ function make(
     emitToUser: vi.fn(),
   } as unknown as EventsGateway;
 
-  const mentions = new CommentMentionService(prisma, visibility);
+  const mentions = new CommentMentionService(prisma, blocks);
 
   return {
     svc: new CommentService(
@@ -225,7 +226,7 @@ describe("CommentService.list — spoiler masking", () => {
         ]),
       },
     });
-    const page = await svc.list("viewer", "EPISODE" as never, "e1");
+    const page = await svc.list("viewer", "EPISODE" as never, "e1", FIRST_PAGE);
     expect(page.items[0].masked).toBe(true);
   });
 
@@ -241,7 +242,7 @@ describe("CommentService.list — spoiler masking", () => {
         ]),
       },
     });
-    const page = await svc.list("viewer", "MEDIA" as never, "m1");
+    const page = await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
     expect(page.items[0].masked).toBe(false);
   });
 
@@ -257,7 +258,7 @@ describe("CommentService.list — spoiler masking", () => {
         ]),
       },
     });
-    const page = await svc.list("viewer", "MUSIC" as never, "al1");
+    const page = await svc.list("viewer", "MUSIC" as never, "al1", FIRST_PAGE);
     expect(page.items[0].masked).toBe(false);
   });
 });
@@ -273,7 +274,7 @@ describe("CommentService.list — Figurant pseudonym", () => {
         ]),
       },
     });
-    const page = await svc.list("viewer", "MEDIA" as never, "m1");
+    const page = await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
     expect(page.items[0].author!.anonymized).toBe(true);
     expect(page.items[0].author!.username).toBe("");
     expect(page.items[0].author!.displayName).toMatch(/^Figurant #\d{6}$/u);
@@ -290,7 +291,7 @@ describe("CommentService.list — Figurant pseudonym", () => {
         ]),
       },
     });
-    const page = await svc.list("ghost1", "MEDIA" as never, "m1");
+    const page = await svc.list("ghost1", "MEDIA" as never, "m1", FIRST_PAGE);
     expect(page.items[0].author!.anonymized).toBeUndefined();
     expect(page.items[0].author!.username).toBe("author");
   });
@@ -360,7 +361,7 @@ describe("CommentService.list — blocking", () => {
       },
       relations: { stranger: relation({ blocking: true }) },
     });
-    const page = await svc.list("viewer", "MEDIA" as never, "m1");
+    const page = await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
     expect(page.items).toHaveLength(0);
   });
 });
@@ -386,7 +387,7 @@ describe("CommentService.list — reply preview", () => {
       },
     });
 
-    const page = await svc.list("viewer", "MEDIA" as never, "m1");
+    const page = await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
 
     expect(page.items[0].replies).toHaveLength(REPLY_PREVIEW_LIMIT);
     expect(page.items[0].replyCount).toBe(250);
@@ -396,7 +397,7 @@ describe("CommentService.list — reply preview", () => {
     const findMany = vi.fn().mockResolvedValue([commentRow()]);
     const { svc } = make({ comment: { findMany } });
 
-    await svc.list("viewer", "MEDIA" as never, "m1");
+    await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
 
     // Replies must share the bounded query so one popular thread cannot
     // decide the response size.
@@ -427,7 +428,7 @@ describe("CommentService.list — reply preview", () => {
       relations: { stranger: relation({ blocking: true }) },
     });
 
-    const page = await svc.list("viewer", "MEDIA" as never, "m1");
+    const page = await svc.list("viewer", "MEDIA" as never, "m1", FIRST_PAGE);
 
     expect(page.items[0].replies.map((r) => r.id)).toEqual(["r0"]);
     expect(page.items[0].replyCount).toBe(2);

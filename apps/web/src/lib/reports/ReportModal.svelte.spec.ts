@@ -4,82 +4,81 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import ReportModal from "./ReportModal.svelte";
 
-function renderModal(targetType: "USER" | "LIST") {
+function open(targetType: "USER" | "COMMENT") {
   const onSubmit = vi.fn();
   render(ReportModal, {
-    props: { title: "Signaler", targetType, onClose: vi.fn(), onSubmit },
+    props: { title: "Report", targetType, onClose: vi.fn(), onSubmit },
   });
   return { onSubmit, user: userEvent.setup() };
 }
 
-const part = (name: string) => screen.getByRole("button", { name });
-const category = (name: string) =>
+const button = (name: string) =>
   screen.getByRole("button", { name: new RegExp(`^${name}`) });
 
 describe("ReportModal", () => {
-  it("asks which part of a profile is wrong before offering categories", async () => {
-    const { user } = renderModal("USER");
+  it("files the category that the motif picked in a shared tile belongs to", async () => {
+    const { user, onSubmit } = open("COMMENT");
 
-    expect(
-      screen.queryByRole("button", {
-        name: new RegExp(`^${m.report_category_violence()}`),
-      }),
-    ).toBeNull();
-
-    await user.click(part(m.report_part_photo()));
-
-    expect(category(m.report_category_violence())).toBeTruthy();
-  });
-
-  it("only offers the categories that can happen on the chosen part", async () => {
-    const { user } = renderModal("USER");
-
-    await user.click(part(m.common_name()));
-
-    expect(
-      screen.queryByRole("button", {
-        name: new RegExp(`^${m.report_category_violence()}`),
-      }),
-    ).toBeNull();
-    expect(
-      screen.queryByRole("button", {
-        name: new RegExp(`^${m.report_category_noncompliant()}`),
-      }),
-    ).toBeNull();
-  });
-
-  it("files the part along with the category and motif", async () => {
-    const { user, onSubmit } = renderModal("USER");
-
-    await user.click(part(m.report_part_behaviour()));
-    await user.click(category(m.report_category_noncompliant()));
+    await user.click(button(m.report_tile_illegal()));
     await user.click(
-      screen.getByRole("radio", { name: m.report_motif_account_bot() }),
+      screen.getByRole("radio", { name: m.report_motif_minor_content() }),
     );
-    await user.click(screen.getByRole("button", { name: m.common_report() }));
+    await user.click(button(m.common_report()));
 
     expect(onSubmit).toHaveBeenCalledWith({
-      category: "NONCOMPLIANT_ACCOUNT",
-      motif: "ACCOUNT_BOT",
+      category: "MINOR_ENDANGERMENT",
+      motif: "MINOR_ENDANGERMENT_CONTENT",
       reason: undefined,
-      profilePart: "BEHAVIOUR",
+      profilePart: undefined,
     });
   });
 
-  it("requires the law at stake for another offence", async () => {
-    const { user } = renderModal("LIST");
+  it("needs nothing more for a spoiler, and lets the tile be changed", async () => {
+    const { user, onSubmit } = open("COMMENT");
 
-    await user.click(category(m.report_category_illegal()));
-    await user.click(
-      screen.getByRole("radio", { name: m.report_motif_illegal_other() }),
+    await user.click(button(m.report_category_harassment()));
+    expect((button(m.common_report()) as HTMLButtonElement).disabled).toBe(
+      true,
     );
-    const send = screen.getByRole("button", { name: m.common_report() });
-    expect((send as HTMLButtonElement).disabled).toBe(true);
+    await user.click(button(m.report_category_harassment()));
+    await user.click(button(m.report_category_spoiler()));
+    await user.click(button(m.common_report()));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: "SPOILER",
+        motif: "SPOILER_UNTAGGED",
+      }),
+    );
+  });
+
+  it("asks for a word of explanation when nothing else fits", async () => {
+    const { user, onSubmit } = open("COMMENT");
+
+    await user.click(button(m.common_other()));
+    await user.click(button(m.common_report()));
+    expect(onSubmit).not.toHaveBeenCalled();
 
     await user.type(
-      screen.getByRole("textbox", { name: m.report_law_placeholder() }),
-      "Loi du 29 juillet 1881",
+      screen.getByRole("textbox", { name: m.report_reason_placeholder() }),
+      "Off the rails",
     );
-    expect((send as HTMLButtonElement).disabled).toBe(false);
+    await user.click(button(m.common_report()));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "OTHER", reason: "Off the rails" }),
+    );
+  });
+
+  it("asks which part of a profile is wrong first", async () => {
+    const { user } = open("USER");
+    expect(
+      screen.queryByRole("button", {
+        name: new RegExp(`^${m.report_tile_illegal()}`),
+      }),
+    ).toBeNull();
+
+    await user.click(button(m.report_part_photo()));
+
+    expect(button(m.report_tile_illegal())).toBeTruthy();
   });
 });

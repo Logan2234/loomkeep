@@ -65,6 +65,7 @@
 {#if cancelling && timer.state === "here"}
   <ConfirmationModal
     title={m.session_timer_cancel_title()}
+    icon="timer"
     message={m.session_timer_cancel_message()}
     confirmLabel={m.session_timer_cancel()}
     danger

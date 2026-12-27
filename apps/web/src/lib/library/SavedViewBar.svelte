@@ -34,6 +34,8 @@
   let {
     domain,
     current,
+    kept = [],
+    keptSort = null,
     defaultSort,
     activeId = $bindable(),
     onApply,
@@ -42,6 +44,10 @@
     domain: SavedViewDomain;
     /** The library's filters as they stand. */
     current: SavedViewFiltersDto;
+    /** Those filters in words: "To watch", "Films". */
+    kept?: string[];
+    /** The sort's name, when it isn't the page's own. */
+    keptSort?: string | null;
     defaultSort: string;
     /** The view in use, if any. */
     activeId: string | null;
@@ -77,6 +83,8 @@
   /** The name dialog: a new view from the current filters, or a rename. */
   let naming = $state<{ view: SavedViewDto | null } | null>(null);
   let name = $state("");
+  let nameInput = $state<HTMLInputElement>();
+  const KEPT_CLASS = "rounded-[10px] px-3 py-1.5 text-sm font-semibold";
 
   const createMut = createApiMutation(() => ({
     mutate: (viewName: string) =>
@@ -142,7 +150,7 @@
   function openNaming(view: SavedViewDto | null) {
     createMut.reset();
     updateMut.reset();
-    name = view?.name ?? "";
+    name = view?.name ?? kept.join(", ").slice(0, SAVED_VIEW_LIMITS.nameLength);
     naming = { view };
   }
 
@@ -257,6 +265,7 @@
 {#if naming}
   <Modal
     title={naming.view ? m.saved_view_rename_title() : m.saved_view_save()}
+    initialFocus={nameInput}
     onclose={() => (naming = null)}>
     <form id="saved-view-name" class="space-y-3" onsubmit={submitName}>
       {#if createMut.error ?? updateMut.error}
@@ -264,10 +273,11 @@
       {/if}
       <label
         for="saved-view-name-input"
-        class="timecode text-micro mb-1 block tracking-[0.18em] uppercase">
-        {m.saved_view_name_label()}
+        class="mb-1.5 block text-sm font-semibold">
+        {m.common_name()}
       </label>
       <input
+        bind:this={nameInput}
         id="saved-view-name-input"
         type="text"
         name="name"
@@ -276,6 +286,21 @@
         maxlength={SAVED_VIEW_LIMITS.nameLength}
         placeholder={m.saved_view_name_placeholder()}
         bind:value={name} />
+      {#if !naming.view && (kept.length > 0 || keptSort)}
+        <div class="pt-2">
+          <p class="mb-2 text-sm font-semibold">{m.saved_view_keeps()}</p>
+          <ul class="flex flex-wrap gap-1.5">
+            {#each kept as label (label)}
+              <li class="bg-surface-2 text-soft {KEPT_CLASS}">{label}</li>
+            {/each}
+            {#if keptSort}
+              <li class="text-dim {KEPT_CLASS} px-1">
+                {m.saved_view_keeps_sort({ sort: keptSort })}
+              </li>
+            {/if}
+          </ul>
+        </div>
+      {/if}
     </form>
     {#snippet actions()}
       <div class="flex justify-end gap-2">

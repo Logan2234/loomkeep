@@ -25,7 +25,7 @@
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import ListFormModal from "#lib/lists/ListFormModal.svelte";
-  import ListMembersModal from "#lib/lists/ListMembersModal.svelte";
+  import ListEditorsModal from "#lib/lists/ListEditorsModal.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import ReportModal from "#lib/reports/ReportModal.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
@@ -509,7 +509,7 @@
 {/if}
 
 {#if managingMembers && list}
-  <ListMembersModal
+  <ListEditorsModal
     listId={list.id}
     owner={list.author}
     onClose={() => (managingMembers = false)} />
@@ -581,6 +581,7 @@
 {#if notingItem && list}
   <ListItemNoteModal
     listId={list.id}
+    listTitle={list.title}
     item={notingItem}
     onSaved={handleNoteSaved}
     onclose={() => (notingItemId = null)} />

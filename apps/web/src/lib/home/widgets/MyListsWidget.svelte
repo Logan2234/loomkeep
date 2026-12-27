@@ -75,7 +75,7 @@
                 covers={list.previewImageUrls.slice(0, 3)}
                 card={`${fanCard}px`} />
             </span>
-            <b class="mt-3 block truncate text-[15px] leading-5.5">
+            <b class="mt-3 block truncate text-[0.9375rem] leading-5.5">
               {list.title}
             </b>
             <span class="text-soft block truncate text-sm">{works(list)}</span>

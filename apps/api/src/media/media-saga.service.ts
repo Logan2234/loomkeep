@@ -55,7 +55,7 @@ export class MediaSagaService {
   ): Promise<MediaSagaResponseDto | null> {
     if (type !== "MOVIE") return null;
 
-    const saga = await this.sagas.read(type, sourceId, lang);
+    const saga = await this.sagas.read(sourceId, lang);
     if (!saga) return null;
 
     const allowAdult = await this.ageGate.allowsAdultContent(userId);
@@ -67,14 +67,14 @@ export class MediaSagaService {
     const ids = members.map((m) => m.sourceId);
     const [statuses, tagged] = await Promise.all([
       this.library.statusesBySourceId(userId, "TMDB", type, ids),
-      this.sagas.rememberMembership(type, ids, saga.key),
+      this.sagas.rememberMembership(ids, saga.key),
     ]);
 
     // A work just tracked joins the saga now rather than at the next refresh,
     // so the library's sagas view shows it straight away.
     if (tagged > 0) {
       this.sagas
-        .sync(type, sourceId)
+        .sync(sourceId)
         .catch((err) => this.logger.warn(`Saga sync failed: ${saga.key}`, err));
     }
 
@@ -154,9 +154,11 @@ export class MediaSagaService {
   ): Promise<MediaSagaResponseDto[]> {
     const [allowAdult, statuses, translated] = await Promise.all([
       this.ageGate.allowsAdultContent(userId),
-      this.statusesOf(
+      this.library.statusesBySourceId(
         userId,
-        sagas.flatMap((saga) => saga.members),
+        "TMDB",
+        "MOVIE",
+        sagas.flatMap((saga) => saga.members.map((m) => m.sourceId)),
       ),
       this.translations(sagas, lang),
     ]);
@@ -169,7 +171,7 @@ export class MediaSagaService {
         members: saga.members
           .filter((m) => allowAdult || !m.isAdult)
           .map((m) => ({
-            ...toMemberDto(m, statuses.get(`${m.type}:${m.sourceId}`)),
+            ...toMemberDto(m, statuses.get(m.sourceId)),
             title: translation?.members[m.sourceId] ?? m.title,
           })),
       };
@@ -177,20 +179,19 @@ export class MediaSagaService {
   }
 
   /**
-   * Film sagas are saved in TMDB's base language; anime titles don't change
-   * with it. A saga is translated once per language and kept, then asked
-   * again only when a work joined it. The asking happens in the background:
-   * this answer carries the saved titles, the next one the translation.
+   * Sagas are saved in TMDB's base language. One is translated once per
+   * language and kept, then asked again only when a work joined it. The
+   * asking happens in the background: this answer carries the saved titles,
+   * the next one the translation.
    */
   private async translations(
     sagas: { key: string; title: string; members: SagaMember[] }[],
     lang: string | undefined,
   ): Promise<Map<string, SagaTitles>> {
-    const films = sagas.filter((saga) => saga.key.startsWith("TMDB:"));
-    if (!lang || lang === "en" || films.length === 0) return new Map();
+    if (!lang || lang === "en" || sagas.length === 0) return new Map();
 
     const stored = await this.prisma.sagaTranslation.findMany({
-      where: { locale: lang, sagaKey: { in: films.map((saga) => saga.key) } },
+      where: { locale: lang, sagaKey: { in: sagas.map((saga) => saga.key) } },
     });
     const translated = new Map<string, SagaTitles>(
       stored.map((row) => [
@@ -201,7 +202,7 @@ export class MediaSagaService {
         },
       ]),
     );
-    const missing = films.filter((saga) => {
+    const missing = sagas.filter((saga) => {
       const titles = translated.get(saga.key)?.members;
       return !titles || saga.members.some((m) => !(m.sourceId in titles));
     });
@@ -258,25 +259,6 @@ export class MediaSagaService {
         concurrency: TRANSLATION_CONCURRENCY,
       },
     );
-  }
-
-  private async statusesOf(
-    userId: string,
-    members: SagaMember[],
-  ): Promise<Map<string, EntryStatus>> {
-    const statuses = new Map<string, EntryStatus>();
-
-    const ids = members
-      .filter((m) => m.type === "MOVIE")
-      .map((m) => m.sourceId);
-    const byId = await this.library.statusesBySourceId(
-      userId,
-      "TMDB",
-      "MOVIE",
-      ids,
-    );
-    for (const [id, status] of byId) statuses.set(`MOVIE:${id}`, status);
-    return statuses;
   }
 }
 

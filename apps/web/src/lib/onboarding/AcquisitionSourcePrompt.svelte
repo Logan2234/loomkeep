@@ -77,8 +77,7 @@
       {#each order as source (source)}
         <button
           type="button"
-          class="chip"
-          class:chip-on={picked === source}
+          class="answer"
           aria-pressed={picked === source}
           disabled={saveMut.loading}
           onclick={() => pick(source)}>

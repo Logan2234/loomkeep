@@ -683,27 +683,6 @@ describe("ReportService.list — target resolution", () => {
   });
 });
 
-describe("ReportService.findOne", () => {
-  it("returns the target type/id for takedown routing", async () => {
-    const { svc } = make({
-      report: {
-        findUnique: vi
-          .fn()
-          .mockResolvedValue({ targetType: "COMMENT", targetId: "c1" }),
-      },
-    });
-    await expect(svc.findOne("r1")).resolves.toEqual({
-      targetType: "COMMENT",
-      targetId: "c1",
-    });
-  });
-
-  it("returns null for an unknown report", async () => {
-    const { svc } = make();
-    await expect(svc.findOne("missing")).resolves.toBeNull();
-  });
-});
-
 describe("ReportService.resolve", () => {
   it("throws when the report is not (still) pending", async () => {
     const { svc } = make({

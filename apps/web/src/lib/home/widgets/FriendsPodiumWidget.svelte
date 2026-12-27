@@ -112,7 +112,7 @@
                   {nameOf(entry)}
                 </b>
               </a>
-              <span class="text-soft text-[13px]">
+              <span class="text-soft text-[0.8125rem]">
                 {m.gamification_podium_xp({ xp: formatNumber(entry.xp) })}
               </span>
               <span
@@ -140,10 +140,10 @@
                     seed={entry.username}
                     url={entry.avatarUrl}
                     size={32} />
-                  <b class="min-w-0 flex-1 truncate text-[15px]">
+                  <b class="min-w-0 flex-1 truncate text-[0.9375rem]">
                     {entry.isViewer ? m.common_you() : firstName(entry)}
                   </b>
-                  <span class="text-soft shrink-0 text-[14.5px]">
+                  <span class="text-soft shrink-0 text-[0.90625rem]">
                     {m.gamification_podium_xp({ xp: formatNumber(entry.xp) })}
                   </span>
                 </a>
@@ -151,7 +151,7 @@
             {/each}
           </ol>
           {#if gap || viewer}
-            <p class="text-soft mx-3 mt-2.5 text-[14.5px] leading-snug">
+            <p class="text-soft mx-3 mt-2.5 text-[0.90625rem] leading-snug">
               {gap
                 ? m.home_podium_gap(gap)
                 : m.gamification_podium_viewer({

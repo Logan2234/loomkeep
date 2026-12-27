@@ -49,7 +49,7 @@
     {#if active}<PickedTick class="absolute top-2 right-2" />{/if}
   </span>
   <span
-    class="mt-2.5 block text-[15px] {active
+    class="mt-2.5 block text-[0.9375rem] {active
       ? 'font-semibold'
       : 'text-soft group-hover:text-fg font-medium transition-colors duration-150'}">
     {t.label}

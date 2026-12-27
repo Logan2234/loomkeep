@@ -28,7 +28,6 @@ function toImportShow(entry: SimklShowEntry): ImportShow {
     season.episodes.map((ep) => ({
       season: season.number,
       episode: ep.number,
-      sourceEpisodeId: `${season.number}x${ep.number}`,
       watchedAt: parseDateOrNull(ep.watched_at),
       // Simkl's free tier has no per-episode rewatch count (that needs the
       // Pro/VIP-only `allow_rewatch` flag) — every watched episode counts once.

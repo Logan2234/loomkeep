@@ -17,8 +17,8 @@ import { BookSagaService } from "../books/book-saga.service";
 import { AppException } from "../common/app.exception";
 import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { GameSagaService } from "../games/game-saga.service";
-import { MediaItemService } from "../media/media-item.service";
 import { MediaSagaService } from "../media/media-saga.service";
+import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { resolveWatchRegion } from "../media/watch-region.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { FollowService } from "../social/follow.service";
@@ -93,7 +93,7 @@ export class ChatCommandsService {
     private readonly mediaSagas: MediaSagaService,
     private readonly gameSagas: GameSagaService,
     private readonly bookSagas: BookSagaService,
-    private readonly media: MediaItemService,
+    private readonly tmdb: TmdbProvider,
   ) {}
 
   /** A /pick draw, before it's sent: a work of the pile, and both counts. */
@@ -232,9 +232,12 @@ export class ChatCommandsService {
       viewer.watchRegion ?? undefined,
       acceptLanguage,
     );
-    const { watchProviders } = await this.media
-      .providerFor("TMDB")
-      .getExtras(sourceId, type, undefined, region);
+    const { watchProviders } = await this.tmdb.getExtras(
+      sourceId,
+      type,
+      undefined,
+      region,
+    );
 
     const offers = OFFER_ORDER.flatMap((offerKind) =>
       watchProviders[offerKind].map((provider) => ({

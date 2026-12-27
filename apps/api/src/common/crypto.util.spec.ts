@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { vi } from "vitest";
-import { randomNumericCode, randomToken, sha256Hex } from "./crypto.util";
+import { randomOtpCode, randomToken, sha256Hex } from "./crypto.util";
 
 vi.mock("node:crypto", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:crypto")>();
@@ -9,7 +9,7 @@ vi.mock("node:crypto", async (importOriginal) => {
 
 describe("crypto utilities", () => {
   it("retains leading zeroes in numeric OTPs", () => {
-    expect(randomNumericCode(6)).toBe("000007");
+    expect(randomOtpCode()).toBe("000007");
     expect(randomInt).toHaveBeenLastCalledWith(0, 1_000_000);
   });
   it("retains the SHA-256 hex format used by existing tokens", () => {

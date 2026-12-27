@@ -363,7 +363,6 @@
   let selectionBarEl = $state<HTMLElement>();
   const selection = createEpisodeSelection({
     seasons: () => seasons,
-    tabs: () => tabs,
     activeTab: () => activeTab,
     now: () => now,
     list: () => listEl,
@@ -641,7 +640,6 @@
         <div bind:this={selectionBarEl}>
           <SelectionBar
             count={selection.picked.size}
-            span={selection.label}
             actions={selection.actions}
             busy={watch.batchBusy}
             onAction={(action, ids) => watch.batch({ action, ids })}
@@ -708,6 +706,7 @@
 {#if watch.catchup}
   <ConfirmationModal
     title={m.media_catch_up_title()}
+    icon="check-check"
     message={m.media_catch_up_message({ count: watch.catchup.count })}
     confirmLabel={m.media_catch_up_confirm()}
     cancelLabel={m.media_catch_up_cancel()}
@@ -719,6 +718,7 @@
 {#if watch.rewatchPrompt}
   <ConfirmationModal
     title={m.media_rewatch_prompt_title()}
+    icon="refresh"
     message={m.media_rewatch_prompt_message()}
     confirmLabel={m.media_rewatch_prompt_confirm()}
     cancelLabel={watch.rewatchPrompt.count === 1

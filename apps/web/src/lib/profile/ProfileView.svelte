@@ -24,13 +24,12 @@
   import Avatar from "#lib/ui/Avatar.svelte";
   import AvatarLightbox from "#lib/ui/AvatarLightbox.svelte";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
-  import EditAvatarModal from "#lib/profile/EditAvatarModal.svelte";
-  import EditProfileModal from "#lib/profile/EditProfileModal.svelte";
+  import ProfileEditor from "#lib/profile/ProfileEditor.svelte";
   import ListFormModal from "#lib/lists/ListFormModal.svelte";
   import ProfileDomains from "#lib/profile/ProfileDomains.svelte";
   import ProfileLevel from "#lib/profile/ProfileLevel.svelte";
   import ProfileActivity from "#lib/profile/ProfileActivity.svelte";
-  import ProfileConnectionsModal from "#lib/profile/ProfileConnectionsModal.svelte";
+  import ProfileRelations from "#lib/profile/ProfileRelations.svelte";
   import ProfileHeader from "#lib/profile/ProfileHeader.svelte";
   import ProfileListsSection from "#lib/profile/ProfileListsSection.svelte";
   import ProfilePreviewBar from "#lib/profile/ProfilePreviewBar.svelte";
@@ -400,12 +399,10 @@
 </div>
 
 {#if connectionsKind}
-  <ProfileConnectionsModal
+  <ProfileRelations
     {username}
     {preview}
     kind={connectionsKind}
-    followerCount={profile?.followerCount ?? 0}
-    followingCount={profile?.followingCount ?? 0}
     manage={!!selfManage}
     onClose={() => (connectionsKind = null)} />
 {/if}
@@ -413,6 +410,7 @@
 {#if confirmBlock && profile}
   <ConfirmationModal
     title={m.profile_block_confirm_title({ name: profile.displayName })}
+    person={{ seed: profile.username, url: profile.avatarUrl }}
     message={m.profile_block_confirm_message({ name: profile.displayName })}
     confirmLabel={m.common_block()}
     danger
@@ -424,6 +422,7 @@
 {#if confirmUnfriend && profile}
   <ConfirmationModal
     title={m.profile_unfriend_confirm_title({ name: profile.displayName })}
+    person={{ seed: profile.username, url: profile.avatarUrl }}
     message={appConfig.chatEnabled
       ? m.profile_unfriend_confirm_message_chat({ name: profile.displayName })
       : m.profile_unfriend_confirm_message({ name: profile.displayName })}
@@ -460,24 +459,19 @@
     onclose={() => (shareModalOpen = false)} />
 {/if}
 
-{#if avatarModalOpen && profile}
-  <EditAvatarModal
-    seed={profile.username}
-    avatarUrl={profile.avatarUrl}
-    onSaved={applyAvatar}
-    onclose={() => (avatarModalOpen = false)} />
+{#if (avatarModalOpen || editProfileModalOpen) && profile}
+  <ProfileEditor
+    user={profile}
+    view={avatarModalOpen ? "photo" : "profile"}
+    onSaved={(user) => {
+      applyProfileEdit(user);
+      applyAvatar(user.avatarUrl);
+    }}
+    onclose={() => (avatarModalOpen = editProfileModalOpen = false)} />
 {/if}
 
 {#if xpHistoryOpen && profile && profile.xp !== null}
   <XpHistoryModal xp={profile.xp} onclose={() => (xpHistoryOpen = false)} />
-{/if}
-
-{#if editProfileModalOpen && profile}
-  <EditProfileModal
-    displayName={profile.displayName}
-    bio={profile.bio}
-    onSaved={applyProfileEdit}
-    onclose={() => (editProfileModalOpen = false)} />
 {/if}
 
 {#if avatarZoomed && profile}

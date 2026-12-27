@@ -865,10 +865,10 @@
   )}
     <div
       transition:scale={{ duration: reduced ? 0 : 150, start: 0.97 }}
-      class="mb-2 flex items-center gap-2.5 rounded-xl border px-2 py-1.5 text-sm
-        {linked ? 'border-border border-dashed' : 'border-accent bg-accent/10'}"
+      class="bg-surface-2 mb-2 flex items-center gap-2.5 rounded-xl border border-transparent px-2 py-1.5 text-sm
+        {linked ? ' border-dashed' : ' '}"
       style="transform-origin: bottom left;">
-      <span class="w-5.5 shrink-0 overflow-hidden rounded-sm">
+      <span class="w-8 shrink-0 overflow-hidden rounded-sm">
         {#if images.length > 1}
           <ListCoverGrid
             images={images.filter((src) => src !== null)}
@@ -877,16 +877,14 @@
           <Poster src={images[0] ?? null} {title} alt="" caption={false} />
         {/if}
       </span>
-      <span class="min-w-0 flex-1 truncate">
-        {#if linked}
-          <span
-            class="text-dim text-micro mr-1 font-mono font-bold tracking-wider uppercase">
-            {m.chat_link_preview()}
-          </span>
-        {/if}
-        <b class="font-semibold">{title}</b>
-        <span class="text-dim">· {detail}</span>
+
+      <span class="min-w-0 flex-1 leading-snug">
+        <b class="block truncate font-semibold">{title}</b>
+        <span class="text-dim block truncate">
+          {linked ? m.chat_link_card({ detail }) : detail}
+        </span>
       </span>
+
       <button
         type="button"
         class="btn-icon h-7 w-7"
@@ -1004,7 +1002,7 @@
       <button
         type="button"
         transition:scale={{ duration: reduced ? 0 : 150, start: 0.9 }}
-        class="bg-btn/17 text-accent hover:bg-btn/25 mb-0.75 flex h-9 shrink-0 items-center gap-2 rounded-[10px] pr-2 pl-3 text-[14.5px] font-semibold transition-colors duration-150"
+        class="bg-btn/17 text-accent hover:bg-btn/25 mb-0.75 flex h-9 shrink-0 items-center gap-2 rounded-[10px] pr-2 pl-3 text-[0.90625rem] font-semibold transition-colors duration-150"
         aria-label={m.chat_hidden_remove()}
         title={m.chat_hidden_remove()}
         onclick={() => {
@@ -1135,10 +1133,12 @@
                   <Icon name={command.icon} class="h-5 w-5" />
                 </span>
                 <span class="min-w-0">
-                  <b class="block truncate text-[15.5px] leading-5">
+                  <b class="block truncate text-[0.96875rem] leading-5">
                     {command.action}
                   </b>
-                  <span class="text-dim text-[13.5px]">{command.label}</span>
+                  <span class="text-dim text-[0.84375rem]">
+                    {command.label}
+                  </span>
                 </span>
               </button>
             {/each}

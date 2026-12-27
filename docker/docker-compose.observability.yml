@@ -127,7 +127,7 @@ services:
 
   # Per-container metrics. No privileged flag needed on modern kernels.
   cadvisor:
-    image: ghcr.io/google/cadvisor:v0.61.1
+    image: ghcr.io/google/cadvisor:v0.62.0
     restart: unless-stopped
     logging: *default-logging
     volumes:

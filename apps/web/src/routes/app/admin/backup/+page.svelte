@@ -29,6 +29,8 @@
     formatBytes,
     formatDateTime,
   } from "#lib/ui/format.js";
+  import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
+  import type { IconName } from "#lib/types/icon-name.js";
   import { m } from "#lib/paraglide/messages.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -165,6 +167,10 @@
     if (!pendingFile || confirmText !== confirmPhrase) return;
     restoreMut.mutate(pendingFile);
   }
+
+  const DECRYPT_COMMAND = "age -d -o dump.sql fichier.sql.age";
+  const commandCopy = new CopyFeedback();
+  $effect(() => () => commandCopy.reset());
 </script>
 
 <div>
@@ -296,19 +302,36 @@
     <h2 class="font-display text-fg mb-1 text-xl font-bold">
       {m.admin_restore()}
     </h2>
-    <p class="text-dim mb-4 text-sm">
-      {m.admin_backup_restore_intro()}
-      <strong>{m.admin_backup_restore_entire()}</strong>
-      {m.admin_backup_restore_encrypted()}<code
-        class="bg-surface-2 rounded px-1 py-0.5 text-xs">
-        .sql.age
-      </code>{m.admin_backup_restore_decrypt()}<code
-        class="bg-surface-2 rounded px-1 py-0.5 text-xs">
-        age -d -o dump.sql fichier.sql.age
-      </code>{m.admin_backup_restore_select()}
-      <code class="bg-surface-2 rounded px-1 py-0.5 text-xs">.sql</code>
-      {m.admin_backup_restore_warning()}
-    </p>
+
+    <p class="text-soft max-w-[70ch]">{m.admin_backup_restore_short()}</p>
+    <details class="group my-3">
+      <summary
+        class="text-soft hover:text-fg flex w-fit cursor-pointer list-none items-center gap-2 py-1.5 font-semibold transition-colors [&::-webkit-details-marker]:hidden">
+        <Icon
+          name="chevron-right"
+          class="h-4 w-4 transition-[rotate] duration-200 group-open:rotate-90 motion-reduce:transition-none" />
+        {m.admin_backup_encrypted_question()}
+      </summary>
+      <div class="flex max-w-xl flex-col gap-2 pt-1 pl-6">
+        <p class="text-dim text-sm">{m.admin_backup_encrypted_answer()}</p>
+        <div class="bg-bg flex items-center gap-2 rounded-xl py-1 pr-1 pl-3.5">
+          <code
+            class="min-w-0 flex-1 overflow-x-auto bg-transparent! p-0! text-sm whitespace-nowrap">
+            {DECRYPT_COMMAND}
+          </code>
+          <button
+            type="button"
+            class="btn-icon shrink-0"
+            aria-label={m.admin_backup_copy_command()}
+            onclick={() => commandCopy.copy(DECRYPT_COMMAND, true)}>
+            <Icon
+              name={commandCopy.value ? "check" : "copy"}
+              class="h-4.5 w-4.5" />
+          </button>
+        </div>
+      </div>
+    </details>
+
     <input
       bind:this={fileInput}
       type="file"
@@ -318,7 +341,7 @@
       class="hidden"
       onchange={onFileSelected} />
     <button class="btn btn-danger" onclick={pickFile}>
-      {m.admin_backup_choose_file()}
+      {m.admin_backup_pick()}
     </button>
   </section>
 </div>
@@ -326,6 +349,7 @@
 {#if pendingDelete}
   <ConfirmationModal
     title={m.admin_backup_delete_title()}
+    icon="archive"
     message={pendingDelete.status === "MISSING"
       ? m.admin_backup_delete_missing_message({
           filename: pendingDelete.filename,
@@ -342,6 +366,7 @@
 {#if pendingOrphanDelete}
   <ConfirmationModal
     title={m.admin_backup_delete_orphan_title()}
+    icon="archive"
     message={m.admin_backup_delete_orphan_message({
       filename: pendingOrphanDelete.filename,
     })}
@@ -353,7 +378,12 @@
 
 {#if showRestoreModal && pendingFile}
   <Modal
-    title={m.admin_backup_restore_title()}
+    title={!restoreDone
+      ? m.admin_backup_restore_file({ name: pendingFile.name })
+      : m.admin_backup_restore_title()}
+    description={!restoreDone
+      ? m.admin_backup_file_size({ size: formatBytes(pendingFile.size) })
+      : undefined}
     onclose={closeRestoreModal}
     dismissable={!restoreMut.loading}>
     {#if restoreDone}
@@ -361,31 +391,35 @@
         {m.admin_backup_restored_hint()}
       </Banner>
     {:else}
-      <p class="text-dim text-sm">
-        {m.admin_backup_selected_file()}
-        <strong class="text-fg">{pendingFile.name}</strong>
-        ({formatBytes(pendingFile.size)})
-      </p>
-      <p id="restore-confirmation" class="text-dim mt-3 text-sm">
-        {m.admin_backup_overwrite_intro()}
-        <strong>{m.admin_backup_overwrite_all()}</strong>
-        {m.admin_backup_overwrite_warning()}
-        <code class="bg-surface-2 rounded px-1.5 py-0.5 text-xs font-bold">
-          {confirmPhrase}
-        </code>
-        {m.admin_confirmation_below()}
-      </p>
-      <input
-        type="text"
-        name="confirmation"
-        aria-labelledby="restore-confirmation"
-        bind:value={confirmText}
-        disabled={restoreMut.loading}
-        placeholder={confirmPhrase}
-        class="input mt-3 text-sm" />
-      {#if restoreMut.error}
-        <Banner variant="error" class="mt-3">{restoreMut.error}</Banner>
-      {/if}
+      <div class="flex flex-col gap-2.5">
+        {@render outcome(
+          "x",
+          "text-danger",
+          m.admin_backup_lost_title(),
+          m.admin_backup_lost(),
+        )}
+        {@render outcome(
+          "check",
+          "text-success",
+          m.admin_backup_kept_title(),
+          m.admin_backup_kept(),
+        )}
+        <label class="mt-2 block">
+          <span class="mb-1.5 block text-sm font-semibold">
+            {m.admin_backup_type_phrase({ phrase: confirmPhrase })}
+          </span>
+          <input
+            type="text"
+            name="confirmation"
+            autocomplete="off"
+            bind:value={confirmText}
+            disabled={restoreMut.loading}
+            class="input" />
+        </label>
+        {#if restoreMut.error}
+          <Banner variant="error">{restoreMut.error}</Banner>
+        {/if}
+      </div>
     {/if}
     {#snippet actions()}
       {#if restoreDone}
@@ -411,7 +445,7 @@
             <BusyLabel
               busy={restoreMut.loading}
               busyLabel={m.admin_backup_restoring()}>
-              {m.admin_backup_restore_confirm()}
+              {m.admin_backup_restore_do()}
             </BusyLabel>
           </button>
         </div>
@@ -419,3 +453,13 @@
     {/snippet}
   </Modal>
 {/if}
+
+{#snippet outcome(icon: IconName, tone: string, title: string, text: string)}
+  <div class="bg-bg flex gap-3 rounded-[14px] px-4 py-3">
+    <Icon name={icon} class="mt-0.5 h-5 w-5 shrink-0 {tone}" />
+    <div>
+      <p class="font-semibold">{title}</p>
+      <p class="text-soft text-[0.9375rem]">{text}</p>
+    </div>
+  </div>
+{/snippet}

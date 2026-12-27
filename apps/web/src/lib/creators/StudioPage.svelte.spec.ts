@@ -247,7 +247,7 @@ describe("StudioPage", () => {
     expect(screen.getByText(m.datasource_igdb_notice())).toBeTruthy();
   });
 
-  it("lays out the V2 page with the studio's details and links", async () => {
+  it("lays out the page with the studio's details and links", async () => {
     server.use(
       http.get(apiUrl("/creators/tmdb/company/41077"), () =>
         HttpResponse.json(a24),

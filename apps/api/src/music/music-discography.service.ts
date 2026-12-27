@@ -1,4 +1,4 @@
-import { type MusicSource, MusicStatus } from "@loomkeep/shared/enums";
+import { MusicStatus } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import type {
@@ -12,10 +12,9 @@ import { MusicArtistService } from "./music-artist.service";
 import { MusicBrowseService } from "./music-browse.service";
 import { MusicItemService } from "./music-item.service";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
+import { VARIOUS_ARTISTS } from "./various-artists.util";
 
 const COVERS_SHOWN = 2;
-// MusicBrainz's special artist credited on compilations.
-const VARIOUS_ARTISTS = "89ad4ac3-39f7-470e-963a-56509c546377";
 
 /**
  * How far the viewer is through their artists' studio albums (MUS-32): the
@@ -36,11 +35,9 @@ export class MusicDiscographyService {
   /** The album's first credited artist's studio albums, with the viewer's statuses. */
   async getDiscography(
     userId: string,
-    source: MusicSource,
     sourceId: string,
   ): Promise<MusicDiscographyResponseDto> {
-    const [artist] = (await this.items.getLiveDetails(source, sourceId))
-      .artistRefs;
+    const [artist] = (await this.items.getLiveDetails(sourceId)).artistRefs;
     if (!artist) return { artist: null, albums: [] };
 
     const albums = await this.artists.studioAlbums(artist.id);

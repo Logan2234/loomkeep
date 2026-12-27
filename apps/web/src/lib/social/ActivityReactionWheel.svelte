@@ -84,7 +84,7 @@
     {#each ACTIVITY_EMOTES as emote (emote)}
       <button
         type="button"
-        class="grid h-13.5 flex-1 place-items-center rounded-[14px] text-[30px] transition-[translate,scale,background-color] duration-150 active:-translate-y-1.5 active:scale-125 motion-reduce:transition-none
+        class="grid h-13.5 flex-1 place-items-center rounded-[14px] text-[1.875rem] transition-[translate,scale,background-color] duration-150 active:-translate-y-1.5 active:scale-125 motion-reduce:transition-none
           {mine === emote ? ' bg-btn/24' : ''}"
         aria-pressed={mine === emote}
         onclick={() => pickEmote(emote)}>

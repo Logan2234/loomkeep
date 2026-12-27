@@ -431,7 +431,7 @@
               {veiled(message.text)}
             </span>
             <span
-              class="absolute inset-0 flex items-center justify-center gap-2 text-[15px] font-semibold transition-transform duration-150 group-hover/wall:scale-103 motion-reduce:transition-none">
+              class="absolute inset-0 flex items-center justify-center gap-2 text-[0.9375rem] font-semibold transition-transform duration-150 group-hover/wall:scale-103 motion-reduce:transition-none">
               <Icon name="eye-off" class="h-4.5 w-4.5" />
               {m.chat_spoiler_touch()}
             </span>

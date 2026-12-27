@@ -35,7 +35,6 @@ import { SearchQueryDto } from "./dto/search-query.dto";
 import { SeasonImagesResponseDto } from "./dto/season-images-response.dto";
 import { WatchProviderCatalogResponseDto } from "./dto/watch-provider-catalog-response.dto";
 import { MediaDiscoverService } from "./media-discover.service";
-import { MediaItemService } from "./media-item.service";
 import { TmdbProvider } from "./providers/tmdb.provider";
 import { rankBySearchRelevance } from "./search-ranking";
 import { resolveWatchRegion } from "./watch-region.util";
@@ -46,7 +45,6 @@ export class MediaCatalogController {
   private readonly logger = new Logger(MediaCatalogController.name);
 
   constructor(
-    private readonly mediaItemService: MediaItemService,
     private readonly ageGate: AgeGateService,
     private readonly tmdb: TmdbProvider,
     private readonly discover: MediaDiscoverService,
@@ -79,7 +77,6 @@ export class MediaCatalogController {
   @Get("premieres")
   @ApiOkResponse({ type: [PremiereResponseDto] })
   async getPremieres(
-    @CurrentUser() user: JwtPayload,
     @Query("lang") lang?: string,
   ): Promise<PremiereResponseDto[]> {
     return this.tmdb.listPremieres(safeLang(lang));
@@ -204,16 +201,14 @@ export class MediaCatalogController {
     @Query("region") region?: string,
     @Headers("accept-language") acceptLanguage?: string,
   ): Promise<MediaExtrasResponseDto> {
-    const source = parseSource(sourceParam);
+    assertSource(sourceParam);
     const resolvedType = resolveType(type);
-    const extras = await this.mediaItemService
-      .providerFor(source)
-      .getExtras(
-        id,
-        resolvedType,
-        safeLang(lang),
-        resolveWatchRegion(region, acceptLanguage),
-      );
+    const extras = await this.tmdb.getExtras(
+      id,
+      resolvedType,
+      safeLang(lang),
+      resolveWatchRegion(region, acceptLanguage),
+    );
     const allowAdult = await this.ageGate.allowsAdultContent(user.sub);
     return {
       ...extras,
@@ -222,8 +217,8 @@ export class MediaCatalogController {
   }
 }
 
-function parseSource(value: string): CatalogSource {
-  return parseEnumParam(value, [CatalogSource.TMDB], "catalog source");
+function assertSource(value: string): void {
+  parseEnumParam(value, [CatalogSource.TMDB], "catalog source");
 }
 
 /** TMDB ids are per namespace: the caller says whether it is a film. */

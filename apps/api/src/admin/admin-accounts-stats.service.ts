@@ -13,6 +13,7 @@ import {
   enabledDomainCountBuckets,
   type CohortUser,
 } from "./admin-accounts-stats.util";
+import { percent } from "./admin-catalogue-stats.util";
 import { bucketize, trendBucketStarts } from "./admin-stats.util";
 import type { AdminAccountsSectionResponseDto } from "./dto/admin-accounts-section-response.dto";
 import type { AdminNewAccountsTrendResponseDto } from "./dto/admin-new-accounts-trend-response.dto";
@@ -216,14 +217,13 @@ export class AdminAccountsStatsService {
     const withBirthDate = users
       .map((u) => u.birthDate)
       .filter((d): d is Date => d !== null);
-    const percent = (count: number) =>
-      total === 0 ? 0 : Math.round((count / total) * 100);
 
     return {
       distribution: ageDistributionBuckets(withBirthDate, now),
-      birthDateSetPercent: percent(withBirthDate.length),
+      birthDateSetPercent: percent(withBirthDate.length, total),
       adultContentPercent: percent(
         users.filter((u) => u.preferences?.allowAdultContent).length,
+        total,
       ),
     };
   }

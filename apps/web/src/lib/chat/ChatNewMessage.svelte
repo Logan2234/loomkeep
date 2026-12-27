@@ -26,6 +26,8 @@
     onback?: () => void;
   } = $props();
 
+  // The full-screen page keeps its list beside.
+  const returns = $derived(mode !== "full" && !!onback);
   const queryClient = useQueryClient();
   let search = $state("");
   const searched = debouncedValue(() => search.trim(), 250, "");
@@ -64,11 +66,11 @@
 
 <header
   class="border-border flex shrink-0 items-center gap-2 border-b-0 py-3.5 pr-2.5
-    {mode === 'sheet' ? 'pl-1' : 'pl-4'}">
-  {#if mode === "sheet"}
+    {returns ? 'pl-1' : 'pl-4'}">
+  {#if returns}
     <button
       type="button"
-      class="btn-icon h-11 w-11"
+      class="btn-icon {mode === 'sheet' ? 'h-11 w-11' : 'h-9 w-9'}"
       aria-label={m.common_back()}
       onclick={onback}>
       <Icon name="chevron-left" class="h-5 w-5" />

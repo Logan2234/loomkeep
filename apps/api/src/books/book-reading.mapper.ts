@@ -14,7 +14,6 @@ export function toReadingDto(
       finishedAt: true;
       trackedMinutes: true;
       pagesRead: true;
-      legacyIncomplete: true;
       _count: { select: { sessions: true } };
     };
   }>,
@@ -31,6 +30,5 @@ export function toReadingDto(
     sessionCount: reading._count.sessions,
     trackedMinutes: reading.trackedMinutes,
     pagesRead: reading.pagesRead,
-    legacyIncomplete: reading.legacyIncomplete,
   };
 }

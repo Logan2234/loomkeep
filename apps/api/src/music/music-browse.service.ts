@@ -73,13 +73,9 @@ export class MusicBrowseService {
           id: r.id,
           status: r.status,
           rating: ratings.get(r.musicItemId) ?? null,
-          startedAt: r.startedAt?.toISOString() ?? null,
-          finishedAt: r.finishedAt?.toISOString() ?? null,
-          createdAt: r.createdAt.toISOString(),
           album: {
             title: r.musicItem.title,
             artists: r.musicItem.artists,
-            releaseDate: r.musicItem.releaseDate?.toISOString() ?? null,
           },
         }));
       },

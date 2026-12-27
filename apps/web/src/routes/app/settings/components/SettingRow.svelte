@@ -122,7 +122,7 @@
         {/if}
         {#if description}
           <p
-            class="text-soft text-sm text-[15px]"
+            class="text-soft text-sm text-[0.9375rem]"
             id={controlId ? `${controlId}-description` : undefined}>
             {description}
           </p>

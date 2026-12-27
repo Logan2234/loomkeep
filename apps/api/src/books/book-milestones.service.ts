@@ -3,6 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { localYear, localYearRange } from "../common/local-day.util";
 import { PrismaService } from "../prisma/prisma.service";
+import { timezoneOf } from "../users/user.queries";
 import { SagaCompletedEvent } from "../work/entry.events";
 import { BookSagaService } from "./book-saga.service";
 import { ReadingGoalReachedEvent } from "./book.events";
@@ -33,7 +34,10 @@ export class BookMilestonesService {
     // a book closed on New Year's Eve evening in Paris counts for the new one.
     await this.publishReadingGoal(
       userId,
-      localYear(await this.timezoneOf(userId), finishedAt ?? new Date()),
+      localYear(
+        await timezoneOf(this.prisma, userId),
+        finishedAt ?? new Date(),
+      ),
     );
 
     const item = await this.prisma.bookItem.findUnique({
@@ -60,7 +64,7 @@ export class BookMilestonesService {
    * reading counts once, whatever the entry's status now.
    */
   async countFinishedInYear(userId: string, year: number): Promise<number> {
-    const range = localYearRange(await this.timezoneOf(userId), year);
+    const range = localYearRange(await timezoneOf(this.prisma, userId), year);
 
     return this.prisma.bookReading.count({
       where: {
@@ -93,13 +97,5 @@ export class BookMilestonesService {
         updatedAt: goal.updatedAt,
       }),
     );
-  }
-
-  private async timezoneOf(userId: string): Promise<string> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { timezone: true },
-    });
-    return user?.timezone ?? "UTC";
   }
 }

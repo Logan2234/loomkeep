@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { BookSource } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
@@ -11,7 +10,6 @@ import type { PersonPageResponseDto } from "../../work/dto/person-page-response.
 import type { BookEditionResponseDto } from "../dto/book-edition-response.dto";
 import type { BookSummaryResponseDto } from "../dto/book-summary-response.dto";
 import type {
-  BookCatalogProvider,
   ProviderBookDetails,
   ProviderBookSeries,
 } from "./book-provider.types";
@@ -121,7 +119,6 @@ const EDITIONS_SCAN_LIMIT = 500;
 
 /** A page of `/search.json`. */
 interface OpenLibrarySearchResponse {
-  numFound: number;
   docs?: OpenLibraryDoc[];
 }
 
@@ -147,9 +144,7 @@ const AUTHOR_KEY = /^OL\d+A$/;
  * description Solr does not carry.
  */
 @Injectable()
-export class OpenLibraryProvider implements BookCatalogProvider {
-  readonly source = BookSource.OPEN_LIBRARY;
-
+export class OpenLibraryProvider {
   constructor(http: ProviderHttpService) {
     this.client = http.client({
       provider: "openLibrary",
@@ -254,6 +249,10 @@ export class OpenLibraryProvider implements BookCatalogProvider {
     return this.fetchDetails(sourceId, lang, editionKey, true);
   }
 
+  /**
+   * `getDetails()` for persisting: what's only shown live (same-author
+   * books) is left out, sparing a call per book on imports and refreshes.
+   */
   getStoredDetails(sourceId: string): Promise<ProviderBookDetails> {
     return this.fetchDetails(sourceId, DEFAULT_LANG, undefined, false);
   }

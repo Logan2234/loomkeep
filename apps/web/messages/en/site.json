@@ -212,7 +212,6 @@
   "landing_footer_data_sources": "Catalogue data and images:",
   "transparency_page_title": "Moderation transparency",
   "transparency_page_description": "The yearly record of reports received and moderation measures taken on this Loomkeep instance, each decided by a person.",
-  "transparency_eyebrow": "Loomkeep / legal information",
   "transparency_lead": "The yearly record of reports received and measures taken on this instance. Every decision is made by a person: none is automated.",
   "transparency_reports_heading": "Reports received",
   "transparency_duration_under_hour": "under an hour",
@@ -249,7 +248,6 @@
   "transparency_measure_suspended": "Account suspended",
   "accessibility_page_title": "Accessibility",
   "accessibility_page_description": "What is checked in Loomkeep's accessibility, what isn't yet, and how to report a barrier.",
-  "accessibility_eyebrow": "Loomkeep / legal information",
   "accessibility_lead": "Loomkeep should work with a keyboard, with a screen reader, with large text or without animations. This page says what is checked, what isn't yet, and how to report a barrier.",
   "accessibility_updated": "Last updated: {date}",
   "accessibility_target_heading": "Target",
@@ -280,5 +278,8 @@
   "transparency_reports_figure": "reports received",
   "transparency_median_figure": "median delay",
   "transparency_by_category": "By reason",
-  "transparency_by_basis": "By basis"
+  "transparency_by_basis": "By basis",
+  "legal_nav_label": "Legal pages",
+  "legal_contents": "Contents",
+  "legal_open_app": "Open the app"
 }

@@ -38,7 +38,7 @@
 
 <div class="bg-surface rounded-2xl px-5.5 py-5">
   <p class="font-semibold">{m.stats_insufficient_title()}</p>
-  <p class="text-soft mt-1 mb-4 text-[15px] leading-relaxed">
+  <p class="text-soft mt-1 mb-4 text-[0.9375rem] leading-relaxed">
     {m.stats_insufficient_body()}
   </p>
   <ProgressBar value={pct} label={m.stats_insufficient_title()} />
