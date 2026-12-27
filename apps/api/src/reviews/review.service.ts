@@ -350,20 +350,38 @@ export class ReviewService {
   }
 
   /**
-   * Reviews as a message's card shows them, by id: the ones still there. A
-   * review sent in a conversation was shared on purpose by its author, so its
-   * own audience doesn't apply.
+   * Reviews as a message's card shows them to the viewer, by id. A review its
+   * author sent was shared on purpose, so its audience doesn't apply (a block
+   * still does). Sent by anyone else (a forward), the viewer needs the right
+   * to see it by the rules of `listForTarget`.
    */
   async messageCards(
-    ids: string[],
+    viewerId: string,
+    cards: { reviewId: string; senderId: string | null }[],
   ): Promise<Map<string, MessageReviewResponseDto>> {
-    if (ids.length === 0) return new Map();
+    if (cards.length === 0) return new Map();
     const rows = await this.prisma.review.findMany({
-      where: { id: { in: ids } },
+      where: { id: { in: [...new Set(cards.map((c) => c.reviewId))] } },
+      include: { user: { select: { id: true, profileAccess: true } } },
     });
-    const targets = await resolveTargetSummaries(this.prisma, rows);
+    const relations = await this.visibility.getRelations(
+      viewerId,
+      rows.flatMap((r) => (r.user && r.user.id !== viewerId ? [r.user] : [])),
+    );
+    const visible = rows.filter(({ id, user, visibility }) => {
+      if (!user || user.id === viewerId) return true;
+      const relation = relations.get(user.id)!;
+      const sentByAuthor = cards.some(
+        (c) => c.reviewId === id && c.senderId === user.id,
+      );
+      return (
+        resolveReviewVisibility(visibility, user.profileAccess, relation) ||
+        (sentByAuthor && !relation.blocking && !relation.blockedByTarget)
+      );
+    });
+    const targets = await resolveTargetSummaries(this.prisma, visible);
     return new Map(
-      rows.map((r) => [
+      visible.map((r) => [
         r.id,
         {
           id: r.id,
