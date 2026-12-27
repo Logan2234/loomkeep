@@ -327,9 +327,7 @@ describe("SavedViewBar", () => {
 
     await user.click(await chip(m.saved_view_save_this()));
     const dialog = within(screen.getByRole("dialog"));
-    const field = dialog.getByLabelText<HTMLInputElement>(
-      m.saved_view_name_short(),
-    );
+    const field = dialog.getByLabelText<HTMLInputElement>(m.common_name());
     expect(field.value).toBe("To read, Favorites");
     expect(dialog.getByText("Favorites")).toBeTruthy();
     expect(

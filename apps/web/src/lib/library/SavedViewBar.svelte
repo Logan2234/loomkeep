@@ -279,7 +279,7 @@
         class={isUiV2()
           ? "mb-1.5 block text-sm font-semibold"
           : "timecode text-micro mb-1 block tracking-[0.18em] uppercase"}>
-        {isUiV2() ? m.saved_view_name_short() : m.saved_view_name_label()}
+        {isUiV2() ? m.common_name() : m.saved_view_name_label()}
       </label>
       <input
         bind:this={nameInput}

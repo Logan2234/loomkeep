@@ -44,9 +44,7 @@ describe("ProfileEditor", () => {
     await user.click(
       screen.getByRole("button", { name: m.profile_avatar_change() }),
     );
-    await user.click(
-      screen.getByRole("button", { name: m.profile_photo_remove() }),
-    );
+    await user.click(screen.getByRole("button", { name: m.common_remove() }));
     expect(calls).toEqual([]);
 
     await user.click(
@@ -70,9 +68,7 @@ describe("ProfileEditor", () => {
       onclose,
     });
 
-    await user.click(
-      screen.getByRole("button", { name: m.profile_photo_remove() }),
-    );
+    await user.click(screen.getByRole("button", { name: m.common_remove() }));
     await waitFor(() => expect(onclose).toHaveBeenCalledOnce());
     expect(calls.map((c) => c.method)).toEqual(["DELETE"]);
   });

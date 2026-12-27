@@ -249,7 +249,7 @@
             disabled={saveMut.loading}
             onclick={removePhoto}>
             <Icon name="trash" class="h-4.5 w-4.5" />
-            {m.profile_photo_remove()}
+            {m.common_remove()}
           </button>
         {/if}
       </div>
