@@ -176,3 +176,36 @@ describe("AdminCacheService.resyncStale", () => {
     });
   });
 });
+
+describe("AdminCacheService list", () => {
+  it("links each row to its work's page", async () => {
+    const { service, prisma } = makeService("review", "MEDIA");
+    const syncedAt = new Date("2026-12-01T00:00:00Z");
+    prisma.mediaItem.findMany.mockResolvedValue([
+      {
+        id: "m1",
+        type: "SERIES",
+        title: "The Bear",
+        coverUrl: null,
+        canonicalSource: "TMDB",
+        lastSyncedAt: syncedAt,
+        createdAt: syncedAt,
+        externalIds: [{ source: "TMDB", externalId: "136315" }],
+        _count: { entries: 1 },
+      },
+    ]);
+    Object.assign(prisma.mediaItem, { count: vi.fn().mockResolvedValue(1) });
+    Object.assign(prisma, {
+      mediaItemTranslation: { findMany: vi.fn().mockResolvedValue([]) },
+    });
+
+    const { items } = await service.list("MEDIA", {
+      sort: "title",
+      orphansOnly: false,
+      skip: 0,
+      take: 20,
+    });
+
+    expect(items[0].detailPath).toBe("/app/media/series/136315");
+  });
+});
