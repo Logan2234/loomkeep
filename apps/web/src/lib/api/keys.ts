@@ -219,6 +219,8 @@ export const keys = {
     // The home widget's merged first pages — not the feed page's infinite
     // query, whose cached shape differs.
     home: (domains: string) => ["feed", "home", domains] as const,
+    /** One page on its own, read for what each friend did last. */
+    latest: () => ["feed", "latest"] as const,
   },
   chat: {
     all: () => ["chat"] as const,

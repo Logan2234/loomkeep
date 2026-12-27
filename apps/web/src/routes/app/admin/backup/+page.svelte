@@ -373,6 +373,7 @@
 {#if pendingDelete}
   <ConfirmationModal
     title={m.admin_backup_delete_title()}
+    icon="archive"
     message={pendingDelete.status === "MISSING"
       ? m.admin_backup_delete_missing_message({
           filename: pendingDelete.filename,
@@ -389,6 +390,7 @@
 {#if pendingOrphanDelete}
   <ConfirmationModal
     title={m.admin_backup_delete_orphan_title()}
+    icon="archive"
     message={m.admin_backup_delete_orphan_message({
       filename: pendingOrphanDelete.filename,
     })}

@@ -34,6 +34,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import ListAddWorkButton from "#lib/lists/ListAddWorkButton.svelte";
   import ListFormModal from "#lib/lists/ListFormModal.svelte";
+  import ListEditorsModal from "#lib/lists/ListEditorsModal.svelte";
   import ListMembersModal from "#lib/lists/ListMembersModal.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import ReportModal from "#lib/reports/ReportModal.svelte";
@@ -821,7 +822,12 @@
     onSubmit={(report) => reportMut.mutate(report)} />
 {/if}
 
-{#if managingMembers && list}
+{#if managingMembers && list && isUiV2()}
+  <ListEditorsModal
+    listId={list.id}
+    owner={list.author}
+    onClose={() => (managingMembers = false)} />
+{:else if managingMembers && list}
   <ListMembersModal
     listId={list.id}
     owner={list.author}
@@ -894,6 +900,7 @@
 {#if notingItem && list}
   <ListItemNoteModal
     listId={list.id}
+    listTitle={list.title}
     item={notingItem}
     onSaved={handleNoteSaved}
     onclose={() => (notingItemId = null)} />

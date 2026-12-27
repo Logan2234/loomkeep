@@ -718,6 +718,7 @@
 {#if showOverwriteConfirm}
   <ConfirmationModal
     title={m.import_overwrite_title()}
+    icon="library"
     message={m.import_overwrite_confirm_message()}
     confirmLabel={m.import_overwrite_confirm()}
     danger

@@ -18,9 +18,12 @@ const BRICKS = [
 const V1_ONLY = [
   "lib/home/WidgetConfigModal.svelte",
   "lib/library/StatusCorrectionModal.svelte",
+  "lib/lists/ListMembersModal.svelte",
   "lib/onboarding/OnboardingCard.svelte",
   "lib/profile/EditAvatarModal.svelte",
   "lib/profile/EditProfileModal.svelte",
+  "lib/profile/ProfileConnectionsModal.svelte",
+  "lib/reports/ReportModal.svelte",
   "lib/sessions/SessionDock.svelte",
   "routes/app/achievements/components/AchievementDrawer.svelte",
   "routes/app/admin/cache/CacheItemPanel.svelte",

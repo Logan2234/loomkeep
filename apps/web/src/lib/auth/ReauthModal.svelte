@@ -28,6 +28,7 @@
   import { platformAuthenticatorIsAvailable } from "@simplewebauthn/browser";
   import { fly, scale } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
+  import Avatar from "#lib/ui/Avatar.svelte";
   import OtpInput from "./OtpInput.svelte";
   import Modal from "../ui/Modal.svelte";
   import PasswordInput from "./PasswordInput.svelte";
@@ -35,6 +36,7 @@
   let { reason }: { reason: string } = $props();
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
 
   const ICONS: Record<ReauthMethod, IconName> = {
     webauthn: "key",
@@ -153,6 +155,20 @@
       </button>
     </div>
   {:else if method}
+    {#if v2 && auth.user}
+      <div
+        class="bg-surface-2 mb-4 flex items-center gap-3 rounded-[14px] px-3.5 py-2.5">
+        <Avatar seed={auth.user.username} url={auth.user.avatarUrl} size={36} />
+        <span class="min-w-0">
+          <span class="block truncate font-semibold">
+            {auth.user.displayName}
+          </span>
+          <span class="text-soft block truncate text-sm">
+            @{auth.user.username}
+          </span>
+        </span>
+      </div>
+    {/if}
     {#key method}
       <div
         class="flex flex-col gap-3"
@@ -183,7 +199,7 @@
             {m.reauth_webauthn_use()}
           </button>
         {:else if method === "totp"}
-          {#if isUiV2()}
+          {#if v2}
             <!-- A refused code empties the boxes. -->
             {#key confirmMut.error}
               <OtpInput
@@ -237,10 +253,16 @@
                 required
                 bind:value={password} />
             </label>
-            <div class="flex justify-end gap-2">
-              <button type="button" class="btn btn-ghost" onclick={close}>
-                {m.common_cancel()}
-              </button>
+            <div class="flex items-center justify-end gap-2">
+              {#if v2}
+                <span class="text-soft mr-auto text-sm">
+                  {m.reauth_window_short()}
+                </span>
+              {:else}
+                <button type="button" class="btn btn-ghost" onclick={close}>
+                  {m.common_cancel()}
+                </button>
+              {/if}
               <button
                 type="submit"
                 class="btn btn-primary"
@@ -257,13 +279,38 @@
       <p class="text-danger mt-3 text-sm" role="alert">{error}</p>
     {/if}
 
-    <p
-      class="bg-surface-2 text-dim v2:text-soft v2:bg-transparent v2:p-0 v2:text-sm mt-3 flex items-start gap-2 rounded-lg px-3 py-2 text-xs">
-      <Icon name="timer" class="text-accent v2:hidden mt-px h-4 w-4 shrink-0" />
-      {m.reauth_window_note()}
-    </p>
+    {#if !v2}
+      <p
+        class="bg-surface-2 text-dim mt-3 flex items-start gap-2 rounded-lg px-3 py-2 text-xs">
+        <Icon name="timer" class="text-accent mt-px h-4 w-4 shrink-0" />
+        {m.reauth_window_note()}
+      </p>
+    {:else if method !== "password"}
+      <p class="text-soft mt-3 text-sm">{m.reauth_window_short()}</p>
+    {/if}
 
-    {#if others.length > 0}
+    {#if v2 && others.length > 0}
+      <div class="text-dim my-4 flex items-center gap-3 text-sm">
+        <span class="bg-border h-px flex-1"></span>
+        {m.common_or()}
+        <span class="bg-border h-px flex-1"></span>
+      </div>
+      <div class="grid gap-2 {others.length > 1 ? 'grid-cols-2' : ''}">
+        {#each others as other (other)}
+          <button
+            type="button"
+            class="btn btn-ghost min-h-13 text-left leading-tight whitespace-normal"
+            disabled={confirmMut.loading}
+            onclick={() => {
+              pick(other);
+              if (other === "webauthn") submit("webauthn");
+            }}>
+            <Icon name={ICONS[other]} class="h-5 w-5 shrink-0" />
+            {NAMES[other]()}
+          </button>
+        {/each}
+      </div>
+    {:else if others.length > 0}
       {#if showOthers}
         <div
           class="mt-3 flex flex-col gap-2"
@@ -290,7 +337,7 @@
               </span>
               <Icon
                 name="chevron-right"
-                class="text-dim h-4 w-4 shrink-0 {isUiV2() ? '' : 'hidden'}" />
+                class="text-dim h-4 w-4 shrink-0 {v2 ? '' : 'hidden'}" />
             </button>
           {/each}
         </div>

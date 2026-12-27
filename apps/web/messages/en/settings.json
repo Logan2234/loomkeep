@@ -858,5 +858,15 @@
   "settings_devices_active": "Active {when}",
   "settings_devices_many": "{count} sign-ins, the last {when}",
   "settings_devices_disconnect_all": "Sign them all out",
-  "settings_devices_disconnect_one": "Sign out {device}"
+  "settings_devices_disconnect_one": "Sign out {device}",
+  "settings_mfa_totp_scan": "Scan this code",
+  "settings_mfa_totp_scan_apps": "With Google Authenticator, Aegis or your password manager.",
+  "settings_mfa_totp_type_key": "Can't scan it? Type this key in the app.",
+  "settings_mfa_totp_type_code": "Type the code it shows",
+  "settings_username_free": "Free",
+  "settings_username_not_free": "Taken",
+  "settings_username_yours": "Yours",
+  "settings_username_address": "Your profile will be at",
+  "settings_username_old_links": "Links to your old name will stop working.",
+  "settings_username_sign_in": "You also sign in with it."
 }

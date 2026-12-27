@@ -262,5 +262,7 @@
   "common_date_range": "Dal {from} al {to}",
   "common_date_since": "Dal {date}",
   "common_date_until": "Fino al {date}",
-  "common_date_invalid": "Questa data non esiste o non è completa."
+  "common_date_invalid": "Questa data non esiste o non è completa.",
+  "common_image_position": "{index} di {total}",
+  "common_image_open": "Apri l'immagine in una nuova scheda"
 }

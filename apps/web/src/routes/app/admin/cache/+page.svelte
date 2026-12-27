@@ -522,6 +522,11 @@
   {@const detail = deleting}
   <ConfirmationModal
     title={m.admin_cache_delete_title()}
+    work={{
+      title: detail.title,
+      imageUrl: detail.coverUrl,
+      square: detail.domain === "MUSIC",
+    }}
     message={m.admin_cache_delete_message({ title: detail.title })}
     confirmLabel={m.common_delete()}
     danger
@@ -533,6 +538,7 @@
 {#if showDeleteOrphansConfirm}
   <ConfirmationModal
     title={m.admin_cache_purge_title()}
+    icon="trash"
     message={m.admin_cache_purge_message({ count: orphanTotal })}
     confirmLabel={m.common_delete()}
     danger

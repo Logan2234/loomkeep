@@ -359,6 +359,7 @@
 {#if confirmingReset}
   <ConfirmationModal
     title={m.home_editor_reset()}
+    icon="refresh"
     message={m.home_editor_reset_confirm()}
     busy={resetMut.loading}
     onConfirm={reset}

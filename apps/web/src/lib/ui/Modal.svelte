@@ -28,6 +28,7 @@
     overflowVisible = false,
     initialFocus,
     halfOpen = false,
+    centered = false,
   }: {
     title: string;
     description?: string;
@@ -58,6 +59,9 @@
     initialFocus?: HTMLElement | null;
     /** On a phone, a long sheet opens halfway (see Drawer). */
     halfOpen?: boolean;
+    /** A question rather than a form: its title in the middle, and no cross
+     * beside the buttons that answer it. */
+    centered?: boolean;
   } = $props();
 
   // Only one of Drawer/dialog is ever mounted — not both at once toggled by
@@ -115,8 +119,12 @@
       </div>
     </div>
   {:else}
-    <div class="mb-4 pr-8">
-      <h3 id="modal-title" class="font-display v2:text-xl text-lg font-bold">
+    <div class={centered ? "mb-2 text-center" : "mb-4 pr-8"}>
+      <h3
+        id="modal-title"
+        class="font-display v2:text-xl text-lg font-bold {centered
+          ? 'leading-tight text-balance'
+          : ''}">
         {title}
         {@render titleBadge()}
       </h3>
@@ -170,7 +178,7 @@
           ? 'overflow-visible'
           : 'min-h-0 flex-1 overflow-y-auto'}">
         {@render banner?.()}
-        {@render header(dismissable)}
+        {@render header(dismissable && !centered)}
         {@render children()}
       </div>
       {#if actions}

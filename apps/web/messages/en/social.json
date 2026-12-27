@@ -636,5 +636,22 @@
   "profile_photo_zoom": "Zoom",
   "profile_photo_frame": "Framing. Drag the photo, or use the arrow keys.",
   "profile_photo_unreadable": "This photo can't be read. Try another one.",
-  "chat_link_card": "{detail}, from your link"
+  "chat_link_card": "{detail}, from your link",
+  "list_item_note_in": "In {list}",
+  "list_editors_title": "Who can edit?",
+  "list_editors_hint": "Add, remove and sort the works. Nothing else.",
+  "list_editors_owner": "Created the list",
+  "list_editors_since": "Can edit since {date}",
+  "list_editors_can_edit": "Can edit",
+  "list_editors_removed_toast": "{name} can't edit the list any more.",
+  "chat_invite_from": "{name} invites you to",
+  "chat_invite_mutual": "You'll follow each other as soon as they sign up.",
+  "report_tile_illegal": "Illegal or dangerous",
+  "report_tile_illegal_hint": "Forbidden content, a minor in danger",
+  "report_tile_shocking": "Sexual or violent",
+  "report_tile_shocking_hint": "Shocking pictures or words",
+  "report_tile_misleading": "Misleading",
+  "report_tile_misleading_hint": "False information, fake review",
+  "report_motif_question": "What is it exactly?",
+  "report_anonymous": "The person won't know who reported."
 }

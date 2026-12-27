@@ -170,6 +170,15 @@ than with an empty field.
 - Selecting anything brings the same floating bar, its actions in words.
 - A new password is typed once: the eye checks it.
 - Removing or overwriting shows what goes and what stays, before the button.
+- A question (`ConfirmationModal`) is centred, under a picture of what it is
+  about: the work, the person, else an icon. No cross: its two buttons answer it.
+- A choice that opens another folds the rest: the tile picked in a report stays
+  alone, with "Change", above what it asks next.
+- What someone wrote for themselves sits on `.paper`: the home's note, a work's
+  note in a list.
+- Who may do something is one list to tick, the search above it, never a tab for
+  those who can and a tab for the others.
+- Large images: thumbnails instead of dots, the place in the set at the top.
 - Every window is in Admin › Components with made-up data, and
   `windows/examples.spec.ts` fails when one is missing: that list is the
   inventory to go through when the design changes.

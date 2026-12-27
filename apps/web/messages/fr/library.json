@@ -532,5 +532,6 @@
   "reading_goal_pace_months": "Un livre tous les {count} mois.",
   "reading_goal_pace_yearly": "Un livre dans l'année.",
   "reading_goal_already_one": "1 déjà lu.",
-  "reading_goal_already": "{count} déjà lus."
+  "reading_goal_already": "{count} déjà lus.",
+  "session_delete_confirm": "Supprimer la session"
 }
