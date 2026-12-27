@@ -5,7 +5,7 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatNumber } from "#lib/ui/format.js";
-import { episodeCode } from "@loomkeep/shared/rules";
+import { episodeLabel } from "#lib/work/episode-label.js";
 
 const fold = (text: string) =>
   text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -15,7 +15,7 @@ export function matchingTitle(title: string, query: string): boolean {
   return fold(title).includes(fold(query.trim()));
 }
 
-/** "Severance · Saison 2" or "Severance · S02E05" for a season's or an episode's review. */
+/** "Severance · Saison 2" or "Severance · S2 E5" for a season's or an episode's review. */
 export function reviewedTitle(target: ReviewTargetSummaryDto): string {
   const season = target.seasonNumber ?? null;
   const episode = target.episodeNumber ?? null;
@@ -23,7 +23,7 @@ export function reviewedTitle(target: ReviewTargetSummaryDto): string {
   const at =
     episode === null
       ? `${m.common_season()} ${season}`
-      : episodeCode(season, episode);
+      : episodeLabel(season, episode);
   return `${target.title} · ${at}`;
 }
 

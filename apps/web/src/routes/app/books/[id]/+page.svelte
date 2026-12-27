@@ -11,6 +11,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import PageError from "#lib/ui/PageError.svelte";
+  import { landing } from "#lib/share/shared-poster.svelte.js";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import { page } from "$app/state";
@@ -167,7 +168,7 @@
     backHref="/app/books" />
 {/if}
 
-{#if detail}
+{#if detail && !landing.held}
   <BookPage
     {detail}
     {detailKey}

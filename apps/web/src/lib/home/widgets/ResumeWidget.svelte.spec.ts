@@ -66,7 +66,7 @@ it("reports a failed resume instead of silently swallowing the error", async () 
     size: { width: 640, height: 320 },
   });
   await screen.findAllByText("Dark");
-  await userEvent.click(screen.getAllByRole("button", { name: /S01E02/ })[0]);
+  await userEvent.click(screen.getAllByRole("button", { name: /S1 E2/ })[0]);
   await waitFor(() => expect(error).toHaveBeenCalled());
   error.mockRestore();
 });

@@ -12,6 +12,7 @@ import {
 import { STATUS_LOOKS, type StatusTone } from "#lib/constants/status-looks.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatHours, formatRating, formatRuntime } from "#lib/ui/format.js";
+import { episodeLabel } from "#lib/work/episode-label.js";
 import type { WorkDomain } from "@loomkeep/shared/catalog";
 
 const LABELS: Record<WorkDomain, Record<string, { label: string }>> = {
@@ -25,15 +26,13 @@ const LABELS: Record<WorkDomain, Record<string, { label: string }>> = {
 const toneOf = (domain: WorkDomain, p: WorkProgressDto): StatusTone =>
   STATUS_LOOKS[domain][p.status]?.tone ?? "idle";
 
-const pad2 = (n: number) => String(n).padStart(2, "0");
-
 /**
  * How far someone got, in the work's own terms — an episode, a page, hours
  * played — or else their status.
  */
 export function progressLabel(domain: WorkDomain, p: WorkProgressDto): string {
   if (toneOf(domain, p) === "active") {
-    if (p.season && p.episode) return `S${pad2(p.season)}E${pad2(p.episode)}`;
+    if (p.season && p.episode) return episodeLabel(p.season, p.episode);
     if (p.page) return m.work_friends_page({ page: p.page });
     if (p.playtimeMinutes) return formatHours(p.playtimeMinutes);
   }

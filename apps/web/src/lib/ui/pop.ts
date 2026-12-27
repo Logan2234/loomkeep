@@ -42,6 +42,33 @@ export function popOnRise(node: HTMLElement, count: number) {
   };
 }
 
+/** Leans `by` pixels sideways for a moment when a count grows. */
+export function leanOnRise(
+  node: HTMLElement,
+  lean: { count: number; by: number },
+) {
+  let was = lean.count;
+  return {
+    update(next: typeof lean) {
+      if (next.count > was) {
+        const out = `translateX(${next.by}px)`;
+        play(
+          node,
+          [
+            { transform: "none" },
+            { transform: out, offset: 0.25 },
+            { transform: out, offset: 0.75 },
+            { transform: "none" },
+          ],
+          900,
+        );
+      }
+
+      was = next.count;
+    },
+  };
+}
+
 /** Swings like a bell when `on` turns true, or when a count grows. */
 export function ringWhen(node: HTMLElement, on: boolean | number) {
   node.style.transformOrigin = "50% 10%";

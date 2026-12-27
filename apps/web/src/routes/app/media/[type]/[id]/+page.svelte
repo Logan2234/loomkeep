@@ -22,6 +22,7 @@
   import PageError from "#lib/ui/PageError.svelte";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import { mediaWork } from "#lib/chat/work-search.js";
+  import { landing } from "#lib/share/shared-poster.svelte.js";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import { mediaCompletionEstimate } from "#lib/media/media-completion-estimate.js";
@@ -40,7 +41,6 @@
 
   // EpisodesSection reports its own action failures through this — the
   // query's own `error` covers only the initial load.
-  let episodesError = $state<string | null>(null);
 
   // Poster + backdrop + extras' backdrop gallery (TMDB only), deduped, for the
   // lightbox carousel.
@@ -90,9 +90,7 @@
   const detail = $derived(mediaQuery.data);
   let sharing = $state(false);
   const error = $derived(
-    adultBlocked
-      ? m.media_adult_restricted()
-      : (mediaQuery.error ?? episodesError),
+    adultBlocked ? m.media_adult_restricted() : mediaQuery.error,
   );
 
   async function reload(): Promise<void> {
@@ -212,7 +210,7 @@
   <PageError message={error} stale={!!detail} icon="tv" backHref="/app/media" />
 {/if}
 
-{#if detail}
+{#if detail && !landing.held}
   <MediaPage
     {detail}
     extras={extras ?? undefined}
@@ -239,8 +237,7 @@
     onShare={() => (sharing = true)}
     onTrailer={extras?.trailerVideoId ? openTrailer : undefined}
     onEnlargeCover={() => openLightbox(detail?.coverUrl ?? null)}
-    {reload}
-    onError={(message) => (episodesError = message)} />
+    {reload} />
 {:else if !error}
   <DetailHeroSkeleton backHref="/app/media" backLabel={m.common_Media()} />
 {/if}

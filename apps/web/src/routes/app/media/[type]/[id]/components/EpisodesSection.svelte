@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { episodeCode } from "@loomkeep/shared/rules";
   import type {
     LibraryEntryDto,
     MediaDetailEpisodeDto,
@@ -27,7 +26,9 @@
   import { useQueryClient } from "@tanstack/svelte-query";
   import type { MediaType, WorkTargetType } from "@loomkeep/shared/enums";
   import { tick, untrack } from "svelte";
+  import { SvelteSet } from "svelte/reactivity";
   import { fly } from "svelte/transition";
+  import { episodeLabel } from "#lib/work/episode-label.js";
   import { episodeTitle, upcomingLabel } from "./episode-format";
   import { createEpisodeSelection } from "./episode-selection.svelte";
   import { createEpisodeWatch } from "./episode-watch.svelte";
@@ -44,6 +45,7 @@
     playlist,
     tabKeyOf,
     upNextEpisode,
+    withSeen,
     type EpisodeTab,
   } from "./episodes";
   import GoToEpisode from "./GoToEpisode.svelte";
@@ -55,12 +57,11 @@
   const reduced = prefersReducedMotion();
 
   let {
-    seasons,
+    seasons: savedSeasons,
     entry,
     mediaType,
     sourceId,
     reload,
-    onError,
     upNextShown = true,
     onSeasonFinished,
   }: {
@@ -70,7 +71,6 @@
     /** The route's TMDB id. */
     sourceId: string;
     reload: () => Promise<void>;
-    onError: (message: string) => void;
     /** Off while the page's own button for the next episode is on screen. */
     upNextShown?: boolean;
     /** A season was just watched to its end, here. */
@@ -86,12 +86,27 @@
     return () => clearInterval(timer);
   });
 
+  // Marked here, and shown as such until the reloaded data says it too.
+  const marking = new SvelteSet<string>();
+  const seasons = $derived(withSeen(savedSeasons, marking));
+  $effect(() => {
+    for (const { episodes } of savedSeasons)
+      for (const { id, seen } of episodes) if (id && seen) marking.delete(id);
+  });
+
+  /** The seasons as shown, for what the page says of the progress. */
+  export const shownSeasons = () => seasons;
+
   const watch = createEpisodeWatch({
     seasons: () => seasons,
+    marking,
     entry: () => entry,
     reload: () => reload(),
-    onError: (message) => onError(message),
-    onMarked: (episodeId) => popCheck(episodeId),
+    onMarking: (episodeId) => popCheck(episodeId),
+    onMarked: () =>
+      void queryClient.invalidateQueries({
+        queryKey: keys.gamification.progression(),
+      }),
     onBatch: () => selection.exit(),
   });
 
@@ -333,15 +348,14 @@
     justWatchedId = episodeId;
     lastMarkedId = episodeId;
     tapFeedback();
-    void queryClient.invalidateQueries({
-      queryKey: keys.gamification.progression(),
-    });
     setTimeout(() => {
       if (justWatchedId === episodeId) justWatchedId = null;
     }, CHECK_POP_MS);
   }
 
-  const nextUp = $derived(entry ? upNextEpisode(seasons, entry, now) : null);
+  const nextUp = $derived(
+    entry ? upNextEpisode(seasons, entry, now, marking) : null,
+  );
   const announced = $derived(
     entry && !nextUp ? announcedEpisode(seasons, now) : null,
   );
@@ -418,7 +432,7 @@
     reviewTarget = {
       type: "EPISODE",
       id: episode.id,
-      label: episodeCode(season.number, episode.number),
+      label: episodeLabel(season.number, episode.number),
     };
   }
 
@@ -431,7 +445,7 @@
     return {
       season: target.season,
       number: target.episode,
-      code: episodeCode(target.season, target.episode),
+      code: episodeLabel(target.season, target.episode),
       title: episodeTitle(episode),
       go: () => openPanel(target),
     };
@@ -566,7 +580,7 @@
               {#each tab.episodes as episode (episode.number)}
                 {@const episodeId = episode.id}
                 {@const seasonNumber = tab.seasonNumber}
-                {@const code = episodeCode(seasonNumber, episode.number)}
+                {@const code = episodeLabel(seasonNumber, episode.number)}
                 {@const Row = EpisodeLine}
                 <Row
                   {episode}
@@ -647,7 +661,7 @@
         </div>
       {:else if barEpisode}
         {@const { seasonNumber, episode } = barEpisode}
-        {@const code = episodeCode(seasonNumber, episode.number)}
+        {@const code = episodeLabel(seasonNumber, episode.number)}
         <UpNextBar
           {episode}
           {code}
@@ -667,7 +681,7 @@
   <EpisodePanel
     {episode}
     seasonNumber={season.number}
-    code={episodeCode(season.number, episode.number)}
+    code={episodeLabel(season.number, episode.number)}
     tracked={!!entry}
     {now}
     {tmdbSourceId}

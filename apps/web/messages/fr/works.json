@@ -515,7 +515,7 @@
   "book_page_reached": "Page {page}",
   "media_episode_count_one": "{count} épisode",
   "media_episode_position": "{watched} / {total} épisodes",
-  "media_runtime_hours": "{hours} h {minutes}",
+  "media_runtime_hours": "{hours} h {minutes}",
   "game_hours_played": "{hours} de jeu",
   "media_saga_finish_all": "Tout marquer comme vu",
   "book_saga_finish_all": "Tout marquer comme lu",

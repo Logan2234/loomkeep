@@ -29,6 +29,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import PageError from "#lib/ui/PageError.svelte";
+  import { landing } from "#lib/share/shared-poster.svelte.js";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import { goto } from "$app/navigation";
@@ -283,7 +284,7 @@
     backHref="/app/music" />
 {/if}
 
-{#if detail}
+{#if detail && !landing.held}
   <MusicPage
     {detail}
     {entry}

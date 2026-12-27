@@ -1,11 +1,12 @@
 <script lang="ts">
   // Alerts and Messages on a phone: a tab peeking from the edge of the
-  // screen, its badge counting both. A tap fans the two out. It opens on a
+  // screen, its badge counting both, its icon the last of the two to have
+  // brought something. A tap fans the two out. It opens on a
   // tap, never a swipe: a swipe in from the edge is Android's back gesture.
   // A long press lifts it, to drop it anywhere along either edge — the place
-  // is remembered on this phone. It tucks itself away while the page
-  // scrolls down, and comes back when it scrolls up or stops.
-  import { popOnRise } from "#lib/ui/pop.js";
+  // is remembered on this phone. It draws back a little while the page
+  // scrolls down, and comes out again when it scrolls up or stops.
+  import { leanOnRise, popOnRise, ringWhen } from "#lib/ui/pop.js";
   import { cappedCount } from "#lib/ui/format.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -33,6 +34,8 @@
   /** How far the two actions sit from the tab's centre. */
   const ACTION_X = 96;
   const ACTION_Y = 52;
+  /** How far it leans out when something comes in. */
+  const LEAN = 14;
 
   const countsQuery = createApiQuery(() => ({
     key: keys.notifications.counts(),
@@ -56,6 +59,27 @@
       : 0,
   );
   const unread = $derived(alerts + messages);
+
+  // What came in last while the app was open. On opening it, nothing says which
+  // of the two came first: the bell stands for both.
+  let latest = $state<"alerts" | "messages">("alerts");
+  let known: { alerts?: number; messages?: number } = {};
+  $effect(() => {
+    if (!countsQuery.data || !requestsQuery.data) return;
+    if (known.alerts !== undefined && alerts > known.alerts) latest = "alerts";
+    known.alerts = alerts;
+  });
+  $effect(() => {
+    if (!chatQuery.data) return;
+    if (known.messages !== undefined && messages > known.messages)
+      latest = "messages";
+    known.messages = messages;
+  });
+  const icon = $derived<IconName>(
+    messages > 0 && (alerts === 0 || latest === "messages")
+      ? "message"
+      : "bell",
+  );
 
   const place = $derived(mobileNav.edgeTab);
   const right = $derived(place.side === "right");
@@ -210,32 +234,39 @@
     : m.nav_edge_tab()}
   aria-expanded={appConfig.chatEnabled ? open : undefined}
   aria-controls={appConfig.chatEnabled ? "edge-tab-actions" : undefined}
-  class="fixed z-[29] grid size-12 touch-none place-items-center rounded-full border shadow-lg transition-[translate,scale,background-color,color] duration-200 select-none motion-reduce:transition-none {open
+  use:leanOnRise={{ count: unread, by: right ? -LEAN : LEAN }}
+  class="fixed z-[29] grid size-14 touch-none place-items-center rounded-full border shadow-lg transition-[translate,scale,background-color,color] duration-200 select-none after:absolute after:-inset-y-1.5 {right
+    ? 'after:right-0 after:-left-3'
+    : 'after:-right-3 after:left-0'} motion-reduce:transition-none {open
     ? 'border-accent bg-accent text-accent-fg'
     : 'border-border bg-surface text-accent'} {lifted
     ? 'scale-110 shadow-2xl transition-none'
     : tucked
       ? right
-        ? 'translate-x-6'
-        : '-translate-x-6'
+        ? 'translate-x-3.5'
+        : '-translate-x-3.5'
       : ''}"
   style={lifted
-    ? `left: ${lifted.x - 24}px; top: ${lifted.y - 24}px`
-    : `${right ? "right" : "left"}: -1.75rem; top: calc(${place.y * 100}% - 1.5rem)`}
+    ? `left: calc(${lifted.x}px - 1.75rem); top: calc(${lifted.y}px - 1.75rem)`
+    : `${right ? "right" : "left"}: -1.5rem; top: calc(${place.y * 100}% - 1.75rem)`}
   {onclick}
   {onpointerdown}
   {onpointermove}
   {onpointerup}
   {onpointercancel}>
-  <Icon
-    name="bell"
-    class="absolute h-3.5 w-3.5 {lifted ? '' : right ? 'left-1' : 'right-1'}" />
+  <span
+    use:popOnRise={messages}
+    class="absolute {lifted ? '' : right ? 'left-1.5' : 'right-1.5'}">
+    <span use:ringWhen={alerts} class="block" data-edge-icon={icon}>
+      <Icon name={icon} class="h-5 w-5" />
+    </span>
+  </span>
   {#if unread > 0 && !open}
     <span
       use:popOnRise={unread}
-      class="bg-accent text-accent-fg ring-bg absolute -top-1.5 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full px-1 text-[0.6rem] font-bold ring-2 {right
-        ? '-left-2.5'
-        : '-right-2.5'}"
+      class="bg-accent text-accent-fg ring-bg absolute -top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.7rem] font-bold ring-2 {right
+        ? '-left-1.5'
+        : '-right-1.5'}"
       aria-hidden="true">
       {cappedCount(unread, 9)}
     </span>

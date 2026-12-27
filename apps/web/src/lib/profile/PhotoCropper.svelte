@@ -14,6 +14,7 @@
   // Twice the frame's size on screen, for the dense ones.
   const CANVAS_SIZE = 600;
   const KEY_STEP = 0.05;
+  const ZOOM_STEP = 0.25;
   const WHEEL_SPEED = 0.002;
   const KEYS: Partial<Record<string, { x: number; y: number }>> = {
     ArrowLeft: { x: KEY_STEP, y: 0 },
@@ -29,6 +30,9 @@
 
   const zoomTo = (zoom: number) =>
     (framing = insidePhoto(photo, { ...framing, zoom }));
+
+  const step = (by: number) =>
+    zoomTo(Math.min(MAX_ZOOM, Math.max(1, framing.zoom + by)));
 
   const fingers = new Map<number, { x: number; y: number }>();
   const spread = () => {
@@ -73,6 +77,18 @@
   }
 </script>
 
+{#snippet zoomButton(icon: "minus" | "plus", by: number, label: string)}
+  <button
+    type="button"
+    class="bg-surface-2 hover:bg-surface-2-hover grid size-11 shrink-0 place-items-center rounded-xl transition-[background-color,scale] duration-150 active:scale-92 disabled:opacity-40"
+    aria-label={label}
+    title={label}
+    disabled={by < 0 ? framing.zoom <= 1 : framing.zoom >= MAX_ZOOM}
+    onclick={() => step(by)}>
+    <Icon name={icon} class="h-5 w-5" />
+  </button>
+{/snippet}
+
 <div class="flex w-full max-w-75 flex-col gap-3">
   <canvas
     bind:this={canvas}
@@ -88,8 +104,9 @@
     onpointercancel={release}
     onwheel={wheel}
     onkeydown={key}></canvas>
-  <label class="text-dim flex items-center gap-3">
-    <Icon name="minus" class="h-4.5 w-4.5 shrink-0" />
+  <p class="text-soft text-center text-sm">{m.profile_photo_drag()}</p>
+  <div class="flex items-center gap-2">
+    {@render zoomButton("minus", -ZOOM_STEP, m.profile_photo_zoom_out())}
     <input
       type="range"
       min="1"
@@ -99,6 +116,6 @@
       aria-label={m.profile_photo_zoom()}
       class="h-8 min-w-0 flex-1 accent-(--btn)"
       oninput={(e) => zoomTo(e.currentTarget.valueAsNumber)} />
-    <Icon name="plus" class="h-4.5 w-4.5 shrink-0" />
-  </label>
+    {@render zoomButton("plus", ZOOM_STEP, m.profile_photo_zoom_in())}
+  </div>
 </div>

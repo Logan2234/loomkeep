@@ -171,7 +171,6 @@ function renderSection(
     mediaType,
     sourceId: "1396",
     reload: vi.fn(async () => {}),
-    onError: vi.fn(),
   });
   renderWithQuery(EpisodesSection, props);
   return { props, user: userEvent.setup() };
@@ -190,15 +189,20 @@ const markButtons = () =>
   screen
     .getAllByRole("button", {
       name: new RegExp(
-        `^${m.media_mark_watched_code({ code: "S" })}|S\\d+E\\d+`,
+        `^${m.media_mark_watched_code({ code: "S" })}|S\\d+ E\\d+`,
       ),
     })
     .filter((b) => b.title === m.media_mark_watched_short());
 
+const watchedTick = (code: string) =>
+  screen.queryByRole("button", {
+    name: `${m.media_episode_watched()} ${code}`,
+  });
+
 const openRow = (season: number, episode: number) =>
   screen.getByRole("button", {
     name: m.media_episode_open({
-      code: `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`,
+      code: `S${season} E${episode}`,
     }),
   });
 
@@ -270,7 +274,7 @@ describe("EpisodesSection", () => {
     const { user } = renderSection([season(1, [1]), season(2)]);
     await openSeason(user, 2);
 
-    // S02E02 skips S01E02, S01E03 and S02E01.
+    // S2 E2 skips S1 E2, S1 E3 and S2 E1.
     await user.click(markButtons()[1]);
     expect(
       screen.getByText(m.media_catch_up_message({ count: 3 })),
@@ -319,12 +323,12 @@ describe("EpisodesSection", () => {
     expect(screen.getAllByText(countdown).length).toBeGreaterThan(0);
     expect(
       screen.queryByRole("button", {
-        name: m.media_mark_watched_code({ code: "S01E02" }),
+        name: m.media_mark_watched_code({ code: "S1 E2" }),
       }),
     ).toBeNull();
     // What's announced takes the bar's place, with nothing to mark.
     expect(
-      screen.getByText(m.media_next_announced({ code: "S01E02" })),
+      screen.getByText(m.media_next_announced({ code: "S1 E2" })),
     ).toBeTruthy();
   });
 
@@ -526,7 +530,48 @@ describe("EpisodesSection", () => {
     expect(await screen.findByText(m.media_season_finished())).toBeTruthy();
   });
 
-  it("reports a failed update through onError", async () => {
+  it("ticks the episode at once, before the server has answered", async () => {
+    let answer = () => {};
+
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    server.use(
+      http.post(apiUrl("/media/episodes/:id/watches"), async () => {
+        await answered;
+        return new HttpResponse(null, { status: 201 });
+      }),
+    );
+    const { props, user } = renderSection([season(1, [1])]);
+
+    await user.click(markButtons()[0]);
+
+    expect(watchedTick("S1 E2")).toBeTruthy();
+    // The next one can be marked without waiting for this one.
+    expect(screen.getByText(m.media_up_next({ code: "S1 E3" }))).toBeTruthy();
+    expect(props.reload).not.toHaveBeenCalled();
+
+    answer();
+    await waitFor(() => expect(props.reload).toHaveBeenCalledOnce());
+  });
+
+  it("ticks every episode caught up on at once", async () => {
+    server.use(
+      http.post(
+        apiUrl("/media/episodes/:id/watch-through"),
+        () => new Promise<never>(() => {}),
+      ),
+    );
+    const { user } = renderSection([season(1, [1])]);
+
+    await user.click(markButtons()[1]);
+    await user.click(
+      screen.getByRole("button", { name: m.media_catch_up_confirm() }),
+    );
+
+    expect(watchedTick("S1 E2")).toBeTruthy();
+    expect(watchedTick("S1 E3")).toBeTruthy();
+  });
+
+  it("takes the tick back and says why when the server refuses", async () => {
     const failure = new ApiError(0, "offline", ErrorCode.NetworkOffline);
     server.use(
       http.post(apiUrl("/media/episodes/:id/watches"), () =>
@@ -538,8 +583,11 @@ describe("EpisodesSection", () => {
     await user.click(markButtons()[0]);
 
     await waitFor(() =>
-      expect(props.onError).toHaveBeenLastCalledWith(resolveApiError(failure)),
+      expect(toast.items.map((t) => t.message)).toContain(
+        resolveApiError(failure),
+      ),
     );
+    expect(watchedTick("S1 E2")).toBeNull();
     expect(props.reload).not.toHaveBeenCalled();
   });
 
@@ -569,7 +617,7 @@ describe("EpisodesSection", () => {
 
       await user.click(
         within(panel()).getByRole("button", {
-          name: m.media_comments_title({ target: "S01E01 · Episode 1.1" }),
+          name: m.media_comments_title({ target: "S1 E1 · Episode 1.1" }),
         }),
       );
 
@@ -655,14 +703,14 @@ describe("EpisodesSection", () => {
         props.seasons = [season(1, [1, 2])];
       });
 
-      await user.click(barMark("S01E02"));
+      await user.click(barMark("S1 E2"));
 
       await waitFor(() =>
         expect(requests).toEqual(["POST /media/episodes/s1e2/watches"]),
       );
       expect(screen.queryByText(m.media_catch_up_title())).toBeNull();
       expect(
-        await screen.findByText(m.media_up_next({ code: "S01E03" })),
+        await screen.findByText(m.media_up_next({ code: "S1 E3" })),
       ).toBeTruthy();
       expect(toast.items).toHaveLength(0);
     });
@@ -673,7 +721,7 @@ describe("EpisodesSection", () => {
 
       await user.click(
         screen.getByRole("button", {
-          name: m.media_go_to_code({ code: "S02E01" }),
+          name: m.media_go_to_code({ code: "S2 E1" }),
         }),
       );
 
@@ -683,9 +731,7 @@ describe("EpisodesSection", () => {
 
     it("isn't there on a work not followed", () => {
       renderSection([season(1)], null);
-      expect(
-        screen.queryByText(m.media_up_next({ code: "S01E01" })),
-      ).toBeNull();
+      expect(screen.queryByText(m.media_up_next({ code: "S1 E1" }))).toBeNull();
     });
   });
 
@@ -699,7 +745,7 @@ describe("EpisodesSection", () => {
 
     it("offers rewatch and undo, silently", async () => {
       const { user } = renderSection([season(1, [1])]);
-      await openMenu(user, "S01E01");
+      await openMenu(user, "S1 E1");
 
       expect(screen.getAllByRole("menuitem")).toHaveLength(2);
       await user.click(
@@ -725,7 +771,7 @@ describe("EpisodesSection", () => {
         status: "COMPLETED",
         rewatching: false,
       });
-      await openMenu(user, "S01E01");
+      await openMenu(user, "S1 E1");
       await user.click(
         screen.getByRole("menuitem", { name: m.media_rewatch() }),
       );
@@ -748,7 +794,7 @@ describe("EpisodesSection", () => {
         status: "WATCHING",
         rewatching: true,
       });
-      await openMenu(user, "S01E01");
+      await openMenu(user, "S1 E1");
       await user.click(
         screen.getByRole("menuitem", { name: m.media_rewatch() }),
       );
@@ -765,7 +811,7 @@ describe("EpisodesSection", () => {
       const s = season(1, [1]);
       s.episodes[0] = episode(1, 1, 3);
       const { user } = renderSection([s]);
-      await openMenu(user, "S01E01");
+      await openMenu(user, "S1 E1");
 
       await user.click(
         screen.getByRole("menuitem", {
@@ -775,7 +821,7 @@ describe("EpisodesSection", () => {
 
       await waitFor(() =>
         expect(toast.items[0]?.message).toBe(
-          m.media_watches_undone({ count: 3, code: "S01E01" }),
+          m.media_watches_undone({ count: 3, code: "S1 E1" }),
         ),
       );
       expect(batches).toEqual([{ action: "unwatch", episodeIds: ["s1e1"] }]);
@@ -828,15 +874,15 @@ describe("EpisodesSection", () => {
         await screen.findByRole(
           "checkbox",
           {
-            name: m.media_select_episode({ code: "S01E02" }),
+            name: m.media_select_episode({ code: "S1 E2" }),
           },
           { timeout: 1000 },
         ),
       ).toBeTruthy();
       fireEvent.pointerUp(document);
 
-      expect(box("S01E02").getAttribute("aria-checked")).toBe("true");
-      expect(box("S01E01").getAttribute("aria-checked")).toBe("false");
+      expect(box("S1 E2").getAttribute("aria-checked")).toBe("true");
+      expect(box("S1 E1").getAttribute("aria-checked")).toBe("false");
       expect(screen.getByText(m.media_selection_episodes_one())).toBeTruthy();
     });
 
@@ -846,17 +892,17 @@ describe("EpisodesSection", () => {
         s.episodes[2].airDate = inDays(4);
         const { user } = renderSection([s, season(2)]);
 
-        await user.click(box("S01E01"));
+        await user.click(box("S1 E1"));
         await user.click(openableRowText("2. Episode 1.2"));
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(
           screen.queryByRole("checkbox", {
-            name: m.media_select_episode({ code: "S01E03" }),
+            name: m.media_select_episode({ code: "S1 E3" }),
           }),
         ).toBeNull();
 
         await openSeason(user, 2);
-        await user.click(box("S02E01"));
+        await user.click(box("S2 E1"));
 
         expect(
           within(
@@ -872,9 +918,9 @@ describe("EpisodesSection", () => {
       await desktop(async () => {
         const { user } = renderSection([season(1, [], 5)]);
 
-        await user.click(box("S01E01"));
+        await user.click(box("S1 E1"));
         await user.keyboard("{Shift>}");
-        await user.click(box("S01E04"));
+        await user.click(box("S1 E4"));
         await user.keyboard("{/Shift}");
 
         expect(
@@ -887,7 +933,7 @@ describe("EpisodesSection", () => {
       await desktop(async () => {
         const { user } = renderSection([season(1, [1], 3)]);
 
-        await user.click(box("S01E02"));
+        await user.click(box("S1 E2"));
         expect(
           screen.getByRole("button", {
             name: m.media_bulk_watch_short(),
@@ -899,7 +945,7 @@ describe("EpisodesSection", () => {
           }),
         ).toBeNull();
 
-        await user.click(box("S01E01"));
+        await user.click(box("S1 E1"));
         expect(
           screen.getByRole("button", {
             name: m.media_bulk_rewatch_short(),
@@ -917,8 +963,8 @@ describe("EpisodesSection", () => {
       await desktop(async () => {
         const { props, user } = renderSection([season(1, [], 3)]);
 
-        await user.click(box("S01E01"));
-        await user.click(box("S01E02"));
+        await user.click(box("S1 E1"));
+        await user.click(box("S1 E2"));
         await user.click(
           screen.getByRole("button", {
             name: m.media_bulk_watch_short(),
@@ -955,14 +1001,14 @@ describe("EpisodesSection", () => {
       await desktop(async () => {
         const { user } = renderSection([season(1, [], 3)]);
 
-        await user.click(box("S01E01"));
+        await user.click(box("S1 E1"));
         await user.click(
           screen.getAllByRole("button", { name: m.media_selection_exit() })[0],
         );
 
-        expect(box("S01E01").getAttribute("aria-checked")).toBe("false");
+        expect(box("S1 E1").getAttribute("aria-checked")).toBe("false");
         expect(
-          screen.getByText(m.media_up_next({ code: "S01E01" })),
+          screen.getByText(m.media_up_next({ code: "S1 E1" })),
         ).toBeTruthy();
       });
     });
@@ -984,7 +1030,7 @@ describe("EpisodesSection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: `${m.media_episode_watched()} S01E01`,
+        name: `${m.media_episode_watched()} S1 E1`,
       }),
     );
     await user.click(
@@ -1026,11 +1072,10 @@ describe("EpisodesSection", () => {
       mediaType: "SERIES" as const,
       sourceId: "1396",
       reload: vi.fn(async () => {}),
-      onError: vi.fn(),
       upNextShown: false,
     });
     renderWithQuery(EpisodesSection, props);
-    const bar = m.media_go_to_code({ code: "S01E02" });
+    const bar = m.media_go_to_code({ code: "S1 E2" });
 
     expect(screen.queryByRole("button", { name: bar })).toBeNull();
     props.upNextShown = true;
@@ -1063,14 +1108,13 @@ describe("EpisodesSection", () => {
         disconnect() {}
       },
     );
-    const bar = { name: m.media_go_to_code({ code: "S01E02" }) };
+    const bar = { name: m.media_go_to_code({ code: "S1 E2" }) };
     renderWithQuery(EpisodesSection, {
       seasons: [season(1, [1])],
       entry: ENTRY,
       mediaType: "SERIES",
       sourceId: "1",
       reload: vi.fn(),
-      onError: vi.fn(),
     });
     await screen.findByRole("button", bar);
 
@@ -1088,7 +1132,6 @@ describe("EpisodesSection", () => {
       mediaType: "SERIES" as const,
       sourceId: "1396",
       reload: vi.fn(async () => {}),
-      onError: vi.fn(),
       onSeasonFinished,
     });
     renderWithQuery(EpisodesSection, props);
@@ -1109,7 +1152,7 @@ describe("EpisodesSection", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: m.media_episode_open({ code: "S01E01" }),
+        name: m.media_episode_open({ code: "S1 E1" }),
       }),
     );
 

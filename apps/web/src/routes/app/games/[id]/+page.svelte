@@ -15,6 +15,7 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import PageError from "#lib/ui/PageError.svelte";
+  import { landing } from "#lib/share/shared-poster.svelte.js";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import { page } from "$app/state";
@@ -159,7 +160,7 @@
     backHref="/app/games" />
 {/if}
 
-{#if detail}
+{#if detail && !landing.held}
   <GamePage
     {detail}
     {detailKey}

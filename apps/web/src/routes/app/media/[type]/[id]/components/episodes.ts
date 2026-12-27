@@ -108,10 +108,39 @@ export function upNextEpisode(
   seasons: MediaDetailSeasonDto[],
   entry: Pick<LibraryEntryDto, "rewatching" | "progress">,
   now: Date,
+  marking?: ReadonlySet<string>,
 ): RunEpisode | null {
   if (!entry.rewatching) return nextUpEpisode(seasons, now);
   const id = entry.progress?.nextEpisode?.episodeId;
-  return id ? firstInRun(seasons, (e) => e.id === id) : null;
+  if (!id) return null;
+  // Just marked here, before the API picked another.
+  if (marking?.has(id)) return nextUpEpisode(seasons, now);
+  return firstInRun(seasons, (e) => e.id === id);
+}
+
+/**
+ * The seasons as they will be once these episodes are saved as watched: a
+ * press shows at once, without waiting for the server.
+ */
+export function withSeen(
+  seasons: MediaDetailSeasonDto[],
+  marking: ReadonlySet<string>,
+): MediaDetailSeasonDto[] {
+  if (marking.size === 0) return seasons;
+  const isMarking = (e: MediaDetailEpisodeDto) =>
+    !e.seen && !!e.id && marking.has(e.id);
+  return seasons.map((season) =>
+    season.episodes.some(isMarking)
+      ? {
+          ...season,
+          episodes: season.episodes.map((e) =>
+            isMarking(e)
+              ? { ...e, seen: true, watchCount: e.watchCount + 1 }
+              : e,
+          ),
+        }
+      : season,
+  );
 }
 
 /**
@@ -199,29 +228,22 @@ export function runProgress(
 }
 
 /**
- * How many regular episodes *before* this one are still unwatched — drives
- * the catch-up prompt. Specials are not part of the linear run.
+ * The regular episodes *before* this one still unwatched: they drive the
+ * catch-up prompt. Specials are not part of the linear run.
  */
-export function unwatchedGapCount(
+export function unwatchedBefore(
   seasons: MediaDetailSeasonDto[],
   seasonNumber: number,
   episodeNumber: number,
-): number {
-  if (seasonNumber === 0) return 0;
-  let count = 0;
-
-  for (const s of seasons) {
-    if (s.number === 0) continue;
-
-    for (const ep of s.episodes) {
-      const before =
-        s.number < seasonNumber ||
-        (s.number === seasonNumber && ep.number < episodeNumber);
-      if (before && !ep.seen) count++;
-    }
-  }
-
-  return count;
+): MediaDetailEpisodeDto[] {
+  if (seasonNumber === 0) return [];
+  return seasons
+    .filter((s) => s.number !== 0 && s.number <= seasonNumber)
+    .flatMap((s) =>
+      s.episodes.filter(
+        (e) => !e.seen && (s.number < seasonNumber || e.number < episodeNumber),
+      ),
+    );
 }
 
 const TMDB_SIZED = /(image\.tmdb\.org\/t\/p\/)w\d+\//;

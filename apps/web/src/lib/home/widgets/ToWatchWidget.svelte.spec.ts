@@ -119,7 +119,7 @@ it("features one work and swaps it for a thumbnail", async () => {
   expect(await screen.findByRole("heading", { name: "Silo" })).toBeTruthy();
   expect(
     screen.getByRole("button", {
-      name: m.home_featured_episode_seen({ season: 2, episode: 7 }),
+      name: m.work_episode_seen({ season: 2, episode: 7 }),
     }),
   ).toBeTruthy();
 
@@ -156,7 +156,7 @@ it("refreshes the XP and the streak once an episode is marked", async () => {
   });
   const refreshed = vi.spyOn(client, "invalidateQueries");
 
-  await fireEvent.click(await screen.findByRole("button", { name: /S02E07/ }));
+  await fireEvent.click(await screen.findByRole("button", { name: /S2 E7/ }));
 
   await waitFor(() => {
     const touched = refreshed.mock.calls.map(([filter]) => filter?.queryKey);

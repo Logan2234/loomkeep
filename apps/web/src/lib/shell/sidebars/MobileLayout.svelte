@@ -6,8 +6,10 @@
   import {
     detailPoster,
     detailPortrait,
+    holdLanding,
     isCreatorPath,
     isWorkPath,
+    landing,
     namePortrait,
     namePoster,
     pendingPortrait,
@@ -122,9 +124,12 @@
         else if (backFromWork) {
           unnameNew = namePoster(posterLinkingTo(from.url.pathname));
         }
+        if (opening) holdLanding(detailPoster());
+        else if (portrait) holdLanding(detailPortrait());
       });
       void transition.finished.finally(() => {
         delete document.documentElement.dataset.pageTransition;
+        landing.held = false;
         unnameNew();
         unnamePagePortrait();
       });

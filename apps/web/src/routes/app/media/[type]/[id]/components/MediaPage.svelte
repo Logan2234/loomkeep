@@ -82,7 +82,6 @@
     onTrailer,
     onEnlargeCover,
     reload,
-    onError,
   }: {
     detail: MediaDetailDto;
     extras: MediaExtrasDto | undefined;
@@ -103,7 +102,6 @@
     onTrailer?: () => void;
     onEnlargeCover: () => void;
     reload: () => Promise<void>;
-    onError: (message: string) => void;
   } = $props();
 
   const isMovie = $derived(detail.type === "MOVIE");
@@ -114,6 +112,7 @@
   let gleams = $state(0);
   let episodes = $state<ReturnType<typeof EpisodesSection>>();
   const next = $derived(episodes?.upNext() ?? null);
+  const shownSeasons = $derived(episodes?.shownSeasons() ?? seasons);
 
   const friendsQuery = createWorkFriends(() =>
     appConfig.socialEnabled && detail.commentTargetId
@@ -129,7 +128,12 @@
     isMovie || upcoming
       ? movieProgress(detail, entry, upcoming, now)
       : entry
-        ? seriesProgress({ ...detail, seasons }, entry, estimatedEnd, now)
+        ? seriesProgress(
+            { ...detail, seasons: shownSeasons },
+            entry,
+            estimatedEnd,
+            now,
+          )
         : null,
   );
   const finished = $derived(entry?.status === "COMPLETED");
@@ -479,7 +483,6 @@
         mediaType={detail.type}
         sourceId={detail.sourceId}
         {reload}
-        {onError}
         upNextShown={passed}
         onSeasonFinished={() => gleams++} />
     </div>

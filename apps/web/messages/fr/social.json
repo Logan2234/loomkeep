@@ -590,5 +590,8 @@
   "report_tile_misleading": "Trompeur",
   "report_tile_misleading_hint": "Fausse information, faux avis",
   "report_motif_question": "De quoi s'agit-il exactement ?",
-  "report_anonymous": "La personne ne saura pas qui a signalé."
+  "report_anonymous": "La personne ne saura pas qui a signalé.",
+  "profile_photo_drag": "Fais glisser la photo pour la cadrer.",
+  "profile_photo_zoom_in": "Zoomer",
+  "profile_photo_zoom_out": "Dézoomer"
 }

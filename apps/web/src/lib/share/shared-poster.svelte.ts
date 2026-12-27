@@ -109,6 +109,17 @@ export function namePortrait(portrait: HTMLElement | null): () => void {
   };
 }
 
+/**
+ * The browser cuts a transition short when the element it lands on leaves the
+ * page. A page still loading then keeps its placeholder until the end, even if
+ * its data comes first.
+ */
+export const landing = $state({ held: false });
+
+export function holdLanding(target: HTMLElement | null): void {
+  landing.held = !!target?.hasAttribute("data-pending");
+}
+
 /** The image a page still loading shows where its poster will be. */
 export const pendingPoster = $state<{ src: string | null }>({ src: null });
 

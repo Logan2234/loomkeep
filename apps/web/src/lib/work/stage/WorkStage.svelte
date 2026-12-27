@@ -56,11 +56,10 @@
     actions?: Snippet<[{ bar: boolean }]>;
   } = $props();
 
-  // Films, series and games open on their backdrop on a phone; a book or an
-  // album only has its cover, so it is the picture.
-  const coverShown = $derived(
-    !!coverUrl && (!layout.compact || backdropUrl === null),
-  );
+  // Films, series and games open on their backdrop on a phone, their poster
+  // small beside the title; a book or an album only has its cover, so it is
+  // the picture.
+  const besideTitle = $derived(layout.compact && backdropUrl !== null);
   const titleSize = $derived(
     title.length <= 16
       ? "text-4xl md:text-7xl"
@@ -80,6 +79,45 @@
     return () => observer.disconnect();
   });
 </script>
+
+{#snippet poster(src: string)}
+  <svelte:element
+    this={onEnlargeCover ? "button" : "div"}
+    type={onEnlargeCover ? "button" : undefined}
+    class="stage-poster group/poster {besideTitle
+      ? 'w-22'
+      : square
+        ? 'w-56 md:w-57.5'
+        : 'w-40 md:w-47.5'}"
+    class:done
+    class:centred={!besideTitle}
+    class:enlarges={!!onEnlargeCover}
+    aria-label={onEnlargeCover ? m.media_enlarge_poster() : undefined}
+    onclick={onEnlargeCover}
+    data-detail-poster={onEnlargeCover ? "" : undefined}
+    data-detail-portrait={onEnlargeCover ? undefined : ""}>
+    <img src={logo ? glowUrl : src} alt="" aria-hidden="true" class="halo" />
+    <span class="halo-done" aria-hidden="true"></span>
+    <span
+      class="relative block overflow-hidden rounded-xl {square
+        ? 'aspect-square'
+        : ''}">
+      {#if square}
+        <img
+          {src}
+          alt=""
+          class="aspect-square w-full {logo
+            ? 'bg-white object-contain p-[13%]'
+            : 'object-cover'}" />
+      {:else}
+        <Poster {src} {title} alt="" caption={false} />
+      {/if}
+      {#key gleams}
+        {#if gleams > 0}<span class="gleam" aria-hidden="true"></span>{/if}
+      {/key}
+    </span>
+  </svelte:element>
+{/snippet}
 
 <div class="pointer-events-none sticky top-[env(safe-area-inset-top)] z-20 h-0">
   <div
@@ -128,56 +166,27 @@
         : 'mt-6 md:mt-9'} justify-end gap-6 md:flex-row md:items-end md:justify-start md:gap-9">
       {#if art}
         {@render art()}
-      {:else if coverShown}
-        <svelte:element
-          this={onEnlargeCover ? "button" : "div"}
-          type={onEnlargeCover ? "button" : undefined}
-          class="stage-poster group/poster {square
-            ? 'w-56 md:w-57.5'
-            : 'w-40 md:w-47.5'}"
-          class:done
-          class:enlarges={!!onEnlargeCover}
-          aria-label={onEnlargeCover ? m.media_enlarge_poster() : undefined}
-          onclick={onEnlargeCover}
-          data-detail-poster={onEnlargeCover ? "" : undefined}
-          data-detail-portrait={onEnlargeCover ? undefined : ""}>
-          <img
-            src={logo ? glowUrl : coverUrl}
-            alt=""
-            aria-hidden="true"
-            class="halo" />
-          <span class="halo-done" aria-hidden="true"></span>
-          <span
-            class="relative block overflow-hidden rounded-xl {square
-              ? 'aspect-square'
-              : ''}">
-            {#if square}
-              <img
-                src={coverUrl}
-                alt=""
-                class="aspect-square w-full {logo
-                  ? 'bg-white object-contain p-[13%]'
-                  : 'object-cover'}" />
-            {:else}
-              <Poster src={coverUrl} {title} alt="" caption={false} />
-            {/if}
-            {#key gleams}
-              {#if gleams > 0}<span class="gleam" aria-hidden="true"></span
-                >{/if}
-            {/key}
-          </span>
-        </svelte:element>
+      {:else if coverUrl && !besideTitle}
+        {@render poster(coverUrl)}
       {/if}
 
       <div class="min-w-0 md:flex-1">
-        <div class="flex flex-wrap items-center gap-2">
-          {@render pills()}
+        <div class="flex items-end gap-4">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              {@render pills()}
+            </div>
+            <h1
+              class="font-display mt-2.5 leading-[1.04] font-extrabold tracking-tight text-balance break-words {titleSize}">
+              {title}
+            </h1>
+          </div>
+          {#if coverUrl && besideTitle}
+            {@render poster(coverUrl)}
+          {/if}
         </div>
-        <h1
-          class="font-display mt-2.5 leading-[1.04] font-extrabold tracking-tight text-balance break-words {titleSize}">
-          {title}
-        </h1>
-        {@render children?.()}
+        <!-- Over the light the poster throws. -->
+        <div class="relative">{@render children?.()}</div>
         <div bind:this={actionsRow} class={actions ? "mt-5" : ""}>
           {@render actions?.({ bar: false })}
         </div>
@@ -260,7 +269,7 @@
   }
 
   @media (width < 48rem) {
-    .stage-poster {
+    .stage-poster.centred {
       margin-inline: auto;
     }
   }

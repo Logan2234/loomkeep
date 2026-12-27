@@ -215,6 +215,8 @@ jobs:
           for sarif in zap-results/*.fixed.sarif.json; do
             [ -e "$sarif" ] || continue
             count=$(jq '[.runs[].results[] | select(.level == "error")] | length' "$sarif")
+            jq -r '.runs[].results[] | select(.level == "error")
+              | "High: \(.message.text) (rule \(.ruleId), \(.locations[0].physicalLocation.artifactLocation.uri))"' "$sarif"
             high=$((high + count))
           done
           if [ ! -e zap-results/zap-results.fixed.sarif.json ] || [ ! -e zap-results/zap-api-results.fixed.sarif.json ]; then

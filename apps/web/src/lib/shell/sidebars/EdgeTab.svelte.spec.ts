@@ -1,3 +1,4 @@
+import { keys } from "#lib/api/keys.js";
 import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
@@ -125,4 +126,49 @@ it("moves to where a long press drops it, and remembers it", async () => {
 
   await waitFor(() => expect(mobileNav.edgeTab.side).toBe("left"));
   expect(mobileNav.edgeTab.y).toBeCloseTo(0.4);
+});
+
+const shownIcon = () =>
+  document.querySelector("[data-edge-icon]")?.getAttribute("data-edge-icon");
+
+const tabCounting = (count: number) =>
+  screen.findByRole("button", {
+    name: count > 0 ? m.nav_edge_tab_unread({ count }) : m.nav_edge_tab(),
+  });
+
+it.each([
+  { waiting: "nothing", counts: {}, total: 0, icon: "bell" },
+  { waiting: "an alert", counts: { unseen: 1 }, total: 1, icon: "bell" },
+  { waiting: "a message", counts: { messages: 1 }, total: 1, icon: "message" },
+  {
+    waiting: "both on opening the app",
+    counts: { unseen: 1, messages: 1 },
+    total: 2,
+    icon: "bell",
+  },
+])("shows the $icon with $waiting", async ({ counts, total, icon }) => {
+  serve(counts);
+  renderWithQuery(EdgeTab, {});
+
+  await tabCounting(total);
+  expect(shownIcon()).toBe(icon);
+});
+
+it("takes the icon of what came in last when both wait", async () => {
+  serve({ unseen: 1 });
+  const { client } = renderWithQuery(EdgeTab, {});
+  await tabCounting(1);
+  await waitFor(() =>
+    expect(client.getQueryData(keys.chat.unread())).toBeTruthy(),
+  );
+
+  serve({ unseen: 1, messages: 1 });
+  await client.invalidateQueries();
+  await tabCounting(2);
+  expect(shownIcon()).toBe("message");
+
+  serve({ unseen: 2, messages: 1 });
+  await client.invalidateQueries();
+  await tabCounting(3);
+  expect(shownIcon()).toBe("bell");
 });

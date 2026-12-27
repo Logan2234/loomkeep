@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  holdLanding,
   isCreatorPath,
   isWorkPath,
+  landing,
   posterOfLink,
   tappedPortrait,
   tappedPoster,
@@ -96,5 +98,20 @@ describe("tappedPortrait", () => {
     const card = html(`<a href="/app/people/tmdb/505710">
       <div data-creator-portrait></div></a>`);
     expect(tappedPortrait(card.querySelector("a"), "/app/media")).toBeNull();
+  });
+});
+
+describe("holdLanding", () => {
+  it("keeps a placeholder until its transition is over, never a loaded page", () => {
+    const poster = document.createElement("div");
+    holdLanding(poster);
+    expect(landing.held).toBe(false);
+
+    poster.dataset.pending = "";
+    holdLanding(poster);
+    expect(landing.held).toBe(true);
+
+    holdLanding(null);
+    expect(landing.held).toBe(false);
   });
 });
