@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { genreLabel } from "#lib/work/genre-label.js";
   import type {
     LibraryEntryDto,
     MediaDetailDto,
@@ -319,7 +320,7 @@
   const metaLine = $derived(
     joinMeta(
       detail.year,
-      detail.genres.slice(0, 3).join(", "),
+      detail.genres.slice(0, 3).map(genreLabel).join(", "),
       isMovie && detail.runtimeMin ? formatRuntime(detail.runtimeMin) : null,
       isMovie && !upcoming ? releasedOn() : null,
       !isMovie && detail.seasons.some((s) => s.episodes.length > 0)

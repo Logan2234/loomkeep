@@ -71,7 +71,10 @@
           const code = (event.target as Element).getAttribute("data-code");
           hovered = code && byCode.has(code) ? code : null;
         }}
-        onpointerleave={() => (hovered = null)}>
+        onpointerleave={(event) => {
+          // A finger leaves as it lifts: the tapped country stays.
+          if (event.pointerType !== "touch") hovered = null;
+        }}>
         {#each Object.entries(map.countries) as [code, d] (code)}
           {@const country = byCode.get(code)}
           <path

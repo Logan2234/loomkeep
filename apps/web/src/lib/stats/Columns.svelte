@@ -68,7 +68,7 @@
 {/snippet}
 
 <div
-  class="flex items-end gap-0.75"
+  class="flex min-w-0 items-end gap-0.75"
   role={onSelect ? "group" : "img"}
   aria-label={onSelect
     ? label
