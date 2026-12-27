@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_background">#0C0D10</color>
+    <color name="splash_background">#0E0F13</color>
+    <drawable name="ic_splash">@drawable/ic_splash_dark</drawable>
     <color name="seance_accent">#F5B841</color>
 </resources>

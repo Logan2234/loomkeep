@@ -66,7 +66,10 @@ around its own, and a bare link gets 6px corners. A strip that scrolls clips wha
 sticks out of it: its ring goes inside (`ring-inside`).
 
 **Logo**: a poster beside a cover (`BrandMark`), and the name in one colour
-(`Wordmark`).
+(`Wordmark`). One mark everywhere, on a dark tile outside the app: the browser's
+tab, the installed app, Android (`ic_launcher_*`, `ic_splash_*`,
+`ic_stat_notify`), the docs, the Play Store and the share images. On a light
+background the cover turns dark.
 
 **Motion** is part of the feature, never a later polish pass: every change ships
 the transitions of what it adds.

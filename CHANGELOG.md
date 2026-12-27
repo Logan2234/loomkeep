@@ -54,6 +54,9 @@ started is not reconstructed.
 - Framing a profile photo: zoom buttons, and a line that says to drag it.
 - On a phone, a film's, a series' or a game's page shows its poster again, beside
   the title: a tapped card flies to it, and it opens the pictures.
+- One logo everywhere, the one the app already wears: browser tab, installed
+  app, Android icon, launch screen, notifications and widgets, docs and shared
+  links.
 - The keyboard's focus ring is no longer cut off on tabs, seasons, the legal
   pages' menu and a list's filters.
 - On a phone, the alerts and messages button is larger, stays in sight while
