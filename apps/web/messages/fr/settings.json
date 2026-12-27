@@ -847,5 +847,16 @@
   "settings_ghost_followers": "Abonnés retirés",
   "settings_ghost_requests": "Abonnements annulés",
   "settings_ghost_lists": "Listes qui deviennent privées",
-  "settings_ghost_back": "Si tu reviens un jour en Public ou en Privé, tes critiques et commentaires reprendront ton nom."
+  "settings_ghost_back": "Si tu reviens un jour en Public ou en Privé, tes critiques et commentaires reprendront ton nom.",
+  "settings_activity_login_from": "Connexion depuis {device}",
+  "settings_activity_failed_many": "{count} connexions refusées",
+  "settings_activity_failed_from": "Depuis {device}",
+  "settings_activity_at_from": "À {time}, {device}",
+  "settings_activity_at": "À {time}",
+  "settings_activity_address": "Adresse {ip}",
+  "settings_devices_online": "En ligne maintenant",
+  "settings_devices_active": "Actif {when}",
+  "settings_devices_many": "{count} connexions, la dernière {when}",
+  "settings_devices_disconnect_all": "Tout déconnecter",
+  "settings_devices_disconnect_one": "Déconnecter {device}"
 }

@@ -636,5 +636,6 @@
   "profile_photo_keep": "Garder ce cadrage",
   "profile_photo_zoom": "Zoom",
   "profile_photo_frame": "Cadrage. Déplace la photo, ou utilise les flèches du clavier.",
-  "profile_photo_unreadable": "Cette photo ne peut pas être lue. Essaie avec une autre."
+  "profile_photo_unreadable": "Cette photo ne peut pas être lue. Essaie avec une autre.",
+  "chat_link_card": "{detail}, depuis ton lien"
 }

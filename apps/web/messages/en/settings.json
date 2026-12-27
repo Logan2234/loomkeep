@@ -847,5 +847,16 @@
   "settings_ghost_followers": "Followers removed",
   "settings_ghost_requests": "Follows cancelled",
   "settings_ghost_lists": "Lists that become private",
-  "settings_ghost_back": "If you go back to Public or Private one day, your reviews and comments take your name again."
+  "settings_ghost_back": "If you go back to Public or Private one day, your reviews and comments take your name again.",
+  "settings_activity_login_from": "Sign-in from {device}",
+  "settings_activity_failed_many": "{count} refused sign-ins",
+  "settings_activity_failed_from": "From {device}",
+  "settings_activity_at_from": "At {time}, {device}",
+  "settings_activity_at": "At {time}",
+  "settings_activity_address": "Address {ip}",
+  "settings_devices_online": "Online now",
+  "settings_devices_active": "Active {when}",
+  "settings_devices_many": "{count} sign-ins, the last {when}",
+  "settings_devices_disconnect_all": "Sign them all out",
+  "settings_devices_disconnect_one": "Sign out {device}"
 }

@@ -15,11 +15,10 @@
   <meta name="description" content={m.accessibility_page_description()} />
 </svelte:head>
 
-<main class="mx-auto max-w-3xl px-5 py-10 md:py-16">
+<main class="v2:lg:mx-0 v2:max-lg:pt-7 mx-auto max-w-3xl px-5 py-10 md:py-16">
   <header
     class="border-border v2:mb-10 v2:border-b-0 v2:pb-0 mb-10 border-b pb-8 md:mb-14">
-    <p
-      class="timecode v2:mb-2 v2:text-sm v2:tracking-normal v2:normal-case mb-4 text-xs tracking-[0.16em] uppercase">
+    <p class="timecode v2:hidden mb-4 text-xs tracking-[0.16em] uppercase">
       {m.accessibility_eyebrow()}
     </p>
     <h1 class="font-display text-3xl font-extrabold tracking-tight md:text-5xl">

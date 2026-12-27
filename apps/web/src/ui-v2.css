@@ -538,7 +538,7 @@ html[data-ui="v2"]:not(.a11y-high-contrast)
 
 html[data-ui="v2"] .legal-document {
   h2 {
-    @apply mb-3 border-b-0 pb-0 text-xl;
+    @apply mb-3 scroll-mt-34 border-b-0 pb-0 text-xl;
   }
 
   h3 {

@@ -876,10 +876,10 @@
   )}
     <div
       transition:scale={{ duration: reduced ? 0 : 150, start: 0.97 }}
-      class="mb-2 flex items-center gap-2.5 rounded-xl border px-2 py-1.5 text-sm
+      class="v2:bg-surface-2 v2:border-transparent mb-2 flex items-center gap-2.5 rounded-xl border px-2 py-1.5 text-sm
         {linked ? 'border-border border-dashed' : 'border-accent bg-accent/10'}"
       style="transform-origin: bottom left;">
-      <span class="w-5.5 shrink-0 overflow-hidden rounded-sm">
+      <span class="v2:w-8 w-5.5 shrink-0 overflow-hidden rounded-sm">
         {#if images.length > 1}
           <ListCoverGrid
             images={images.filter((src) => src !== null)}
@@ -888,16 +888,25 @@
           <Poster src={images[0] ?? null} {title} alt="" caption={false} />
         {/if}
       </span>
-      <span class="min-w-0 flex-1 truncate">
-        {#if linked}
-          <span
-            class="text-dim text-micro mr-1 font-mono font-bold tracking-wider uppercase">
-            {m.chat_link_preview()}
+      {#if isUiV2()}
+        <span class="min-w-0 flex-1 leading-snug">
+          <b class="block truncate font-semibold">{title}</b>
+          <span class="text-dim block truncate">
+            {linked ? m.chat_link_card({ detail }) : detail}
           </span>
-        {/if}
-        <b class="font-semibold">{title}</b>
-        <span class="text-dim">· {detail}</span>
-      </span>
+        </span>
+      {:else}
+        <span class="min-w-0 flex-1 truncate">
+          {#if linked}
+            <span
+              class="text-dim text-micro mr-1 font-mono font-bold tracking-wider uppercase">
+              {m.chat_link_preview()}
+            </span>
+          {/if}
+          <b class="font-semibold">{title}</b>
+          <span class="text-dim">· {detail}</span>
+        </span>
+      {/if}
       <button
         type="button"
         class="btn-icon h-7 w-7"

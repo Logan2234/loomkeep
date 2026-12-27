@@ -636,5 +636,6 @@
   "profile_photo_keep": "Mantieni questa inquadratura",
   "profile_photo_zoom": "Zoom",
   "profile_photo_frame": "Inquadratura. Trascina la foto o usa le frecce della tastiera.",
-  "profile_photo_unreadable": "Impossibile leggere questa foto. Provane un'altra."
+  "profile_photo_unreadable": "Impossibile leggere questa foto. Provane un'altra.",
+  "chat_link_card": "{detail}, dal tuo link"
 }

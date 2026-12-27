@@ -636,5 +636,6 @@
   "profile_photo_keep": "Keep this framing",
   "profile_photo_zoom": "Zoom",
   "profile_photo_frame": "Framing. Drag the photo, or use the arrow keys.",
-  "profile_photo_unreadable": "This photo can't be read. Try another one."
+  "profile_photo_unreadable": "This photo can't be read. Try another one.",
+  "chat_link_card": "{detail}, from your link"
 }
