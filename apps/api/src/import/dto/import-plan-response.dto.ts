@@ -12,6 +12,8 @@ export class ImportPlanCountsResponseDto {
   total!: number;
   matched!: number;
   unresolved!: number;
+
+  /** Titles the catalogue didn't answer for: they may exist, analyzing again tells. */
   apiErrors!: number;
 }
 

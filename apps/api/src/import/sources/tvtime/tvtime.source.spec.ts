@@ -227,6 +227,35 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
     expect(prisma.episodeWatch.createMany).not.toHaveBeenCalled();
   });
 
+  it("analyze tells the shows TMDB didn't answer for from the ones it doesn't know", async () => {
+    const { tmdb, service } = makeService();
+    tmdb.findSeriesSummaryByTvdbId.mockImplementation((tvdbId: string) =>
+      tvdbId === "100"
+        ? Promise.reject(new Error("TMDB down"))
+        : Promise.resolve(null),
+    );
+
+    const { id } = await service.startAnalyze(
+      "u1",
+      "tvtime",
+      analyzeDto({ episodesCsv: EPISODES_CSV, showsCsv: SHOWS_CSV }),
+    );
+    const job = await runToEnd(service, "u1", id);
+
+    expect(job.status).toBe("completed");
+    expect(job.plan!.counts).toEqual({
+      total: 2,
+      matched: 0,
+      unresolved: 2,
+      apiErrors: 1,
+    });
+    expect(group(job.plan!, "seriesTracked")[0]).toMatchObject({
+      match: null,
+      apiError: true,
+    });
+    expect(group(job.plan!, "seriesWatchlist")[0].apiError).toBeUndefined();
+  });
+
   it("analyze resolves movies and flags the unmatched ones", async () => {
     const { tmdb, service } = makeService();
     tmdb.search.mockImplementation((title: string) =>

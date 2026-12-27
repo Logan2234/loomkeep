@@ -19,14 +19,10 @@ export class MyAnimeListMatchResolver implements MediaImportMatchResolver {
   constructor(private readonly tmdb: TmdbProvider) {}
 
   async resolveShow(show: ImportShow): Promise<ImportMatchResponseDto | null> {
-    try {
-      const match = (await this.tmdb.search(show.title, "ANIME")).find(
-        (s) => s.type === "ANIME" && hasTitle(s, show.title),
-      );
-      return match ? toMatch(match) : null;
-    } catch {
-      return null;
-    }
+    const match = (await this.tmdb.search(show.title, "ANIME")).find(
+      (s) => s.type === "ANIME" && hasTitle(s, show.title),
+    );
+    return match ? toMatch(match) : null;
   }
 
   async resolveMovie(

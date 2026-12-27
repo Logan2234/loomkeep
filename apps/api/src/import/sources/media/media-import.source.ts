@@ -125,8 +125,9 @@ export abstract class MediaImportSource<
     const moviesWatched: ImportPlanItemResponseDto[] = [];
     const moviesWatchlist: ImportPlanItemResponseDto[] = [];
     let unresolved = 0;
+    let apiErrors = 0;
 
-    const showMatches = await mapWithConcurrency(
+    const showResults = await mapWithConcurrency(
       parsed.shows,
       RESOLVE_CONCURRENCY,
       (show) =>
@@ -134,8 +135,9 @@ export abstract class MediaImportSource<
     );
 
     parsed.shows.forEach((show, i) => {
-      const match = showMatches[i];
+      const { match, apiError } = showResults[i];
       if (!match) unresolved++;
+      if (apiError) apiErrors++;
       const n = show.episodes.length;
       // A source can state a status without any episode (a rated IMDb
       // series): that is followed, not a watchlist entry.
@@ -161,11 +163,12 @@ export abstract class MediaImportSource<
         include: match !== null,
         alreadyInLibrary: false,
         defaultStatus: null,
+        ...(apiError && { apiError }),
       };
       (onWatchlist ? seriesWatchlist : seriesTracked).push(item);
     });
 
-    const movieMatches = await mapWithConcurrency(
+    const movieResults = await mapWithConcurrency(
       parsed.movies,
       RESOLVE_CONCURRENCY,
       (movie) =>
@@ -173,8 +176,9 @@ export abstract class MediaImportSource<
     );
 
     parsed.movies.forEach((movie, i) => {
-      const match = movieMatches[i];
+      const { match, apiError } = movieResults[i];
       if (!match) unresolved++;
+      if (apiError) apiErrors++;
       const item: ImportPlanItemResponseDto = {
         key: movieKey(movie),
         title: match?.title ?? movie.title,
@@ -192,6 +196,7 @@ export abstract class MediaImportSource<
         include: match !== null,
         alreadyInLibrary: false,
         defaultStatus: null,
+        ...(apiError && { apiError }),
       };
       (movie.watched || movie.status ? moviesWatched : moviesWatchlist).push(
         item,
@@ -199,7 +204,7 @@ export abstract class MediaImportSource<
     });
 
     const listFilms: ImportPlanItemResponseDto[] = [];
-    const listMatches = await mapWithConcurrency(
+    const listResults = await mapWithConcurrency(
       listOnlyFilms,
       RESOLVE_CONCURRENCY,
       (film) =>
@@ -211,8 +216,9 @@ export abstract class MediaImportSource<
     );
 
     listOnlyFilms.forEach((film, i) => {
-      const match = listMatches[i];
+      const { match, apiError } = listResults[i];
       if (!match) unresolved++;
+      if (apiError) apiErrors++;
       listFilms.push({
         key: listItemKey(film),
         title: match?.title ?? film.title,
@@ -229,6 +235,7 @@ export abstract class MediaImportSource<
         include: match !== null,
         alreadyInLibrary: false,
         defaultStatus: null,
+        ...(apiError && { apiError }),
       });
     });
 
@@ -244,6 +251,14 @@ export abstract class MediaImportSource<
     // still count as what the analysis failed to match.
     const unplaced = parsed.unplaced ?? 0;
     unresolved += unplaced;
+    apiErrors += parsed.unplacedByOutage ?? 0;
+
+    if (apiErrors > 0) {
+      this.logger.warn(
+        `${apiErrors} title(s) not looked up: the catalogue didn't answer`,
+      );
+    }
+
     const total =
       parsed.shows.length +
       parsed.movies.length +
@@ -259,7 +274,7 @@ export abstract class MediaImportSource<
       )) ?? [];
     return {
       groups,
-      counts: { total, matched: total - unresolved, unresolved, apiErrors: 0 },
+      counts: { total, matched: total - unresolved, unresolved, apiErrors },
       searchDomain: Domain.MEDIA,
       searchMediaType: this.manualSearchMediaType,
       ...(lists.length > 0 && { lists }),
@@ -495,17 +510,24 @@ export abstract class MediaImportSource<
 
 /**
  * The item's match: settled by the source already, or resolved now (and only
- * then counted as progress — see `buildPlan`).
+ * then counted as progress — see `buildPlan`). A failed lookup is reported
+ * rather than thrown: one title must not fail the whole analysis.
  */
 async function settle(
-  item: { match?: ImportMatchResponseDto | null },
+  item: { match?: ImportMatchResponseDto | null; lookupFailed?: boolean },
   progress: ProgressReporter,
   resolve: () => Promise<ImportMatchResponseDto | null>,
-): Promise<ImportMatchResponseDto | null> {
-  if (item.match !== undefined) return item.match;
-  const match = await resolve();
+): Promise<{ match: ImportMatchResponseDto | null; apiError: boolean }> {
+  if (item.match !== undefined) {
+    return { match: item.match, apiError: item.lookupFailed ?? false };
+  }
+
+  const result = await resolve().then(
+    (match) => ({ match, apiError: false }),
+    () => ({ match: null, apiError: true }),
+  );
   progress.tick();
-  return match;
+  return result;
 }
 
 /**
