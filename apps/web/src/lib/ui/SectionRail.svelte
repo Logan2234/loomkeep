@@ -16,7 +16,7 @@
 
 <nav
   aria-label={label}
-  class="no-scrollbar relative flex gap-2 overflow-x-auto lg:max-h-[calc(100dvh-4rem)] lg:flex-col lg:gap-0 lg:overflow-y-auto">
+  class="ring-inside no-scrollbar relative flex gap-2 overflow-x-auto lg:max-h-[calc(100dvh-4rem)] lg:flex-col lg:gap-0 lg:overflow-y-auto">
   {#each items as item (item.id)}
     {@const active = activeId === item.id}
     <a

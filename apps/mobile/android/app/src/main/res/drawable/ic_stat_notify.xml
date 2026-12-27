@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status bar icon: Android keeps only its shape (white on the bar). Drawn for
-     24dp rather than scaled from the mark, whose four threads merge at this
-     size: three threads and the weft, inside the 20dp live area. -->
+<!-- Status bar icon: Android keeps only its shape (white on the bar). Drawn on
+     whole pixels for 24dp rather than scaled from the mark, inside the 20dp
+     live area. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path android:pathData="M6,3.5 L6,20.5 M12,3.5 L12,20.5 M18,3.5 L18,20.5 M3.2,8 L20.8,8"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.4" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6,3 h5 a2,2 0 0,1 2,2 v14 a2,2 0 0,1 -2,2 h-5 a2,2 0 0,1 -2,-2 v-14 a2,2 0 0,1 2,-2 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M16.5,14 h3 a1.5,1.5 0 0,1 1.5,1.5 v4 a1.5,1.5 0 0,1 -1.5,1.5 h-3 a1.5,1.5 0 0,1 -1.5,-1.5 v-4 a1.5,1.5 0 0,1 1.5,-1.5 Z" />
 </vector>

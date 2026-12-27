@@ -90,7 +90,7 @@
     </div>
     <nav
       aria-label={m.legal_nav_label()}
-      class="no-scrollbar border-border overflow-x-auto border-b">
+      class="ring-inside no-scrollbar border-border overflow-x-auto border-b">
       <ul class="mx-auto flex w-max max-w-6xl min-w-full gap-1 px-3 md:px-6">
         {#each links as link (link.href)}
           {@const on = link.href === here}

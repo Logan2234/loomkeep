@@ -93,14 +93,18 @@
 
   // Where the underline would go, under the tab being pointed at.
   const HINT =
-    "hover:text-fg relative after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:scale-x-0 after:bg-(--surface-2-hover) after:transition-[scale] after:duration-200 hover:after:scale-x-100";
+    "hover:text-fg after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:scale-x-0 after:bg-(--surface-2-hover) after:transition-[scale] after:duration-200 hover:after:scale-x-100";
+  // The strip clips what sticks out of it: a tab draws its own focus ring,
+  // and the strip leaves it room on both sides.
+  const RING =
+    "relative before:pointer-events-none before:absolute before:-inset-x-1.5 before:top-0 before:bottom-1.5 before:rounded-md before:-outline-offset-2 before:outline-accent focus-visible:outline-none! focus-visible:before:outline-2";
 </script>
 
 <div
   bind:this={list}
   class="no-scrollbar relative flex overflow-x-auto {pills
     ? 'gap-0.5'
-    : 'gap-6 shadow-none '} {className}"
+    : '-mx-2 gap-6 px-2 shadow-none '} {className}"
   role="tablist"
   aria-label={label}>
   {#each tabs as tab (tab.value)}
@@ -119,7 +123,7 @@
         ? current === tab.value
           ? 'chip chip-on'
           : 'chip'
-        : `border-b-2 border-transparent pb-2.5 text-sm font-bold whitespace-nowrap transition-colors duration-200 ${
+        : `border-b-2 border-transparent pb-2.5 text-sm font-bold whitespace-nowrap transition-colors duration-200 ${RING} ${
             current === tab.value ? 'text-fg' : `text-dim ${HINT}`
           }`}"
       onclick={() => onSelect(tab.value)}>

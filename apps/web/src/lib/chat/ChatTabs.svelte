@@ -18,7 +18,7 @@
 
 <!-- The list slides between them on its own (tabSwipe around it). -->
 <Tabs
-  class="px-2"
+  class="mx-0!"
   swipe={false}
   label={m.chat_title()}
   tabs={[

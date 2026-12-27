@@ -62,10 +62,14 @@ installed app (`static/shortcut-*.svg`, and their Android glyphs) repeat them.
 **Fields**: a text field, a checkbox and a radio answer the pointer (the outline
 brightens), the press (a box shrinks to 0.9, its tick springs in) and the focus.
 The focus ring hugs the border, so both share one curve; a button keeps a gap
-around its own, and a bare link gets 6px corners.
+around its own, and a bare link gets 6px corners. A strip that scrolls clips what
+sticks out of it: its ring goes inside (`ring-inside`).
 
 **Logo**: a poster beside a cover (`BrandMark`), and the name in one colour
-(`Wordmark`).
+(`Wordmark`). One mark everywhere, on a dark tile outside the app: the browser's
+tab, the installed app, Android (`ic_launcher_*`, `ic_splash_*`,
+`ic_stat_notify`), the docs, the Play Store and the share images. On a light
+background the cover turns dark.
 
 **Motion** is part of the feature, never a later polish pass: every change ships
 the transitions of what it adds.
