@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { genreLabel } from "#lib/work/genre-label.js";
   import type {
     GameDetailDto,
     GameEntryDto,
@@ -350,7 +351,10 @@
     </p>
   {/if}
   <p class="mt-1">
-    {joinMeta(detail.year, detail.genres.slice(0, 3).join(", "))}
+    {joinMeta(
+      detail.year,
+      detail.genres.slice(0, 3).map(genreLabel).join(", "),
+    )}
   </p>
   <div class="mt-3.5 flex flex-wrap gap-2 empty:hidden">
     {#if entry && !upcoming}

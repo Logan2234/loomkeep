@@ -56,6 +56,9 @@ started is not reconstructed.
   the title: a tapped card flies to it, and it opens the pictures.
 - The picture shown when a link to Loomkeep is shared, and the ones offered
   when installing it from the browser, show the new interface.
+- Film, series and game genres are in your language on the stats page and on a
+  work's page. On a phone, the viewing-hours charts fit the screen, and a tap on
+  the map of countries shows its figures.
 - The calendar names shows and episodes in your language when a translation
   exists, as the rest of the app does.
 - One logo everywhere, the one the app already wears: browser tab, installed

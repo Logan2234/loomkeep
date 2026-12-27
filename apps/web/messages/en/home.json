@@ -280,7 +280,7 @@
   "stats_video_countries": "Countries of origin",
   "stats_video_countries_count_one": "{count} country",
   "stats_video_countries_count_many": "{count} countries",
-  "stats_video_countries_hint": "Point at a country on the map to see its figures.",
+  "stats_video_countries_hint": "Pick a country on the map to see its figures.",
   "stats_video_country_titles_one": "{count} title",
   "stats_video_country_titles_many": "{count} titles",
   "stats_video_paused_series": "Paused series",
