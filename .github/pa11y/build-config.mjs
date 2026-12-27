@@ -32,6 +32,9 @@ const config = {
     standard: "WCAG2AA",
     viewport: { width: Number(width), height: Number(width) < 768 ? 812 : 800 },
     runners: ["axe", "htmlcs"],
+    // What axe can't decide by itself (text over a gradient, a menu not opened
+    // yet) counts as an error otherwise, and buries the real ones.
+    levelCapWhenNeedsReview: "warning",
     chromeLaunchConfig: {
       executablePath: "/usr/bin/google-chrome",
       args: [
