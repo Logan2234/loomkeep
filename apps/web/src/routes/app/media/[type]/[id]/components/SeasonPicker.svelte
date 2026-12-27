@@ -122,7 +122,7 @@
     role="tablist"
     tabindex="-1"
     aria-label={m.media_episodes()}
-    class="relative flex min-w-0 flex-1 [scrollbar-width:none] overflow-x-auto md:gap-1"
+    class="ring-inside relative flex min-w-0 flex-1 [scrollbar-width:none] overflow-x-auto md:gap-1"
     onkeydown={onKeydown}>
     {#each tabs as tab (tab.key)}
       {@const open = tab.key === active}

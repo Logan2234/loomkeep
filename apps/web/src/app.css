@@ -824,6 +824,11 @@ html[data-page-transition="back"]::view-transition-old(root) {
   outline-offset: 2px;
 }
 
+/* A strip that scrolls clips what sticks out of it: the ring goes inside. */
+.ring-inside :focus-visible {
+  outline-offset: -2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

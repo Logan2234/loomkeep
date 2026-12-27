@@ -54,6 +54,8 @@ started is not reconstructed.
 - Framing a profile photo: zoom buttons, and a line that says to drag it.
 - On a phone, a film's, a series' or a game's page shows its poster again, beside
   the title: a tapped card flies to it, and it opens the pictures.
+- The keyboard's focus ring is no longer cut off on tabs, seasons, the legal
+  pages' menu and a list's filters.
 - On a phone, the alerts and messages button is larger, stays in sight while
   scrolling, and shows a bubble instead of the bell when a message came in last.
 - When a catalog is down, the page of a game, a book, an album or a podcast

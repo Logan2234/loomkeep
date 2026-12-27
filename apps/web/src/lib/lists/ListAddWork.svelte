@@ -217,7 +217,7 @@
     <div
       role="group"
       aria-label={m.common_domains()}
-      class="no-scrollbar mb-1 flex gap-1 overflow-x-auto">
+      class="ring-inside no-scrollbar mb-1 flex gap-1 overflow-x-auto">
       {@render filter(null, m.search_tab_all())}
       {#each order as domain (domain)}
         {@render filter(domain, DOMAINS[domain].label)}
