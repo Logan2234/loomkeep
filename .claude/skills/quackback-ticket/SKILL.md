@@ -33,7 +33,7 @@ closed/merged events), not by this session waiting around. Don't `ScheduleWakeup
 
 ## 4. Open the PR
 
-- Commit and push the branch. Never add an agent "Co-Authored-By" line to the commit description.
+- Commit and push the branch.
 - Then `gh pr create`. Reference the ticket in the PR description (link to
   `https://feedback.loomkeep.app/...` or just the post id) so the connection is traceable from GitHub too.
 - Tell Logan the PR is up and give him the link. He merges it himself (or uses the desktop app's own

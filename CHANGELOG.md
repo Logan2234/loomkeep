@@ -41,6 +41,7 @@ started is not reconstructed.
 
 ### Other changes
 
+- In English, the Ghost privacy mode is called by that name everywhere.
 - A review card in a conversation that someone other than its author passed on
   now shows only to people who may see that review.
 - A new interface, for everyone: the posters give the light and the colour, one
