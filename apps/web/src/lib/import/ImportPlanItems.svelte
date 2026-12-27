@@ -128,6 +128,7 @@
         match && match.title !== sourceTitle ? sourceTitle : null,
         importItemSubtitle(item, { marks: false }),
         item.alreadyInLibrary ? m.import_already_tracked() : null,
+        !match && item.apiError ? m.import_item_unanswered() : null,
       ].filter((fact) => fact !== null)}
       <li class="flex flex-col gap-2 py-2.5">
         <div class="flex items-center gap-3 md:gap-4">
@@ -249,6 +250,9 @@
               {#if subtitle}{subtitle}{/if}
               {#if item.alreadyInLibrary}
                 · <span class="text-dim">{m.import_already_tracked()}</span>
+              {/if}
+              {#if !match && item.apiError}
+                · <span class="text-dim">{m.import_item_unanswered()}</span>
               {/if}
             </p>
           </div>

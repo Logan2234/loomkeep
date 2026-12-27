@@ -47,7 +47,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-71 pistes : 0 en P0, 9 en P1, 35 en P2, 27 en P3.
+70 pistes : 0 en P0, 9 en P1, 34 en P2, 27 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
@@ -60,13 +60,12 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | SH-13 | 1   | 🐛 Reconnaissance du navigateur : deux tables, et Chrome iOS pris pour Safari | moyen  | S      | moyen  | P1       | L18 |
 | HL-01 | 2   | 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis         | moyen  | S      | faible | P1       | L16 |
 | HL-02 | 2   | 🐛 Jours locaux et jours UTC mélangés dans le web                             | moyen  | S      | faible | P1       | L15 |
-| BG-16 | 5   | 🐛 Panne de TMDB présentée comme « titre introuvable »                        | moyen  | S      | faible | P2       | L05 |
 | BG-17 | 5   | 🐛 Bonus « déjà dans ma bibliothèque » jamais appliqué à la recherche         | moyen  | S      | faible | P2       | L16 |
 | BG-18 | 5   | 🐛 Page studio : animes sans statut personnel                                 | moyen  | S      | faible | P2       | L34 |
 | BG-21 | 5   | 🐛 Chargement ou erreur pris pour un état réel                                | moyen  | S      | faible | P2       | L07 |
 | BG-22 | 5   | 🐛 Santé des services : trois définitions                                     | moyen  | S      | faible | P2       | L27 |
 | BG-23 | 5   | 🐛 Rouvrir un livre ou un jeu laisse sa date de fin                           | moyen  | S      | moyen  | P2       | L19 |
-| BG-24 | 5   | 🐛 Temps de lecture du mois tronqué                                           | moyen  | S      | faible | P2       | L11 |
+| BG-24 | 5   | 🐛 Date de fin estimée : deux méthodes                                        | faible | S      | faible | P2       | L11 |
 | BG-25 | 5   | 🐛 Calendrier : les séries restent quand le domaine est désactivé             | moyen  | S      | faible | P2       | L34 |
 | BG-26 | 5   | 🐛 « Mon année » et les statistiques ne comptent pas pareil                   | moyen  | M      | moyen  | P2       | L34 |
 | BG-27 | 5   | 🐛 Mobile : « Terminé » proposé pour une œuvre non sortie                     | moyen  | S      | faible | P2       | L29 |
@@ -314,7 +313,7 @@ _P2 · impact moyen · effort S · risque faible · lot L10_
 - **Bénéfice** : Une adresse fausse mène à la page introuvable, pas à une erreur.
 - **Risques** : Aucun.
 
-### Axe 5 — Autres refactorings (53 pistes)
+### Axe 5 — Autres refactorings (52 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
 
@@ -344,15 +343,6 @@ _P1 · impact fort · effort M · risque moyen · lot L13_
 - **Proposition** : `writeReview(tx, …)` privé, appelé par les deux.
 - **Bénéfice** : Un seul chemin d'écriture, environ 80 lignes en moins.
 - **Risques** : Les effets (activité, XP) doivent rester après la validation de la transaction.
-
-#### BG-16 · 🐛 Panne de TMDB présentée comme « titre introuvable »
-
-_P2 · impact moyen · effort S · risque faible · lot L05_
-
-- **Constat** : `A/import/sources/media/media-match-resolver.ts:30-91` et `A/import/sources/myanimelist/myanimelist-match-resolver.ts:21-33` avalent toute erreur ; le compteur `apiErrors` vaut 0 en dur (`A/import/sources/media/media-import.source.ts:293`).
-- **Proposition** : Laisser remonter les erreurs réseau, les compter, et proposer de relancer.
-- **Bénéfice** : L'utilisateur ne corrige plus à la main 300 titres pour une panne de deux minutes.
-- **Risques** : Ne pas faire échouer tout l'import : compter et continuer.
 
 #### BG-17 · 🐛 Bonus « déjà dans ma bibliothèque » jamais appliqué à la recherche
 
@@ -399,13 +389,13 @@ _P2 · impact moyen · effort S · risque moyen · lot L19_
 - **Bénéfice** : Tri « terminé le » et exports justes.
 - **Risques** : Vérifier que la date précédente n'est pas voulue pour une relecture.
 
-#### BG-24 · 🐛 Temps de lecture du mois tronqué
+#### BG-24 · 🐛 Date de fin estimée : deux méthodes
 
-_P2 · impact moyen · effort S · risque faible · lot L11_
+_P2 · impact faible · effort S · risque faible · lot L11_
 
-- **Constat** : `A/books/book-session.service.ts:48,582-595` calcule le mois sur une fenêtre de 30 jours : le 31, le premier jour manque. Les jeux prennent 40 jours (`A/games/game-session.service.ts:270`). L'estimation de fin diffère aussi : `A/books/book-session.service.ts:636-649` refait le calcul, les jeux emploient `estimateCompletionDate` partagée (`A/games/game-session.service.ts:315-328`).
-- **Proposition** : `sessionWindow(now)` et l'estimation partagée pour les deux.
-- **Bénéfice** : Mêmes chiffres, même méthode.
+- **Constat** : `A/books/book-session.service.ts` calcule l'estimation à la main sur 30 jours, les jeux emploient `estimateCompletionDate` partagée sur 40 jours (`A/games/game-session.service.ts`).
+- **Proposition** : L'estimation partagée pour les deux.
+- **Bénéfice** : Même méthode.
 - **Risques** : L'estimation des livres changera un peu.
 
 #### BG-25 · 🐛 Calendrier : les séries restent quand le domaine est désactivé
@@ -816,7 +806,7 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | Lot | Contenu                                          | Pistes                                   | Dépend de     |
 | --- | ------------------------------------------------ | ---------------------------------------- | ------------- |
 | L04 | Statut calculé des séries                        | BG-43                                    | —             |
-| L05 | Imports et lots : résultats justes               | BG-16, BG-31                             | —             |
+| L05 | Imports et lots : résultats justes               | BG-31                                    | —             |
 | L06 | Imports : code commun (≥ 2 PR)                   | HL-12                                    | L05           |
 | L07 | Erreurs toujours visibles                        | BG-05, BG-21                             | —             |
 | L10 | Pseudos et lecture d'adresses                    | SH-03, TY-04                             | D5            |

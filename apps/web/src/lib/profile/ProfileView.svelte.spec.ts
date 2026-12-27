@@ -61,7 +61,6 @@ const profile = (isSelf: boolean) =>
       },
     ],
     reviewsCount: 2,
-    commentsCount: 0,
     listsCount: 1,
     locked: false,
   }) satisfies SocialProfileDto;

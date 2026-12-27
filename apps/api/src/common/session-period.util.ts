@@ -15,7 +15,6 @@ export function sessionPeriodMinutes(
   weekMinutes: number;
   weekSessions: number;
   weekDays: SessionWeekDayResponseDto[];
-  monthMinutes: number;
 } {
   const today = localDayOrUtc(timezone, now);
   const todayUtc = new Date(`${today}T00:00:00.000Z`);
@@ -33,10 +32,8 @@ export function sessionPeriodMinutes(
     };
   });
   const weekDayByDate = new Map(weekDays.map((day) => [day.date, day]));
-  const month = today.slice(0, 7);
   let weekMinutes = 0;
   let weekSessions = 0;
-  let monthMinutes = 0;
 
   for (const session of sessions) {
     const day = localDayOrUtc(timezone, session.occurredAt);
@@ -51,11 +48,7 @@ export function sessionPeriodMinutes(
         weekDay.sessionCount += 1;
       }
     }
-
-    if (day.startsWith(month) && day <= today) {
-      monthMinutes += session.durationMinutes;
-    }
   }
 
-  return { weekMinutes, weekSessions, weekDays, monthMinutes };
+  return { weekMinutes, weekSessions, weekDays };
 }

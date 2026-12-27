@@ -41,7 +41,7 @@ describe("BookSessionService", () => {
     bookEntry: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn() },
     bookReading: { findUnique: vi.fn() },
     bookSession: {
-      aggregate: vi.fn(),
+      count: vi.fn(),
       findMany: vi.fn(),
       findUnique: vi.fn(),
     },
@@ -120,10 +120,7 @@ describe("BookSessionService", () => {
       .mockResolvedValueOnce([
         { occurredAt, durationMinutes: 45, pagesRead: 100 },
       ]);
-    prisma.bookSession.aggregate.mockResolvedValue({
-      _count: 1,
-      _sum: { pagesRead: 100 },
-    });
+    prisma.bookSession.count.mockResolvedValue(1);
     prisma.bookEntry.findUniqueOrThrow.mockResolvedValue({
       currentPage: 100,
       referencePageCount: 100,

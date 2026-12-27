@@ -156,7 +156,6 @@ it("starts the week on Monday, and narrows only when one watches", async () => {
       HttpResponse.json({
         totalMinutes: 41_280,
         episodesWatched: 612,
-        uniqueEpisodesWatched: 580,
         seasonsCompleted: 47,
         typeSplit: [
           { type: "SERIES", count: 52, minutes: 24_000 },

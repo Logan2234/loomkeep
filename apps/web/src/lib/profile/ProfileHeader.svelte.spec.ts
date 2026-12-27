@@ -28,7 +28,6 @@ const PROFILE = {
   followingCount: 4,
   reviewsCount: 2,
   listsCount: 1,
-  commentsCount: 9,
 } as unknown as SocialProfileDto;
 
 function renderHeader(

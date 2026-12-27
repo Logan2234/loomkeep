@@ -284,7 +284,13 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
       RESOLVE_CONCURRENCY,
       async ({ row, show }) => {
         if (row.tmdbId || row.imdbId) return;
-        show.match = await this.findShowByTitle(row).catch(() => undefined);
+
+        try {
+          show.match = await this.findShowByTitle(row);
+        } catch {
+          show.match = null;
+          show.lookupFailed = true;
+        }
       },
     );
     return this.media.buildPlan(userId, parsed, progress);
