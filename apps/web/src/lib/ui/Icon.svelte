@@ -343,22 +343,8 @@
     <circle cx="9" cy="10" r="1.3" fill="currentColor" stroke="none" />
     <circle cx="15" cy="10" r="1.3" fill="currentColor" stroke="none" />
     <path d="M9.5 15c1.7 1 3.3 1 5 0" />
-  {:else if name === "footprint"}
-    <path
-      d="M9.5 3c-2 0-3 2-3 4.5S8 12 8 15a3 3 0 0 1-1.5 5c2 1 5 .5 5.5-2 .5-2-1-4-1-7 0-3.5 1-8-1.5-8Z" />
-    <circle cx="10" cy="4.2" r="1.1" fill="currentColor" stroke="none" />
-  {:else if name === "shooting-star"}
-    <path d="M14 3l1.6 4.4 4.4 1.6-4.4 1.6L14 15l-1.6-4.4L8 9l4.4-1.6Z" />
-    <path d="M3 21 9 15M3 16l3 0M8 21l0-3" />
-  {:else if name === "circle-arrow"}
-    <path d="M20 12a8 8 0 1 1-3.2-6.4" />
-    <path d="M20 3v4.5H15.5" />
   {:else if name === "arrow-right"}
     <path d="M4 12h16M13 5l7 7-7 7" />
-  {:else if name === "pumpkin"}
-    <path d="M12 3v3" />
-    <path d="M4 13c0-4 3.5-7 8-7s8 3 8 7-3.5 8-8 8-8-4-8-8Z" />
-    <path d="M12 6v15M8.5 7.5c-1 2-1 11 0 13M15.5 7.5c1 2 1 11 0 13" />
   {:else if name === "crown"}
     <path
       d="M5 16.8 3.5 8.7a.7.7 0 0 1 1.1-.7l3.7 2.7 3-5.3a.8.8 0 0 1 1.4 0l3 5.3L19.4 8a.7.7 0 0 1 1.1.7L19 16.8ZM5.5 20.5h13" />

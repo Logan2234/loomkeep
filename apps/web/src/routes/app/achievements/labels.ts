@@ -4,6 +4,7 @@ import type { AchievementRarityDto } from "#lib/api/generated/contracts.js";
 // #lib/gamification/achievement-labels.ts, shared with anywhere else an AchievementDto
 // renders on its own — this file keeps only what depends on this route's
 // own concepts (AchievementGroup, family sections).
+import type { AchievementGlyphName } from "#lib/gamification/achievement-glyphs.js";
 import type { AchievementGroup } from "#lib/gamification/achievement-groups.js";
 import { entryIcon } from "#lib/gamification/achievement-labels.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -54,7 +55,9 @@ export function familyLabel(family: AchievementFamily): string {
   }
 }
 
-export function groupIcon(group: AchievementGroup): IconName {
+export function groupIcon(
+  group: AchievementGroup,
+): IconName | AchievementGlyphName {
   return entryIcon(group.entries[0]);
 }
 

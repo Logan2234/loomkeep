@@ -3,6 +3,10 @@ import type { AchievementDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import type { AchievementFamily } from "@loomkeep/shared/contracts";
+import {
+  type AchievementGlyphName,
+  isAchievementGlyph,
+} from "./achievement-glyphs.js";
 
 /**
  * Names and descriptions are keyed by the achievement's own registry key
@@ -34,62 +38,7 @@ export function achievementDescription(entry: AchievementDto): string {
   return messages[`gamification_${entry.key}_description`]?.() ?? "";
 }
 
-// Anything unmapped falls back to its page family's glyph.
-const GROUP_ICON: Record<string, IconName> = {
-  first_episode: "footprint",
-  cinephile: "play",
-  episode_watcher: "tv",
-  series_finisher: "check",
-  book_finisher: "book",
-  game_finisher: "gamepad",
-  pages_reader: "book-open",
-  hours_played: "timer",
-  marathon: "activity",
-  night_owl: "moon",
-  early_bird: "sun",
-  streak: "flame",
-  full_circle: "circle-arrow",
-  welcome_back: "circle-arrow",
-  phoenix: "flame",
-  cult_film: "play",
-  bedside_book: "book",
-  comfort_game: "gamepad",
-  repeat_album: "music",
-  decades: "hourglass",
-  genres: "compass",
-  omnivore: "sparkles",
-  hidden_gem: "compass",
-  big_screen: "monitor",
-  saga_finisher: "library",
-  worth_the_wait: "hourglass",
-  well_rounded: "star",
-  full_inventory: "archive",
-  guilty_pleasure: "mask",
-  halloween: "pumpkin",
-  contemporary: "calendar",
-  new_year_finish: "shooting-star",
-  anniversary: "calendar",
-  first_comment: "message",
-  chatterbox: "message",
-  icebreaker: "message",
-  first_take: "edit",
-  crowd_favorite: "star",
-  standing_ovation: "star",
-  first_list: "list",
-  curator: "list",
-  followers: "users",
-  has_friends: "users",
-  one_sided: "users",
-  locked_down: "lock",
-  member_since: "hourglass",
-  fresh_start: "download",
-  profile_complete: "user",
-  premiere_seance: "flag",
-  no_favorites: "eye-off",
-  double_life: "mask",
-  curious_cat: "search",
-};
-
+// For an achievement the API knows and this build has no drawing of yet.
 const FAMILY_ICON: Record<AchievementFamily, IconName> = {
   volume: "library",
   ritual: "flame",
@@ -101,7 +50,10 @@ const FAMILY_ICON: Record<AchievementFamily, IconName> = {
   misc: "sparkles",
 };
 
-export function entryIcon(entry: AchievementDto): IconName {
+export function entryIcon(
+  entry: AchievementDto,
+): IconName | AchievementGlyphName {
   if (entry.key === null) return "question";
-  return GROUP_ICON[entry.tierOf ?? entry.key] ?? FAMILY_ICON[entry.family];
+  const name = entry.tierOf ?? entry.key;
+  return isAchievementGlyph(name) ? name : FAMILY_ICON[entry.family];
 }

@@ -470,7 +470,8 @@ nothing out of season. Screens never name a season.
 
 - Achievements: a medal (`Medal`) whose metal and outline are the tier's (round,
   scalloped, sun) and whose enamel is its family's, eight hues used nowhere
-  else. Its ring is the way to the next tier; a blank when nothing is earned. The goal shows on hover, the tiers,
+  else. Its picture is its own (`AchievementGlyph`), never a menu icon and
+  never shared by two achievements. Its ring is the way to the next tier; a blank when nothing is earned. The goal shows on hover, the tiers,
   rarity and pin once opened. On top, the badges worn on the profile with their
   free places, then the three nearest to being earned.
 - On the profile, a medal tilts towards the pointer and catches the light

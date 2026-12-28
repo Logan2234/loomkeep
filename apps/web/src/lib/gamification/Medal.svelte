@@ -5,6 +5,11 @@
     AchievementFamily,
     AchievementTier,
   } from "@loomkeep/shared/contracts";
+  import {
+    type AchievementGlyphName,
+    isAchievementGlyph,
+  } from "./achievement-glyphs.js";
+  import AchievementGlyph from "./AchievementGlyph.svelte";
   import { medalOutline } from "./medal-shape.js";
 
   // An achievement as a medal: the metal and the outline are the tier's, the
@@ -18,7 +23,7 @@
     progress = null,
     pinned = false,
   }: {
-    icon: IconName;
+    icon: IconName | AchievementGlyphName;
     tier: AchievementTier | null;
     family: AchievementFamily;
     /** In pixels, the ring included. */
@@ -135,7 +140,13 @@
         </g>
       {/if}
     </svg>
-    <Icon name={icon} class="glyph absolute inset-[28.5%] h-[43%] w-[43%]" />
+    {#if isAchievementGlyph(icon)}
+      <AchievementGlyph
+        name={icon}
+        class="glyph absolute inset-[26%] h-[48%] w-[48%]" />
+    {:else}
+      <Icon name={icon} class="glyph absolute inset-[28.5%] h-[43%] w-[43%]" />
+    {/if}
   </span>
   {#if pinned}
     <span

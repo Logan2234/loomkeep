@@ -229,11 +229,7 @@
     timer: true,
     mask: true,
     ghost: true,
-    footprint: true,
-    "shooting-star": true,
-    "circle-arrow": true,
     "arrow-right": true,
-    pumpkin: true,
     crown: true,
     key: true,
     copy: true,
@@ -1092,16 +1088,16 @@
 
 {#snippet medallions()}
   <div class="flex flex-wrap items-center gap-4">
-    <Medal icon="play" tier="gold" family="volume" />
-    <Medal icon="flame" tier="silver" family="ritual" progress={40} />
-    <Medal icon="compass" tier="bronze" family="exploration" />
-    <Medal icon="check" tier="gold" family="completion" pinned />
-    <Medal icon="pumpkin" tier="gold" family="seasonal" />
-    <Medal icon="users" tier="silver" family="social" />
-    <Medal icon="user" tier="bronze" family="account" />
-    <Medal icon="sparkles" tier="gold" family="misc" />
+    <Medal icon="cinephile" tier="gold" family="volume" />
+    <Medal icon="streak" tier="silver" family="ritual" progress={40} />
+    <Medal icon="world_tour" tier="bronze" family="exploration" />
+    <Medal icon="well_rounded" tier="gold" family="completion" pinned />
+    <Medal icon="halloween" tier="gold" family="seasonal" />
+    <Medal icon="followers" tier="silver" family="social" />
+    <Medal icon="member_since" tier="bronze" family="account" />
+    <Medal icon="curious_cat" tier="gold" family="misc" />
     <Medal icon="question" tier={null} family="misc" progress={0} />
-    <Medal icon="star" tier="bronze" family="social" size={34} />
+    <Medal icon="check" tier="bronze" family="social" size={34} />
   </div>
 {/snippet}
 
