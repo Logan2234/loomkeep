@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Smoke test of the debug APK on an emulator (ci.yml): the shell starts,
 # the remote page gets the Capacitor bridge and every plugin, the icon's
-# shortcuts are published, an App Link reaches the web, and nothing crashes.
+# shortcuts are published, an App Link reaches the web, the lock screen is
+# readable in the dark theme, and nothing crashes.
 set -euo pipefail
 
 PACKAGE=app.loomkeep.debug
@@ -17,6 +18,8 @@ for _ in $(seq 1 30); do
 done
 
 adb install -r "$APK"
+# A retry starts over: the last run may have left another instance or the lock.
+adb shell pm clear "$PACKAGE"
 adb logcat -c
 
 # A debug WebView listens on webview_devtools_remote_<pid> once it's up.
@@ -73,6 +76,48 @@ adb shell am force-stop "$PACKAGE"
 adb forward --remove tcp:9222
 launch
 node "$HERE/smoke-check.mjs" "docs.loomkeep.app"
+
+# The app lock's screen follows the theme chosen in Loomkeep, not the
+# system's: dark here, on a system in light mode.
+adb shell cmd uimode night no
+adb shell locksettings set-pin 1234
+printf '<map><boolean name="enabled" value="true" /></map>' > /tmp/app_lock.xml
+printf '<map><boolean name="dark" value="true" /><boolean name="followsSystem" value="false" /></map>' > /tmp/appearance.xml
+adb shell am force-stop "$PACKAGE"
+for file in app_lock appearance; do
+  adb push "/tmp/$file.xml" "/data/local/tmp/$file.xml"
+  adb shell chmod 644 "/data/local/tmp/$file.xml"
+  adb shell run-as "$PACKAGE" cp "/data/local/tmp/$file.xml" "shared_prefs/$file.xml"
+done
+adb forward --remove tcp:9222
+launch
+# The PIN prompt covers the lock screen: BACK closes its keyboard, then the
+# prompt.
+prompt_seen=false
+lock_shown=false
+for _ in $(seq 1 15); do
+  sleep 2
+  adb shell rm -f /data/local/tmp/window.xml
+  adb shell uiautomator dump /data/local/tmp/window.xml || true
+  window=$(adb shell cat /data/local/tmp/window.xml) || window=""
+  if grep -q "Unlock Loomkeep" <<< "$window"; then
+    prompt_seen=true
+    adb shell input keyevent KEYCODE_BACK
+  elif [ "$prompt_seen" = true ] && grep -q "Loomkeep is locked" <<< "$window"; then
+    lock_shown=true
+    break
+  fi
+done
+sleep 1
+adb exec-out screencap > /tmp/lock-screen.raw
+# Before the checks, for a retry of this script to set it again.
+adb shell locksettings clear --old 1234
+if [ "$lock_shown" = false ]; then
+  echo "The lock screen never showed, last window:" >&2
+  echo "$window" >&2
+  exit 1
+fi
+node "$HERE/smoke-lock.mjs" < /tmp/lock-screen.raw
 
 if adb logcat -d | grep -q "FATAL EXCEPTION"; then
   adb logcat -d | grep -A 40 "FATAL EXCEPTION" >&2
