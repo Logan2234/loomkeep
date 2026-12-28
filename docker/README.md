@@ -150,6 +150,26 @@ in-app launcher appears only when the web has `PUBLIC_QUACKBACK_URL`
 (`https://feedback.loomkeep.app` here): a self-hosted instance loads nothing
 from the board unless it sets its own.
 
+In Quackback's own `.env`:
+
+- `APP_BIND=172.17.0.1` (the host's `docker0` address, which is where
+  `host.docker.internal` points). Without it the board is also served over plain
+  HTTP on the VPS's public IP, and Docker's published ports bypass `ufw`. Not
+  `127.0.0.1`: Caddy could no longer reach it.
+- `QUACKBACK_TAG=X.Y.Z`, never `latest`, which can skip a release that its
+  notes make mandatory.
+
+Upgrading: read the notes of every release since the running one, stop at each
+they require, then, in the Quackback checkout:
+
+```sh
+~/loomkeep/docker/backup-offsite.sh
+git fetch --tags && git checkout vX.Y.Z
+# set QUACKBACK_TAG=X.Y.Z in .env
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d
+```
+
 ## Operator checklist
 
 Yearly: check that the OVH account behind loomkeep.app still carries
