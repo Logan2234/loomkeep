@@ -1,3 +1,4 @@
+import type { AdminImportStatus } from "@loomkeep/shared/contracts";
 import type {
   AcquisitionSource,
   DigestCadence,
@@ -76,10 +77,10 @@ export class AdminUserImportResponseDto {
   id!: string;
   sourceId!: string;
 
-  /** "SUCCESS" or "FAILURE", as `ImportRun.status` stores it. */
-  status!: string;
+  status!: AdminImportStatus;
   itemCount!: number;
-  finishedAt!: string;
+  /** Null while it runs. */
+  finishedAt!: string | null;
 }
 
 export class AdminUserRecentAdditionResponseDto {

@@ -12,6 +12,7 @@ import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { effectivePlan } from "../entitlements/entitlement.service";
 import { EventsGateway } from "../events/events.gateway";
+import { ImportJobService } from "../import/import-job.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { preferencesOf } from "../users/preferences.util";
 import { liftSuspension, saveRole } from "../users/user.writer";
@@ -50,6 +51,7 @@ export class AdminUsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly events: EventsGateway,
+    private readonly imports: ImportJobService,
   ) {}
 
   async list(
@@ -115,20 +117,22 @@ export class AdminUsersService {
   async libraryStats(
     userId: string,
   ): Promise<AdminUserLibraryStatsResponseDto> {
-    const [movies, series, anime, games, books, music] = await Promise.all([
-      this.prisma.mediaEntry.count({
-        where: { userId, mediaItem: { type: "MOVIE" } },
-      }),
-      this.prisma.mediaEntry.count({
-        where: { userId, mediaItem: { type: "SERIES" } },
-      }),
-      this.prisma.mediaEntry.count({
-        where: { userId, mediaItem: { type: "ANIME" } },
-      }),
-      this.prisma.gameEntry.count({ where: { userId } }),
-      this.prisma.bookEntry.count({ where: { userId } }),
-      this.prisma.musicEntry.count({ where: { userId } }),
-    ]);
+    const [movies, series, anime, games, books, music, podcasts] =
+      await Promise.all([
+        this.prisma.mediaEntry.count({
+          where: { userId, mediaItem: { type: "MOVIE" } },
+        }),
+        this.prisma.mediaEntry.count({
+          where: { userId, mediaItem: { type: "SERIES" } },
+        }),
+        this.prisma.mediaEntry.count({
+          where: { userId, mediaItem: { type: "ANIME" } },
+        }),
+        this.prisma.gameEntry.count({ where: { userId } }),
+        this.prisma.bookEntry.count({ where: { userId } }),
+        this.prisma.musicEntry.count({ where: { userId } }),
+        this.prisma.podcastEntry.count({ where: { userId } }),
+      ]);
 
     return {
       movies,
@@ -137,7 +141,8 @@ export class AdminUsersService {
       games,
       books,
       music,
-      total: movies + series + anime + games + books + music,
+      podcasts,
+      total: movies + series + anime + games + books + music + podcasts,
     };
   }
 
@@ -204,6 +209,15 @@ export class AdminUsersService {
       items = rows.map((r) =>
         toDto(r, r.musicItem, itemHrefOrNull("MUSIC", r.musicItem)),
       );
+    } else if (kind === "podcasts") {
+      const rows = await this.prisma.podcastEntry.findMany({
+        where: { userId },
+        ...paging,
+        include: { podcastItem: { select: { ...item, coverUrl: true } } },
+      });
+      items = rows.map((r) =>
+        toDto(r, r.podcastItem, itemHrefOrNull("PODCASTS", r.podcastItem)),
+      );
     } else {
       const type = (
         { movies: "MOVIE", series: "SERIES", anime: "ANIME" } as const
@@ -251,7 +265,7 @@ export class AdminUsersService {
       });
     }
 
-    // Library size spans four tables and an account may have no score row,
+    // Library size spans several tables and an account may have no score row,
     // which one Prisma orderBy can't express: rank the matching ids here.
     // An admin list stays in the thousands of accounts at most.
     const ids = await this.prisma.user.findMany({
@@ -318,6 +332,12 @@ export class AdminUsersService {
       );
     }
 
+    // A running commit already has its interrupted-until-done record: it is
+    // listed once, from the live job.
+    const running = this.imports
+      .listRunningImports()
+      .filter((run) => run.userId === userId);
+
     const [
       [row],
       activity,
@@ -367,7 +387,7 @@ export class AdminUsersService {
         select: { id: true, type: true, createdAt: true },
       }),
       this.prisma.importRun.findMany({
-        where: { userId },
+        where: { userId, id: { notIn: running.map((run) => run.id) } },
         orderBy: { finishedAt: "desc" },
         take: RECENT_COUNT,
         select: {
@@ -445,10 +465,19 @@ export class AdminUsersService {
         defaultReviewVisibility: prefs.defaultReviewVisibility,
         allowAdultContent: prefs.allowAdultContent,
       },
-      imports: imports.map((i) => ({
-        ...i,
-        finishedAt: i.finishedAt.toISOString(),
-      })),
+      imports: [
+        ...running.map(({ id, sourceId, itemCount }) => ({
+          id,
+          sourceId,
+          status: "RUNNING" as const,
+          itemCount,
+          finishedAt: null,
+        })),
+        ...imports.map((i) => ({
+          ...i,
+          finishedAt: i.finishedAt.toISOString(),
+        })),
+      ].slice(0, RECENT_COUNT),
       recentAdditions,
       engagement: { achievements, sharedListMemberships, savedViews },
       activity,
@@ -502,11 +531,12 @@ export class AdminUsersService {
     userIds: string[],
   ): Promise<Map<string, AdminUserLibraryCountsResponseDto>> {
     const where = { userId: { in: userIds } };
-    const [media, games, books, music] = await Promise.all([
+    const [media, games, books, music, podcasts] = await Promise.all([
       this.prisma.mediaEntry.groupBy({ by: ["userId"], where, _count: true }),
       this.prisma.gameEntry.groupBy({ by: ["userId"], where, _count: true }),
       this.prisma.bookEntry.groupBy({ by: ["userId"], where, _count: true }),
       this.prisma.musicEntry.groupBy({ by: ["userId"], where, _count: true }),
+      this.prisma.podcastEntry.groupBy({ by: ["userId"], where, _count: true }),
     ]);
     const counts = new Map<string, AdminUserLibraryCountsResponseDto>();
 
@@ -525,13 +555,17 @@ export class AdminUsersService {
     add(games, "games");
     add(books, "books");
     add(music, "music");
+    add(podcasts, "podcasts");
     return counts;
   }
 
   private async libraryTotals(userIds: string[]): Promise<Map<string, number>> {
     const counts = await this.libraryCounts(userIds);
     return new Map(
-      [...counts].map(([id, c]) => [id, c.media + c.games + c.books + c.music]),
+      [...counts].map(([id, c]) => [
+        id,
+        c.media + c.games + c.books + c.music + c.podcasts,
+      ]),
     );
   }
 
@@ -549,7 +583,7 @@ export class AdminUsersService {
     const item = {
       select: { title: true, ...CANONICAL_EXTERNAL_ID_SELECT },
     } as const;
-    const [media, games, books, music] = await Promise.all([
+    const [media, games, books, music, podcasts] = await Promise.all([
       this.prisma.mediaEntry.findMany({
         ...recent,
         include: { mediaItem: { select: { ...item.select, type: true } } },
@@ -565,6 +599,10 @@ export class AdminUsersService {
       this.prisma.musicEntry.findMany({
         ...recent,
         include: { musicItem: item },
+      }),
+      this.prisma.podcastEntry.findMany({
+        ...recent,
+        include: { podcastItem: item },
       }),
     ]);
 
@@ -593,6 +631,14 @@ export class AdminUsersService {
       ),
       ...music.map((r) =>
         toDto(r, r.musicItem, "MUSIC", itemHrefOrNull("MUSIC", r.musicItem)),
+      ),
+      ...podcasts.map((r) =>
+        toDto(
+          r,
+          r.podcastItem,
+          "PODCASTS",
+          itemHrefOrNull("PODCASTS", r.podcastItem),
+        ),
       ),
     ]
       .sort((a, b) => b.addedAt.localeCompare(a.addedAt))

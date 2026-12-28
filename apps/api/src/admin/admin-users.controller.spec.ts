@@ -13,6 +13,7 @@ import { DEFAULT_PAGE_SIZE } from "../common/pagination.util";
 import type { EntitlementService } from "../entitlements/entitlement.service";
 import type { EventsGateway } from "../events/events.gateway";
 import type { XpService } from "../gamification/xp.service";
+import type { ImportJobService } from "../import/import-job.service";
 import type { ListMemberService } from "../lists/list-member.service";
 import type { ListService } from "../lists/list.service";
 import type { MailService } from "../mail/mail.service";
@@ -80,6 +81,7 @@ function makeController() {
     },
     bookEntry: { count: vi.fn(), groupBy: vi.fn().mockResolvedValue([]) },
     musicEntry: { count: vi.fn(), groupBy: vi.fn().mockResolvedValue([]) },
+    podcastEntry: { count: vi.fn(), groupBy: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
   const authService = {
     revokeAllSessions: vi.fn(),
@@ -140,9 +142,15 @@ function makeController() {
     xp,
     accountDeletion,
     scheduledDeletions,
-    new AdminUsersService(prisma, {
-      connectedUserIds: vi.fn().mockResolvedValue(new Set(["user-1"])),
-    } as unknown as EventsGateway),
+    new AdminUsersService(
+      prisma,
+      {
+        connectedUserIds: vi.fn().mockResolvedValue(new Set(["user-1"])),
+      } as unknown as EventsGateway,
+      {
+        listRunningImports: vi.fn().mockReturnValue([]),
+      } as unknown as ImportJobService,
+    ),
   );
   return {
     controller,
@@ -383,7 +391,7 @@ describe("AdminUsersController.listUsers columns, filters and sorting", () => {
     const [row] = (await controller.listUsers()).items;
 
     expect(row).toMatchObject({
-      libraryCounts: { media: 12, games: 0, books: 3, music: 0 },
+      libraryCounts: { media: 12, games: 0, books: 3, music: 0, podcasts: 0 },
       enabledDomains: ["MEDIA", "BOOKS"],
       secondFactors: ["TOTP", "WEBAUTHN"],
       onboarded: false,
@@ -436,7 +444,7 @@ describe("AdminUsersController.listUsers columns, filters and sorting", () => {
     );
   });
 
-  it("ranks by library size across the four domains before paginating", async () => {
+  it("ranks by library size across every domain before paginating", async () => {
     const { controller, prisma } = makeController();
     (prisma.user.findMany as Mock)
       .mockResolvedValueOnce([
@@ -525,6 +533,7 @@ describe("AdminUsersController.getUserLibraryStats", () => {
     (prisma.gameEntry.count as Mock).mockResolvedValue(4);
     (prisma.bookEntry.count as Mock).mockResolvedValue(6);
     (prisma.musicEntry.count as Mock).mockResolvedValue(1);
+    (prisma.podcastEntry.count as Mock).mockResolvedValue(2);
 
     await expect(controller.getUserLibraryStats("user-2")).resolves.toEqual({
       movies: 3,
@@ -533,7 +542,8 @@ describe("AdminUsersController.getUserLibraryStats", () => {
       games: 4,
       books: 6,
       music: 1,
-      total: 21,
+      podcasts: 2,
+      total: 23,
     });
 
     expect(prisma.mediaEntry.count).toHaveBeenCalledWith({

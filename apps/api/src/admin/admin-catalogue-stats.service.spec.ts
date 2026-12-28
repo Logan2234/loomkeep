@@ -19,10 +19,12 @@ function make(mediaCount = 100) {
     gameItem: itemDelegate(),
     bookItem: itemDelegate(),
     musicItem: itemDelegate(),
+    podcastItem: itemDelegate(),
     mediaEntry: { groupBy: vi.fn().mockResolvedValue([]) },
     gameEntry: { groupBy: vi.fn().mockResolvedValue([]) },
     bookEntry: { groupBy: vi.fn().mockResolvedValue([]) },
     musicEntry: { groupBy: vi.fn().mockResolvedValue([]) },
+    podcastEntry: { groupBy: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
 
   return { service: new AdminCatalogueStatsService(prisma), prisma };
@@ -39,6 +41,7 @@ describe("AdminCatalogueStatsService", () => {
       "GAMES",
       "BOOKS",
       "MUSIC",
+      "PODCASTS",
     ]);
   });
 

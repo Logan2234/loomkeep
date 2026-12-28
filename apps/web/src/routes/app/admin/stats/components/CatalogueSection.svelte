@@ -4,10 +4,7 @@
   import StatsCard from "./StatsCard.svelte";
   import type { AdminCatalogueSectionDto } from "#lib/api/generated/contracts.js";
   import RankBars from "#lib/stats/RankBars.svelte";
-  import {
-    STATS_DOMAIN_COLOR_VAR,
-    STATS_DOMAIN_LABEL,
-  } from "#lib/stats/stats-domain.js";
+  import { DOMAINS } from "#lib/constants/domains.js";
   import { formatNumber, formatPercent } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import Sparkline from "./Sparkline.svelte";
@@ -24,7 +21,7 @@
     return stats.popular.map((w) => ({
       label:
         (seen.get(w.title) ?? 0) > 1
-          ? `${w.title} (${STATS_DOMAIN_LABEL[w.domain]})`
+          ? `${w.title} (${DOMAINS[w.domain].label})`
           : w.title,
       value: w.entries,
     }));
@@ -60,8 +57,8 @@
               <td class="px-2 py-2">
                 <span
                   class="rounded bg-transparent px-0 py-0.5 font-sans text-xs text-[0.9375rem] font-semibold"
-                  style="color:{STATS_DOMAIN_COLOR_VAR[row.domain]}">
-                  {STATS_DOMAIN_LABEL[row.domain]}
+                  style="color:{DOMAINS[row.domain].accent}">
+                  {DOMAINS[row.domain].label}
                 </span>
               </td>
               <td
@@ -79,7 +76,7 @@
               <td class="w-24 px-2 py-2">
                 <Sparkline
                   points={row.growth}
-                  color={STATS_DOMAIN_COLOR_VAR[row.domain]} />
+                  color={DOMAINS[row.domain].accent} />
               </td>
             </tr>
           {/each}

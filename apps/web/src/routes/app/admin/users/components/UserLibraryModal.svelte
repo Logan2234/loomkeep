@@ -10,6 +10,7 @@
     GAME_STATUS_LABELS,
     MEDIA_STATUS_META,
     MUSIC_STATUS_LABELS,
+    PODCAST_STATUS_LABELS,
   } from "#lib/constants/status-labels.js";
   import {
     DATE_LONG_OPTIONS,
@@ -49,12 +50,14 @@
           ? BOOK_STATUS_LABELS
           : kind === "music"
             ? MUSIC_STATUS_LABELS
-            : Object.fromEntries(
-                Object.entries(MEDIA_STATUS_META).map(([key, meta]) => [
-                  key,
-                  meta.label,
-                ]),
-              );
+            : kind === "podcasts"
+              ? PODCAST_STATUS_LABELS
+              : Object.fromEntries(
+                  Object.entries(MEDIA_STATUS_META).map(([key, meta]) => [
+                    key,
+                    meta.label,
+                  ]),
+                );
     return labels[status] ?? status;
   }
 </script>

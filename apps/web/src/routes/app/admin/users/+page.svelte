@@ -229,6 +229,7 @@
     { domain: Domain.GAMES, count: "games" },
     { domain: Domain.BOOKS, count: "books" },
     { domain: Domain.MUSIC, count: "music" },
+    { domain: Domain.PODCASTS, count: "podcasts" },
   ] as const;
   const libraryTotal = (u: AdminUserDto) =>
     DOMAIN_KEYS.reduce((sum, d) => sum + u.libraryCounts[d.count], 0);

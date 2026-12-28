@@ -6,5 +6,6 @@ export class AdminUserLibraryStatsResponseDto {
   games!: number;
   books!: number;
   music!: number;
+  podcasts!: number;
   total!: number;
 }

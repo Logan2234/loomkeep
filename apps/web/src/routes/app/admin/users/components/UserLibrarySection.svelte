@@ -57,6 +57,11 @@
             label: m.common_albums(),
             value: libraryStats.music,
           },
+          {
+            kind: "podcasts",
+            label: m.common_Podcasts(),
+            value: libraryStats.podcasts,
+          },
         ] satisfies {
           kind: AdminUserLibraryKind;
           label: string;
@@ -81,7 +86,7 @@
 {#if libraryStatsQuery.loading}
   <div class="skeleton h-24 rounded-xl"></div>
 {:else if libraryStats}
-  <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
+  <div class="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
     {#each libraryTiles as stat (stat.kind)}
       <button
         type="button"
@@ -154,7 +159,9 @@
             <span
               class="h-2.5 w-2.5 shrink-0 rounded-full {run.status === 'FAILURE'
                 ? 'bg-danger'
-                : 'bg-success'}">
+                : run.status === 'RUNNING'
+                  ? 'bg-btn animate-pulse motion-reduce:animate-none'
+                  : 'bg-success'}">
             </span>
 
             <span class="min-w-0 flex-1">
@@ -163,19 +170,23 @@
                   run.sourceId}
               </span>
               <span class="text-soft text-sm">
-                {run.status === "FAILURE"
-                  ? m.admin_user_import_failed({
-                      count: formatNumber(run.itemCount),
-                    })
-                  : m.admin_user_import_done({
-                      count: formatNumber(run.itemCount),
-                    })}
+                {run.status === "RUNNING"
+                  ? m.admin_jobs_running()
+                  : run.status === "FAILURE"
+                    ? m.admin_user_import_failed({
+                        count: formatNumber(run.itemCount),
+                      })
+                    : m.admin_user_import_done({
+                        count: formatNumber(run.itemCount),
+                      })}
               </span>
             </span>
 
-            <span class="text-soft text-sm whitespace-nowrap">
-              {formatDate(run.finishedAt, DATE_MEDIUM_OPTIONS)}
-            </span>
+            {#if run.finishedAt}
+              <span class="text-soft text-sm whitespace-nowrap">
+                {formatDate(run.finishedAt, DATE_MEDIUM_OPTIONS)}
+              </span>
+            {/if}
           </li>
         {/each}
       </ul>

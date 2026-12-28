@@ -18,6 +18,7 @@ export class AdminUserLibraryCountsResponseDto {
   games!: number;
   books!: number;
   music!: number;
+  podcasts!: number;
 }
 
 export class AdminUserResponseDto {

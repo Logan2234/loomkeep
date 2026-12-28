@@ -1,8 +1,8 @@
-import type { StatsDomain } from "@loomkeep/shared/contracts";
+import type { Domain } from "@loomkeep/shared/enums";
 import { TrendPointResponseDto } from "./trend-point-response.dto";
 
 export class AdminCacheDomainRowResponseDto {
-  domain!: StatsDomain;
+  domain!: Domain;
 
   /** Cached items for that domain. */
   items!: number;
@@ -20,7 +20,7 @@ export class AdminCacheDomainRowResponseDto {
 
 /** A cached work ranked by how many library entries reference it. */
 export class AdminPopularWorkResponseDto {
-  domain!: StatsDomain;
+  domain!: Domain;
   title!: string;
   entries!: number;
 }

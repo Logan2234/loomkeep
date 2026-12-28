@@ -48,6 +48,7 @@ export const ADMIN_USER_LIBRARY_KINDS = [
   "games",
   "books",
   "music",
+  "podcasts",
 ] as const;
 
 export type AdminUserLibraryKind = (typeof ADMIN_USER_LIBRARY_KINDS)[number];

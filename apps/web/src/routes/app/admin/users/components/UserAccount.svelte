@@ -39,6 +39,10 @@
     detail.imports.filter((run) => run.status === "FAILURE").length,
   );
 
+  const runningImport = $derived(
+    detail.imports.some((run) => run.status === "RUNNING"),
+  );
+
   // One part at a time, kept in the address.
 
   type Part = "account" | "library" | "security" | "preferences" | "social";
@@ -102,9 +106,11 @@
       tone={failedImports ? "danger" : "plain"}
       hint={failedImports
         ? m.admin_user_imports_failed({ count: failedImports })
-        : detail.imports.length
-          ? m.admin_user_import_all_done()
-          : undefined} />
+        : runningImport
+          ? m.admin_jobs_running()
+          : detail.imports.length
+            ? m.admin_user_import_all_done()
+            : undefined} />
     {#if appConfig.gamificationEnabled}
       <div class="max-lg:col-span-2">
         <OverviewFigure
