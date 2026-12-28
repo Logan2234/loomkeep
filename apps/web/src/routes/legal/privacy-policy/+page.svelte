@@ -15,7 +15,7 @@
   </header>
 
   <article class="legal-document">
-    <p><em>Dernière mise à jour : 26/12/2026</em></p>
+    <p><em>Dernière mise à jour : 28/12/2026</em></p>
     <p>
       La présente politique explique comment Loomkeep traite les données
       personnelles des utilisateurs de l'instance officielle accessible à
@@ -260,6 +260,11 @@
             </td><td>Consentement lorsque requis</td>
           </tr>
           <tr>
+            <td>Retours et assistance</td><td>
+              identifiant, nom d'affichage, adresse e-mail, messages
+            </td><td>Intérêt légitime</td>
+          </tr>
+          <tr>
             <td>Newsletter</td><td>
               adresse e-mail et préférence correspondante
             </td><td>Consentement</td>
@@ -346,6 +351,28 @@
       sont transmises se limitent à l'adresse e-mail du destinataire et au
       contenu de l'e-mail (sujet, texte) — aucune autre donnée du compte ne lui
       est communiquée.
+    </p>
+    <h3>Retours et assistance</h3>
+    <p>
+      Le widget de retours et le site <strong>feedback.loomkeep.app</strong>
+      reposent sur <strong>Quackback</strong>, un outil auto-hébergé sur la même
+      infrastructure que Loomkeep. Dans l'application, le widget n'est chargé
+      que pour un utilisateur connecté, qui peut le masquer depuis les
+      paramètres.
+    </p>
+    <p>
+      Lorsque l'adresse e-mail du compte est vérifiée, le widget transmet à
+      Quackback l'identifiant du compte, le nom d'affichage et l'adresse e-mail,
+      afin de savoir qui écrit et de pouvoir répondre. S'y ajoute ce que
+      l'utilisateur publie ou envoie lui-même (messages, idées, commentaires,
+      votes).
+    </p>
+    <p>
+      La suppression du compte Loomkeep n'efface pas automatiquement ces données
+      : leur suppression peut être demandée à
+      <a href="mailto:contact@loomkeep.app" class="link-accent">
+        contact@loomkeep.app
+      </a>.
     </p>
     <h3>Données de catalogue</h3>
     <p>

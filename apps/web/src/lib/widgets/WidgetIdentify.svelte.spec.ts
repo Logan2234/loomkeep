@@ -12,11 +12,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SidePanel from "../ui/SidePanel.svelte";
 import WidgetIdentify from "./WidgetIdentify.svelte";
 
-const instance = vi.hoisted(() => ({ hosted: false }));
-vi.mock("#lib/shell/hosted.js", () => ({
-  isHostedInstance: () => instance.hosted,
-}));
-
 vi.mock("$app/env/public", () => ({
   PUBLIC_QUACKBACK_URL: "https://feedback.example.com/",
 }));
@@ -34,7 +29,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  instance.hosted = false;
   delete window.Quackback;
   layout.compact = true;
   auth.user = null;
@@ -111,14 +105,13 @@ describe("WidgetIdentify", () => {
     expect(lastCommand()).toBe("showLauncher");
   });
 
-  it("identifies the administrator of loomkeep.app to the feedback board", async () => {
+  it("identifies an account with a proven address to the feedback board", async () => {
     server.use(
       http.get(apiUrl("/users/me/widget-token"), () =>
         HttpResponse.json({ ssoToken: "signed" }),
       ),
     );
-    instance.hosted = true;
-    auth.user = { ...auth.user!, role: "ADMIN" };
+    auth.user = { ...auth.user!, emailVerified: true };
     renderWithQuery(WidgetIdentify, {});
 
     await waitFor(() =>
@@ -128,27 +121,20 @@ describe("WidgetIdentify", () => {
     );
   });
 
-  it.each([
-    { role: "USER" as const, hosted: true },
-    { role: "ADMIN" as const, hosted: false },
-  ])(
-    "leaves the widget anonymous ($role, hosted: $hosted)",
-    async ({ role, hosted }) => {
-      const asked = vi.fn();
-      server.use(
-        http.get(apiUrl("/users/me/widget-token"), () => {
-          asked();
-          return HttpResponse.json({ ssoToken: "signed" });
-        }),
-      );
-      instance.hosted = hosted;
-      auth.user = { ...auth.user!, role };
-      renderWithQuery(WidgetIdentify, {});
-      await new Promise((resolve) => setTimeout(resolve, 50));
+  it("leaves the widget anonymous while the address is unproven", async () => {
+    const asked = vi.fn();
+    server.use(
+      http.get(apiUrl("/users/me/widget-token"), () => {
+        asked();
+        return HttpResponse.json({ ssoToken: "signed" });
+      }),
+    );
+    auth.user = { ...auth.user!, emailVerified: false };
+    renderWithQuery(WidgetIdentify, {});
+    await new Promise((resolve) => setTimeout(resolve, 50));
 
-      expect(asked).not.toHaveBeenCalled();
-    },
-  );
+    expect(asked).not.toHaveBeenCalled();
+  });
 
   it("forgets the identity on the board when signing out", () => {
     renderWithQuery(WidgetIdentify, {});

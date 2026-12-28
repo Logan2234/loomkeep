@@ -83,7 +83,7 @@ describe("UsersController — delegation to UsersService", () => {
   it("getWidgetToken", () => {
     const { controller, users } = makeController();
     void controller.getWidgetToken(payload);
-    expect(users.getWidgetToken).toHaveBeenCalledWith(userId, payload.email);
+    expect(users.getWidgetToken).toHaveBeenCalledWith(userId);
   });
 
   it("getAvatar streams the resolved buffer with the public-image headers", async () => {

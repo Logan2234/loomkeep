@@ -41,6 +41,8 @@ started is not reconstructed.
 
 ### Other changes
 
+- With a verified email address, you no longer write anonymously in the
+  feedback widget: your name and address come with your message.
 - Achievement medals are redrawn: an outline per tier, a colour per family, a
   picture of its own for each achievement. On the profile they tilt under the
   pointer again, and your free places offer achievements you already earned.
