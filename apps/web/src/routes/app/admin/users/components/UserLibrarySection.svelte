@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isDomainOffered } from "#lib/work/domain-availability.js";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { AdminUserDetailDto } from "#lib/api/generated/contracts.js";
   import { getAdminUserLibraryStats } from "#lib/api/client.js";
@@ -12,6 +13,7 @@
     formatNumber,
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { Domain } from "@loomkeep/shared/enums";
   import {
     IMPORT_SOURCE_NAMES,
     type AdminUserLibraryKind,
@@ -38,30 +40,57 @@
 
   const libraryTiles = $derived(
     libraryStats
-      ? ([
-          {
-            kind: "movies",
-            label: m.media_movies(),
-            value: libraryStats.movies,
-          },
-          {
-            kind: "series",
-            label: m.media_series_plural(),
-            value: libraryStats.series,
-          },
-          { kind: "anime", label: m.media_anime(), value: libraryStats.anime },
-          { kind: "games", label: m.common_Games(), value: libraryStats.games },
-          { kind: "books", label: m.common_Books(), value: libraryStats.books },
-          {
-            kind: "music",
-            label: m.common_albums(),
-            value: libraryStats.music,
-          },
-        ] satisfies {
-          kind: AdminUserLibraryKind;
-          label: string;
-          value: number;
-        }[])
+      ? (
+          [
+            {
+              kind: "movies",
+              domain: Domain.MEDIA,
+              label: m.media_movies(),
+              value: libraryStats.movies,
+            },
+            {
+              kind: "series",
+              domain: Domain.MEDIA,
+              label: m.media_series_plural(),
+              value: libraryStats.series,
+            },
+            {
+              kind: "anime",
+              domain: Domain.MEDIA,
+              label: m.media_anime(),
+              value: libraryStats.anime,
+            },
+            {
+              kind: "games",
+              domain: Domain.GAMES,
+              label: m.common_Games(),
+              value: libraryStats.games,
+            },
+            {
+              kind: "books",
+              domain: Domain.BOOKS,
+              label: m.common_Books(),
+              value: libraryStats.books,
+            },
+            {
+              kind: "music",
+              domain: Domain.MUSIC,
+              label: m.common_albums(),
+              value: libraryStats.music,
+            },
+            {
+              kind: "podcasts",
+              domain: Domain.PODCASTS,
+              label: m.common_Podcasts(),
+              value: libraryStats.podcasts,
+            },
+          ] satisfies {
+            kind: AdminUserLibraryKind;
+            domain: Domain;
+            label: string;
+            value: number;
+          }[]
+        ).filter(({ domain }) => isDomainOffered(domain))
       : [],
   );
 </script>
@@ -81,7 +110,8 @@
 {#if libraryStatsQuery.loading}
   <div class="skeleton h-24 rounded-xl"></div>
 {:else if libraryStats}
-  <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
+  <div
+    class="grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))]">
     {#each libraryTiles as stat (stat.kind)}
       <button
         type="button"
@@ -154,7 +184,9 @@
             <span
               class="h-2.5 w-2.5 shrink-0 rounded-full {run.status === 'FAILURE'
                 ? 'bg-danger'
-                : 'bg-success'}">
+                : run.status === 'RUNNING'
+                  ? 'bg-btn animate-pulse motion-reduce:animate-none'
+                  : 'bg-success'}">
             </span>
 
             <span class="min-w-0 flex-1">
@@ -163,19 +195,23 @@
                   run.sourceId}
               </span>
               <span class="text-soft text-sm">
-                {run.status === "FAILURE"
-                  ? m.admin_user_import_failed({
-                      count: formatNumber(run.itemCount),
-                    })
-                  : m.admin_user_import_done({
-                      count: formatNumber(run.itemCount),
-                    })}
+                {run.status === "RUNNING"
+                  ? m.admin_jobs_running()
+                  : run.status === "FAILURE"
+                    ? m.admin_user_import_failed({
+                        count: formatNumber(run.itemCount),
+                      })
+                    : m.admin_user_import_done({
+                        count: formatNumber(run.itemCount),
+                      })}
               </span>
             </span>
 
-            <span class="text-soft text-sm whitespace-nowrap">
-              {formatDate(run.finishedAt, DATE_MEDIUM_OPTIONS)}
-            </span>
+            {#if run.finishedAt}
+              <span class="text-soft text-sm whitespace-nowrap">
+                {formatDate(run.finishedAt, DATE_MEDIUM_OPTIONS)}
+              </span>
+            {/if}
           </li>
         {/each}
       </ul>

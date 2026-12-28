@@ -26,6 +26,9 @@ import type {
  */
 const GROWTH_PERIOD = "week" as const;
 
+/** Unlike member statistics, the catalogue also counts podcasts. */
+type CatalogueDomain = StatsDomain | typeof Domain.PODCASTS;
+
 /** One cached-item reference tally: how many library entries point at each item. */
 interface DomainReferences extends DomainReferenceCounts {
   /** Item id → entry count, for the items that lead the ranking. */
@@ -50,11 +53,12 @@ export class AdminCatalogueStatsService {
     const now = new Date();
     const starts = trendBucketStarts(GROWTH_PERIOD, now);
 
-    const [media, games, books, music, refs] = await Promise.all([
+    const [media, games, books, music, podcasts, refs] = await Promise.all([
       this.mediaRow(starts),
       this.domainRow(Domain.GAMES, this.prisma.gameItem, starts),
       this.domainRow(Domain.BOOKS, this.prisma.bookItem, starts),
       this.domainRow(Domain.MUSIC, this.prisma.musicItem, starts),
+      this.domainRow(Domain.PODCASTS, this.prisma.podcastItem, starts),
       this.references(),
     ]);
 
@@ -64,7 +68,7 @@ export class AdminCatalogueStatsService {
 
     return {
       generatedAt: now.toISOString(),
-      byDomain: [media, games, books, music],
+      byDomain: [media, games, books, music, podcasts],
       popular: rankPopularWorks(await this.popularWorks(refs)),
       sharedPercent,
       orphanCount,
@@ -76,7 +80,7 @@ export class AdminCatalogueStatsService {
    * null: only MEDIA has a refresh TTL to be stale against (see mediaRow).
    */
   private async domainRow(
-    domain: StatsDomain,
+    domain: CatalogueDomain,
     model: CachedItemDelegate,
     starts: Date[],
   ): Promise<AdminCacheDomainRowResponseDto> {
@@ -122,21 +126,26 @@ export class AdminCatalogueStatsService {
    * questions at once (popularity ranking, mutualisation, orphans), which is
    * why it isn't folded into the per-domain rows above.
    */
-  private async references(): Promise<Record<StatsDomain, DomainReferences>> {
+  private async references(): Promise<
+    Record<CatalogueDomain, DomainReferences>
+  > {
     const [
       mediaItems,
       gameItems,
       bookItems,
       musicItems,
+      podcastItems,
       mediaGroups,
       gameGroups,
       bookGroups,
       musicGroups,
+      podcastGroups,
     ] = await Promise.all([
       this.prisma.mediaItem.count(),
       this.prisma.gameItem.count(),
       this.prisma.bookItem.count(),
       this.prisma.musicItem.count(),
+      this.prisma.podcastItem.count(),
       this.prisma.mediaEntry.groupBy({
         by: ["mediaItemId"],
         _count: { _all: true },
@@ -151,6 +160,10 @@ export class AdminCatalogueStatsService {
       }),
       this.prisma.musicEntry.groupBy({
         by: ["musicItemId"],
+        _count: { _all: true },
+      }),
+      this.prisma.podcastEntry.groupBy({
+        by: ["podcastItemId"],
         _count: { _all: true },
       }),
     ]);
@@ -183,18 +196,25 @@ export class AdminCatalogueStatsService {
         musicItems,
         musicGroups.map((g) => ({ id: g.musicItemId, entries: g._count._all })),
       ),
+      [Domain.PODCASTS]: reduce(
+        podcastItems,
+        podcastGroups.map((g) => ({
+          id: g.podcastItemId,
+          entries: g._count._all,
+        })),
+      ),
     };
   }
 
   /** Resolves the per-domain leaders into titled rows for the mixed ranking. */
   private async popularWorks(
-    refs: Record<StatsDomain, DomainReferences>,
+    refs: Record<CatalogueDomain, DomainReferences>,
   ): Promise<AdminPopularWorkResponseDto[]> {
-    const ids = (domain: StatsDomain) => refs[domain].top.map((t) => t.id);
-    const entriesOf = (domain: StatsDomain, id: string) =>
+    const ids = (domain: CatalogueDomain) => refs[domain].top.map((t) => t.id);
+    const entriesOf = (domain: CatalogueDomain, id: string) =>
       refs[domain].top.find((t) => t.id === id)?.entries ?? 0;
 
-    const [media, games, books, music] = await Promise.all([
+    const [media, games, books, music, podcasts] = await Promise.all([
       this.prisma.mediaItem.findMany({
         where: { id: { in: ids(Domain.MEDIA) } },
         select: { id: true, title: true },
@@ -210,6 +230,10 @@ export class AdminCatalogueStatsService {
       this.prisma.musicItem.findMany({
         where: { id: { in: ids(Domain.MUSIC) } },
         select: { id: true, title: true, artists: true },
+      }),
+      this.prisma.podcastItem.findMany({
+        where: { id: { in: ids(Domain.PODCASTS) } },
+        select: { id: true, title: true },
       }),
     ]);
 
@@ -234,6 +258,11 @@ export class AdminCatalogueStatsService {
         domain: Domain.MUSIC,
         title: m.artists[0] ? `${m.artists[0]} — ${m.title}` : m.title,
         entries: entriesOf(Domain.MUSIC, m.id),
+      })),
+      ...podcasts.map((p) => ({
+        domain: Domain.PODCASTS,
+        title: p.title,
+        entries: entriesOf(Domain.PODCASTS, p.id),
       })),
     ];
   }

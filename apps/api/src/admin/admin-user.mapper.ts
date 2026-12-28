@@ -36,6 +36,7 @@ export const EMPTY_LIBRARY_COUNTS: AdminUserLibraryCountsResponseDto = {
   games: 0,
   books: 0,
   music: 0,
+  podcasts: 0,
 };
 
 /** One row of the admin users table, shared by the list and the account page. */

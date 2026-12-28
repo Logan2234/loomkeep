@@ -1,19 +1,21 @@
 <script lang="ts">
+  import { isDomainOffered } from "#lib/work/domain-availability.js";
   // "Catalogue & cache": what the on-demand cache holds, how fresh it is and
   // how much of it is actually shared between accounts.
   import StatsCard from "./StatsCard.svelte";
   import type { AdminCatalogueSectionDto } from "#lib/api/generated/contracts.js";
   import RankBars from "#lib/stats/RankBars.svelte";
-  import {
-    STATS_DOMAIN_COLOR_VAR,
-    STATS_DOMAIN_LABEL,
-  } from "#lib/stats/stats-domain.js";
+  import { DOMAINS } from "#lib/constants/domains.js";
   import { formatNumber, formatPercent } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import Sparkline from "./Sparkline.svelte";
   import StatFigure from "#lib/stats/StatFigure.svelte";
 
   let { stats }: { stats: AdminCatalogueSectionDto } = $props();
+
+  const rows = $derived(
+    stats.byDomain.filter((d) => isDomainOffered(d.domain) || d.items > 0),
+  );
 
   // Titles can collide across domains ("Dune" the film and the book), so the
   // domain disambiguates the duplicates rather than every row.
@@ -24,7 +26,7 @@
     return stats.popular.map((w) => ({
       label:
         (seen.get(w.title) ?? 0) > 1
-          ? `${w.title} (${STATS_DOMAIN_LABEL[w.domain]})`
+          ? `${w.title} (${DOMAINS[w.domain].label})`
           : w.title,
       value: w.entries,
     }));
@@ -55,13 +57,13 @@
           </tr>
         </thead>
         <tbody>
-          {#each stats.byDomain as row (row.domain)}
+          {#each rows as row (row.domain)}
             <tr class="border-border border-b last:border-0">
               <td class="px-2 py-2">
                 <span
                   class="rounded bg-transparent px-0 py-0.5 font-sans text-xs text-[0.9375rem] font-semibold"
-                  style="color:{STATS_DOMAIN_COLOR_VAR[row.domain]}">
-                  {STATS_DOMAIN_LABEL[row.domain]}
+                  style="color:{DOMAINS[row.domain].accent}">
+                  {DOMAINS[row.domain].label}
                 </span>
               </td>
               <td
@@ -79,7 +81,7 @@
               <td class="w-24 px-2 py-2">
                 <Sparkline
                   points={row.growth}
-                  color={STATS_DOMAIN_COLOR_VAR[row.domain]} />
+                  color={DOMAINS[row.domain].accent} />
               </td>
             </tr>
           {/each}

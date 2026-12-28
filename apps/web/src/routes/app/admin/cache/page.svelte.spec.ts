@@ -27,6 +27,9 @@ const item = (id: string, title: string, referenceCount: number) => ({
 it("leads to each work, and deletes only one nobody follows", async () => {
   let deleted: string | undefined;
   server.use(
+    http.get(apiUrl("/admin/stats/catalogue"), () =>
+      HttpResponse.json({ byDomain: [] }),
+    ),
     http.get(apiUrl("/admin/cache"), () =>
       HttpResponse.json({
         items: [item("1", "Alien", 3), item("2", "Brazil", 0)],

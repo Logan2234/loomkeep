@@ -1,11 +1,18 @@
 import { vi } from "vitest";
 import type { EventsGateway } from "../events/events.gateway";
+import type { ImportJobService } from "../import/import-job.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { AdminUsersService } from "./admin-users.service";
 
 const NOW = new Date("2026-11-22T12:00:00.000Z");
 
-function makeService(user: Record<string, unknown> | null) {
+function makeService(
+  user: Record<string, unknown> | null,
+  {
+    runningImports = [],
+    importRuns = [],
+  }: { runningImports?: object[]; importRuns?: object[] } = {},
+) {
   const list = () => ({ findMany: vi.fn().mockResolvedValue([]) });
   const entries = () => ({
     findMany: vi.fn().mockResolvedValue([]),
@@ -18,12 +25,13 @@ function makeService(user: Record<string, unknown> | null) {
     gameEntry: entries(),
     bookEntry: entries(),
     musicEntry: entries(),
+    podcastEntry: entries(),
     mfaRecoveryCode: { count: vi.fn().mockResolvedValue(7) },
     apiKey: list(),
     userDevice: list(),
     pushSubscription: list(),
     securityEvent: list(),
-    importRun: list(),
+    importRun: { findMany: vi.fn().mockResolvedValue(importRuns) },
     userAchievement: { count: vi.fn().mockResolvedValue(31) },
     listMember: { count: vi.fn().mockResolvedValue(2) },
     savedView: { count: vi.fn().mockResolvedValue(4) },
@@ -48,7 +56,10 @@ function makeService(user: Record<string, unknown> | null) {
   const events = {
     connectedUserIds: vi.fn().mockResolvedValue(new Set()),
   } as unknown as EventsGateway;
-  return new AdminUsersService(prisma, events);
+  const imports = {
+    listRunningImports: vi.fn().mockReturnValue(runningImports),
+  } as unknown as ImportJobService;
+  return new AdminUsersService(prisma, events, imports);
 }
 
 const USER = {
@@ -134,6 +145,36 @@ describe("AdminUsersService.detail", () => {
       blocking: 0,
       blockedBy: 0,
     });
+  });
+
+  // A commit's record reads as a failure until it ends (interrupted until
+  // proven otherwise), so a running one must come from the live job.
+  it("shows an import still running as running, not as failed", async () => {
+    const service = makeService(USER, {
+      runningImports: [
+        {
+          id: "live",
+          userId: "u1",
+          sourceId: "trakt",
+          itemCount: 0,
+          startedAt: "2026-11-22T11:00:00.000Z",
+        },
+        { id: "other", userId: "u2", sourceId: "steam" },
+      ],
+      importRuns: [],
+    });
+
+    const detail = await service.detail("u1", NOW);
+
+    expect(detail.imports).toEqual([
+      {
+        id: "live",
+        sourceId: "trakt",
+        status: "RUNNING",
+        itemCount: 0,
+        finishedAt: null,
+      },
+    ]);
   });
 
   it("answers 404 for an unknown account", async () => {

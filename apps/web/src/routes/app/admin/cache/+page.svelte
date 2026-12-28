@@ -1,10 +1,10 @@
 <script lang="ts">
+  import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { isDomainOffered } from "#lib/work/domain-availability.js";
   import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { AdminCacheItemDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
-
-  import { typedEntries } from "#lib/ui/object.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -16,6 +16,7 @@
     deleteAdminCacheItem,
     deleteAdminCacheOrphans,
     getAdminCache,
+    getAdminCatalogueStats,
     resyncAdminCacheItem,
     resyncAdminCacheStale,
   } from "#lib/api/client.js";
@@ -41,7 +42,7 @@
   import type { Domain } from "@loomkeep/shared/enums";
   import type { AdminCacheSort } from "@loomkeep/shared/contracts";
   import { onDestroy } from "svelte";
-  import { parseCacheFilters } from "./cache-filters";
+  import { cacheDomains, parseCacheFilters } from "./cache-filters";
 
   const SORT_OPTIONS: SelectOption<AdminCacheSort>[] = [
     { label: m.admin_cache_sort_stale(), value: "stale" },
@@ -50,15 +51,20 @@
   ];
 
   const domainIcon = (d: Domain): IconName => DOMAINS[d]?.icon ?? "tv";
-  const domainTabs = typedEntries(DOMAINS).map(([value, domain]) => ({
-    value: value,
-    label: domain.comingSoon
-      ? `${domain.label} · ${m.common_coming_soon()}`
-      : domain.label,
-    disabled: domain.comingSoon,
+  const catalogueQuery = createApiQuery(() => ({
+    key: keys.admin.catalogueStats(),
+    fetch: getAdminCatalogueStats,
   }));
+  const shownDomains = $derived(
+    cacheDomains(isDomainOffered, catalogueQuery.data?.byDomain ?? []),
+  );
+  const domainTabs = $derived(
+    shownDomains.map((value) => ({ value, label: DOMAINS[value].label })),
+  );
 
-  const filters = $derived(parseCacheFilters(page.url.searchParams));
+  const filters = $derived(
+    parseCacheFilters(page.url.searchParams, shownDomains),
+  );
   const activeDomain = $derived(filters.domain);
   const sort = $derived(filters.sort);
   const orphansOnly = $derived(filters.orphansOnly);

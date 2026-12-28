@@ -7,7 +7,7 @@ export class AdminUserLibraryEntryResponseDto {
   /** Client route to the work's page, null when the catalog id is unknown. */
   href!: string | null;
 
-  /** The entry's status in its own domain (EntryStatus, GameStatus, BookStatus or MusicStatus). */
+  /** The entry's status in its own domain (EntryStatus, GameStatus, BookStatus, MusicStatus or PodcastStatus). */
   status!: string;
   favorite!: boolean;
 

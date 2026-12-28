@@ -1,3 +1,4 @@
+import { Domain } from "@loomkeep/shared/enums";
 import { movieReleaseDates, movieReleaseInfo } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { addDays } from "../common/date.util";
@@ -7,6 +8,7 @@ import { toGameItemDto } from "../games/game-item.mapper";
 import { toMediaItemDto } from "../media/media-item.mapper";
 import { resolveWatchRegion } from "../media/watch-region.util";
 import { PrismaService } from "../prisma/prisma.service";
+import { DomainGateService } from "../users/domain-gate.service";
 import type { CalendarEntryResponseDto } from "./dto/calendar-entry-response.dto";
 
 /** How far ahead the calendar lists episodes: about six months. */
@@ -25,7 +27,10 @@ const MAX_EPISODES = 500;
  */
 @Injectable()
 export class CalendarService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly domainGate: DomainGateService,
+  ) {}
 
   /**
    * Upcoming local movie releases and episodes (air date today or later) of the series/anime the user
@@ -47,6 +52,8 @@ export class CalendarService {
         preferences: { select: { watchRegion: true } },
       },
     });
+    const domains = await this.domainGate.getEnabledDomains(userId);
+    const hasMedia = domains.includes(Domain.MEDIA);
     const watchRegion = user.preferences?.watchRegion ?? null;
     const translations = {
       where: { locale: user.locale },
@@ -58,47 +65,49 @@ export class CalendarService {
     // The instant the user's day began would be cut to its UTC date.
     const todayDate = new Date(`${today}T00:00:00.000Z`);
 
-    const episodes = await this.prisma.episode.findMany({
-      where: {
-        airDate: {
-          gte: todayDate,
-          lt: addDays(todayDate, EPISODE_WINDOW_DAYS),
-        },
-        season: {
-          mediaItem: {
-            entries: { some: { userId, status: { not: "DROPPED" } } },
+    const episodes = hasMedia
+      ? await this.prisma.episode.findMany({
+          where: {
+            airDate: {
+              gte: todayDate,
+              lt: addDays(todayDate, EPISODE_WINDOW_DAYS),
+            },
+            season: {
+              mediaItem: {
+                entries: { some: { userId, status: { not: "DROPPED" } } },
+              },
+            },
           },
-        },
-      },
-      // Episodes sharing an air date (a binge drop) need a total order, or
-      // Postgres returns them in any order: group by show, then S/E ascending.
-      orderBy: [
-        { airDate: "asc" },
-        { season: { mediaItemId: "asc" } },
-        { season: { number: "asc" } },
-        { number: "asc" },
-      ],
-      take: MAX_EPISODES,
-      include: {
-        translations,
-        season: {
+          // Episodes sharing an air date (a binge drop) need a total order, or
+          // Postgres returns them in any order: group by show, then S/E ascending.
+          orderBy: [
+            { airDate: "asc" },
+            { season: { mediaItemId: "asc" } },
+            { season: { number: "asc" } },
+            { number: "asc" },
+          ],
+          take: MAX_EPISODES,
           include: {
-            mediaItem: {
+            translations,
+            season: {
               include: {
-                externalIds: true,
-                translations,
-                // Unique per (userId, mediaItemId), and guaranteed to exist
-                // by the `where` above — this is the user's tracked entry.
-                entries: {
-                  where: { userId },
-                  select: { id: true, episodeAlertsMuted: true },
+                mediaItem: {
+                  include: {
+                    externalIds: true,
+                    translations,
+                    // Unique per (userId, mediaItemId), and guaranteed to exist
+                    // by the `where` above — this is the user's tracked entry.
+                    entries: {
+                      where: { userId },
+                      select: { id: true, episodeAlertsMuted: true },
+                    },
+                  },
                 },
               },
             },
           },
-        },
-      },
-    });
+        })
+      : [];
 
     const behind = await this.episodesBehind(
       userId,
@@ -126,9 +135,15 @@ export class CalendarService {
         airDate: episode.airDate!.toISOString(),
       }),
     );
-    const movies = await this.moviesStillToRelease(userId, today, user.locale);
-    const gameEntries = await this.calendarGames(userId, today);
-    const albumEntries = await this.calendarAlbums(userId, today);
+    const movies = hasMedia
+      ? await this.moviesStillToRelease(userId, today, user.locale)
+      : [];
+    const gameEntries = domains.includes(Domain.GAMES)
+      ? await this.calendarGames(userId, today)
+      : [];
+    const albumEntries = domains.includes(Domain.MUSIC)
+      ? await this.calendarAlbums(userId, today)
+      : [];
     const movieEntries: CalendarEntryResponseDto[] = movies.flatMap((entry) => {
       const region = resolveWatchRegion(
         watchRegion ?? entry.movieReleaseRegion ?? undefined,
@@ -223,7 +238,6 @@ export class CalendarService {
       where: {
         userId,
         status: { not: "DROPPED" },
-        user: { enabledDomains: { has: "GAMES" } },
         gameItem: {
           releaseDatePrecision: { in: ["DAY", "MONTH"] },
           releaseDate: { gte: new Date(`${today}T00:00:00.000Z`) },
@@ -260,7 +274,6 @@ export class CalendarService {
       where: {
         userId,
         status: { not: "DROPPED" },
-        user: { enabledDomains: { has: "MUSIC" } },
         musicItem: {
           releaseDatePrecision: { in: ["DAY", "MONTH"] },
           releaseDate: { gte: new Date(`${today}T00:00:00.000Z`) },

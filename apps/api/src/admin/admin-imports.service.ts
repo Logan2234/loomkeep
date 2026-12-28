@@ -93,10 +93,19 @@ export class AdminImportsService {
    * scrolls or filters.
    */
   async summary(): Promise<AdminImportSummaryResponseDto> {
+    // A running commit already reads as a failure in its record.
+    const finished = {
+      id: { notIn: this.imports.listRunningImports().map((r) => r.id) },
+    };
     const [success, failure, bySource] = await Promise.all([
-      this.prisma.importRun.count({ where: { status: "SUCCESS" } }),
-      this.prisma.importRun.count({ where: { status: "FAILURE" } }),
+      this.prisma.importRun.count({
+        where: { ...finished, status: "SUCCESS" },
+      }),
+      this.prisma.importRun.count({
+        where: { ...finished, status: "FAILURE" },
+      }),
       this.prisma.importRun.groupBy({
+        where: finished,
         by: ["sourceId"],
         _count: { _all: true },
         _sum: { itemCount: true },

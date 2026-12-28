@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isDomainOffered } from "#lib/work/domain-availability.js";
   import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
 
@@ -89,7 +90,15 @@
   const exportingCsv = (domain: Domain) =>
     csvExportMut.loading && csvExportMut.variables?.domain === domain;
 
-  const exportableDomains = CSV_DOMAINS.filter((d) => !d.comingSoon);
+  // A domain the instance closed stays listed while it still holds works:
+  // they remain the member's to take away.
+  const exportableDomains = $derived(
+    CSV_DOMAINS.filter(
+      (d) =>
+        !d.comingSoon &&
+        (isDomainOffered(d.domain) || (counts[d.domain] ?? 0) > 0),
+    ),
+  );
   const plannedDomains = CSV_DOMAINS.filter((d) => d.comingSoon)
     .map((d) => d.label)
     .join(", ");

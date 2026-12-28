@@ -20,14 +20,6 @@ export const STATS_DOMAIN_LABEL: Record<StatsDomain, string> = {
   },
 };
 
-// CSS var name (see app.css) carrying this domain's validated stat hue.
-export const STATS_DOMAIN_COLOR_VAR: Record<StatsDomain, string> = {
-  MEDIA: DOMAINS.MEDIA.accent,
-  GAMES: DOMAINS.GAMES.accent,
-  BOOKS: DOMAINS.BOOKS.accent,
-  MUSIC: DOMAINS.MUSIC.accent,
-};
-
 // The shared status funnel (dim to-do → amber in-progress → green done → red
 // dropped), shown when the overview is filtered to a single domain.
 export const STATUS_BUCKET_ORDER: StatsStatusBucket[] = [

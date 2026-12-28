@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import type { Snippet } from "svelte";
   import { fade } from "svelte/transition";
   import type {
@@ -28,7 +29,9 @@
   }));
   const overview = $derived(overviewQuery.data);
 
-  const shownDomains = $derived<Domain[]>(auth.user?.enabledDomains ?? []);
+  const shownDomains = $derived<Domain[]>(
+    (auth.user?.enabledDomains ?? []).filter(isDomainEnabled),
+  );
   const reduced = prefersReducedMotion();
 
   function domainNames(group: ReachGroup): string {

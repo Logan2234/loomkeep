@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isDomainOffered } from "#lib/work/domain-availability.js";
   import { hasMfa, recoveryCodesLow } from "#lib/auth/mfa-status.js";
   import { CADENCE_LABELS } from "#lib/constants/cadence-labels.js";
   import { MediaQuery } from "svelte/reactivity";
@@ -103,8 +104,8 @@
       : undefined,
     domains: auth.user
       ? m.settings_preview_domains({
-          count: auth.user.enabledDomains.length,
-          total: DOMAIN_IDS.length,
+          count: auth.user.enabledDomains.filter(isDomainOffered).length,
+          total: DOMAIN_IDS.filter(isDomainOffered).length,
         })
       : undefined,
     communications: auth.user

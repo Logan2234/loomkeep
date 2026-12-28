@@ -14,6 +14,21 @@ started is not reconstructed.
 
 ## [Unreleased]
 
+### Added
+
+- The list of conversations shows when a friend is typing and whether your last
+  message was seen, and offers each conversation's actions on hover.
+
+### Fixed
+
+- Podcasts now appear in the admin's domain filter, account libraries and
+  catalogue statistics.
+- A domain the instance doesn't offer no longer shows in the calendar, the
+  privacy settings, the export list, the data sources page or the admin's domain
+  lists. The admin cache keeps it while items of it remain.
+- An import still running no longer shows as failed on the admin's account page
+  and import figures.
+
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 
 ### Breaking changes
