@@ -75,8 +75,10 @@ started is not reconstructed.
 - Film, series and game genres are in your language on the stats page and on a
   work's page. On a phone, the viewing-hours charts fit the screen, and a tap on
   the map of countries shows its figures.
-- The calendar names shows and episodes in your language when a translation
-  exists, as the rest of the app does.
+- The calendar, release alerts and emails, the paused series reminder, the
+  statistics, "On this day", the release feed and the Android app's latest
+  additions widget name films, shows and episodes in your language when a
+  translation exists, as the rest of the app does.
 - One logo everywhere, the one the app already wears: browser tab, installed
   app, Android icon, launch screen, notifications and widgets, docs and shared
   links.

@@ -120,6 +120,34 @@ describe("ReleaseScanService · sequel announcements", () => {
     });
   });
 
+  it("names the film and its saga in each finisher's language", async () => {
+    const { service, mail } = makeService({
+      announced: [
+        {
+          ...DUNE_3,
+          saga: {
+            title: "Dune Collection",
+            translations: [
+              {
+                locale: "fr",
+                title: "Dune - Saga",
+                memberTitles: { "1170608": "Dune : Troisième partie" },
+              },
+            ],
+          },
+        },
+      ],
+      recipients: [fan("u1", { SAGA_SEQUEL_ANNOUNCED: { email: true } })],
+    });
+
+    await service.scanAll();
+
+    expect(mail.send.mock.calls[0].slice(2, 4)).toEqual([
+      "Dune : Troisième partie",
+      "Dune - Saga",
+    ]);
+  });
+
   it("emails those who switched the email on", async () => {
     const { service, mail } = makeService({
       recipients: [fan("u1", { SAGA_SEQUEL_ANNOUNCED: { email: true } })],

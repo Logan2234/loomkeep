@@ -101,7 +101,7 @@ describe("In-progress series (e2e)", () => {
     const waiting = await seedSeries(3, 3, "PLANNED", 1);
 
     const paused = (
-      await app.get(PausedReminderService).pausedWorks(userId, now)
+      await app.get(PausedReminderService).pausedWorks(userId, now, "en")
     ).map((w) => w.title);
     expect(paused).toContain(started);
     expect(paused).not.toContain(finished);
