@@ -8,22 +8,30 @@
   // rather than unconditionally in app.html so an anonymous visitor to the
   // landing page never pulls in a third-party iframe.
   //
-  // "identify" (Quackback's "Verified identity only" mode, trusting our
-  // signed SSO token instead of asking the visitor to type their own email)
-  // is disabled for now: calling it re-authenticates the user against
-  // Quackback on every widget mount, and Quackback's own "new sign-in from a
-  // new device" security email fires far too often as a result (their
-  // per-team toggle for that notification doesn't cover SSO-identified
-  // portal users, only team/admin accounts). Re-enable once that's fixed
-  // upstream or worked around.
+  // "identify" tells Quackback who is writing, through a token the API signs.
+  // Only tried on loomkeep.app's own administrator for now: Quackback mails a
+  // "new sign-in from a new device" alert that each identify seemed to trigger,
+  // so the count has to be checked before doing it for everyone.
   import { browser } from "$app/env";
+  import { untrack } from "svelte";
+  import { getWidgetToken } from "#lib/api/auth.js";
+  import { createApiMutation } from "#lib/api/mutation.svelte.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
   import {
     cornerLaunchersHidden,
     feedbackBoardUrl,
     feedbackLauncherWanted,
   } from "#lib/shell/corner-launchers.svelte.js";
+  import { isHostedInstance } from "#lib/shell/hosted.js";
 
   const wanted = $derived(feedbackLauncherWanted());
+  const identified = $derived(auth.isAdmin && isHostedInstance());
+
+  // Silent on failure: the widget then stays anonymous, as for everyone else.
+  const identifyMut = createApiMutation(() => ({
+    mutate: getWidgetToken,
+    onSuccess: ({ ssoToken }) => window.Quackback?.("identify", { ssoToken }),
+  }));
 
   // Defines window.Quackback (a queue-based stub the real SDK replaces once
   // it loads) and injects the script tag, exactly once per page load.
@@ -43,6 +51,7 @@
 
     loadSdk();
     window.Quackback!("init");
+    if (identified) untrack(() => identifyMut.mutate());
 
     return () => {
       window.Quackback?.("hideLauncher");
