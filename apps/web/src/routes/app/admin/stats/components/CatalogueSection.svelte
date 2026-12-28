@@ -13,6 +13,10 @@
 
   let { stats }: { stats: AdminCatalogueSectionDto } = $props();
 
+  const rows = $derived(
+    stats.byDomain.filter((d) => isDomainOffered(d.domain) || d.items > 0),
+  );
+
   // Titles can collide across domains ("Dune" the film and the book), so the
   // domain disambiguates the duplicates rather than every row.
   const popularItems = $derived.by(() => {
@@ -53,7 +57,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each stats.byDomain.filter( (d) => isDomainOffered(d.domain) ) as row (row.domain)}
+          {#each rows as row (row.domain)}
             <tr class="border-border border-b last:border-0">
               <td class="px-2 py-2">
                 <span

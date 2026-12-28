@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isDomainOffered } from "#lib/work/domain-availability.js";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import {
     IGDB_API,
@@ -102,7 +103,7 @@
 </script>
 
 <SettingsSection slug="data-sources">
-  {#each WORK_DOMAINS as domain, index (domain)}
+  {#each WORK_DOMAINS.filter(isDomainOffered) as domain, index (domain)}
     <section class={index > 0 ? "mt-8" : ""}>
       <h2 class="font-display mb-3 flex items-center gap-2.5 text-xl font-bold">
         <span class="flex" style:color={DOMAINS[domain].accent}>

@@ -1,7 +1,7 @@
 import { withSearchParams } from "#lib/shell/url-params.js";
 import { Domain } from "@loomkeep/shared/enums";
 import { describe, expect, it } from "vitest";
-import { parseCacheFilters } from "./cache-filters";
+import { cacheDomains, parseCacheFilters } from "./cache-filters";
 
 const OFFERED = [Domain.MEDIA, Domain.GAMES, Domain.BOOKS];
 
@@ -59,5 +59,19 @@ describe("parseCacheFilters", () => {
       orphansOnly: true,
       search: "Zelda",
     });
+  });
+});
+
+describe("cacheDomains", () => {
+  it("keeps a closed domain only while its cache holds items", () => {
+    const offered = (domain: Domain) => domain === Domain.MEDIA;
+
+    expect(
+      cacheDomains(offered, [
+        { domain: Domain.MEDIA, items: 0 },
+        { domain: Domain.GAMES, items: 3 },
+        { domain: Domain.BOOKS, items: 0 },
+      ]),
+    ).toEqual([Domain.MEDIA, Domain.GAMES]);
   });
 });

@@ -1,6 +1,18 @@
+import { DOMAIN_IDS } from "#lib/constants/domains.js";
 import { enumParam } from "#lib/shell/url-params.js";
 import { type AdminCacheSort } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
+
+/** A domain the instance closed stays while items of it remain to manage. */
+export function cacheDomains(
+  isOffered: (domain: Domain) => boolean,
+  cached: { domain: Domain; items: number }[],
+): Domain[] {
+  return DOMAIN_IDS.filter(
+    (id) =>
+      isOffered(id) || cached.some((row) => row.domain === id && row.items > 0),
+  );
+}
 
 export function parseCacheFilters(
   params: Pick<URLSearchParams, "get">,

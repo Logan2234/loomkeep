@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { createApiQuery } from "#lib/api/query.svelte.js";
   import { isDomainOffered } from "#lib/work/domain-availability.js";
   import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
@@ -15,6 +16,7 @@
     deleteAdminCacheItem,
     deleteAdminCacheOrphans,
     getAdminCache,
+    getAdminCatalogueStats,
     resyncAdminCacheItem,
     resyncAdminCacheStale,
   } from "#lib/api/client.js";
@@ -28,7 +30,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import Tabs from "#lib/ui/Tabs.svelte";
-  import { DOMAIN_IDS, DOMAINS } from "#lib/constants/domains.js";
+  import { DOMAINS } from "#lib/constants/domains.js";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
   import {
     formatDateTime,
@@ -40,7 +42,7 @@
   import type { Domain } from "@loomkeep/shared/enums";
   import type { AdminCacheSort } from "@loomkeep/shared/contracts";
   import { onDestroy } from "svelte";
-  import { parseCacheFilters } from "./cache-filters";
+  import { cacheDomains, parseCacheFilters } from "./cache-filters";
 
   const SORT_OPTIONS: SelectOption<AdminCacheSort>[] = [
     { label: m.admin_cache_sort_stale(), value: "stale" },
@@ -49,13 +51,19 @@
   ];
 
   const domainIcon = (d: Domain): IconName => DOMAINS[d]?.icon ?? "tv";
-  const offeredDomains = $derived(DOMAIN_IDS.filter(isDomainOffered));
+  const catalogueQuery = createApiQuery(() => ({
+    key: keys.admin.catalogueStats(),
+    fetch: getAdminCatalogueStats,
+  }));
+  const shownDomains = $derived(
+    cacheDomains(isDomainOffered, catalogueQuery.data?.byDomain ?? []),
+  );
   const domainTabs = $derived(
-    offeredDomains.map((value) => ({ value, label: DOMAINS[value].label })),
+    shownDomains.map((value) => ({ value, label: DOMAINS[value].label })),
   );
 
   const filters = $derived(
-    parseCacheFilters(page.url.searchParams, offeredDomains),
+    parseCacheFilters(page.url.searchParams, shownDomains),
   );
   const activeDomain = $derived(filters.domain);
   const sort = $derived(filters.sort);
