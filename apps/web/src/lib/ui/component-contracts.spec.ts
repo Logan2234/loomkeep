@@ -166,7 +166,6 @@ describe("shared component contracts", () => {
   );
 
   it("uses readable foregrounds for confirmed contrast failures", () => {
-    expect(componentSource("BetaBadge")).not.toContain("opacity-60");
     expect(componentSource("Poster")).toContain("bg-danger text-bg");
     expect(componentSource("Banner")).toContain('error: "text-fg"');
     expect(componentSource("ProviderMark")).toContain(

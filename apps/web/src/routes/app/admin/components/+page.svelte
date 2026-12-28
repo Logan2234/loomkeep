@@ -361,7 +361,7 @@
   const sectionTerms: Record<string, string> = {
     windows: WINDOW_NAMES.join(" "),
     foundations:
-      "Tokens Bricolage Hanken btn btn-icon btn-icon-bordered chip Pill badges KeyCap NewBadge BetaBadge EarlyAccessBadge PremiumLockBadge Icon figure-tile setting-rows BlockRow BrandMark Wordmark SealedEnvelope " +
+      "Tokens Bricolage Hanken btn btn-icon btn-icon-bordered chip Pill badges KeyCap NewBadge EarlyAccessBadge PremiumLockBadge Icon figure-tile setting-rows BlockRow BrandMark Wordmark SealedEnvelope " +
       SWATCH_GROUPS.flatMap((group) => group.swatches).join(" ") +
       " " +
       BUTTONS.map((button) => button.className).join(" ") +
