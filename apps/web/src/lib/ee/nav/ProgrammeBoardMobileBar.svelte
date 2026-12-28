@@ -37,12 +37,10 @@
 <nav
   data-mobile-navigation
   use:pullMenu
-  class="
-    border-border bg-surface/95 filmstrip fixed inset-x-0
+  class="border-border bg-surface/95 filmstrip fixed inset-x-0
     bottom-0
     z-30 border-t
-    backdrop-blur
-  ">
+    backdrop-blur">
   <MenuGrabber />
   <div
     class="no-scrollbar flex touch-pan-x gap-1 overflow-x-auto px-2 pt-2.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
@@ -78,20 +76,3 @@
     {/each}
   </div>
 </nav>
-
-<style>
-  /* Sprocket holes on both edges of the filmstrip tray. The V2 has none:
-     someone may only track books. */
-  :global(html:not([data-ui="v2"])) .filmstrip {
-    background-image:
-      radial-gradient(circle, var(--border) 1.1px, transparent 1.2px),
-      radial-gradient(circle, var(--border) 1.1px, transparent 1.2px);
-    background-size:
-      16px 100%,
-      16px 100%;
-    background-position:
-      top center,
-      bottom center;
-    background-repeat: repeat-x, repeat-x;
-  }
-</style>

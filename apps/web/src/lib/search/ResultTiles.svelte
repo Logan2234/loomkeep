@@ -22,7 +22,7 @@
     pressToSelect,
   } from "./search-selection.svelte.js";
 
-  // A domain's results on the V2 search, and on an empty library's search.
+  // A domain's results on the search page, and on an empty library's search.
   let {
     works,
     onadd,

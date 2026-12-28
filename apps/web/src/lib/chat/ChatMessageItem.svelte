@@ -21,7 +21,6 @@
   import { tapFeedback } from "#lib/native/haptics.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import { messageLinks } from "@loomkeep/shared/rules";
   import { joinMeta } from "#lib/ui/format.js";
@@ -70,8 +69,6 @@
     /** Brings the quoted message into view. */
     onquote?: (messageId: string) => void;
   } = $props();
-
-  const v2 = isUiV2();
 
   const reduced = prefersReducedMotion();
   // Shown as deleted while the undo toast shows, then deleted for real.
@@ -135,8 +132,7 @@
   const peerFirstName = $derived((peerName ?? "").split(" ")[0]);
   // Attached with `/reco`, not the card of a link in the text.
   const recommended = $derived(
-    v2 &&
-      !commandCard &&
+    !commandCard &&
       message.works.length === 1 &&
       messageLinks(message.text ?? "").length === 0,
   );
@@ -193,9 +189,7 @@
     {@const quoted = message.replyTo}
     <button
       type="button"
-      class="border-accent flex w-full items-center gap-2.5 border-l-[3px] text-left {v2
-        ? 'pl-2.5'
-        : 'bg-bg/55 min-w-44 rounded-lg px-2.5 py-1.5'} leading-snug transition-[filter] duration-150 hover:brightness-110
+      class="border-accent flex w-full items-center gap-2.5 border-l-[3px] pl-2.5 text-left leading-snug transition-[filter] duration-150 hover:brightness-110
                   {message.text ? '' : 'mb-0.5'}"
       aria-label={m.chat_quote_open()}
       onclick={() => onquote?.(quoted.id)}>
@@ -364,7 +358,7 @@
 {/snippet}
 
 <div
-  class="group v2:md:max-w-[90%] relative flex max-w-[78%] flex-col
+  class="group relative flex max-w-[78%] flex-col md:max-w-[90%]
     {message.mine ? 'items-end self-end' : 'items-start self-start'}"
   data-message-id={message.id}>
   {#if message.forwarded && !message.deleted}
@@ -423,7 +417,7 @@
               ? m.chat_message_removed_by_admin()
               : m.chat_message_deleted()}
           </p>
-        {:else if message.spoiler && !wallRevealed && v2 && message.text}
+        {:else if message.spoiler && !wallRevealed && message.text}
           <button
             type="button"
             class="group/wall bg-surface-2 text-fg relative block overflow-hidden rounded-2xl px-3.5 py-2.5 text-left {message.mine
@@ -437,7 +431,7 @@
               {veiled(message.text)}
             </span>
             <span
-              class="absolute inset-0 flex items-center justify-center gap-2 text-[15px] font-semibold transition-transform duration-150 group-hover/wall:scale-103 motion-reduce:transition-none">
+              class="absolute inset-0 flex items-center justify-center gap-2 text-[0.9375rem] font-semibold transition-transform duration-150 group-hover/wall:scale-103 motion-reduce:transition-none">
               <Icon name="eye-off" class="h-4.5 w-4.5" />
               {m.chat_spoiler_touch()}
             </span>
@@ -445,62 +439,42 @@
         {:else if message.spoiler && !wallRevealed}
           <button
             type="button"
-            class="text-fg flex items-center gap-2 rounded-2xl px-3.5 py-2.5 font-semibold {v2
-              ? 'bg-surface-2'
-              : 'bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--accent)_22%,transparent)_0_8px,var(--surface-2)_8px_16px)] text-sm'} transition-[filter] duration-150
+            class="text-fg bg-surface-2 flex items-center gap-2 rounded-2xl px-3.5 py-2.5 font-semibold transition-[filter] duration-150
               hover:brightness-110
-              {message.mine
-              ? 'v2:rounded-br-[4px] rounded-br-md'
-              : 'v2:rounded-bl-[4px] rounded-bl-md'}"
+              {message.mine ? 'rounded-br-[4px] ' : 'rounded-bl-[4px] '}"
             onclick={() => (wallRevealed = true)}>
             <Icon name="eye-off" class="h-4 w-4" />
             {m.chat_spoiler_reveal()}
           </button>
         {:else}
-          {#if v2}
-            <div
-              in:fade={{ duration: reduced ? 0 : 150 }}
-              class="flex flex-col gap-2 {message.mine
-                ? 'items-end'
-                : 'items-start'}">
-              {#if message.replyTo || message.text}
-                <div
-                  class="flex flex-col gap-1.5 {jumbo
-                    ? 'text-[2.5rem] leading-tight'
-                    : `rounded-2xl px-3.5 py-2.5 leading-snug ${
-                        message.mine
-                          ? 'rounded-br-[4px] bg-[color-mix(in_srgb,var(--btn)_24%,var(--surface))]'
-                          : 'bg-surface-2 rounded-bl-[4px]'
-                      }`}">
-                  {@render words()}
-                </div>
-              {/if}
-              {@render cards()}
-              {#if message.spoiler}
-                <button
-                  type="button"
-                  class="text-dim hover:text-fg relative flex items-center gap-1.5 text-sm transition-colors duration-150 after:absolute after:-inset-2.5"
-                  onclick={() => (wallRevealed = false)}>
-                  <Icon name="eye" class="h-4 w-4" />
-                  {m.chat_spoiler_hide()}
-                </button>
-              {/if}
-            </div>
-          {:else}
-            <div
-              in:fade={{ duration: reduced ? 0 : 150 }}
-              class="flex flex-col gap-1.5 rounded-2xl
-              {jumbo
-                ? 'text-[2.5rem] leading-tight'
-                : `text-sm leading-relaxed ${message.text ? 'px-3 py-2' : 'p-1.5'} ${
-                    message.mine
-                      ? 'bg-accent/20 text-fg rounded-br-md'
-                      : 'bg-surface-2 rounded-bl-md'
-                  }`}">
-              {@render words()}
-              {@render cards()}
-            </div>
-          {/if}
+          <div
+            in:fade={{ duration: reduced ? 0 : 150 }}
+            class="flex flex-col gap-2 {message.mine
+              ? 'items-end'
+              : 'items-start'}">
+            {#if message.replyTo || message.text}
+              <div
+                class="flex flex-col gap-1.5 {jumbo
+                  ? 'text-[2.5rem] leading-tight'
+                  : `rounded-2xl px-3.5 py-2.5 leading-snug ${
+                      message.mine
+                        ? 'rounded-br-[4px] bg-[color-mix(in_srgb,var(--btn)_24%,var(--surface))]'
+                        : 'bg-surface-2 rounded-bl-[4px]'
+                    }`}">
+                {@render words()}
+              </div>
+            {/if}
+            {@render cards()}
+            {#if message.spoiler}
+              <button
+                type="button"
+                class="text-dim hover:text-fg relative flex items-center gap-1.5 text-sm transition-colors duration-150 after:absolute after:-inset-2.5"
+                onclick={() => (wallRevealed = false)}>
+                <Icon name="eye" class="h-4 w-4" />
+                {m.chat_spoiler_hide()}
+              </button>
+            {/if}
+          </div>
         {/if}
       </div>
       {#if heartShown}
@@ -578,10 +552,10 @@
         <button
           type="button"
           disabled={!writable}
-          class="v2:h-7 v2:rounded-[9px] v2:border-transparent v2:px-2.5 v2:text-sm flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors duration-150
+          class="flex h-7 items-center gap-1 rounded-[9px] border border-transparent px-2.5 py-0.5 text-sm transition-colors duration-150
             {message.myReaction === reaction.emote
-            ? 'border-accent bg-accent/15'
-            : 'v2:bg-surface-2 border-border bg-surface'}"
+            ? ' bg-accent/15'
+            : 'bg-surface-2 '}"
           aria-pressed={message.myReaction === reaction.emote}
           onclick={() => react(reaction.emote)}>
           <EmoteCount
@@ -593,31 +567,13 @@
     </div>
   {/if}
 
-  {#if v2}
-    {#if (endOfGroup || seenAt) && !message.deleted}
-      <p class="text-dim mx-1 mt-1 text-sm">
-        {joinMeta(
-          message.edited ? m.chat_edited() : null,
-          seenAt ? m.chat_seen_at({ time: seenAt }) : time,
-        )}
-      </p>
-    {/if}
-  {:else}
-    {#if endOfGroup && !message.deleted}
-      <p
-        class="text-dim text-micro mx-1 mt-1 flex items-center gap-1 font-mono">
-        {message.edited ? `${time} · ${m.chat_edited()}` : time}
-      </p>
-    {/if}
-
-    {#if seenAt}
-      <p
-        transition:fade={{ duration: reduced ? 0 : 150 }}
-        class="text-dim mt-0.5 flex items-center gap-1 text-[0.7rem]">
-        <Icon name="check" class="text-accent h-3.5 w-3.5" />
-        {m.chat_seen_at({ time: seenAt })}
-      </p>
-    {/if}
+  {#if (endOfGroup || seenAt) && !message.deleted}
+    <p class="text-dim mx-1 mt-1 text-sm">
+      {joinMeta(
+        message.edited ? m.chat_edited() : null,
+        seenAt ? m.chat_seen_at({ time: seenAt }) : time,
+      )}
+    </p>
   {/if}
 </div>
 

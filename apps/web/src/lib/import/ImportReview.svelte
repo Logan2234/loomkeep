@@ -13,7 +13,7 @@
   import { importGroupLabel, importListSubtitle } from "./import-presentation";
   import type { useMatchSearch } from "./match-search.svelte";
 
-  // The V2's review: one tab per group of the export, and one for what found
+  // The review: one tab per group of the export, and one for what found
   // no match, wherever it comes from.
   let {
     plan,
@@ -85,7 +85,7 @@
 
 <TabPanels {current} idPrefix="import-review">
   {#if current === "lists" && plan.lists}
-    <p class="text-soft text-[15px]">{m.import_lists_hint()}</p>
+    <p class="text-soft text-[0.9375rem]">{m.import_lists_hint()}</p>
     <ul class="mt-2">
       {#each plan.lists as list, i (i)}
         <li class="flex items-baseline justify-between gap-3 py-2.5">
@@ -100,7 +100,7 @@
     <p class="text-soft py-10 text-center">{m.import_all_matched()}</p>
   {:else}
     {#if current !== "todo"}
-      <div class="flex items-center gap-4 text-[15px]">
+      <div class="flex items-center gap-4 text-[0.9375rem]">
         <span class="text-soft flex-1">
           {m.import_tab_selected({
             selected: formatNumber(selected),

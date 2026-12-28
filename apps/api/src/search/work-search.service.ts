@@ -7,9 +7,9 @@ import { Prisma } from "@prisma/client";
 import { BookItemService } from "../books/book-item.service";
 import { sleep } from "../common/async.util";
 import { ExpiringCache } from "../common/expiring-cache.util";
-import { GameItemService } from "../games/game-item.service";
-import { MediaItemService } from "../media/media-item.service";
+import { IgdbProvider } from "../games/providers/igdb.provider";
 import { MediaProgressService } from "../media/media-progress.service";
+import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { MusicItemService } from "../music/music-item.service";
 import { PodcastItemService } from "../podcasts/podcast-item.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -225,8 +225,8 @@ export class WorkSearchService {
     private readonly prisma: PrismaService,
     private readonly domainGate: DomainGateService,
     private readonly ageGate: AgeGateService,
-    private readonly media: MediaItemService,
-    private readonly games: GameItemService,
+    private readonly tmdb: TmdbProvider,
+    private readonly igdb: IgdbProvider,
     private readonly books: BookItemService,
     private readonly music: MusicItemService,
     private readonly podcasts: PodcastItemService,
@@ -417,10 +417,8 @@ export class WorkSearchService {
 
     switch (domain) {
       case Domain.MEDIA: {
-        const tmdb = await this.media
-          .providerFor(CatalogSource.TMDB)
-          .search(text, undefined, 1, lang);
-        return keep(tmdb).map((media) => ({
+        const works = await this.tmdb.search(text, undefined, lang);
+        return keep(works).map((media) => ({
           source: media.source,
           sourceId: media.sourceId,
           kind: media.type,
@@ -433,18 +431,16 @@ export class WorkSearchService {
       }
 
       case Domain.GAMES:
-        return keep(await this.games.providerFor().search(text)).map(
-          (game) => ({
-            source: game.source,
-            sourceId: game.sourceId,
-            kind: "GAME",
-            title: game.title,
-            by: null,
-            imageUrl: game.coverUrl,
-            year: game.year,
-            isAdult: game.isAdult,
-          }),
-        );
+        return keep(await this.igdb.search(text)).map((game) => ({
+          source: game.source,
+          sourceId: game.sourceId,
+          kind: "GAME",
+          title: game.title,
+          by: null,
+          imageUrl: game.coverUrl,
+          year: game.year,
+          isAdult: game.isAdult,
+        }));
 
       case Domain.BOOKS:
         return keep(await this.books.search(text, lang)).map((book) => ({

@@ -6,7 +6,6 @@ import type {
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, within } from "@testing-library/svelte";
@@ -61,7 +60,6 @@ const profile = (isSelf: boolean) =>
       },
     ],
     reviewsCount: 2,
-    commentsCount: 0,
     listsCount: 1,
     locked: false,
   }) satisfies SocialProfileDto;
@@ -134,7 +132,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  applyUiVersion(false);
   auth.user = null;
 });
 
@@ -165,9 +162,7 @@ describe("ProfileView", () => {
   });
 });
 
-describe("ProfileView in the V2", () => {
-  beforeEach(() => applyUiVersion(true));
-
+describe("ProfileView", () => {
   it("puts what a domain holds and its figures on one row", async () => {
     serve(true);
     const user = userEvent.setup();

@@ -45,7 +45,7 @@ afterEach(() => {
 
 it("adds a widget at the end of the phone home and saves it at once", async () => {
   signIn({ widgets: [{ id: "n", type: "note" }] });
-  renderWithQuery(PhoneHomeEditor, {});
+  renderWithQuery(PhoneHomeEditor, { ondone: vi.fn() });
 
   await fireEvent.click(
     screen.getByRole("button", { name: `${m.home_editor_add()} : ${MEMORY}` }),
@@ -62,7 +62,7 @@ it("moves a widget with the arrow keys on its handle", async () => {
       { id: "d", type: "onThisDay" },
     ],
   });
-  renderWithQuery(PhoneHomeEditor, {});
+  renderWithQuery(PhoneHomeEditor, { ondone: vi.fn() });
 
   await fireEvent.keyDown(
     screen.getByRole("button", { name: m.home_editor_move({ name: NOTE }) }),
@@ -75,7 +75,7 @@ it("moves a widget with the arrow keys on its handle", async () => {
 
 it("keeps the last widget: a phone home is never empty", () => {
   signIn({ widgets: [{ id: "n", type: "note" }] });
-  renderWithQuery(PhoneHomeEditor, {});
+  renderWithQuery(PhoneHomeEditor, { ondone: vi.fn() });
 
   expect(
     screen
@@ -86,7 +86,7 @@ it("keeps the last widget: a phone home is never empty", () => {
 
 it("never offers the vertical divider, which needs columns", () => {
   signIn({ widgets: [{ id: "n", type: "note" }] });
-  renderWithQuery(PhoneHomeEditor, {});
+  renderWithQuery(PhoneHomeEditor, { ondone: vi.fn() });
 
   expect(
     screen.queryByRole("button", {

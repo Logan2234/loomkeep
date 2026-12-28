@@ -41,9 +41,6 @@ export class SocialProfileResponseDto {
   /** Reviews with a visibility the viewer may see (own-scope, like List). */
   reviewsCount!: number;
 
-  /** Comments are public by nature — capped only by profile reachability. */
-  commentsCount!: number;
-
   /** Lists with a visibility the viewer may see (own-scope). */
   listsCount!: number;
 

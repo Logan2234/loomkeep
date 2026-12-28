@@ -1,7 +1,6 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -24,7 +23,9 @@ it("unsubscribes once, whatever is refetched afterwards", async () => {
     }),
   );
   const { client } = renderWithQuery(UnsubscribePage, {});
-  expect(await screen.findByText(m.newsletter_unsubscribe_done())).toBeTruthy();
+  expect(
+    await screen.findByText(m.newsletter_unsubscribed_title()),
+  ).toBeTruthy();
 
   // What coming back to the tab does to every query gone stale.
   await client.refetchQueries();
@@ -32,14 +33,12 @@ it("unsubscribes once, whatever is refetched afterwards", async () => {
   expect(calls).toBe(1);
 });
 
-describe("in the V2", () => {
+describe("the newsletter's way out", () => {
   afterEach(() => {
-    applyUiVersion(false);
     auth.user = null;
   });
 
   const answer = (response: () => Response) => {
-    applyUiVersion(true);
     visit("/unsubscribe?token=reusable");
     server.use(http.post(apiUrl("/newsletter/unsubscribe"), response));
     renderWithQuery(UnsubscribePage, {});

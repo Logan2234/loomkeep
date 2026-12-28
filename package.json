@@ -5,12 +5,12 @@
   "version": "1.17.0",
   "author": {
     "name": "Logan WILLEM",
-    "email": "loganwi322.dev@gmail.com"
+    "email": "contact@loomkeep.app"
   },
   "private": true,
   "license": "AGPL-3.0-only",
   "bugs": {
-    "email": "loganwi322.dev@gmail.com",
+    "email": "contact@loomkeep.app",
     "url": "https://feedback.loomkeep.app/?board=bug-reports"
   },
   "engines": {
@@ -62,14 +62,14 @@
     "@eslint/js": "^10.0.1",
     "@lhci/cli": "^0.18.0",
     "@microsoft/eslint-formatter-sarif": "3.1.0",
-    "@stylistic/eslint-plugin": "^6.1.0",
+    "@stylistic/eslint-plugin": "^6.1.1",
     "@typescript/native": "npm:typescript@^7.0.2",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
     "globals": "^17.15.1",
     "husky": "^9.1.7",
-    "knip": "^6.56.2",
+    "knip": "^6.57.0",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
     "prettier-plugin-organize-imports": "^4.3.0",

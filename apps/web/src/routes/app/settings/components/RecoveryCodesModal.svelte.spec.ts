@@ -1,9 +1,8 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import RecoveryCodesModal from "./RecoveryCodesModal.svelte";
 const { downloadBlob } = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
 vi.mock("#lib/ui/download.js", async (importOriginal) => ({
@@ -18,7 +17,7 @@ describe("recovery code export", () => {
       onclose: vi.fn(),
     });
     await userEvent.click(
-      screen.getByRole("button", { name: m.settings_mfa_recovery_download() }),
+      screen.getByRole("button", { name: m.common_download() }),
     );
     expect(downloadBlob).toHaveBeenCalledOnce();
     const [body, mime, filename] = downloadBlob.mock.calls[0];
@@ -45,7 +44,7 @@ it("clears copied feedback when a new set of codes is revealed", async () => {
 
   try {
     await userEvent.click(
-      screen.getByRole("button", { name: m.settings_mfa_recovery_copy_all() }),
+      screen.getByRole("button", { name: m.common_copy() }),
     );
     expect(
       screen.getByRole("button", { name: m.common_copied() }),
@@ -61,10 +60,7 @@ it("clears copied feedback when a new set of codes is revealed", async () => {
   }
 });
 
-describe("in the V2", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("codes nobody kept", () => {
   const show = () => {
     const onclose = vi.fn();
     render(RecoveryCodesModal, {
@@ -80,7 +76,7 @@ describe("in the V2", () => {
       screen.getAllByRole("button", { name: m.common_close() })[0],
     );
 
-  it("asks before closing on codes nobody kept, and brings them back", async () => {
+  it("asks before closing, and brings them back", async () => {
     const onclose = show();
     await close();
     expect(onclose).not.toHaveBeenCalled();

@@ -22,6 +22,7 @@ import { MediaItemService } from "../../../media/media-item.service";
 import { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import { MusicEntryImportWriter } from "../../../music/music-entry-import.writer";
 import { MusicItemService } from "../../../music/music-item.service";
+import { MusicBrainzProvider } from "../../../music/providers/musicbrainz.provider";
 import { PrismaService } from "../../../prisma/prisma.service";
 
 import { AgeGateService } from "../../../users/age-gate.service";
@@ -123,6 +124,7 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
     private readonly igdb: IgdbProvider,
     private readonly tmdb: TmdbProvider,
     private readonly musicItems: MusicItemService,
+    private readonly musicBrainz: MusicBrainzProvider,
     private readonly reviewWriter: ImportReviewWriter,
     private readonly listWriter: ImportListWriter,
     private readonly ageGate: AgeGateService,
@@ -282,7 +284,13 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
       RESOLVE_CONCURRENCY,
       async ({ row, show }) => {
         if (row.tmdbId || row.imdbId) return;
-        show.match = await this.findShowByTitle(row).catch(() => undefined);
+
+        try {
+          show.match = await this.findShowByTitle(row);
+        } catch {
+          show.match = null;
+          show.lookupFailed = true;
+        }
       },
     );
     return this.media.buildPlan(userId, parsed, progress);
@@ -392,9 +400,7 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
   /** By its MusicBrainz release group, else a search on title and artist. */
   private async resolveAlbum(row: CsvRow) {
     if (row.musicbrainzId) {
-      const details = await this.musicItems
-        .providerFor()
-        .getDetails(row.musicbrainzId);
+      const details = await this.musicBrainz.getDetails(row.musicbrainzId);
       return details.summary;
     }
 

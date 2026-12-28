@@ -17,15 +17,12 @@
   import { m } from "#lib/paraglide/messages.js";
   import { useQueryClient } from "@tanstack/svelte-query";
   import Icon from "#lib/ui/Icon.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import UserActivityModal from "./UserActivityModal.svelte";
   import { PANEL, PANELS, panelTitle, row } from "./account-snippets.svelte";
 
   let { detail }: { detail: AdminUserDetailDto } = $props();
   const user = $derived(detail.user);
   const queryClient = useQueryClient();
-
-  const v2 = isUiV2();
 
   let activeModal = $state<ActivityKind | null>(null);
 
@@ -127,7 +124,7 @@
 </script>
 
 <div class={PANELS}>
-  <div class="{PANEL} v2:md:row-span-2">
+  <div class="{PANEL} md:row-span-2">
     {@render panelTitle(m.admin_social_activity_title())}
     <ul class="divide-border divide-y">
       {#each ACTIVITY_SECTIONS as s (s.kind)}
@@ -137,19 +134,17 @@
             type="button"
             disabled={count === 0}
             onclick={() => (activeModal = s.kind)}
-            class="hover:bg-surface-2 v2:-mx-2.5 v2:min-h-11.5 v2:w-[calc(100%+1.25rem)] v2:rounded-[10px] v2:px-2.5 v2:text-[0.95rem] v2:font-semibold flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition-colors disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent">
+            class="hover:bg-surface-2 -mx-2.5 flex min-h-11.5 w-[calc(100%+1.25rem)] items-center justify-between gap-3 rounded-[10px] px-2.5 py-2.5 text-left text-sm text-[0.95rem] font-semibold transition-colors disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent">
             <span class="text-fg flex-1">{s.label}</span>
-            <span
-              class="text-dim v2:text-soft v2:text-[0.95rem] v2:font-normal text-xs font-semibold">
+            <span class="text-soft text-xs text-[0.95rem] font-normal">
               {formatNumber(count)}
             </span>
-            {#if v2}
-              <span class="text-dim h-4 w-4 shrink-0">
-                {#if count > 0}
-                  <Icon name="chevron-right" class="h-4 w-4" />
-                {/if}
-              </span>
-            {/if}
+
+            <span class="text-dim h-4 w-4 shrink-0">
+              {#if count > 0}
+                <Icon name="chevron-right" class="h-4 w-4" />
+              {/if}
+            </span>
           </button>
         </li>
       {/each}

@@ -35,45 +35,41 @@
       ? m.settings_search_count_many({ count: results.length, query })
       : m.settings_search_count_one({ count: results.length, query })}
   </p>
-  <div class="v2:space-y-5 space-y-3">
+  <div class="space-y-5">
     {#each resultGroups as group (group.section.slug)}
-      <section class="setting-list setting-plain">
-        <SettingsLinkRow
-          icon={group.section.icon}
-          iconClass="h-5 w-5 shrink-0 {group.section.danger
-            ? 'text-danger'
-            : 'text-accent'}"
-          chevronClass="text-dim h-5 w-5 shrink-0"
-          href={sectionHref(group.section.slug)}
-          onclick={() => settingsSearch.clear()}
-          class="hover:bg-surface-2 flex items-center gap-3.5 px-4 py-3.5 transition-colors">
-          <span class="min-w-0 flex-1">
-            <span class="block truncate font-semibold">
-              {group.section.label}
-            </span>
-            {#if group.section.description}
-              <span
-                class="timecode v2:font-sans v2:text-sm block truncate text-[0.7rem]">
-                {group.section.description}
+      <ul class="setting-list">
+        <li>
+          <SettingsLinkRow
+            icon={group.section.icon}
+            iconClass="h-5 w-5 shrink-0 {group.section.danger
+              ? 'text-danger'
+              : 'text-accent'}"
+            href={sectionHref(group.section.slug)}
+            onclick={() => settingsSearch.clear()}
+            class="hover:bg-surface-2 flex items-center gap-3.5 px-4 py-3.5 transition-colors">
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-semibold">
+                {group.section.label}
               </span>
-            {/if}
-          </span>
-        </SettingsLinkRow>
-        {#if group.entries.length > 0}
-          <ul class="setting-rows setting-plain">
-            {#each group.entries as hit (hit.entryId)}
-              <li>
-                <a
-                  href={hitHref(hit)}
-                  onclick={() => settingsSearch.clear()}
-                  class="hover:bg-surface-2 v2:hover:bg-hover v2:-mx-3 v2:rounded-xl v2:py-2.5 v2:pl-11 v2:text-[15px] text-dim hover:text-fg block py-3 pr-4 pl-12 text-sm transition-colors">
-                  {hit.entryLabel}
-                </a>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </section>
+              {#if group.section.description}
+                <span class="timecode block truncate font-sans text-sm">
+                  {group.section.description}
+                </span>
+              {/if}
+            </span>
+          </SettingsLinkRow>
+        </li>
+        {#each group.entries as hit (hit.entryId)}
+          <li>
+            <a
+              href={hitHref(hit)}
+              onclick={() => settingsSearch.clear()}
+              class="setting-link hover:bg-surface-2 text-soft block py-2.5 pr-4 pl-12 text-sm text-[0.9375rem] transition-colors">
+              <span class="pl-13.5">{hit.entryLabel}</span>
+            </a>
+          </li>
+        {/each}
+      </ul>
     {/each}
   </div>
 {/if}

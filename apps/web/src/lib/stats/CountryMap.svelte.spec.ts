@@ -30,11 +30,7 @@ describe("the map of countries of origin", () => {
   });
 
   it("ranks by watch time once switched to time", async () => {
-    render(CountryMap, { countries: COUNTRIES });
-
-    await fireEvent.click(
-      screen.getByRole("button", { name: m.common_time() }),
-    );
+    render(CountryMap, { countries: COUNTRIES, metric: "minutes" });
 
     const first = screen.getAllByRole("listitem")[0].textContent ?? "";
     expect(first).toContain(formatRegion("KR"));
@@ -54,6 +50,28 @@ describe("the map of countries of origin", () => {
     expect(readout()).toContain(formatRegion("KR"));
 
     await fireEvent.pointerOver(container.querySelector("svg")!);
+    expect(readout()).toContain(m.stats_video_countries_hint());
+  });
+
+  it("keeps a tapped country once the finger lifts", async () => {
+    const { container } = render(CountryMap, { countries: COUNTRIES });
+    const korea = await waitFor(() => {
+      const path = container.querySelector('path[data-code="KR"]');
+      expect(path).toBeTruthy();
+      return path!;
+    });
+    const readout = () => container.querySelector("p.text-dim")?.textContent;
+    const leave = (pointerType: string) =>
+      fireEvent(
+        container.querySelector("svg")!,
+        new PointerEvent("pointerleave", { pointerType }),
+      );
+
+    await fireEvent.pointerOver(korea);
+    await leave("touch");
+    expect(readout()).toContain(formatRegion("KR"));
+
+    await leave("mouse");
     expect(readout()).toContain(m.stats_video_countries_hint());
   });
 });

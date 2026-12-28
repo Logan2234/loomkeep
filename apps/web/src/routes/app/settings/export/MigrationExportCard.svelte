@@ -1,4 +1,5 @@
 <script lang="ts">
+  import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import type { MigrationExportDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import { exportForGoodreads, exportForLetterboxd } from "#lib/api/client.js";
@@ -8,7 +9,6 @@
   import Switch from "#lib/ui/Switch.svelte";
   import { downloadBlob, datedFilename } from "#lib/ui/download.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import type { ProviderBrandKey } from "#lib/work/provider-brands.js";
@@ -86,18 +86,17 @@
   <h2 class="setting-title">
     {m.settings_export_services_title()}
   </h2>
-  <p
-    class="text-dim v2:text-soft v2:mt-0.5 v2:mb-3 v2:text-[15px] mt-1 max-w-xl text-sm">
+  <p class="text-soft mt-0.5 mb-3 max-w-xl text-sm text-[0.9375rem]">
     {m.settings_export_services_body()}
   </p>
-  <div class={isUiV2() ? "setting-rows" : "contents"}>
+  <div class="setting-rows">
     <div
-      class="setting-row border-border v2:mt-0 v2:items-center mt-4 flex items-start gap-4 border-t py-4">
+      class="setting-row border-border mt-0 flex items-center gap-4 border-t py-4">
       <div class="min-w-0 flex-1">
-        <p class="v2:text-base v2:font-semibold text-sm font-medium">
+        <p class="text-base font-semibold">
           {m.settings_export_reviews_label()}
         </p>
-        <p class="text-dim v2:text-soft v2:text-[15px] mt-0.5 max-w-xl text-xs">
+        <p class="text-soft mt-0.5 max-w-xl text-xs text-[0.9375rem]">
           {m.settings_export_reviews_hint()}
         </p>
       </div>
@@ -115,10 +114,10 @@
             <ProviderMark
               brand={service.brand}
               decorative
-              class="v2:mt-0 mt-0.5 h-5 w-5 shrink-0" />
+              class="mt-0 h-5 w-5 shrink-0" />
           </span>
           <div class="min-w-0">
-            <p class="v2:font-semibold font-medium">{service.name}</p>
+            <p class="font-semibold">{service.name}</p>
             <p class="text-dim text-sm">{service.description}</p>
           </div>
         </div>
@@ -127,9 +126,12 @@
           disabled={exportMut.loading}
           onclick={() => exportMut.mutate(service.id)}>
           <Icon name="download" class="mr-1.5 inline h-4 w-4" />
-          {exportMut.loading && exportMut.variables === service.id
-            ? m.settings_export_action_loading()
-            : service.action}
+          <BusyLabel
+            busy={exportMut.loading && exportMut.variables === service.id}
+            done={!exportMut.error}
+            busyLabel={m.settings_export_action_loading()}>
+            {service.action}
+          </BusyLabel>
         </button>
       </div>
     {/each}

@@ -37,7 +37,7 @@ describe("progressLabel", () => {
   it("says where someone under way stands, in the work's terms", () => {
     expect(
       progressLabel("MEDIA", p({ status: "WATCHING", season: 2, episode: 5 })),
-    ).toBe("S02E05");
+    ).toBe("S2 E5");
     expect(
       progressLabel("BOOKS", p({ status: "READING", page: 120 })),
     ).toContain("120");

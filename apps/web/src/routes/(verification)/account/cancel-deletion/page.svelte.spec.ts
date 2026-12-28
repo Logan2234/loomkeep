@@ -1,7 +1,6 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -35,7 +34,7 @@ beforeEach(() => {
 
 it("keeps the cancellation once the single-use link has been spent", async () => {
   renderWithQuery(CancelDeletionPage, {});
-  expect(await screen.findByText(m.cancel_deletion_done_title())).toBeTruthy();
+  expect(await screen.findByText(m.cancel_deletion_kept_title())).toBeTruthy();
 
   // Coming back to the tab used to send the spent token again.
   await fireEvent(window, new Event("visibilitychange"));
@@ -43,13 +42,11 @@ it("keeps the cancellation once the single-use link has been spent", async () =>
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   expect(calls).toBe(1);
-  expect(screen.getByText(m.cancel_deletion_done_title())).toBeTruthy();
+  expect(screen.getByText(m.cancel_deletion_kept_title())).toBeTruthy();
 });
 
-describe("in the V2", () => {
-  beforeEach(() => applyUiVersion(true));
+describe("once cancelled, or not", () => {
   afterEach(() => {
-    applyUiVersion(false);
     auth.user = null;
   });
 

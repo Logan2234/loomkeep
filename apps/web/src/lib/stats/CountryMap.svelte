@@ -1,12 +1,9 @@
 <script lang="ts">
   import type { VideoCountryDto } from "#lib/api/generated/contracts.js";
-  import SegmentedStatusControl from "#lib/library/SegmentedStatusControl.svelte";
   import { formatHours, formatRegion } from "#lib/ui/format.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import SeeMore from "#lib/ui/SeeMore.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { onMount } from "svelte";
-  import RankBars from "./RankBars.svelte";
   import { countryShade } from "./country-map.js";
 
   // Where the films and series someone watched come from: a choropleth next
@@ -21,11 +18,10 @@
     metric = $bindable("titles"),
   }: {
     countries: VideoCountryDto[];
-    /** The V2 switches it from the block's title. */
+    /** Switched from the block's title. */
     metric?: Metric;
   } = $props();
 
-  const v2 = isUiV2();
   const LISTED = 8;
   let allListed = $state(false);
 
@@ -63,29 +59,8 @@
   const hoveredCountry = $derived(hovered ? byCode.get(hovered) : undefined);
 </script>
 
-{#if !v2}
-  <div class="mb-3 flex justify-end">
-    <div class="w-40">
-      <SegmentedStatusControl
-        statuses={["titles", "minutes"] as Metric[]}
-        current={metric}
-        disabled={false}
-        meta={{
-          titles: { label: m.common_count() },
-          minutes: { label: m.common_time() },
-        }}
-        desc={{ titles: m.common_count(), minutes: m.common_time() }}
-        activeClass={{
-          titles: "bg-surface text-fg shadow-sm",
-          minutes: "bg-surface text-fg shadow-sm",
-        }}
-        onSelect={(choice) => (metric = choice)} />
-    </div>
-  </div>
-{/if}
-
 <div
-  class="v2:gap-10 v2:items-center grid gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+  class="grid items-center gap-10 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
   <div class="flex min-w-0 flex-col justify-center gap-2">
     {#if map}
       <svg
@@ -96,7 +71,10 @@
           const code = (event.target as Element).getAttribute("data-code");
           hovered = code && byCode.has(code) ? code : null;
         }}
-        onpointerleave={() => (hovered = null)}>
+        onpointerleave={(event) => {
+          // A finger leaves as it lifts: the tapped country stays.
+          if (event.pointerType !== "touch") hovered = null;
+        }}>
         {#each Object.entries(map.countries) as [code, d] (code)}
           {@const country = byCode.get(code)}
           <path
@@ -105,7 +83,7 @@
             fill={country
               ? countryShade(country[metric], max)
               : "var(--surface-2)"}
-            stroke={v2 ? "var(--bg)" : "var(--surface)"}
+            stroke="var(--bg)"
             stroke-width="0.6"
             stroke-linejoin="round" />
         {/each}
@@ -137,24 +115,20 @@
     </p>
   </div>
   <div class="min-w-0">
-    {#if v2}
-      <ul>
-        {#each allListed ? items : items.slice(0, LISTED) as item (item.label)}
-          <li class="flex min-h-9 items-center gap-3">
-            <span class="min-w-0 flex-1 truncate">{item.label}</span>
-            <span class="text-soft tabular-nums">{item.display}</span>
-          </li>
-        {/each}
-      </ul>
-      {#if items.length > LISTED}
-        <SeeMore
-          expanded={allListed}
-          more={m.common_view_all_count({ count: items.length })}
-          onclick={() => (allListed = true)}
-          class="mt-2" />
-      {/if}
-    {:else}
-      <RankBars {items} initialCount={LISTED} />
+    <ul>
+      {#each allListed ? items : items.slice(0, LISTED) as item (item.label)}
+        <li class="flex min-h-9 items-center gap-3">
+          <span class="min-w-0 flex-1 truncate">{item.label}</span>
+          <span class="text-soft tabular-nums">{item.display}</span>
+        </li>
+      {/each}
+    </ul>
+    {#if items.length > LISTED}
+      <SeeMore
+        expanded={allListed}
+        more={m.common_view_all_count({ count: items.length })}
+        onclick={() => (allListed = true)}
+        class="mt-2" />
     {/if}
   </div>
 </div>

@@ -32,7 +32,12 @@ export class MessageCardService {
         live.flatMap((row) => row.embeds),
       ),
       this.reviews.messageCards(
-        idsOf(live.map((row) => row.command?.reviewId ?? null)),
+        viewerId,
+        live.flatMap((row) =>
+          row.command?.reviewId
+            ? [{ reviewId: row.command.reviewId, senderId: row.authorId }]
+            : [],
+        ),
       ),
       this.listCards.messageCards(
         viewerId,

@@ -13,7 +13,7 @@
 </script>
 
 <div
-  class="v2:mt-0 v2:mb-9 my-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+  class="my-5 mt-0 mb-9 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
   {#each { length: count } as _, i (i)}
     <div class={cardClass}>
       <div class={valueClass}></div>

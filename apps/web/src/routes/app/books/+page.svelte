@@ -24,7 +24,6 @@
   } from "#lib/library/library-filters.svelte.js";
   import { notePreview } from "#lib/chat/chat-markdown.js";
   import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
-  import PosterCard from "#lib/work/PosterCard.svelte";
   import ReadingGoalChip from "#lib/books/ReadingGoalChip.svelte";
   import SagasModeSwitch, {
     sagasMode,
@@ -45,7 +44,6 @@
     DATE_MEDIUM_OPTIONS,
     formatDate,
     formatNumber,
-    formatRating,
   } from "#lib/ui/format.js";
   import {
     ownershipText,
@@ -261,49 +259,12 @@
     {setFavorite}>
     {#snippet headerActions()}
       <div class="flex items-center gap-2">
-        <div class="v2:order-last"><ReadingGoalChip /></div>
+        <div class="order-last"><ReadingGoalChip /></div>
         {@render modeSwitch()}
       </div>
     {/snippet}
     {#snippet catalogPreview(query: string, onResults: (n: number) => void)}
       <BookSearchPanel {query} limit={EMBEDDED_SEARCH_LIMIT} {onResults} />
-    {/snippet}
-    {#snippet card(
-      entry: BookEntryDto,
-      onToggleFavorite: (next: boolean) => void,
-    )}
-      <PosterCard
-        href={workPath({ domain: "BOOKS", sourceId: entry.book.sourceId })}
-        src={entry.book.coverUrl}
-        title={entry.book.title}
-        favorite={entry.favorite}
-        progress={entry.book.pageCount
-          ? {
-              percent: pct(entry),
-              paused: isSessionPaused(entry, "READING"),
-            }
-          : null}
-        {onToggleFavorite}>
-        {#snippet meta()}
-          {#if entry.book.pageCount}
-            <span class="timecode text-[0.7rem]">
-              {entry.currentPage} / {entry.book.pageCount}
-              {m.book_pages_lower()}
-              {#if isSessionPaused(entry, "READING")}
-                {m.media_paused_suffix()}
-              {/if}
-            </span>
-          {:else}
-            <span class="timecode text-[0.7rem]">
-              {BOOK_STATUS_LABELS[entry.status]}{#if entry.rating !== null}
-                · ★ {formatRating(
-                  entry.rating,
-                )}{/if}{#if isSessionPaused(entry, "READING")}
-                {m.media_paused_suffix()}{/if}
-            </span>
-          {/if}
-        {/snippet}
-      </PosterCard>
     {/snippet}
   </LibraryBrowser>
 {/if}

@@ -6,7 +6,7 @@ import type {
 } from "@loomkeep/shared/contracts";
 
 /** Section order of the page. Mirrors ACHIEVEMENT_FAMILIES on the API side. */
-export const FAMILY_ORDER: AchievementFamily[] = [
+const FAMILY_ORDER: AchievementFamily[] = [
   "volume",
   "ritual",
   "exploration",

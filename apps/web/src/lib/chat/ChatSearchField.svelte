@@ -25,5 +25,5 @@
     enterkeyhint="search"
     aria-label={label}
     placeholder={label}
-    class="input focus:border-accent v2:bg-hover v2:border-transparent v2:rounded-xl v2:text-base py-0 pl-9 text-sm transition-colors duration-150 {height}" />
+    class="input bg-hover rounded-xl border-transparent py-0 pl-9 text-base transition-colors duration-150 {height}" />
 </div>

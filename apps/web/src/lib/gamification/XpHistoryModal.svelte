@@ -9,7 +9,6 @@
   import Modal from "#lib/ui/Modal.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { formatDate, formatNumber, formatTime } from "#lib/ui/format.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
@@ -29,7 +28,6 @@
   let { xp, onclose }: { xp: number; onclose: () => void } = $props();
 
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
 
   const history = createPagedQuery(() => ({
     key: keys.gamification.xpHistory(),
@@ -71,11 +69,11 @@
 
   function dayLabel(day: string): string {
     const date = dayDate(day, {
-      weekday: v2 ? "long" : "short",
+      weekday: "long",
       day: "numeric",
-      month: v2 ? "long" : "short",
+      month: "long",
     });
-    const separator = v2 ? ", " : " · ";
+    const separator = ", ";
     if (day === today) return `${m.common_today()}${separator}${date}`;
     if (day === yesterday) return `${m.common_yesterday()}${separator}${date}`;
     return date;
@@ -104,8 +102,8 @@
     run.revoked
       ? "border-danger text-danger border border-dashed"
       : run.reason === "ACHIEVEMENT_UNLOCKED"
-        ? "bg-accent/15 text-accent v2:bg-transparent v2:text-soft"
-        : "bg-surface-2 v2:bg-transparent v2:text-soft";
+        ? "bg-transparent text-soft"
+        : " bg-transparent text-soft";
 
   const toggle = (key: string) =>
     expanded.has(key) ? expanded.delete(key) : expanded.add(key);
@@ -131,17 +129,11 @@
             disabled={bar.net === 0 && !bar.levelUp}
             onclick={() => goToDay(bar.day)}>
             <span class="flex flex-3 flex-col items-center justify-end gap-0.5">
-              {#if bar.levelUp && !v2}
-                <Icon name="chevron-up" class="text-accent h-3 w-3 shrink-0" />
-              {/if}
               {#if bar.net > 0}
                 <span
-                  class="w-full rounded-t-sm transition-[filter] duration-150 group-hover:brightness-125 {bar.day ===
-                    today && !v2
-                    ? 'bg-accent'
-                    : bar.levelUp
-                      ? 'bg-accent/60 v2:bg-btn'
-                      : 'bg-dim/40 v2:bg-surface-2-hover'}"
+                  class="w-full rounded-t-sm transition-[filter] duration-150 group-hover:brightness-125 {bar.levelUp
+                    ? ' bg-btn'
+                    : ' bg-surface-2-hover'}"
                   style:height={`${(bar.net / barScale) * 100}%`}></span>
               {/if}
             </span>
@@ -156,10 +148,9 @@
         </Tooltip>
       {/each}
     </div>
-    <figcaption
-      class="timecode text-micro v2:text-soft v2:-mt-4 v2:text-left v2:text-sm mt-1 text-right">
+    <figcaption class="timecode text-soft -mt-4 text-left text-sm">
       {m.gamification_xp_history_chart_caption({ net: signed(chartNet) })}
-      {#if v2}{m.gamification_xp_history_chart_legend()}{/if}
+      {m.gamification_xp_history_chart_legend()}
     </figcaption>
   </figure>
 
@@ -180,19 +171,19 @@
         class="pt-5 first:pt-1"
         aria-label={dayLabel(day.day)}>
         <div
-          class="bg-surface-2 v2:rounded-none v2:bg-surface v2:px-0 v2:pb-1 sticky top-0 z-10 flex items-baseline justify-between gap-3 rounded-lg px-3 py-2 transition-shadow duration-500 ring-inset {focusedDay ===
+          class="bg-surface sticky top-0 z-10 flex items-baseline justify-between gap-3 rounded-none px-0 py-2 pb-1 transition-shadow duration-500 ring-inset {focusedDay ===
           day.day
             ? 'ring-accent ring-1'
             : 'ring-0 ring-transparent'}">
           <h4
-            class="timecode v2:text-fg v2:text-base v2:font-semibold v2:tracking-normal v2:first-letter:uppercase v2:normal-case text-[0.7rem] tracking-widest uppercase">
+            class="timecode text-fg text-base font-semibold tracking-normal normal-case first-letter:uppercase">
             {dayLabel(day.day)}
           </h4>
           <span
-            class="timecode v2:font-normal text-sm font-bold {v2 && day.net >= 0
-              ? 'v2:text-soft'
+            class="timecode text-sm font-normal {day.net >= 0
+              ? 'text-soft'
               : amountClass(day.net)}">
-            {signed(day.net)}{v2 ? " XP" : ""}
+            {`${signed(day.net)} XP`}
           </span>
         </div>
 
@@ -200,25 +191,17 @@
           {#each day.segments as segment (segment.key)}
             {#if segment.kind === "level"}
               <li
-                class="timecode v2:min-h-13 v2:gap-3 v2:text-base v2:font-semibold v2:normal-case flex items-center gap-2 py-2 text-xs uppercase {segment.up
+                class="timecode flex min-h-13 items-center gap-3 py-2 text-base font-semibold normal-case {segment.up
                   ? 'text-accent'
                   : 'text-danger'}">
                 <Icon
-                  name={!segment.up
-                    ? "chevron-down"
-                    : v2
-                      ? "sparkles"
-                      : "chevron-up"}
-                  class="v2:mx-1.5 v2:h-5 v2:w-5 h-3.5 w-3.5" />
+                  name={!segment.up ? "chevron-down" : "sparkles"}
+                  class="mx-1.5 h-5 w-5" />
                 {segment.up
                   ? m.gamification_xp_history_level_up({ level: segment.level })
                   : m.gamification_xp_history_level_down({
                       level: segment.level,
                     })}
-                <span
-                  class="v2:hidden h-px flex-1 {segment.up
-                    ? 'bg-accent/40'
-                    : 'bg-danger/40'}"></span>
               </li>
             {:else}
               {@const run = segment}
@@ -230,19 +213,16 @@
                     class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg {iconClass(
                       run,
                     )}">
-                    <Icon
-                      name={reasonIcon(run.reason)}
-                      class="v2:h-5 v2:w-5 h-4 w-4" />
+                    <Icon name={reasonIcon(run.reason)} class="h-5 w-5" />
                   </span>
                   <span class="min-w-0 flex-1">
                     <span class="block font-semibold">{runLabel(run)}</span>
-                    <span
-                      class="text-dim v2:text-soft v2:text-sm block truncate text-xs">
+                    <span class="text-soft block truncate text-sm">
                       {runDescription(run)}
                     </span>
                   </span>
                   <span
-                    class="timecode v2:text-base v2:font-semibold text-sm {amountClass(
+                    class="timecode text-base font-semibold {amountClass(
                       run.total,
                     )}">
                     {signed(run.total)}

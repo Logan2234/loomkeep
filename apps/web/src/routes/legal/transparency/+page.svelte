@@ -9,7 +9,6 @@
   } from "#lib/constants/report-labels.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { formatNumber } from "#lib/ui/format.js";
   import type { ModerationMeasure } from "@loomkeep/shared/enums";
   import { cubicOut } from "svelte/easing";
@@ -29,7 +28,6 @@
   };
 
   // Only read once the figures are in, so never on the server.
-  const v2 = isUiV2();
 
   let year = $state<number | undefined>();
   // The API 404s when social is off: nothing to moderate on this instance.
@@ -76,7 +74,7 @@
 {/snippet}
 
 {#snippet tableName(name: string)}
-  {#if v2}<p class="text-soft mb-2!">{name}</p>{/if}
+  <p class="text-soft mb-2!">{name}</p>
 {/snippet}
 
 <svelte:head>
@@ -84,13 +82,8 @@
   <meta name="description" content={m.transparency_page_description()} />
 </svelte:head>
 
-<main class="mx-auto max-w-3xl px-5 py-10 md:py-16">
-  <header
-    class="border-border v2:mb-10 v2:border-b-0 v2:pb-0 mb-10 border-b pb-8 md:mb-14">
-    <p
-      class="timecode v2:mb-2 v2:text-sm v2:tracking-normal v2:normal-case mb-4 text-xs tracking-[0.16em] uppercase">
-      {m.transparency_eyebrow()}
-    </p>
+<main class="mx-auto max-w-3xl px-5 py-10 max-lg:pt-7 md:py-16 lg:mx-0">
+  <header class="border-border mb-10 border-b-0 pb-0">
     <h1 class="font-display text-3xl font-extrabold tracking-tight md:text-5xl">
       {m.transparency_page_title()}
     </h1>
@@ -106,10 +99,7 @@
         {#each data.years as y (y)}
           <button
             type="button"
-            class="v2:rounded-lg v2:font-sans rounded-md border px-3 py-1.5 font-mono text-sm font-bold transition-colors {y ===
-            data.year
-              ? 'border-accent bg-accent text-accent-fg'
-              : 'border-border text-dim hover:text-fg'}"
+            class="answer"
             aria-pressed={y === data.year}
             onclick={() => (year = y)}>
             {y}
@@ -138,49 +128,32 @@
         {:else}
           <section in:fly|global={enter(0)}>
             <h2>
-              {m.transparency_reports_heading()}{#if v2}&nbsp;<span
-                  class="text-dim font-normal">
-                  {data.year}
-                </span>{/if}
+              {m.transparency_reports_heading()}&nbsp;<span
+                class="text-dim font-normal">
+                {data.year}
+              </span>
             </h2>
-            {#if v2}
-              <div class="mb-3 grid grid-cols-2 gap-3">
+
+            <div class="mb-3 grid grid-cols-2 gap-3">
+              {@render figure(
+                formatNumber(data.reports.total),
+                m.transparency_reports_figure(),
+              )}
+              {#if data.reports.medianHandlingHours !== null}
                 {@render figure(
-                  formatNumber(data.reports.total),
-                  m.transparency_reports_figure(),
+                  formatDuration(data.reports.medianHandlingHours),
+                  m.transparency_median_figure(),
                 )}
-                {#if data.reports.medianHandlingHours !== null}
-                  {@render figure(
-                    formatDuration(data.reports.medianHandlingHours),
-                    m.transparency_median_figure(),
-                  )}
-                {/if}
-              </div>
-            {:else}
-              <p>
-                {data.reports.total === 1
-                  ? m.transparency_reports_total_one({
-                      count: data.reports.total,
-                      year: data.year,
-                    })
-                  : m.transparency_reports_total_many({
-                      count: data.reports.total,
-                      year: data.year,
-                    })}
-                {#if data.reports.medianHandlingHours !== null}
-                  {m.transparency_median({
-                    duration: formatDuration(data.reports.medianHandlingHours),
-                  })}
-                {/if}
-              </p>
-            {/if}
+              {/if}
+            </div>
+
             <div
               class="legal-table-wrap"
               role="region"
               aria-label={m.transparency_reports_heading()}
               tabindex="0">
               <table>
-                <thead class="v2:sr-only">
+                <thead class="sr-only">
                   <tr>
                     <th>{m.transparency_col_outcome()}</th>
                     <th class="num">{m.common_count()}</th>
@@ -199,10 +172,6 @@
                     <td>{m.transparency_outcome_pending()}</td>
                     <td class="num">{data.reports.pending}</td>
                   </tr>
-                  <tr class="total v2:hidden">
-                    <td>{m.transparency_total()}</td>
-                    <td class="num">{data.reports.total}</td>
-                  </tr>
                 </tbody>
               </table>
             </div>
@@ -210,7 +179,7 @@
               {@render tableName(m.transparency_by_category())}
               <div class="legal-table-wrap">
                 <table>
-                  <thead class="v2:sr-only">
+                  <thead class="sr-only">
                     <tr>
                       <th>{m.transparency_col_category()}</th>
                       <th class="num">{m.common_count()}</th>
@@ -249,7 +218,7 @@
             </p>
             <div class="legal-table-wrap">
               <table>
-                <thead class="v2:sr-only">
+                <thead class="sr-only">
                   <tr>
                     <th>{m.transparency_col_measure()}</th>
                     <th class="num">{m.common_count()}</th>
@@ -268,7 +237,7 @@
             {@render tableName(m.transparency_by_basis())}
             <div class="legal-table-wrap">
               <table>
-                <thead class="v2:sr-only">
+                <thead class="sr-only">
                   <tr>
                     <th>{m.transparency_col_basis()}</th>
                     <th class="num">{m.common_count()}</th>
@@ -323,12 +292,7 @@
     white-space: nowrap;
   }
 
-  .total td {
-    color: var(--color-fg);
-    font-weight: 700;
-  }
-
-  :global(html[data-ui="v2"] .legal-document .legal-table-wrap) {
+  :global(.legal-document .legal-table-wrap) {
     /* Nothing above it to be parted from: the column names are left out. */
     tbody tr:first-child td {
       border-top: 0;

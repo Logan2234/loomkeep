@@ -15,9 +15,6 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import SeeMore from "#lib/ui/SeeMore.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import Poster from "#lib/work/Poster.svelte";
@@ -109,20 +106,18 @@
 {#snippet row(addon: GameAddonDto)}
   {@const state = stateOf(addon.sourceId)}
   <li
-    class="border-border v2:grid-cols-[2.5rem_minmax(0,1fr)_auto] v2:border-t-0 v2:px-0 v2:py-2 grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-t px-3 py-2.5 first:border-t-0 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto]">
+    class="border-border grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t-0 px-0 py-2">
     <Poster
       src={addon.coverUrl}
       title={addon.title}
       alt=""
       caption={false}
-      class="v2:rounded-md w-10 rounded" />
+      class="w-10 rounded-md" />
     <div class="min-w-0">
-      <p
-        class="v2:text-base truncate text-sm font-semibold"
-        title={addon.title}>
+      <p class="truncate text-base font-semibold" title={addon.title}>
         {addon.title}
       </p>
-      <p class="text-dim text-micro v2:text-sm">
+      <p class="text-dim text-sm">
         {KIND_LABEL[addon.kind]()}{#if addon.year}&nbsp;·&nbsp;<span
             class="timecode">
             {addon.year}
@@ -130,7 +125,7 @@
       </p>
     </div>
     <div
-      class="v2:col-start-3 v2:max-sm:flex-col v2:max-sm:items-end col-start-2 flex flex-wrap gap-1.5 sm:col-start-3 sm:justify-end">
+      class="col-start-3 flex flex-wrap gap-1.5 max-sm:flex-col max-sm:items-end sm:justify-end">
       {#if addon.upcoming}
         <span
           class="timecode border-border rounded-full border border-dashed px-2.5 py-1 text-xs">
@@ -164,15 +159,14 @@
 {/snippet}
 
 {#if addons.length > 0}
-  <section class="v2:mt-0 mt-10" aria-labelledby="game-addons-title">
+  <section class="mt-0" aria-labelledby="game-addons-title">
     <div class="mb-3 flex items-baseline gap-2.5">
       <h2 id="game-addons-title" class="font-display text-xl font-bold">
         {m.game_addons_title()}
-        {#if !isUiV2() && isFeatureNew("game-addons")}<NewBadge />{/if}
       </h2>
       <span class="timecode text-sm">{addons.length}</span>
     </div>
-    <div class="inset-card v2:rounded-none v2:border-0 v2:bg-transparent">
+    <div class="inset-card rounded-none border-0 bg-transparent">
       <ul>
         {#each split.shown as addon (addon.sourceId)}
           {@render row(addon)}
@@ -180,7 +174,7 @@
       </ul>
       {#if unfolded}
         <ul
-          class="border-border v2:border-t-0 border-t"
+          class="border-border border-t-0"
           transition:slide={{ duration: reduced ? 0 : 220 }}>
           {#each split.folded as addon (addon.sourceId)}
             {@render row(addon)}
@@ -201,12 +195,7 @@
 
 <style>
   .addon-toggle {
-    min-height: 2.25rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
     padding: 0.35rem 0.8rem;
-    color: var(--dim);
-    font-size: 0.8125rem;
     font-weight: 600;
     white-space: nowrap;
     transition:
@@ -214,6 +203,12 @@
       border-color 0.15s ease,
       color 0.15s ease,
       transform 0.15s ease;
+    min-height: 2.5rem;
+    border: 0;
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--fg);
+    font-size: 0.875rem;
   }
 
   @media (hover: hover) {
@@ -223,38 +218,19 @@
     }
   }
 
-  :global([data-ui="v2"]) .addon-toggle {
-    min-height: 2.5rem;
-    border: 0;
-    border-radius: 10px;
-    background: var(--surface-2);
-    color: var(--fg);
-    font-size: 0.875rem;
-  }
-
-  :global([data-ui="v2"]) .addon-toggle[aria-pressed="true"] {
-    background: var(--fg);
-    color: var(--bg);
-  }
-
-  :global([data-ui="v2"]) .addon-finished[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--success) 18%, transparent);
-    color: var(--success);
-  }
-
   .addon-toggle:active {
     transform: scale(0.96);
   }
 
   .addon-toggle[aria-pressed="true"] {
     border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-fg);
+    background: var(--fg);
+    color: var(--bg);
   }
 
   .addon-finished[aria-pressed="true"] {
     border-color: var(--success);
-    background: var(--success);
-    color: var(--bg);
+    background: color-mix(in srgb, var(--success) 18%, transparent);
+    color: var(--success);
   }
 </style>

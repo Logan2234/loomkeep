@@ -13,7 +13,7 @@
   import Poster from "#lib/work/Poster.svelte";
   import { profilePath } from "@loomkeep/shared/rules";
 
-  // One activity of the V2's feed: the sentence first, the rating in large,
+  // One activity of the feed: the sentence first, the rating in large,
   // then the cover.
   let {
     event,
@@ -56,7 +56,7 @@
     <div class="min-w-0 flex-1">
       <p
         class="leading-snug wrap-anywhere {compact
-          ? 'text-[15.5px]'
+          ? 'text-[0.96875rem]'
           : ''} {anonymous ? 'first-letter:uppercase' : ''}">
         {#if !anonymous}
           <a

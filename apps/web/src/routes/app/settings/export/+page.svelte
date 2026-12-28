@@ -15,7 +15,6 @@
   } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { downloadBlob, datedFilename } from "#lib/ui/download.js";
@@ -39,7 +38,7 @@
   const countsQuery = createApiQuery(() => ({
     key: keys.library.domainCounts(),
     fetch: getLibraryDomainCounts,
-    enabled: isUiV2(),
+    enabled: true,
   }));
   const counts = $derived(countsQuery.data ?? {});
 
@@ -87,69 +86,18 @@
     csvExportMut.mutate({ domain, slug });
   }
 
+  const exportingCsv = (domain: Domain) =>
+    csvExportMut.loading && csvExportMut.variables?.domain === domain;
+
   const exportableDomains = CSV_DOMAINS.filter((d) => !d.comingSoon);
   const plannedDomains = CSV_DOMAINS.filter((d) => d.comingSoon)
     .map((d) => d.label)
     .join(", ");
 </script>
 
-<SettingsSection slug="export" subtitle={!isUiV2()}>
-  <div class="v2:space-y-10 space-y-3">
-    {#if isUiV2()}{@render blocks()}{:else}
-      <section
-        id="export-json"
-        use:flashAnchor={{ anchor: "export-json", hash: page.url.hash }}
-        class="setting-block">
-        <h2 class="setting-title">{m.settings_export_json_title()}</h2>
-        <p class="text-dim mt-1 max-w-xl text-sm">
-          {m.settings_export_json_description()}
-        </p>
-        <button
-          class="btn btn-primary mt-4"
-          disabled={exportMut.loading}
-          onclick={() => exportMut.mutate()}>
-          <Icon name="download" class="mr-1.5 inline h-4 w-4" />
-          <BusyLabel
-            busy={exportMut.loading}
-            done={!exportMut.error}
-            busyLabel={m.settings_export_action_loading()}>
-            {m.settings_export_action()}
-          </BusyLabel>
-        </button>
-        {#if exportMut.error}
-          <p class="text-danger mt-2 text-sm">{exportMut.error}</p>
-        {/if}
-      </section>
-
-      <section
-        id="export-csv"
-        use:flashAnchor={{ anchor: "export-csv", hash: page.url.hash }}
-        class="setting-block">
-        <p class="text-dim mb-3 text-sm">{m.settings_export_csv_body()}</p>
-        <div class="flex flex-wrap gap-2">
-          {#each exportableDomains as d (d.domain)}
-            <button
-              class="btn btn-ghost"
-              disabled={csvExportMut.loading}
-              onclick={() => downloadCsv(d.domain, d.slug)}>
-              <Icon name="download" class="mr-1.5 inline h-4 w-4" />
-              {csvExportMut.loading &&
-              csvExportMut.variables?.domain === d.domain
-                ? m.settings_export_action_loading()
-                : `${d.label} (CSV)`}
-            </button>
-          {/each}
-        </div>
-        {#if plannedDomains}
-          <p class="timecode mt-3 text-xs">
-            {m.settings_export_coming_soon_label({ domains: plannedDomains })}
-          </p>
-        {/if}
-        {#if csvExportMut.error}
-          <p class="text-danger mt-2 text-sm">{csvExportMut.error}</p>
-        {/if}
-      </section>
-    {/if}
+<SettingsSection slug="export" subtitle={false}>
+  <div class="space-y-10">
+    {@render blocks()}
     <MigrationExportCard />
   </div>
 
@@ -179,7 +127,7 @@
     class="setting-panel max-md:bg-btn/13 p-5 md:flex md:items-center md:gap-6 md:p-6">
     <div class="min-w-0 flex-1">
       <h2 class="setting-title">{m.settings_export_all_title()}</h2>
-      <p class="text-soft mt-1 text-[15px]">
+      <p class="text-soft mt-1 text-[0.9375rem]">
         {m.settings_export_all_body()}
       </p>
       {#if exportMut.error}
@@ -205,7 +153,7 @@
     use:flashAnchor={{ anchor: "export-csv", hash: page.url.hash }}
     class="rounded-[18px]">
     <h2 class="setting-title">{m.settings_export_csv_title()}</h2>
-    <p class="text-soft mt-0.5 mb-3 text-[15px]">
+    <p class="text-soft mt-0.5 mb-3 text-[0.9375rem]">
       {m.settings_export_csv_hint()}
     </p>
     <ul class="setting-rows">
@@ -218,7 +166,7 @@
           <div class="min-w-0 flex-1">
             <p class="font-semibold">{d.label}</p>
             {#if count > 0}
-              <p class="text-soft text-[15px]">
+              <p class="text-soft text-[0.9375rem]">
                 {count > 1
                   ? m.settings_domain_tracked_many({ count })
                   : m.settings_domain_tracked_one({ count })}
@@ -231,9 +179,12 @@
             disabled={csvExportMut.loading}
             onclick={() => downloadCsv(d.domain, d.slug)}>
             <Icon name="download" class="h-4 w-4" />
-            {csvExportMut.loading && csvExportMut.variables?.domain === d.domain
-              ? m.settings_export_action_loading()
-              : "CSV"}
+            <BusyLabel
+              busy={exportingCsv(d.domain)}
+              done={!csvExportMut.error}
+              busyLabel={m.settings_export_action_loading()}>
+              CSV
+            </BusyLabel>
           </button>
         </li>
       {/each}

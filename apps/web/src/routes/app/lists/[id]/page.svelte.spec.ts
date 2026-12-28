@@ -3,7 +3,6 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { REVIEW_TARGET_LABEL } from "#lib/constants/review-targets.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -31,7 +30,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   layout.compact = true;
-  applyUiVersion(false);
   for (const item of toast.items) toast.dismiss(item.id);
   auth.user = null;
 });
@@ -64,12 +62,7 @@ const list = {
 };
 
 // Both interfaces share the page's logic, each with its own markup.
-describe.each([
-  ["V1", false],
-  ["V2", true],
-])("list action failures, %s", (_, v2) => {
-  beforeEach(() => applyUiVersion(v2));
-
+describe("list action failures", () => {
   it("keeps an item and shows an error when removal fails", async () => {
     server.use(
       http.get(apiUrl("/lists/me/list"), () => HttpResponse.json(list)),
@@ -215,8 +208,9 @@ describe("leaving a shared list", () => {
     const user = userEvent.setup();
 
     await user.click(
-      await screen.findByRole("button", { name: m.list_leave() }),
+      await screen.findByRole("button", { name: m.common_more_actions() }),
     );
+    await user.click(screen.getByRole("menuitem", { name: m.list_leave() }));
     expect(goto).toHaveBeenCalledWith("/app/lists");
     expect(toast.items.at(-1)?.message).toBe(m.list_left_toast());
     expect(left).toEqual([]);
@@ -357,9 +351,7 @@ describe("a list on a phone", () => {
   });
 });
 
-describe("a list in the V2", () => {
-  beforeEach(() => applyUiVersion(true));
-
+describe("a list", () => {
   const serve = (over: object) =>
     server.use(
       http.get(apiUrl("/lists/me/list"), () =>

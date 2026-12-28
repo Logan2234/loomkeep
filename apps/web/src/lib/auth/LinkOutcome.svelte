@@ -5,7 +5,7 @@
   import SealedEnvelope from "#lib/ui/SealedEnvelope.svelte";
   import type { Snippet } from "svelte";
 
-  // What a link opened from an email did, in the V2: the envelope it came in,
+  // What a link opened from an email did: the envelope it came in,
   // sealed with the answer, what it means and where to go next.
   let {
     page,

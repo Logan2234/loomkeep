@@ -27,7 +27,7 @@ const config: CapacitorConfig = {
   // Lets the API, GlitchTip and Umami tell the app from a browser.
   appendUserAgent: `LoomkeepApp/${version}`,
   // Séance's dark background, shown until the remote page paints.
-  backgroundColor: "#0c0d10",
+  backgroundColor: "#0e0f13",
   android: {
     // Vite's default build target; an older WebView gets the error page
     // (which points to the WebView update) instead of a broken app.

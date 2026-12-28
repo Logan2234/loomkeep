@@ -22,13 +22,11 @@ apps/api/openapi-v1.json
 apps/web/src/lib/api/generated/schema.d.ts
 apps/web/src/lib/api/generated/contracts.ts
 
-
 # Local dev backups
 apps/api/backups/
 
 # Logs & caches
 *.log
-.turbo/
 coverage/
 coverage-e2e/
 

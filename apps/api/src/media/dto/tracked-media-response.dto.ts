@@ -8,7 +8,7 @@ import type { EntryStatus, MediaType } from "@loomkeep/shared/enums";
 export class TrackedMediaResponseDto {
   type!: MediaType;
 
-  /** The catalogue id, same as `MediaItemDto.sourceId`. */
+  /** The catalogue id, same as `MediaItemResponseDto.sourceId`. */
   sourceId!: string;
   status!: EntryStatus;
 }

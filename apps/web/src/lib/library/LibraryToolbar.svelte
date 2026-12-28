@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A V2 library's toolbar: the statuses with how many works each one holds
+  // A library's toolbar: the statuses with how many works each one holds
   // and, on a wide screen, the display mode, the selection and the filters as
   // icons, then the sort. On a phone the search and the filters sit in the
   // page's title row, and the rest in the filters' sheet. Where the statuses
@@ -189,7 +189,7 @@
     <div
       class="flex min-w-0 gap-1 {layout.compact
         ? 'no-scrollbar -mx-5 -my-1 overflow-x-auto px-2 py-1'
-        : `-ml-3.5 min-h-9 flex-wrap items-center md:@max-3xl:-ml-2 md:@max-3xl:gap-x-0 ${mode ? 'col-span-2 @min-[66rem]:col-span-1' : ''}`}"
+        : `-ml-3.5 min-h-9 flex-wrap items-center md:@max-3xl:-ml-2 md:@max-3xl:gap-x-0 ${mode ? 'col-span-2 @min-[70rem]:col-span-1' : ''}`}"
       role="group"
       aria-label={m.common_status()}>
       {#each alwaysShown as option (option.value)}
@@ -202,7 +202,7 @@
     {#if !layout.compact}
       <div
         class="col-start-2 flex items-center gap-1 {mode
-          ? 'row-start-2 @min-[66rem]:row-start-1 @min-[66rem]:max-2xl:mr-10'
+          ? 'row-start-2 @min-[70rem]:row-start-1 @min-[70rem]:max-2xl:mr-10'
           : 'max-2xl:mr-10'}">
         {#if mode}
           <div

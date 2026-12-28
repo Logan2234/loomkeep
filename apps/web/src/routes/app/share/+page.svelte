@@ -5,9 +5,7 @@
   import { keys } from "#lib/api/keys.js";
   import { resolveLink } from "#lib/api/links.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import BootSplash from "#lib/shell/BootSplash.svelte";
-  import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import QuickAddPanel from "#lib/library/QuickAddPanel.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -48,7 +46,7 @@
   <div class="mx-auto w-full max-w-md px-4 py-6 md:py-10">
     <QuickAddPanel href={target!} link={link!} shared />
   </div>
-{:else if unrecognized && isUiV2()}
+{:else if unrecognized}
   <div class="mx-auto w-full max-w-xl px-5 py-14 md:px-8 md:py-24">
     <h1
       class="font-display text-3xl leading-tight font-extrabold tracking-tight text-balance">
@@ -75,18 +73,6 @@
         {m.common_search_action()}
       </button>
     </form>
-  </div>
-{:else if unrecognized}
-  <div class="mx-auto flex h-full max-w-2xl items-center px-5 py-10 md:px-8">
-    <EmptyState>
-      <p class="font-display text-fg text-lg font-bold">
-        {m.share_unrecognized_title()}
-      </p>
-      <p class="mt-2">{m.share_unrecognized_body()}</p>
-      <a class="btn btn-primary mt-5" href="/app/search">
-        {m.search_title_cta()}
-      </a>
-    </EmptyState>
   </div>
 {:else}
   <BootSplash message={m.share_resolving()} class="min-h-[70svh]" />

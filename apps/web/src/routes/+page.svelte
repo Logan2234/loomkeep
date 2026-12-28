@@ -7,10 +7,7 @@
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
-  import type { PageProps } from "./$types";
-  import LandingV1 from "./components/LandingV1.svelte";
-
-  let { data }: PageProps = $props();
+  import Landing from "./components/Landing.svelte";
 
   const hosted = isHostedInstance();
 
@@ -54,7 +51,7 @@
       name: m.common_loomkeep(),
       description: m.landing_meta_description(),
       url: `${page.url.origin}/`,
-      image: `${page.url.origin}/og.png`,
+      image: `${page.url.origin}/og.jpg`,
       applicationCategory: "EntertainmentApplication",
       operatingSystem: "Web, Android",
       offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
@@ -85,8 +82,4 @@
   {/if}
 </svelte:head>
 
-{#if data.LandingV2}
-  <data.LandingV2 />
-{:else}
-  <LandingV1 />
-{/if}
+<Landing />

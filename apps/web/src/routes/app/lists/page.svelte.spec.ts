@@ -1,6 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
@@ -30,11 +29,9 @@ const serve = (lists: object[]) =>
   );
 
 beforeEach(() => {
-  applyUiVersion(true);
   appConfig.socialEnabled = true;
 });
 afterEach(() => {
-  applyUiVersion(false);
   appConfig.socialEnabled = false;
 });
 

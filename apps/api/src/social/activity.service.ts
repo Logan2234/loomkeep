@@ -16,11 +16,7 @@ import { listPath } from "@loomkeep/shared/rules";
 import { Injectable, Logger } from "@nestjs/common";
 import { type ActivityEvent } from "@prisma/client";
 import { jsonObject, toJsonInput } from "../common/json.util";
-import {
-  parsePageQuery,
-  toPagedResult,
-  type ParsedPage,
-} from "../common/pagination.util";
+import { toPagedResult, type ParsedPage } from "../common/pagination.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { avatarUrl } from "../users/avatar.util";
 import { DomainGateService } from "../users/domain-gate.service";
@@ -152,7 +148,7 @@ export class ActivityService {
    */
   async homeFeed(
     viewerId: string,
-    page: ParsedPage = parsePageQuery(undefined, undefined, FEED_PAGE_SIZE),
+    page: ParsedPage,
     domain?: Domain,
   ): Promise<PagedResult<ActivityEventResponseDto>> {
     const { skip, take, limit } = page;
@@ -194,7 +190,7 @@ export class ActivityService {
   async profileTimeline(
     viewerId: string,
     target: { id: string; profileAccess: string },
-    page: ParsedPage = parsePageQuery(undefined, undefined, FEED_PAGE_SIZE),
+    page: ParsedPage,
   ): Promise<PagedResult<ActivityEventResponseDto>> {
     const { skip, take, limit } = page;
     const enabled = await this.domainGate.getEnabledDomains(viewerId);

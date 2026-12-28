@@ -36,11 +36,11 @@ not defects:
 - **The schema is the idea generator.** Read the Prisma schema (`apps/api/prisma/schema/`, one file per module) end to end and
   list every column, table and relation that is populated but under-exploited. Ask of each one:
   who would want to see this, and where? (`SecurityEvent`, `ActivityEvent.domain`, `ListMember`,
-  `ReadingGoal`, `*Replay`, `ownershipStatus`, `MediaExternalId` are the kind of rows that carry
+  `ReadingGoal`, `MovieReplay`, `ownershipStatus`, `MediaExternalId` are the kind of rows that carry
   more product than they currently deliver.)
 - **Provider payloads.** Read each `*.provider.ts` mapper and compare what the upstream API
   returns against what the DTO keeps. Discarded fields are free features.
-- **Domain asymmetry.** The six domains are deliberately uneven. Walk them side by side and note
+- **Domain asymmetry.** The domains (podcasts included, in early access) are deliberately uneven. Walk them side by side and note
   where one has an affordance the others don't — a mechanic proven in one domain and missing in
   three is a cheap, coherent extension.
 - **The route map.** `ls -R apps/web/src/routes/app/` gives the surface as a user experiences it.
@@ -85,7 +85,9 @@ objectifs annuels" is a title with nothing behind it.
 
 ## 3. Deliver as an artifact
 
-Load the `artifact-design` skill first, then publish with the `Artifact` tool.
+Load the `artifact-design` skill first, then publish with the `Artifact` tool. Where a session has
+neither, the `claude-artifacts` MCP server does both: its `guide` (design and pages topics), then
+`publish_files`.
 
 Required interactions:
 
@@ -101,9 +103,9 @@ this page is a decision surface, not a document. A quadrant view (fort gain / fa
 the corner that matters) or a sortable gain-vs-effort layout earns its place if it stays legible
 in both themes.
 
-**Visual identity: reuse the project's own.** `apps/web/DESIGN.md` defines "Séance" — projector
-amber accent, Bricolage Grotesque / Hanken Grotesk / Space Mono, the light and dark palettes,
-and the mono-timecode device. Take the palette values from that file. Keep amber for the accent
+**Visual identity: reuse the project's own.** `apps/web/DESIGN.md` defines it: dark first, clean
+and quiet, an amber accent, Bricolage Grotesque for titles and Hanken Grotesk for the rest, the
+light and dark palettes. Take the palette values from that file. Keep amber for the accent
 alone and give the effort/gain scales their own distinct hues.
 
 Both themes are required, tokens declared on bare `:root` first — see `artifact-design`.
@@ -116,8 +118,7 @@ in one or two sentences with its reference ID — and say _why those_, usually b
 is already there.
 
 Ideas Logan retains go to Quackback, not to GitHub Issues: **Feature Requests** (public) or
-**Internal Roadmap** (private, business-sensitive) — the split is a judgement call about whether
+**Internal** (private, business-sensitive) — the split is a judgement call about whether
 the idea reveals strategy, so ask rather than assume. Use the `create-ticket` skill to create
-them and attach them to the matching roadmap; it handles the board/roadmap ID lookup and the
-`PATCH`-after-create gotchas. Never create tickets in bulk without Logan naming which ideas —
+them: it handles the board ID lookup and says what is left to do for the roadmap. Never create tickets in bulk without Logan naming which ideas —
 a board flooded with speculative entries is worse than no board.

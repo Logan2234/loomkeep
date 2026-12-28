@@ -7,6 +7,7 @@
   import Figure from "#lib/stats/Figure.svelte";
   import RankBars from "#lib/stats/RankBars.svelte";
   import { formatHours, formatRating, hoursParts } from "#lib/ui/format.js";
+  import { genreLabel } from "#lib/work/genre-label.js";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import type { Snippet } from "svelte";
 
@@ -32,6 +33,10 @@
     games ? Math.round(games.totalPlaytimeMinutes / 1440) : 0,
   );
 
+  const named = <T extends { label: string }>(row: T): T => ({
+    ...row,
+    label: genreLabel(row.label),
+  });
   const counts = (rows: { label: string; count: number }[]) =>
     rows.map(({ label, count }) => ({ label, value: count }));
   const ratings = (rows: { label: string; averageRating: number }[]) =>
@@ -102,7 +107,7 @@
       )}
       {@render rank(
         m.stats_favorite_genres(),
-        counts(games.topGenres),
+        counts(games.topGenres.map(named)),
         m.common_nothing_yet(),
       )}
       {@render rank(
@@ -112,7 +117,7 @@
       )}
       {@render rank(
         m.stats_rating_genre(),
-        ratings(games.avgRatingByGenre),
+        ratings(games.avgRatingByGenre.map(named)),
         m.stats_games_no_ratings(),
       )}
     </div>

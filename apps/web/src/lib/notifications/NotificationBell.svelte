@@ -1,8 +1,6 @@
 <script lang="ts">
-  import { cappedCount } from "#lib/ui/format.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   // Mounted once in the app layout. On desktop it's the bell in the top-right
-  // corner, or an entry of the menu in the V2 (bell.svelte.ts): a panel with the follow requests
+  // corner, or an entry of the menu (bell.svelte.ts): a panel with the follow requests
   // and the latest entries, and a way to the full history. The compact shell
   // has no bell of its own — its edge tab (EdgeTab.svelte) leads to the
   // notifications page — but what keeps the badges right lives here for
@@ -34,7 +32,7 @@
   import { onRealtimeEvent } from "#lib/realtime/socket.js";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { onDestroy, untrack } from "svelte";
-  import { fade, scale } from "svelte/transition";
+  import { fade } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
   import FollowRequests from "./FollowRequests.svelte";
   import NotificationRow from "./NotificationRow.svelte";
@@ -53,7 +51,6 @@
   /** Lines the rows up one after the other, on opening only. */
   let opening = $state(false);
   let panelEl = $state<HTMLDivElement | null>(null);
-  let buttonEl = $state<HTMLButtonElement | null>(null);
 
   const countsQuery = createApiQuery(() => ({
     key: keys.notifications.counts(),
@@ -99,7 +96,7 @@
   $effect(() => {
     if (!countsQuery.data || !requestsQuery.data) return;
     if (lastBadge !== null && badge > lastBadge)
-      glow(buttonEl ?? document.querySelector<HTMLElement>("[data-bell]"));
+      glow(document.querySelector<HTMLElement>("[data-bell]"));
     lastBadge = badge;
   });
   $effect(() =>
@@ -129,13 +126,6 @@
     void goto(url, { replace: true, reset: false });
   });
 
-  const v2 = isUiV2();
-
-  function toggle() {
-    bell.trigger = buttonEl;
-    bell.open = !bell.open;
-  }
-
   function close() {
     bell.open = false;
   }
@@ -153,7 +143,7 @@
   // entry unless the window is too low for that.
   let innerHeight = $state(0);
   const beside = $derived.by(() => {
-    if (!open || !v2 || !bell.trigger) return "";
+    if (!open || !bell.trigger) return "";
     const entry = bell.trigger.getBoundingClientRect();
     const menu =
       bell.trigger.closest("[data-menu]")?.getBoundingClientRect() ?? entry;
@@ -186,44 +176,9 @@
 
 <svelte:window bind:innerHeight />
 
-{#if v2}
-  {#if open && !layout.compact}
-    <div class="fixed z-50" style={beside}>
-      {@render panel("rounded-2xl")}
-    </div>
-  {/if}
-{:else if !layout.compact}
-  <div class="fixed top-[calc(1rem+env(safe-area-inset-top))] right-4 z-40">
-    <button
-      bind:this={buttonEl}
-      type="button"
-      onclick={toggle}
-      aria-label={m.common_notifications()}
-      aria-expanded={open}
-      class="border-border bg-surface/90 hover:border-accent/40 relative grid h-11 w-11 place-items-center rounded-full border shadow-sm backdrop-blur transition-[border-color,background-color,color,scale] duration-150 active:scale-95 motion-reduce:transition-none {open
-        ? 'border-accent/40 bg-surface'
-        : ''}">
-      <Icon
-        name="bell"
-        class="h-5 w-5 {open
-          ? 'text-accent'
-          : 'text-dim'} transition-colors duration-150" />
-      {#if badge > 0}
-        {#key badge}
-          <!-- Keyed on the count so the badge pops on every change. -->
-          <span
-            in:scale={{ duration: reduced ? 0 : 200, start: 0.95 }}
-            out:fade={{ duration: reduced ? 0 : 150 }}
-            class="bg-accent text-accent-fg ring-surface absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold ring-2">
-            {cappedCount(badge, 9)}
-          </span>
-        {/key}
-      {/if}
-    </button>
-
-    {#if open}
-      {@render panel("absolute top-[calc(100%+0.5rem)] right-0 rounded-2xl")}
-    {/if}
+{#if open && !layout.compact}
+  <div class="fixed z-50" style={beside}>
+    {@render panel("rounded-2xl")}
   </div>
 {/if}
 
@@ -234,18 +189,17 @@
     out:panelOut
     role="dialog"
     aria-label={m.common_notifications()}
-    class="border-border bg-surface v2:[--row-base:var(--surface)] v2:max-h-[min(40rem,80svh)] v2:w-[min(27rem,calc(100vw-1.5rem))] {place} flex max-h-[min(34rem,80svh)] w-[min(25rem,calc(100vw-1.5rem))] flex-col overflow-hidden border shadow-xl"
+    class="border-border bg-surface max-h-[min(40rem,80svh)] w-[min(27rem,calc(100vw-1.5rem))] [--row-base:var(--surface)] {place} flex flex-col overflow-hidden border shadow-xl"
     class:bell-opening={opening}>
-    <header
-      class="v2:px-5 v2:pt-4.5 v2:pb-2 flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5">
-      <h2 class="font-display v2:text-xl text-base font-bold">
+    <header class="flex items-center justify-between gap-3 px-5 pt-4.5 pb-2">
+      <h2 class="font-display text-xl font-bold">
         {m.common_notifications()}
       </h2>
       {#if unread > 0}
         <button
           type="button"
           transition:fade={{ duration: reduced ? 0 : 150 }}
-          class="link-accent v2:text-sm inline-flex items-center gap-1 text-xs"
+          class="link-accent inline-flex items-center gap-1 text-sm"
           onclick={() => actions.readAll(entries.length)}>
           <Icon name="check-check" class="h-3.5 w-3.5" />
           {m.notif_mark_all_read()}
@@ -253,9 +207,9 @@
       {/if}
     </header>
 
-    <div class="v2:px-1.5 v2:pb-2 min-h-0 flex-1 overflow-y-auto pb-1">
+    <div class="min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
       {#if requests.length > 0}
-        <h3 class={v2 ? "sr-only" : "section-label"}>
+        <h3 class="sr-only">
           {m.notif_follow_requests()}
         </h3>
         <FollowRequests {requests} onopen={close} />
@@ -263,11 +217,11 @@
 
       {#if entries.length > 0}
         {#if requests.length > 0}
-          <h3 class={v2 ? "sr-only" : "section-label"}>
+          <h3 class="sr-only">
             {m.notif_recent()}
           </h3>
         {/if}
-        <ul class={v2 ? "flex flex-col gap-0.5" : ""}>
+        <ul class="flex flex-col gap-0.5">
           {#each entries as entry, i (entry.id)}
             <li
               in:rowIn={{ flash: entry.createdAt > mountedAt }}

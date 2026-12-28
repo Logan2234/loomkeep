@@ -21,10 +21,9 @@ function renderBanner() {
 beforeEach(() => localStorage.clear());
 
 describe("EarlyAccessBanner", () => {
-  it("says the domain is in early access, with the note it was given", () => {
+  it("shows the note it was given", () => {
     renderBanner();
 
-    expect(screen.getByText(m.common_early_access())).toBeTruthy();
     expect(screen.getByText(MESSAGE)).toBeTruthy();
   });
 

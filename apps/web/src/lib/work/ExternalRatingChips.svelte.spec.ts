@@ -13,17 +13,6 @@ describe("ExternalRatingChips", () => {
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByText("Unknown").parentElement?.className).toContain(
-      "bg-surface-2",
-    );
-  });
-  it("preserves the contrast fallback on poster overlays", () => {
-    render(ExternalRatingChips, {
-      ratings: [{ source: "Unknown", score: "7" }],
-      overlay: true,
-    });
-    expect(screen.getByText("Unknown").parentElement?.className).toContain(
-      "bg-white/15",
-    );
+    expect(screen.getByText("Unknown").closest("a")).toBeNull();
   });
 });

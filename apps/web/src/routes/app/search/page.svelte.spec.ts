@@ -92,9 +92,8 @@ describe("Search page", () => {
     visit("/app/search?type=GAMES");
     renderWithQuery(SearchPage, {});
     const active = (name: string) =>
-      screen
-        .getByRole("button", { name })
-        .classList.contains("guichet-tab-active");
+      screen.getByRole("button", { name }).getAttribute("aria-pressed") ===
+      "true";
     await waitFor(() => expect(active(m.common_Games())).toBe(true));
 
     await goto("/app/search?type=BOOKS");
@@ -116,7 +115,7 @@ describe("Search page", () => {
     const tab = await screen.findByRole("button", {
       name: new RegExp(m.members_title()),
     });
-    expect(tab.classList.contains("guichet-tab-active")).toBe(true);
+    expect(tab.getAttribute("aria-pressed")).toBe("true");
     expect(
       screen.getByRole("searchbox", { name: m.members_placeholder() }),
     ).toBeTruthy();
@@ -230,10 +229,8 @@ describe("Search page discovery shelves", () => {
 
     expect(await screen.findByAltText("Netflix")).toBeTruthy();
     expect(
-      screen
-        .getAllByRole("link", { name: m.search_see_all() })[0]
-        .getAttribute("href"),
-    ).toBe("/app/media/discover/new");
+      document.querySelector('a[href="/app/media/discover/new"]'),
+    ).not.toBeNull();
     expect(screen.queryByText(m.search_discover_invite_title())).toBeNull();
 
     await fireEvent.input(screen.getByRole("searchbox"), {

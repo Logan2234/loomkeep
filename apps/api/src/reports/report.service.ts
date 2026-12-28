@@ -280,26 +280,6 @@ export class ReportService {
     return this.prisma.report.count({ where: { status: "PENDING" } });
   }
 
-  async findOne(id: string): Promise<{
-    targetType: ReportTargetType;
-    targetId: string;
-    category: ReportCategory | null;
-    motif: ReportMotif | null;
-  } | null> {
-    const report = await this.prisma.report.findUnique({
-      where: { id },
-      select: { targetType: true, targetId: true, category: true, motif: true },
-    });
-    return report
-      ? {
-          targetType: report.targetType,
-          targetId: report.targetId,
-          category: report.category,
-          motif: report.motif,
-        }
-      : null;
-  }
-
   async list(
     status: ReportStatus | undefined,
     page: ParsedPage,

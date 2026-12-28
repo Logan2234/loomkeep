@@ -1,7 +1,6 @@
 <script lang="ts" generics="T extends string">
   // Segmented status picker shared by books and games (media's status is
   // server-derived, not user-selectable this way).
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { createSlidingMark } from "#lib/ui/sliding-mark.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   let {
@@ -26,19 +25,18 @@
     onSelect: (status: T) => void;
   } = $props();
 
-  const v2 = isUiV2();
   let group = $state<HTMLElement | null>(null);
   const buttons = $state<Record<string, HTMLButtonElement | null>>({});
-  // The V2's one mark, which takes the colour of the status it slides to.
+  // The one mark, which takes the colour of the status it slides to.
   const mark = createSlidingMark(
-    () => (v2 ? group : null),
+    () => group,
     () => buttons[current],
   );
 </script>
 
 <div
   bind:this={group}
-  class="v2:relative border-border bg-surface-2 v2:border-transparent v2:bg-hover grid gap-1 rounded-xl border p-1"
+  class="bg-hover relative grid gap-1 rounded-xl border border-transparent p-1"
   style="grid-template-columns: repeat({statuses.length}, minmax(0, 1fr));"
   role="group"
   aria-label={m.common_status()}>
@@ -63,7 +61,7 @@
       class="inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors disabled:cursor-default disabled:opacity-40 {current ===
       status
         ? activeClass[status]
-        : 'text-dim hover:text-fg'} v2:relative"
+        : 'text-dim hover:text-fg'} relative"
       style:background-color={mark.place && current === status
         ? "transparent"
         : undefined}

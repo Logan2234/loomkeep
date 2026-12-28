@@ -20,6 +20,7 @@
   import StatsWorksModal from "#lib/stats/StatsWorksModal.svelte";
   import YearHeatmap from "#lib/stats/YearHeatmap.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
+  import { genreRanking } from "#lib/work/genre-label.js";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import {
     formatDate,
@@ -35,7 +36,7 @@
   import type { Snippet } from "svelte";
   import Extremes from "./Extremes.svelte";
 
-  // What the V2 says of one's films, series and anime.
+  // What is said of one's films, series and anime.
   let {
     breakdown,
     locked,
@@ -234,11 +235,7 @@
     </SideBlock>
     {#if !locked}
       <SideBlock title={m.stats_favorite_genres()}>
-        <RankBars
-          items={video.genres.map((g) => ({
-            label: g.genre,
-            value: g.count,
-          }))} />
+        <RankBars items={genreRanking(video.genres)} />
       </SideBlock>
     {/if}
   </div>

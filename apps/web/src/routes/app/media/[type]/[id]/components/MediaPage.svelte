@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { genreLabel } from "#lib/work/genre-label.js";
   import type {
     LibraryEntryDto,
     MediaDetailDto,
@@ -53,7 +54,7 @@
   import MovieReplays from "./MovieReplays.svelte";
   import SagaSection from "./SagaSection.svelte";
 
-  // A film's, a series' or an anime's page in the V2. The route keeps the
+  // A film's, a series' or an anime's page. The route keeps the
   // queries and the mutations; this lays them out.
   type Patch = Partial<
     Pick<
@@ -71,7 +72,6 @@
     estimatedEnd,
     saving,
     seasons,
-    reviewMeta,
     onAdd,
     onPatch,
     onRemove,
@@ -83,7 +83,6 @@
     onTrailer,
     onEnlargeCover,
     reload,
-    onError,
   }: {
     detail: MediaDetailDto;
     extras: MediaExtrasDto | undefined;
@@ -93,7 +92,6 @@
     estimatedEnd: string | null;
     saving: boolean;
     seasons: ComponentProps<typeof EpisodesSection>["seasons"];
-    reviewMeta: string;
     onAdd: () => void;
     onPatch: (changes: Patch) => void;
     onRemove: () => void;
@@ -105,7 +103,6 @@
     onTrailer?: () => void;
     onEnlargeCover: () => void;
     reload: () => Promise<void>;
-    onError: (message: string) => void;
   } = $props();
 
   const isMovie = $derived(detail.type === "MOVIE");
@@ -116,6 +113,7 @@
   let gleams = $state(0);
   let episodes = $state<ReturnType<typeof EpisodesSection>>();
   const next = $derived(episodes?.upNext() ?? null);
+  const shownSeasons = $derived(episodes?.shownSeasons() ?? seasons);
 
   const friendsQuery = createWorkFriends(() =>
     appConfig.socialEnabled && detail.commentTargetId
@@ -131,7 +129,12 @@
     isMovie || upcoming
       ? movieProgress(detail, entry, upcoming, now)
       : entry
-        ? seriesProgress({ ...detail, seasons }, entry, estimatedEnd, now)
+        ? seriesProgress(
+            { ...detail, seasons: shownSeasons },
+            entry,
+            estimatedEnd,
+            now,
+          )
         : null,
   );
   const finished = $derived(entry?.status === "COMPLETED");
@@ -317,7 +320,7 @@
   const metaLine = $derived(
     joinMeta(
       detail.year,
-      detail.genres.slice(0, 3).join(", "),
+      detail.genres.slice(0, 3).map(genreLabel).join(", "),
       isMovie && detail.runtimeMin ? formatRuntime(detail.runtimeMin) : null,
       isMovie && !upcoming ? releasedOn() : null,
       !isMovie && detail.seasons.some((s) => s.episodes.length > 0)
@@ -416,7 +419,6 @@
         targetType="MEDIA"
         targetId={entry.mediaItem.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
     <ExternalRatingChips ratings={extras?.ratings ?? []} />
@@ -482,7 +484,6 @@
         mediaType={detail.type}
         sourceId={detail.sourceId}
         {reload}
-        {onError}
         upNextShown={passed}
         onSeasonFinished={() => gleams++} />
     </div>
@@ -496,7 +497,6 @@
         targetType="MEDIA"
         targetId={entry.mediaItem.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl}
         compact />
     </SideBlock>
@@ -511,11 +511,7 @@
 
 {#snippet friends()}
   {#if detail.commentTargetId}
-    <FriendsBlock
-      domain="MEDIA"
-      targetType="MEDIA"
-      targetId={detail.commentTargetId}
-      data={friendsQuery.data} />
+    <FriendsBlock domain="MEDIA" data={friendsQuery.data} />
   {/if}
 {/snippet}
 
@@ -603,7 +599,6 @@
         targetType="MEDIA"
         targetId={entry.mediaItem.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
   </div>

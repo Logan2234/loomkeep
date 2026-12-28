@@ -24,16 +24,12 @@
   import LibraryFiltersPanel from "#lib/library/LibraryFiltersPanel.svelte";
   import LibrarySearchField from "#lib/library/LibrarySearchField.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import Poster from "#lib/work/Poster.svelte";
   import { longpress } from "#lib/actions/longpress.js";
   import LibraryToolbar from "#lib/library/LibraryToolbar.svelte";
   import SagaFinishModal from "#lib/sagas/SagaFinishModal.svelte";
   import SagaRow from "#lib/sagas/SagaRow.svelte";
   import SagaSheet from "#lib/sagas/SagaSheet.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
-  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
-  import { formatDate } from "#lib/ui/format.js";
   import { DESKTOP_QUERY } from "#lib/constants/media-queries.js";
   import {
     glideBeside,
@@ -45,7 +41,6 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
-    sagaFocus,
     sagaUnfinished,
     type LibrarySagasView,
     type LibrarySagaView,
@@ -90,7 +85,7 @@
     /** The add button's text: the domain's to-do status. */
     addButton: string;
     addLabel: (title: string) => string;
-    /** "Mark all as watched", and the words around it (V2). */
+    /** "Mark all as watched", and the words around it. */
     finishing: SagaFinishing;
     finishedHint: string;
     empty: string;
@@ -116,10 +111,9 @@
   let reversed = $state(false);
   const applyQuery = debounce(() => (appliedQuery = query), SEARCH_DEBOUNCE_MS);
 
-  const v2 = isUiV2();
   let filtersOpen = $state(false);
   const roomy = new MediaQuery(DESKTOP_QUERY);
-  const filtersBeside = $derived(v2 && !layout.compact && roomy.current);
+  const filtersBeside = $derived(!layout.compact && roomy.current);
   let list = $state<HTMLElement>();
 
   function setFilters(open: boolean) {
@@ -127,7 +121,7 @@
     if (filtersBeside) void glideBeside(list, false, toggle);
     else toggle();
   }
-  // The states picked on the V2's toolbar; none shows them all, the finished
+  // The states picked on the toolbar; none shows them all, the finished
   // ones folded.
   let states = $state<string[]>([]);
   const shows = (kind: Kind) => states.length === 0 || states.includes(kind);
@@ -175,10 +169,6 @@
       searchInput.focus();
     }
   }
-
-  const sortLabel = $derived(
-    SORTS.find((option) => option.value === sort)?.label ?? sort,
-  );
 
   // The panel's type filter, kept in sight on the toolbar and removable
   // without opening it.
@@ -229,108 +219,7 @@
     invalidates: invalidate.libraryEntry(addKey),
     errorToast: true,
   }));
-
-  // The posters up to that work, last four: the run so far, ending on it.
-  const stackOf = (saga: LibrarySagaView) => {
-    const until = saga.members.findIndex((x) => x.id === sagaFocus(saga).id);
-    return saga.members.slice(Math.max(0, until - 3), until + 1);
-  };
 </script>
-
-{#snippet sagaRow(saga: LibrarySagaView, kind: Kind)}
-  {@const focus = sagaFocus(saga)}
-  <div
-    role="listitem"
-    class="group hover:bg-surface-2/60 relative grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-4 px-4 py-4 transition-colors sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:gap-5 sm:px-5">
-    <div class="relative h-[4.25rem]" aria-hidden="true">
-      {#each stackOf(saga) as member, i (member.id)}
-        <div
-          class="saga-card absolute top-0 w-11 shadow-lg {member.seen
-            ? 'brightness-75 saturate-50'
-            : ''}"
-          style:left={`${i * 0.75}rem`}
-          style:z-index={10 - i}
-          style:--spread={`${i * 0.3}rem`}
-          style:--tilt={`${i * 2.5}deg`}>
-          <Poster
-            src={member.coverUrl}
-            title={member.title}
-            alt=""
-            caption={false} />
-        </div>
-      {/each}
-    </div>
-
-    <div class="flex min-w-0 flex-col gap-2">
-      <p class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-        <!-- Stretched over the row: the row leads to the next work. -->
-        <a
-          href={focus.href}
-          class="font-display focus-visible:after:outline-accent truncate text-lg font-bold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2">
-          {saga.title}
-        </a>
-        {#if saga.kind}
-          <span class="timecode text-micro shrink-0 uppercase">
-            {saga.kind}
-          </span>
-        {/if}
-      </p>
-      <div class="flex gap-0.5" aria-hidden="true">
-        {#each saga.members as member (member.id)}
-          <span
-            class="h-2 flex-1 rounded-sm transition-colors duration-500 {member.segmentClass}"
-          ></span>
-        {/each}
-      </div>
-      <p class="text-dim truncate text-sm">
-        {#if saga.next}
-          {kind === "waiting"
-            ? m.media_sagas_next_release({ title: saga.next.title })
-            : m.media_sagas_next({ title: saga.next.title })}
-          {#if saga.next.meta}
-            <span class="timecode text-xs">· {saga.next.meta}</span>
-          {/if}
-        {:else if saga.finishedAt}
-          {m.media_sagas_finished_on({ date: formatDate(saga.finishedAt) })}
-        {:else}
-          {m.library_status_completed()}
-        {/if}
-      </p>
-    </div>
-
-    <div
-      class="relative z-10 col-span-2 flex items-center justify-between gap-3 sm:col-span-1 sm:flex-col sm:items-end">
-      <span class="font-mono text-xl font-bold tabular-nums">
-        {saga.seen}<span class="text-dim">/{saga.released}</span>
-      </span>
-      {#key saga.next?.badge?.status}
-        <div in:scale={{ start: 0.7, duration: ms(220), easing: cubicOut }}>
-          {#if !saga.next}
-            <!-- Nothing left to add: the count says it all. -->
-          {:else if saga.next.badge}
-            <TrackingStatusBadge {...saga.next.badge} />
-          {:else if kind === "waiting"}
-            <span
-              class="border-border text-dim inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-1 text-xs font-bold">
-              <Icon name="calendar" class="h-3.5 w-3.5" />
-              {m.media_saga_upcoming()}
-            </span>
-          {:else}
-            <button
-              type="button"
-              class="btn btn-ghost btn-sm"
-              aria-label={addLabel(saga.next.title)}
-              disabled={addMut.loading}
-              onclick={() => saga.next && addMut.mutate(saga.next)}>
-              <Icon name="plus" class="h-3.5 w-3.5" />
-              {addButton}
-            </button>
-          {/if}
-        </div>
-      {/key}
-    </div>
-  </div>
-{/snippet}
 
 {#snippet section(
   heading: string,
@@ -340,7 +229,7 @@
 )}
   {#if sagas.length > 0}
     <section
-      class="flex flex-col gap-3 {v2 ? 'md:gap-5' : ''}"
+      class="flex flex-col gap-3 md:gap-5"
       in:fly={{ y: 10, duration: ms(260), easing: cubicOut }}>
       <div class="flex items-baseline gap-3">
         <h2 class="font-display text-xl font-bold whitespace-nowrap">
@@ -348,49 +237,33 @@
         </h2>
         <span class="timecode hidden text-xs sm:inline">{hint}</span>
       </div>
-      {#if v2}
-        <div
-          role="list"
-          aria-label={heading}
-          class="@container flex flex-col gap-7 md:gap-9"
-          use:longpress={{
-            onLongPress: (row) => (pressed = sagaByKey(row.dataset.saga)),
-            enabled: layout.compact,
-            pick: (target) => {
-              const row = target.closest<HTMLElement>("[data-saga]");
-              const saga = sagaByKey(row?.dataset.saga);
-              return saga && sagaUnfinished(saga.members).length > 0
-                ? row
-                : null;
-            },
-          }}>
-          {#each sagas as saga (saga.key)}
-            <SagaRow
-              {saga}
-              waiting={kind === "waiting"}
-              {finishing}
-              adding={addMut.loading}
-              {addButton}
-              {addLabel}
-              onAdd={(member) => addMut.mutate(member)}
-              onFinish={() => (finishingSaga = saga)}
-              onMore={() => (pressed = saga)} />
-          {/each}
-        </div>
-      {:else}
-        <div
-          role="list"
-          aria-label={heading}
-          class="card divide-border divide-y {kind === 'waiting'
-            ? 'opacity-90'
-            : kind === 'finished'
-              ? 'opacity-75'
-              : ''}">
-          {#each sagas as saga (saga.key)}
-            {@render sagaRow(saga, kind)}
-          {/each}
-        </div>
-      {/if}
+
+      <div
+        role="list"
+        aria-label={heading}
+        class="@container flex flex-col gap-7 md:gap-9"
+        use:longpress={{
+          onLongPress: (row) => (pressed = sagaByKey(row.dataset.saga)),
+          enabled: layout.compact,
+          pick: (target) => {
+            const row = target.closest<HTMLElement>("[data-saga]");
+            const saga = sagaByKey(row?.dataset.saga);
+            return saga && sagaUnfinished(saga.members).length > 0 ? row : null;
+          },
+        }}>
+        {#each sagas as saga (saga.key)}
+          <SagaRow
+            {saga}
+            waiting={kind === "waiting"}
+            {finishing}
+            adding={addMut.loading}
+            {addButton}
+            {addLabel}
+            onAdd={(member) => addMut.mutate(member)}
+            onFinish={() => (finishingSaga = saga)}
+            onMore={() => (pressed = saga)} />
+        {/each}
+      </div>
     </section>
   {/if}
 {/snippet}
@@ -407,8 +280,8 @@
         ? m.media_sagas_count_one({ count: total })
         : m.media_sagas_count_many({ count: total })
       : undefined}
-    beside={v2 ? modeSwitch : undefined}
-    actions={v2 ? pageActionsV2 : pageActions}
+    beside={modeSwitch}
+    actions={pageActions}
     class="mb-4 md:mb-6" />
 
   {#if layout.compact && searchOpen}
@@ -417,62 +290,18 @@
     </div>
   {/if}
 
-  {#if v2}
-    <LibraryToolbar
-      alwaysShown={STATES}
-      statuses={states}
-      counts={stateCounts ?? undefined}
-      onStatus={toggleState}
-      tokens={tokens.length > 0 ? tokenList : undefined}
-      filterCount={types.length}
-      {filtersOpen}
-      onFilters={() => setFilters(!filtersOpen)}
-      sorts={SORTS}
-      bind:sort
-      bind:reversed />
-  {:else}
-    <!-- Under the phone's compact title bar once the header scrolls away. -->
-    <div
-      class="bg-bg sticky z-20 -mx-5 px-5 py-2 md:-mx-8 md:px-8"
-      style:top={layout.compact
-        ? "calc(env(safe-area-inset-top) + 3rem)"
-        : "0px"}>
-      <div class="flex items-center gap-2">
-        <div
-          class="no-scrollbar -my-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-1">
-          {@render tokenList()}
-        </div>
-        {#if layout.compact}
-          <button
-            type="button"
-            class="btn-icon h-9 w-9 rounded-full {searchOpen
-              ? 'bg-accent/14 text-accent hover:bg-accent/22 hover:text-accent'
-              : ''}"
-            aria-label={m.library_filter_placeholder()}
-            aria-pressed={searchOpen}
-            onclick={() => (searchOpen ? closeSearch() : openSearch())}>
-            <Icon name="search" class="h-5 w-5" />
-          </button>
-        {/if}
-        <LibraryFiltersButton
-          count={types.length}
-          expanded={filtersOpen}
-          onclick={() => (filtersOpen = true)} />
-      </div>
-    </div>
-
-    {#if layout.compact}
-      <div class="mb-3"></div>
-    {:else}
-      <button
-        type="button"
-        class="timecode hover:text-fg mt-1 mb-4 text-xs transition-colors"
-        onclick={() => (filtersOpen = true)}>
-        {m.library_sorted_by({ sort: sortLabel.toLowerCase() })}
-        {reversed ? "↑" : "↓"}
-      </button>
-    {/if}
-  {/if}
+  <LibraryToolbar
+    alwaysShown={STATES}
+    statuses={states}
+    counts={stateCounts ?? undefined}
+    onStatus={toggleState}
+    tokens={tokens.length > 0 ? tokenList : undefined}
+    filterCount={types.length}
+    {filtersOpen}
+    onFilters={() => setFilters(!filtersOpen)}
+    sorts={SORTS}
+    bind:sort
+    bind:reversed />
 
   <div class="relative flex items-start gap-6">
     <div bind:this={list} class="min-w-0 flex-1">
@@ -626,7 +455,7 @@
   {/each}
 {/snippet}
 
-{#snippet pageActionsV2()}
+{#snippet pageActions()}
   {#if layout.compact}
     <button
       type="button"
@@ -649,41 +478,9 @@
   {/if}
 {/snippet}
 
-{#snippet pageActions()}
-  <div class="flex items-center gap-3">
-    {@render modeSwitch()}
-    {#if !layout.compact}
-      {@render searchField()}
-    {/if}
-  </div>
-{/snippet}
-
 {#snippet searchField()}
   <LibrarySearchField
     bind:input={searchInput}
     value={query}
     oninput={setQuery} />
 {/snippet}
-
-<style>
-  /* Fanned out on hover, like a hand of cards spread on the table. */
-  .saga-card {
-    transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  :global(.group:focus-within) .saga-card {
-    transform: translateX(var(--spread)) rotate(var(--tilt));
-  }
-
-  @media (hover: hover) {
-    :global(.group:hover) .saga-card {
-      transform: translateX(var(--spread)) rotate(var(--tilt));
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .saga-card {
-      transition: none;
-    }
-  }
-</style>

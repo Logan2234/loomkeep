@@ -3,6 +3,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { page, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { formatDate } from "#lib/ui/format.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
@@ -57,6 +58,34 @@ describe("InvitationsPanel", () => {
 
     expect(onOpenUser).toHaveBeenCalledWith(CAMILLE);
   });
+});
+
+it("says when an invitation was last emailed", async () => {
+  const emailedAt = "2026-10-02T12:00:00.000Z";
+  server.use(
+    http.get(apiUrl("/admin/invitations"), () =>
+      HttpResponse.json({
+        items: [
+          { ...USED, id: "inv-2", email: "lea@example.com", emailedAt },
+          USED,
+        ],
+        hasMore: false,
+      }),
+    ),
+  );
+  renderWithQuery(InvitationsPanel, {
+    onInvite: vi.fn(),
+    onRenewed: vi.fn(),
+    onOpenUser: vi.fn(),
+  });
+
+  // Only the emailed one says so.
+  expect(
+    await screen.findAllByText(
+      m.admin_invitations_emailed_on({ date: formatDate(emailedAt) }),
+      { exact: false },
+    ),
+  ).toHaveLength(1);
 });
 
 it("names the mobile renewal action and identifies the invitation before revoking it", async () => {

@@ -108,7 +108,7 @@
 {/snippet}
 
 {#snippet list(cls: string)}
-  <ul class="grid gap-1.5 text-[14.5px] {cls}">
+  <ul class="grid gap-1.5 text-[0.90625rem] {cls}">
     {#each facts as fact (fact.icon)}
       <li class="flex min-w-0 items-center gap-2">
         <Icon name={fact.icon} class="h-4 w-4 shrink-0 opacity-75" />
@@ -136,7 +136,7 @@
     <div
       class="absolute inset-x-4.25 bottom-4.25 text-[#f1efe9]"
       aria-live="polite">
-      <h2 class="text-[14.5px] text-[#d5d6db]">{title}</h2>
+      <h2 class="text-[0.90625rem] text-[#d5d6db]">{title}</h2>
       <p class="font-display line-clamp-2 text-2xl leading-7.5 font-extrabold">
         {work.title}
       </p>
@@ -180,7 +180,7 @@
       </a>
     {/key}
     <div class="min-w-0 flex-1 self-center" aria-live="polite">
-      <h2 class="text-[15px] {large ? 'text-[#d5d6db]' : 'text-soft'}">
+      <h2 class="text-[0.9375rem] {large ? 'text-[#d5d6db]' : 'text-soft'}">
         {title}
       </h2>
       <p

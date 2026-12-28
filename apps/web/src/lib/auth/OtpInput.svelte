@@ -7,11 +7,15 @@
   let {
     length,
     label,
+    autofocus = true,
     oninput,
     oncomplete,
   }: {
     length: number;
     label: string;
+    /** Off where something is to be read first: on a phone, the keyboard
+     * would hide it. */
+    autofocus?: boolean;
     oninput: (code: string) => void;
     oncomplete: (code: string) => void;
   } = $props();
@@ -20,7 +24,9 @@
   let digits = $state<string[]>(Array.from({ length }, () => ""));
   const boxes: HTMLInputElement[] = [];
 
-  onMount(() => boxes[0]?.focus());
+  onMount(() => {
+    if (autofocus) boxes[0]?.focus();
+  });
 
   function focusBox(index: number) {
     boxes[Math.max(0, Math.min(index, length - 1))]?.focus();

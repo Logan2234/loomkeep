@@ -159,34 +159,48 @@ export async function emitEntryActivity(
  * How one domain's list is filtered, ranked and loaded. `Row` is what ranking
  * reads — a light slice of the entry — and `T` the full DTO a page returns.
  */
-interface EntryListSpec<
+type EntryListSpec<
   Row extends { id: string },
   T extends { id: string },
   K extends string,
+  SqlKey extends K,
   Order,
-> {
+> = {
   sortKeys: readonly K[];
   defaultSort: K;
   /** Natural order per criterion; `order: "asc"` negates it. */
-  compare: (sort: K, a: Row, b: Row, locale: string | undefined) => number;
-  /**
-   * The sorts Postgres can apply itself — a stored column, unset values last
-   * in the natural order — as an `orderBy`, reversed when `asc`.
-   */
-  sqlSorts?: Partial<Record<K, (asc: boolean) => Order>>;
-  /** One page of matching ids under `orderBy`, and how many match in all. */
-  sqlPage?: (
-    orderBy: Order,
-    skip: number,
-    take: number,
-  ) => Promise<{ ids: string[]; total: number }>;
+  compare: (
+    sort: Exclude<K, SqlKey>,
+    a: Row,
+    b: Row,
+    locale: string | undefined,
+  ) => number;
   /** Every matching entry as a light row, the most recently updated first. */
-  rows: (sort: K) => Promise<Row[]>;
-  /** A filter Postgres can't apply — media's derived status. */
-  keep?: (row: Row) => boolean;
+  rows: (sort: Exclude<K, SqlKey>) => Promise<Row[]>;
   /** The page's entries as full DTOs, in any order. */
   load: (ids: string[]) => Promise<T[]>;
-}
+} & (
+  | {
+      /**
+       * The sorts Postgres can apply itself — a stored column, unset values
+       * last in the natural order — as an `orderBy`, reversed when `asc`.
+       */
+      sqlSorts: Record<SqlKey, (asc: boolean) => Order>;
+      /** One page of matching ids under `orderBy`, and how many match in all. */
+      sqlPage: (
+        orderBy: Order,
+        skip: number,
+        take: number,
+      ) => Promise<{ ids: string[]; total: number }>;
+      keep?: undefined;
+    }
+  | {
+      sqlSorts?: undefined;
+      sqlPage?: undefined;
+      /** A filter Postgres can't apply — media's derived status. */
+      keep?: (row: Row) => boolean;
+    }
+);
 
 /**
  * One page of a library list, in two steps so that only the page is ever
@@ -204,9 +218,10 @@ export async function listEntryPage<
   T extends { id: string },
   K extends string,
   Order,
+  SqlKey extends K = never,
 >(
   filters: ListEntriesFilters,
-  spec: EntryListSpec<Row, T, K, Order>,
+  spec: EntryListSpec<Row, T, K, SqlKey, Order>,
 ): Promise<PagedResult<T>> {
   // The key is taken from `sortKeys`, never from the query itself.
   const sort =
@@ -218,20 +233,18 @@ export async function listEntryPage<
     DEFAULT_PAGE_SIZE,
   );
 
-  const sqlSort =
-    spec.keep || !spec.sqlSorts || !Object.hasOwn(spec.sqlSorts, sort)
-      ? undefined
-      : spec.sqlSorts[sort];
   let ids: string[];
   let total: number;
 
-  if (sqlSort && spec.sqlPage) {
-    ({ ids, total } = await spec.sqlPage(sqlSort(asc), skip, limit));
+  if (spec.sqlSorts && spec.sqlPage && Object.hasOwn(spec.sqlSorts, sort)) {
+    const orderBy = spec.sqlSorts[sort as SqlKey](asc);
+    ({ ids, total } = await spec.sqlPage(orderBy, skip, limit));
   } else {
-    const rows = await spec.rows(sort);
+    const rankedSort = sort as Exclude<K, SqlKey>;
+    const rows = await spec.rows(rankedSort);
     const kept = spec.keep ? rows.filter(spec.keep) : rows;
     kept.sort((a, b) => {
-      const c = spec.compare(sort, a, b, filters.lang);
+      const c = spec.compare(rankedSort, a, b, filters.lang);
       return asc ? -c : c;
     });
     total = kept.length;

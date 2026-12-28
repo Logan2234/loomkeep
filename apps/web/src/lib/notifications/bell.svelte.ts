@@ -1,7 +1,6 @@
 /**
- * The bell's state, shared between what draws it (a floating button in the
- * V1, an entry of the desktop menus in the V2) and NotificationBell, which
- * fetches the counts and holds the panel.
+ * The bell's state, shared between the entry of the desktop menus that draws it
+ * and NotificationBell, which fetches the counts and holds the panel.
  */
 export const bell = $state<{
   open: boolean;

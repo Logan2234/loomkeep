@@ -36,8 +36,6 @@
     type BookFilterStatus,
   } from "@loomkeep/shared/contracts";
   import CoverShelf from "../CoverShelf.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
-  import PosterRail from "../PosterRail.svelte";
   import { formatHours } from "#lib/ui/format.js";
   import { PILE_ENTRIES, pileTile } from "#lib/library/pile.js";
   import { stepShort } from "./media";
@@ -62,7 +60,7 @@
     href: string;
     title: string;
     imageUrl: string | null;
-    /** What it takes, or what is left of it: the V2 only. */
+    /** What it takes, or what is left of it. */
     detail?: string;
   }
 
@@ -81,8 +79,8 @@
   ): Promise<Content> {
     const [page, pile] = await Promise.all([
       list(filters),
-      // Only the V2 says it, and the works show without it.
-      pileOf && isUiV2() ? pileOf(filters).catch(() => null) : null,
+      // The works show without it.
+      pileOf ? pileOf(filters).catch(() => null) : null,
     ]);
     return { cards: page.items.map(card), total: page.total, pile };
   }
@@ -207,7 +205,7 @@
   }));
   const summary = $derived.by(() => {
     const data = contentQuery.data;
-    if (!isUiV2() || !view || !data?.total) return undefined;
+    if (!view || !data?.total) return undefined;
     const works =
       view.domain === "PODCASTS"
         ? data.total > 1
@@ -246,25 +244,13 @@
       class="text-dim flex h-full items-center justify-center text-center text-sm">
       {viewsQuery.error ?? contentQuery.error}
     </p>
-  {:else if isUiV2()}
+  {:else}
     <CoverShelf
       display={widget.config?.display}
       label={title}
       items={contentQuery.data?.cards ?? []}
       keyOf={(card) => card.id}
       itemOf={(card) => card}
-      {size}
-      loading={viewsQuery.loading || contentQuery.loading}
-      emptyArt="list"
-      empty={m.home_saved_view_empty()}
-      square={!!view && hasSquareCovers(view.domain)} />
-  {:else}
-    <PosterRail
-      display={widget.config?.display}
-      label={title}
-      items={contentQuery.data?.cards ?? []}
-      keyOf={(card) => card.id}
-      info={(card) => card}
       {size}
       loading={viewsQuery.loading || contentQuery.loading}
       emptyArt="list"

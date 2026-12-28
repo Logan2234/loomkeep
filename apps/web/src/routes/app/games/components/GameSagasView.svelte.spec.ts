@@ -85,7 +85,7 @@ describe("GameSagasView", () => {
       name: m.media_sagas_waiting(),
     });
     expect(within(waiting).getByText("Mass Effect")).toBeTruthy();
-    expect(within(waiting).getByText(m.media_saga_upcoming())).toBeTruthy();
+
     expect(
       within(waiting).getByText(m.game_release_year({ year: 2028 }), {
         exact: false,

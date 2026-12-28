@@ -5,12 +5,19 @@
     android:height="18dp"
     android:viewportWidth="100"
     android:viewportHeight="100">
-    <path android:fillColor="#0C0D10" android:pathData="M22,0 L78,0 A22,22 0 0 1 100,22 L100,78 A22,22 0 0 1 78,100 L22,100 A22,22 0 0 1 0,78 L0,22 A22,22 0 0 1 22,0 Z" />
-    <path android:strokeColor="#D6A02A" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M16,12 L16,88" />
-    <path android:strokeColor="#1F9DAE" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M36,12 L36,88" />
-    <path android:strokeColor="#D866A0" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M56,12 L56,88" />
-    <path android:strokeColor="#6E97E0" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M76,12 L76,88" />
-    <path android:strokeColor="#F5B841" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M8,30 L92,30" />
-    <path android:strokeColor="#1F9DAE" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M36,23 L36,37" />
-    <path android:strokeColor="#6E97E0" android:strokeWidth="14" android:strokeLineCap="round" android:pathData="M76,23 L76,37" />
+    <path
+        android:fillColor="#0E0F13"
+        android:pathData="M22,0 h56 a22,22 0 0,1 22,22 v56 a22,22 0 0,1 -22,22 h-56 a22,22 0 0,1 -22,-22 v-56 a22,22 0 0,1 22,-22 Z" />
+    <group
+        android:scaleX="0.68"
+        android:scaleY="0.68"
+        android:translateX="15.46"
+        android:translateY="16">
+        <path
+            android:fillColor="#F5B841"
+            android:pathData="M21.875,6.25 h21.875 a9.375,9.375 0 0,1 9.375,9.375 v68.75 a9.375,9.375 0 0,1 -9.375,9.375 h-21.875 a9.375,9.375 0 0,1 -9.375,-9.375 v-68.75 a9.375,9.375 0 0,1 9.375,-9.375 Z" />
+        <path
+            android:fillColor="#F4F2EC"
+            android:pathData="M68.75,62.5 h12.5 a7.8125,7.8125 0 0,1 7.8125,7.8125 v15.625 a7.8125,7.8125 0 0,1 -7.8125,7.8125 h-12.5 a7.8125,7.8125 0 0,1 -7.8125,-7.8125 v-15.625 a7.8125,7.8125 0 0,1 7.8125,-7.8125 Z" />
+    </group>
 </vector>

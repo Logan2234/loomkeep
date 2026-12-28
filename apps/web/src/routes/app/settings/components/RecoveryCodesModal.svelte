@@ -5,7 +5,6 @@
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
   import { downloadBlob, datedFilename } from "#lib/ui/download.js";
   import { formatDate } from "#lib/ui/format.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import { RECOVERY_CODE_LENGTH } from "@loomkeep/shared/contracts";
   let {
@@ -13,7 +12,7 @@
     accountEmail,
     onclose,
   }: { codes: string[]; accountEmail: string; onclose: () => void } = $props();
-  const v2 = isUiV2();
+
   const copyFeedback = new CopyFeedback();
   // Copied or downloaded at least once: closing then loses nothing.
   let kept = $state(false);
@@ -55,7 +54,7 @@
   }
 </script>
 
-{#if v2 && leaving}
+{#if leaving}
   <Modal
     title={m.settings_mfa_recovery_unsaved_title()}
     onclose={() => (leaving = false)}>
@@ -74,7 +73,7 @@
       </button>
     </div>
   </Modal>
-{:else if v2}
+{:else}
   <Modal
     title={m.settings_mfa_recovery_reveal_title()}
     onclose={() => (kept ? onclose() : (leaving = true))}>
@@ -89,7 +88,8 @@
           <span class="text-dim w-3 text-xs select-none" aria-hidden="true">
             {i + 1}
           </span>
-          <span class="font-semibold tracking-wide tabular-nums sm:text-[17px]">
+          <span
+            class="font-semibold tracking-wide tabular-nums sm:text-[1.0625rem]">
             {groupCode(code)}
           </span>
         </li>
@@ -114,33 +114,5 @@
       onclick={onclose}>
       {m.settings_mfa_recovery_acknowledge()}
     </button>
-  </Modal>
-{:else}
-  <Modal title={m.settings_mfa_recovery_reveal_title()} {onclose}>
-    <p class="text-dim mb-4 text-sm">{m.settings_mfa_recovery_reveal_hint()}</p>
-    <!-- One click selects every code, ready to copy. -->
-    <div
-      class="border-border bg-surface-2 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-dashed p-4 select-all">
-      {#each codes as code (code)}
-        <p class="text-center font-mono text-sm tracking-wider tabular-nums">
-          {groupCode(code)}
-        </p>
-      {/each}
-    </div>
-    <div class="mt-4 flex flex-col gap-2">
-      <button class="btn btn-ghost w-full" onclick={copyAllCodes}>
-        <Icon name={recoveryCopied ? "check" : "link"} class="h-4 w-4" />
-        {recoveryCopied
-          ? m.common_copied()
-          : m.settings_mfa_recovery_copy_all()}
-      </button>
-      <button class="btn btn-ghost w-full" onclick={downloadCodes}>
-        <Icon name="download" class="h-4 w-4" />
-        {m.settings_mfa_recovery_download()}
-      </button>
-      <button class="btn btn-primary w-full" onclick={onclose}>
-        {m.settings_mfa_recovery_acknowledge()}
-      </button>
-    </div>
   </Modal>
 {/if}

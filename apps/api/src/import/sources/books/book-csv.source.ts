@@ -252,7 +252,6 @@ export abstract class BookCsvSource<
     // import (no free quota spent, the same analysis can be run again)
     // instead of dropping the book while the run counts as a success.
     const details = await this.bookItemService
-      .providerFor()
       .getStoredDetails(sourceId)
       .catch((err: unknown) => {
         if (
@@ -333,7 +332,6 @@ export abstract class BookCsvSource<
             isLatest(index) && status === "READ" && row.finishedAt
               ? new Date(row.finishedAt)
               : null,
-          legacyIncomplete: count > 1,
         })),
       );
     }
@@ -403,7 +401,7 @@ export abstract class BookCsvSource<
     const query = [row.title, row.authors[0]].filter(Boolean).join(" ");
 
     try {
-      const summary = await this.bookItemService.resolve(null, query);
+      const summary = await this.bookItemService.firstMatch(query);
       return { summary, apiError: false };
     } catch {
       return { summary: null, apiError: true };

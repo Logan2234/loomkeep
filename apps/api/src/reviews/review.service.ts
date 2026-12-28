@@ -30,7 +30,8 @@ import { VisibilityService } from "../social/visibility.service";
 import { resolveReviewVisibility } from "../social/visibility.util";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { preferencesOf } from "../users/preferences.util";
-import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import { AUTHOR_SELECT } from "../users/user.queries";
+import { workTargetExists } from "../work/work-href.util";
 import type { MyReviewResponseDto } from "./dto/my-review-response.dto";
 import type { ReviewResponseDto } from "./dto/review-response.dto";
 import type { ReviewRevisionResponseDto } from "./dto/review-revision-response.dto";
@@ -39,14 +40,6 @@ import type { UpsertReviewBody } from "./dto/upsert-review.dto";
 import { type RatedWork, ratingKey } from "./rating-key.util";
 import { ReviewPublisherService } from "./review-publisher.service";
 import type { ReviewWriteOptions } from "./review.types";
-
-const AUTHOR_SELECT = {
-  ...USER_SUMMARY_SELECT,
-  // Only ever used locally to build the withXp gating map below — never
-  // forwarded to toUserSummaryDto/the client (that would leak the setting
-  // itself, not just its effect).
-  preferences: { select: { hideProgression: true } },
-} satisfies Prisma.UserSelect;
 
 export type ReviewSort = "useful" | "recent" | "friends";
 
@@ -113,40 +106,11 @@ export class ReviewService {
    * so any id made a review that showed in the author's list, the export and
    * moderation, and a feed event pointing nowhere.
    */
-  // A switch rather than a lookup keyed by the type: targetType comes from
-  // the request, and an unexpected one must answer 0, not call something.
-  private countTarget(
-    targetType: WorkTargetType,
-    where: { where: { id: string } },
-  ): Promise<number> {
-    switch (targetType) {
-      case WorkTargetType.MEDIA:
-        return this.prisma.mediaItem.count(where);
-      case WorkTargetType.SEASON:
-        return this.prisma.season.count(where);
-      case WorkTargetType.EPISODE:
-        return this.prisma.episode.count(where);
-      case WorkTargetType.GAME:
-        return this.prisma.gameItem.count(where);
-      case WorkTargetType.BOOK:
-        return this.prisma.bookItem.count(where);
-      case WorkTargetType.MUSIC:
-        return this.prisma.musicItem.count(where);
-      case WorkTargetType.PODCAST:
-        return this.prisma.podcastItem.count(where);
-      default:
-        return Promise.resolve(0);
-    }
-  }
-
   private async assertTargetExists(
     targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
-    const where = { where: { id: targetId } };
-    const count = await this.countTarget(targetType, where);
-
-    if (count === 0) {
+    if (!(await workTargetExists(this.prisma, targetType, targetId))) {
       throw new AppException(
         HttpStatus.NOT_FOUND,
         ErrorCode.ReviewTargetNotFound,
@@ -386,20 +350,38 @@ export class ReviewService {
   }
 
   /**
-   * Reviews as a message's card shows them, by id: the ones still there. A
-   * review sent in a conversation was shared on purpose by its author, so its
-   * own audience doesn't apply.
+   * Reviews as a message's card shows them to the viewer, by id. A review its
+   * author sent was shared on purpose, so its audience doesn't apply (a block
+   * still does). Sent by anyone else (a forward), the viewer needs the right
+   * to see it by the rules of `listForTarget`.
    */
   async messageCards(
-    ids: string[],
+    viewerId: string,
+    cards: { reviewId: string; senderId: string | null }[],
   ): Promise<Map<string, MessageReviewResponseDto>> {
-    if (ids.length === 0) return new Map();
+    if (cards.length === 0) return new Map();
     const rows = await this.prisma.review.findMany({
-      where: { id: { in: ids } },
+      where: { id: { in: [...new Set(cards.map((c) => c.reviewId))] } },
+      include: { user: { select: { id: true, profileAccess: true } } },
     });
-    const targets = await resolveTargetSummaries(this.prisma, rows);
+    const relations = await this.visibility.getRelations(
+      viewerId,
+      rows.flatMap((r) => (r.user && r.user.id !== viewerId ? [r.user] : [])),
+    );
+    const visible = rows.filter(({ id, user, visibility }) => {
+      if (!user || user.id === viewerId) return true;
+      const relation = relations.get(user.id)!;
+      const sentByAuthor = cards.some(
+        (c) => c.reviewId === id && c.senderId === user.id,
+      );
+      return (
+        resolveReviewVisibility(visibility, user.profileAccess, relation) ||
+        (sentByAuthor && !relation.blocking && !relation.blockedByTarget)
+      );
+    });
+    const targets = await resolveTargetSummaries(this.prisma, visible);
     return new Map(
-      rows.map((r) => [
+      visible.map((r) => [
         r.id,
         {
           id: r.id,

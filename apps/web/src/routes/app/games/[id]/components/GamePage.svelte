@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { genreLabel } from "#lib/work/genre-label.js";
   import type {
     GameDetailDto,
     GameEntryDto,
@@ -75,7 +76,7 @@
   import GameSagaSection from "./GameSagaSection.svelte";
   import GameVersionsSection from "./GameVersionsSection.svelte";
 
-  // A game's page in the V2. The route keeps the queries and the mutations;
+  // A game's page. The route keeps the queries and the mutations;
   // this lays them out.
   type Patch = Partial<
     Pick<
@@ -98,7 +99,6 @@
     sagaKey,
     shownIds,
     saving,
-    reviewMeta,
     onAdd,
     onPatch,
     onRemove,
@@ -115,7 +115,6 @@
     /** Games the page already shows in a block of their own. */
     shownIds: Set<string>;
     saving: boolean;
-    reviewMeta: string;
     onAdd: () => void;
     onPatch: (changes: Patch) => void;
     onRemove: () => void;
@@ -352,7 +351,10 @@
     </p>
   {/if}
   <p class="mt-1">
-    {joinMeta(detail.year, detail.genres.slice(0, 3).join(", "))}
+    {joinMeta(
+      detail.year,
+      detail.genres.slice(0, 3).map(genreLabel).join(", "),
+    )}
   </p>
   <div class="mt-3.5 flex flex-wrap gap-2 empty:hidden">
     {#if entry && !upcoming}
@@ -360,7 +362,6 @@
         targetType="GAME"
         targetId={entry.game.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
     <ExternalRatingChips ratings={detail.ratings} />
@@ -464,7 +465,6 @@
         targetType="GAME"
         targetId={entry.game.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl}
         compact />
     </SideBlock>
@@ -495,11 +495,7 @@
 
 {#snippet friends()}
   {#if detail.commentTargetId}
-    <FriendsBlock
-      domain="GAMES"
-      targetType="GAME"
-      targetId={detail.commentTargetId}
-      data={friendsQuery.data} />
+    <FriendsBlock domain="GAMES" data={friendsQuery.data} />
   {/if}
 {/snippet}
 
@@ -589,7 +585,6 @@
         targetType="GAME"
         targetId={entry.game.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
   </div>

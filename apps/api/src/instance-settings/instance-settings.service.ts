@@ -27,9 +27,7 @@ import {
 import {
   envOverride,
   instanceSetting,
-  parseUiV2Emails,
   setStoredInstanceSettings,
-  setStoredUiV2Emails,
 } from "./instance-settings.store";
 
 const KEYS = Object.keys(INSTANCE_SETTING_ENV) as InstanceSettingKey[];
@@ -56,28 +54,10 @@ export class InstanceSettingsService implements OnModuleInit {
         data: { id: 1, ...this.toDto().values },
       }));
     setStoredInstanceSettings(toValues(row));
-    setStoredUiV2Emails(row.uiV2Emails);
   }
 
   get<K extends InstanceSettingKey>(key: K): InstanceSettingsValues[K] {
     return instanceSetting(this.config, key);
-  }
-
-  async uiV2Emails(): Promise<string> {
-    const row = await this.prisma.instanceSettings.findUniqueOrThrow({
-      where: { id: 1 },
-    });
-    return row.uiV2Emails;
-  }
-
-  async setUiV2Emails(list: string): Promise<string> {
-    const stored = parseUiV2Emails(list).join(", ");
-    await this.prisma.instanceSettings.update({
-      where: { id: 1 },
-      data: { uiV2Emails: stored },
-    });
-    setStoredUiV2Emails(stored);
-    return stored;
   }
 
   toDto(): InstanceSettingsResponseDto {

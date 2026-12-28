@@ -11,7 +11,7 @@ vi.mock("#lib/auth/auth.svelte.js", () => ({
   auth: { isAdmin: true, user: null, clear: vi.fn() },
 }));
 
-it("shows compact job cards with server timing and only blocks the running job", async () => {
+it("shows a line per job with the server's timing, and only blocks the running job", async () => {
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -53,58 +53,30 @@ it("shows compact job cards with server timing and only blocks the running job",
       return new HttpResponse(null, { status: 204 });
     }),
   );
-  const { container } = renderWithQuery(Jobs, {});
+  renderWithQuery(Jobs, {});
+  const row = async (name: string) =>
+    (
+      await screen.findByRole("button", { name: new RegExp(`^${name}`) })
+    ).closest("li")!;
+  const launchOf = (name: string) =>
+    screen.getByRole<HTMLButtonElement>("button", {
+      name: `${m.admin_jobs_launch()} : ${name}`,
+    });
+
+  const scan = await row(m.admin_job_notifications_scan());
+  expect(launchOf(m.admin_job_backup()).disabled).toBe(true);
   expect(
-    await screen.findByRole("heading", {
-      name: m.admin_job_notifications_scan(),
-    }),
+    screen.getByText(m.admin_jobs_time_zone({ zone: "Europe/Paris" })),
   ).toBeTruthy();
-  const nav = screen.getByRole("navigation", {
-    name: m.admin_jobs_section_navigation(),
-  });
-  expect(
-    within(nav)
-      .getByRole("link", { name: m.admin_job_backup() })
-      .getAttribute("href"),
-  ).toBe("#job-backup.run");
-  expect(
-    within(nav).getByTitle(m.common_failure()).classList.contains("bg-danger"),
-  ).toBe(true);
-  expect(nav.querySelector(".bg-warning[title]")).toBeTruthy();
-  expect(
-    screen.getByText(m.admin_jobs_time_zone({ zone: "Europe/Paris" }), {
-      exact: false,
-    }),
-  ).toBeTruthy();
-  const cards = container.querySelectorAll("section.card");
-  expect(cards).toHaveLength(2);
-  expect(within(cards[0] as HTMLElement).getByText("20%")).toBeTruthy();
-  expect(
-    within(cards[1] as HTMLElement).getByRole("button", {
-      name: m.admin_jobs_running(),
-    }),
-  ).toHaveProperty("disabled", true);
-  const first = within(cards[0] as HTMLElement);
-  await userEvent
-    .setup()
-    .click(first.getByRole("button", { name: m.admin_jobs_run_now() }));
+
+  const user = userEvent.setup();
+  await user.click(launchOf(m.admin_job_notifications_scan()));
   await vi.waitFor(() => expect(launched).toHaveBeenCalledOnce());
-  await userEvent
-    .setup()
-    .click(
-      first.getByRole("button", { name: m.admin_jobs_history({ count: 50 }) }),
-    );
-  await vi.waitFor(() =>
-    expect(
-      first
-        .getByRole("button", { name: m.admin_jobs_history({ count: 50 }) })
-        .getAttribute("aria-expanded"),
-    ).toBe("true"),
-  );
+
+  await user.click(within(scan).getAllByRole("button")[0]);
+  expect(await within(scan).findByText("20%")).toBeTruthy();
   expect(
-    within(
-      document.getElementById("job-history-notifications.scan")!,
-    ).getAllByText("Failed"),
+    within(scan).getAllByRole("img", { name: m.common_failure() }),
   ).toHaveLength(10);
   vi.unstubAllGlobals();
 });
@@ -151,18 +123,23 @@ it("lists the server's cron tasks apart, without a run button, and says when one
   const section = (
     await screen.findByRole("heading", { name: m.admin_jobs_host_title() })
   ).closest("section")!;
-  const imported = within(section)
-    .getByRole("heading", { name: m.admin_job_music_catalog_import() })
-    .closest("section")!;
+  const user = userEvent.setup();
+
+  for (const [name, said] of [
+    [m.admin_job_music_catalog_import(), "4712000 albums (20261216-002810)"],
+    [m.admin_job_backup_offsite(), m.admin_jobs_host_not_configured()],
+  ]) {
+    await user.click(
+      within(section).getByRole("button", { name: new RegExp(`^${name}`) }),
+    );
+    expect(
+      await within(section).findByText(said, { exact: false }),
+    ).toBeTruthy();
+  }
+
   expect(
-    within(imported).getByText("4712000 albums (20261216-002810)", {
-      exact: false,
+    within(section).queryByRole("button", {
+      name: new RegExp(`^${m.admin_jobs_launch()}`),
     }),
-  ).toBeTruthy();
-  expect(
-    within(section).getByText(m.admin_jobs_host_not_configured()),
-  ).toBeTruthy();
-  expect(
-    within(section).queryByRole("button", { name: m.admin_jobs_run_now() }),
   ).toBeNull();
 });

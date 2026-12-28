@@ -7,7 +7,8 @@
   // A curve card owning its own bucket-size picker: /admin/stats has no global
   // period selector, so each temporal card re-queries its own endpoint. The
   // payload carries the default (weekly) curve; picking another period
-  // overrides it locally, and remounting the section drops the override.
+  // overrides it locally, and remounting the section drops the override. The
+  // curve on screen stays until the next one is there.
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import TrendChart from "#lib/ui/TrendChart.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
@@ -44,27 +45,30 @@
     year: m.admin_trend_cadence_year(),
   };
 
+  let picked = $state.raw<T | null>(null);
   const periodMut = createApiMutation(() => ({
     mutate: (period: TrendPeriod) => load(period),
+    onSuccess: (next) => (picked = next),
   }));
 
-  const trend = $derived(periodMut.data ?? initial);
+  const trend = $derived(picked ?? initial);
+  const selected = $derived(
+    periodMut.loading ? periodMut.variables! : trend.period,
+  );
 
   function setPeriod(period: TrendPeriod) {
-    if (period === trend.period || periodMut.loading) return;
+    if (period === selected || periodMut.loading) return;
     periodMut.mutate(period);
   }
 </script>
 
-<div
-  class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 p-4">
+<div class="card overflow-visible rounded-none border-0 bg-transparent p-0">
   <div class="mb-3.5 flex flex-wrap items-start justify-between gap-2">
     <div>
-      <h3
-        class="font-display v2:font-sans v2:text-lg v2:font-semibold text-[0.9375rem] font-bold">
+      <h3 class="font-sans text-lg font-semibold">
         {title}
       </h3>
-      <p class="text-dim v2:text-sm mt-0.5 text-xs">
+      <p class="text-dim mt-0.5 text-sm">
         {description ? `${description} ` : ""}{CADENCE[trend.period]}
       </p>
     </div>
@@ -74,7 +78,7 @@
         ...period,
         disabled: periodMut.loading,
       }))}
-      value={trend.period}
+      value={selected}
       onChange={setPeriod} />
   </div>
 

@@ -59,7 +59,7 @@
   import ListensBlock from "./ListensBlock.svelte";
   import TrackList from "./TrackList.svelte";
 
-  // An album's page in the V2. The route keeps the queries and the mutations;
+  // An album's page. The route keeps the queries and the mutations;
   // this lays them out.
   type Patch = Partial<
     Pick<
@@ -74,7 +74,6 @@
     detail,
     entry,
     saving,
-    reviewMeta,
     listenLinks,
     wikipedia,
     extraCoverImages,
@@ -97,7 +96,6 @@
     /** Its listens as they will be once the removals pending are done. */
     entry: MusicEntryDto | null;
     saving: boolean;
-    reviewMeta: string;
     listenLinks: ComponentProps<typeof ServiceBlock>["links"];
     wikipedia: WikipediaSummaryDto | null;
     extraCoverImages: { url: string; type: string }[];
@@ -278,7 +276,6 @@
         targetType="MUSIC"
         targetId={entry.album.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
     {#if appConfig.socialEnabled && detail.commentTargetId}
@@ -384,7 +381,6 @@
         targetType="MUSIC"
         targetId={entry.album.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl}
         compact />
     </SideBlock>
@@ -414,11 +410,7 @@
 
 {#snippet friends()}
   {#if detail.commentTargetId}
-    <FriendsBlock
-      domain="MUSIC"
-      targetType="MUSIC"
-      targetId={detail.commentTargetId}
-      data={friendsQuery.data} />
+    <FriendsBlock domain="MUSIC" data={friendsQuery.data} />
   {/if}
 {/snippet}
 
@@ -507,7 +499,6 @@
         targetType="MUSIC"
         targetId={entry.album.id}
         workTitle={detail.title}
-        workMeta={reviewMeta}
         workImageUrl={detail.coverUrl} />
     {/if}
   </div>

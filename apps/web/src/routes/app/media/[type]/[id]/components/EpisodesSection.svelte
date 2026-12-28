@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { episodeCode } from "@loomkeep/shared/rules";
   import type {
     LibraryEntryDto,
     MediaDetailEpisodeDto,
@@ -15,7 +14,6 @@
   import Modal from "#lib/ui/Modal.svelte";
   import { useMyLevel } from "#lib/gamification/my-level.svelte.js";
   import { useXpGain } from "#lib/gamification/xp-gain.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import MyRatingBlock from "#lib/reviews/MyRatingBlock.svelte";
   import ReviewsSection from "#lib/reviews/ReviewsSection.svelte";
@@ -28,7 +26,9 @@
   import { useQueryClient } from "@tanstack/svelte-query";
   import type { MediaType, WorkTargetType } from "@loomkeep/shared/enums";
   import { tick, untrack } from "svelte";
+  import { SvelteSet } from "svelte/reactivity";
   import { fly } from "svelte/transition";
+  import { episodeLabel } from "#lib/work/episode-label.js";
   import { episodeTitle, upcomingLabel } from "./episode-format";
   import { createEpisodeSelection } from "./episode-selection.svelte";
   import { createEpisodeWatch } from "./episode-watch.svelte";
@@ -36,7 +36,6 @@
   import EpisodePanel from "./EpisodePanel.svelte";
   import EpisodeRatingsGrid from "./EpisodeRatingsGrid.svelte";
   import EpisodesPageNav from "./EpisodesPageNav.svelte";
-  import EpisodeRow from "./EpisodeRow.svelte";
   import {
     announcedEpisode,
     arrivalTabKey,
@@ -44,29 +43,25 @@
     isAired,
     largeTmdbImage,
     playlist,
-    runProgress,
     tabKeyOf,
     upNextEpisode,
+    withSeen,
     type EpisodeTab,
   } from "./episodes";
   import GoToEpisode from "./GoToEpisode.svelte";
-  import SeasonHeader from "./SeasonHeader.svelte";
-  import SeasonTabs from "./SeasonTabs.svelte";
   import SeasonIntro from "./SeasonIntro.svelte";
   import SeasonPicker from "./SeasonPicker.svelte";
   import SelectionBar from "./SelectionBar.svelte";
   import UpNextBar from "./UpNextBar.svelte";
 
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
 
   let {
-    seasons,
+    seasons: savedSeasons,
     entry,
     mediaType,
     sourceId,
     reload,
-    onError,
     upNextShown = true,
     onSeasonFinished,
   }: {
@@ -76,7 +71,6 @@
     /** The route's TMDB id. */
     sourceId: string;
     reload: () => Promise<void>;
-    onError: (message: string) => void;
     /** Off while the page's own button for the next episode is on screen. */
     upNextShown?: boolean;
     /** A season was just watched to its end, here. */
@@ -92,12 +86,27 @@
     return () => clearInterval(timer);
   });
 
+  // Marked here, and shown as such until the reloaded data says it too.
+  const marking = new SvelteSet<string>();
+  const seasons = $derived(withSeen(savedSeasons, marking));
+  $effect(() => {
+    for (const { episodes } of savedSeasons)
+      for (const { id, seen } of episodes) if (id && seen) marking.delete(id);
+  });
+
+  /** The seasons as shown, for what the page says of the progress. */
+  export const shownSeasons = () => seasons;
+
   const watch = createEpisodeWatch({
     seasons: () => seasons,
+    marking,
     entry: () => entry,
     reload: () => reload(),
-    onError: (message) => onError(message),
-    onMarked: (episodeId) => popCheck(episodeId),
+    onMarking: (episodeId) => popCheck(episodeId),
+    onMarked: () =>
+      void queryClient.invalidateQueries({
+        queryKey: keys.gamification.progression(),
+      }),
     onBatch: () => selection.exit(),
   });
 
@@ -299,8 +308,6 @@
     void reload();
   }
 
-  const seasonWatchedCount = (season: MediaDetailSeasonDto) =>
-    season.episodes.filter((e) => e.seen).length;
   const seasonWatched = (season: MediaDetailSeasonDto) =>
     season.episodes.length > 0 && season.episodes.every((ep) => ep.seen);
 
@@ -327,15 +334,6 @@
     return () => clearTimeout(timer);
   });
 
-  const progress = $derived(runProgress(seasons, now));
-  const progressLabel = $derived(
-    progress.watched === 0
-      ? m.media_episodes_not_started()
-      : progress.watched >= progress.aired
-        ? m.media_episodes_up_to_date()
-        : m.media_episodes_progress(progress),
-  );
-
   // Ticks land when an episode is marked — gated on "the episode that was
   // just marked" so a page load doesn't pop every tick already there.
   // Long enough for the row's reward animation (EpisodeRow) to play out.
@@ -350,17 +348,14 @@
     justWatchedId = episodeId;
     lastMarkedId = episodeId;
     tapFeedback();
-    if (v2) {
-      void queryClient.invalidateQueries({
-        queryKey: keys.gamification.progression(),
-      });
-    }
     setTimeout(() => {
       if (justWatchedId === episodeId) justWatchedId = null;
     }, CHECK_POP_MS);
   }
 
-  const nextUp = $derived(entry ? upNextEpisode(seasons, entry, now) : null);
+  const nextUp = $derived(
+    entry ? upNextEpisode(seasons, entry, now, marking) : null,
+  );
   const announced = $derived(
     entry && !nextUp ? announcedEpisode(seasons, now) : null,
   );
@@ -382,7 +377,6 @@
   let selectionBarEl = $state<HTMLElement>();
   const selection = createEpisodeSelection({
     seasons: () => seasons,
-    tabs: () => tabs,
     activeTab: () => activeTab,
     now: () => now,
     list: () => listEl,
@@ -410,7 +404,7 @@
   // padding, the toast above them).
   let floatingHeight = $state(0);
 
-  // On a wide screen the V2's bar floats over the list and leaves with it: at
+  // On a wide screen the bar floats over the list and leaves with it: at
   // the end of the season it would settle there as one more block.
   let endEl = $state<HTMLElement>();
   let endInView = $state(false);
@@ -438,7 +432,7 @@
     reviewTarget = {
       type: "EPISODE",
       id: episode.id,
-      label: episodeCode(season.number, episode.number),
+      label: episodeLabel(season.number, episode.number),
     };
   }
 
@@ -451,7 +445,7 @@
     return {
       season: target.season,
       number: target.episode,
-      code: episodeCode(target.season, target.episode),
+      code: episodeLabel(target.season, target.episode),
       title: episodeTitle(episode),
       go: () => openPanel(target),
     };
@@ -471,44 +465,11 @@
     onChange={(next) => (view = next)} />
 {/snippet}
 
-{#if v2}
-  <h2 class="sr-only">{m.media_episodes()}</h2>
-  {#if hasRatings && (layout.compact || view === "ratings")}
-    <div class="mb-3 flex justify-end max-md:justify-start">
-      {@render viewSwitch()}
-    </div>
-  {/if}
-{:else}
-  <h2
-    class="font-display mt-10 mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xl font-bold">
-    {m.media_episodes()}
-    {#if entry}
-      <span class="text-dim font-sans text-sm font-medium">
-        {progressLabel}
-      </span>
-    {/if}
-    {#if hasRatings}
-      <span
-        class="border-border ml-auto inline-flex self-center overflow-hidden rounded-lg border font-sans text-sm font-semibold"
-        role="group"
-        aria-label={m.media_episodes_view()}>
-        {#each [["list", m.media_episodes_view_list()], ["ratings", m.media_episodes_view_ratings()]] as const as [key, label] (key)}
-          <button
-            type="button"
-            aria-pressed={view === key}
-            title={key === "ratings"
-              ? m.media_episode_ratings_title()
-              : undefined}
-            onclick={() => (view = key)}
-            class="px-3 py-1 transition-colors duration-150 {view === key
-              ? 'bg-fg text-bg'
-              : 'hover:bg-surface-2'}">
-            {label}
-          </button>
-        {/each}
-      </span>
-    {/if}
-  </h2>
+<h2 class="sr-only">{m.media_episodes()}</h2>
+{#if hasRatings && (layout.compact || view === "ratings")}
+  <div class="mb-3 flex justify-end max-md:justify-start">
+    {@render viewSwitch()}
+  </div>
 {/if}
 
 {#if view === "ratings"}
@@ -519,52 +480,26 @@
 
 {#snippet seasonCard(season: MediaDetailSeasonDto)}
   {@const seasonId = season.id}
-  {#if v2}
-    <SeasonIntro
-      {season}
-      title={seasonLabel(season)}
-      tracked={!!entry}
-      canOpenPosters={!!tmdbSourceId}
-      hasPending={season.episodes.some(
-        (e) => e.id && !e.seen && isAired(e, now),
-      )}
-      finished={justFinished === season.number}
-      allWatched={seasonWatched(season)}
-      marking={watch.markingSeason(seasonId)}
-      onPosters={() => (posterLightbox = season.number)}
-      onReview={() =>
-        seasonId &&
-        (reviewTarget = {
-          type: "SEASON",
-          id: seasonId,
-          label: seasonLabel(season),
-        })}
-      onMark={() => seasonId && watch.markSeason(seasonId)}
-      onUndo={() => seasonId && watch.unmarkSeason(seasonId)} />
-  {:else}
-    <SeasonHeader
-      {season}
-      title={seasonLabel(season)}
-      tracked={!!entry}
-      canOpenPosters={!!tmdbSourceId}
-      watchedCount={seasonWatchedCount(season)}
-      hasPending={season.episodes.some(
-        (e) => e.id && !e.seen && isAired(e, now),
-      )}
-      finished={justFinished === season.number}
-      allWatched={seasonWatched(season)}
-      marking={watch.markingSeason(seasonId)}
-      onPosters={() => (posterLightbox = season.number)}
-      onReview={() =>
-        seasonId &&
-        (reviewTarget = {
-          type: "SEASON",
-          id: seasonId,
-          label: seasonLabel(season),
-        })}
-      onMark={() => seasonId && watch.markSeason(seasonId)}
-      onUndo={() => seasonId && watch.unmarkSeason(seasonId)} />
-  {/if}
+
+  <SeasonIntro
+    {season}
+    title={seasonLabel(season)}
+    tracked={!!entry}
+    canOpenPosters={!!tmdbSourceId}
+    hasPending={season.episodes.some((e) => e.id && !e.seen && isAired(e, now))}
+    finished={justFinished === season.number}
+    allWatched={seasonWatched(season)}
+    marking={watch.markingSeason(seasonId)}
+    onPosters={() => (posterLightbox = season.number)}
+    onReview={() =>
+      seasonId &&
+      (reviewTarget = {
+        type: "SEASON",
+        id: seasonId,
+        label: seasonLabel(season),
+      })}
+    onMark={() => seasonId && watch.markSeason(seasonId)}
+    onUndo={() => seasonId && watch.unmarkSeason(seasonId)} />
 {/snippet}
 
 {#if cutSeason}
@@ -577,31 +512,20 @@
     bind:this={tabsEl}
     class="bg-bg sticky z-15 -mx-1 px-1 py-1.5"
     style="top: calc(env(safe-area-inset-top) + {actionBarHeight}px)">
-    {#if v2}
-      <div class="flex items-center gap-4">
-        <div class="min-w-0 flex-1">
-          <SeasonPicker
-            {tabs}
-            active={activeTab?.key ?? null}
-            tracked={!!entry}
-            selected={selection.picked}
-            title={tabPageLabel}
-            shortTitle={tabTitle}
-            onSelect={showTab}
-            onGoTo={sliced ? () => (goToOpen = true) : undefined} />
-        </div>
-        {#if hasRatings && !layout.compact}{@render viewSwitch()}{/if}
+    <div class="flex items-center gap-4">
+      <div class="min-w-0 flex-1">
+        <SeasonPicker
+          {tabs}
+          active={activeTab?.key ?? null}
+          tracked={!!entry}
+          selected={selection.picked}
+          title={tabPageLabel}
+          shortTitle={tabTitle}
+          onSelect={showTab}
+          onGoTo={sliced ? () => (goToOpen = true) : undefined} />
       </div>
-    {:else}
-      <SeasonTabs
-        {tabs}
-        active={activeTab?.key ?? null}
-        tracked={!!entry}
-        selected={selection.picked}
-        title={tabTitle}
-        onSelect={showTab}
-        onGoTo={sliced ? () => (goToOpen = true) : undefined} />
-    {/if}
+      {#if hasRatings && !layout.compact}{@render viewSwitch()}{/if}
+    </div>
   </div>
 
   {#if activeTab}
@@ -638,12 +562,12 @@
                 {/if}
               </p>
             {:else if current}
-              <div class="v2:mt-3 mb-3">{@render seasonCard(current)}</div>
+              <div class="mt-3 mb-3">{@render seasonCard(current)}</div>
             {/if}
 
             <ul
               bind:this={listEl}
-              class={v2 ? "mb-6 flex flex-col" : "card mb-4 overflow-hidden"}
+              class="mb-6 flex flex-col"
               use:longpress={{
                 enabled: !!entry,
                 // The action column holds a menu, whose backdrop covers the page.
@@ -656,8 +580,8 @@
               {#each tab.episodes as episode (episode.number)}
                 {@const episodeId = episode.id}
                 {@const seasonNumber = tab.seasonNumber}
-                {@const code = episodeCode(seasonNumber, episode.number)}
-                {@const Row = v2 ? EpisodeLine : EpisodeRow}
+                {@const code = episodeLabel(seasonNumber, episode.number)}
+                {@const Row = EpisodeLine}
                 <Row
                   {episode}
                   {seasonNumber}
@@ -670,9 +594,7 @@
                   highlighted={highlightedEpisode ===
                     `s${seasonNumber}e${episode.number}`}
                   justWatched={!!episodeId && justWatchedId === episodeId}
-                  {...v2 && lastMarkedId === episodeId
-                    ? { gain: gain.current }
-                    : {}}
+                  {...lastMarkedId === episodeId ? { gain: gain.current } : {}}
                   busy={!!episodeId && watch.busy(episodeId)}
                   isNext={nextUp?.seasonNumber === seasonNumber &&
                     nextUp.episode.number === episode.number}
@@ -718,13 +640,13 @@
     </div>
   {/if}
 
-  {#if v2}<div bind:this={endEl}></div>{/if}
+  <div bind:this={endEl}></div>
   {#if !sheetOpen && (selection.active || (barEpisode && upNextShown && !atEnd))}
     <div
       bind:clientHeight={floatingHeight}
       class={layout.compact
         ? "fixed inset-x-2 bottom-[calc(var(--bottom-bar-space)+0.5rem)] z-30"
-        : v2 && !selection.active
+        : !selection.active
           ? "sticky bottom-4 z-20 mx-auto flex h-0 w-full max-w-120 flex-col justify-end"
           : "sticky bottom-4 z-20 mx-auto mt-4 w-full max-w-120"}
       transition:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 200 }}>
@@ -732,7 +654,6 @@
         <div bind:this={selectionBarEl}>
           <SelectionBar
             count={selection.picked.size}
-            span={selection.label}
             actions={selection.actions}
             busy={watch.batchBusy}
             onAction={(action, ids) => watch.batch({ action, ids })}
@@ -740,7 +661,7 @@
         </div>
       {:else if barEpisode}
         {@const { seasonNumber, episode } = barEpisode}
-        {@const code = episodeCode(seasonNumber, episode.number)}
+        {@const code = episodeLabel(seasonNumber, episode.number)}
         <UpNextBar
           {episode}
           {code}
@@ -760,7 +681,7 @@
   <EpisodePanel
     {episode}
     seasonNumber={season.number}
-    code={episodeCode(season.number, episode.number)}
+    code={episodeLabel(season.number, episode.number)}
     tracked={!!entry}
     {now}
     {tmdbSourceId}
@@ -799,6 +720,7 @@
 {#if watch.catchup}
   <ConfirmationModal
     title={m.media_catch_up_title()}
+    icon="check-check"
     message={m.media_catch_up_message({ count: watch.catchup.count })}
     confirmLabel={m.media_catch_up_confirm()}
     cancelLabel={m.media_catch_up_cancel()}
@@ -810,6 +732,7 @@
 {#if watch.rewatchPrompt}
   <ConfirmationModal
     title={m.media_rewatch_prompt_title()}
+    icon="refresh"
     message={m.media_rewatch_prompt_message()}
     confirmLabel={m.media_rewatch_prompt_confirm()}
     cancelLabel={watch.rewatchPrompt.count === 1
@@ -824,7 +747,7 @@
   <Modal
     title={m.media_review_title({ target: reviewTarget.label })}
     onclose={closeReview}>
-    {#if v2 && reviewTarget.type === "SEASON" && entry}
+    {#if reviewTarget.type === "SEASON" && entry}
       <div class="mb-6">
         <MyRatingBlock
           targetType="SEASON"

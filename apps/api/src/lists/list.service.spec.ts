@@ -250,8 +250,8 @@ describe("ListService.listForUser — editor lists on a profile", () => {
         findUnique: vi
           .fn()
           .mockResolvedValue({ id: "profile-user", profileAccess: "PUBLIC" }),
-        findUniqueOrThrow: vi.fn((args: { where: { id: string } }) =>
-          Promise.resolve(userSummary(args.where.id)),
+        findMany: vi.fn((args: { where: { id: { in: string[] } } }) =>
+          Promise.resolve(args.where.id.in.map(userSummary)),
         ),
       },
       list: { findMany: listFindMany },
@@ -288,9 +288,13 @@ describe("ListService.listForUser — editor lists on a profile", () => {
   });
 
   it("shows both owned and editor lists on the profile owner's own view, ignoring visibility", async () => {
-    const { svc } = make({});
+    const { svc, prisma } = make({});
     const out = await svc.listForUser("profile-user", "profile-user");
-    expect(out.map((l) => l.id).sort()).toEqual(["own-1", "shared-1"]);
+    expect(out.map((l) => [l.id, l.author.id, l.role]).sort()).toEqual([
+      ["own-1", "profile-user", "OWNER"],
+      ["shared-1", "real-owner", "EDITOR"],
+    ]);
+    expect(prisma.user.findMany).toHaveBeenCalledOnce();
   });
 
   it("gates an editor list by the real owner's visibility, not the profile's", async () => {
@@ -1305,6 +1309,7 @@ describe("ListService editable lists follow canEdit's Social gate", () => {
     const prisma = {
       list: { findMany: vi.fn().mockResolvedValue([]) },
       listItem: { findMany: vi.fn().mockResolvedValue([]) },
+      user: { findMany: vi.fn().mockResolvedValue([]) },
     };
     const svc = new ListService(
       prisma as unknown as PrismaService,

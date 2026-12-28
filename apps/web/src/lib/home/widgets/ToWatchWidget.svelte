@@ -14,17 +14,14 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
-  import ProgressBar from "#lib/ui/ProgressBar.svelte";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { tapFeedback } from "#lib/native/haptics.js";
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { tick } from "svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import FeaturedWork from "../FeaturedWork.svelte";
   import CoverShelf from "../CoverShelf.svelte";
-  import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";
   import { entryPct, epCode, mediaHref, stepNamed, stepShort } from "./media";
 
@@ -114,10 +111,10 @@
     (wantsShows && watchingQuery.loading) ||
       (wantsMovies && plannedMoviesQuery.loading),
   );
-  const v2 = isUiV2();
+
   const progressLabel = (selection: string) =>
     m.common_selection_summary({ label: m.common_progress(), selection });
-  const featured = $derived(v2 && widget.config?.display === "featured");
+  const featured = $derived(widget.config?.display === "featured");
 </script>
 
 <WidgetShell
@@ -139,7 +136,7 @@
       label={m.home_featured_pick()}
       onseen={(e) =>
         e.mediaItem.type === "MOVIE" ? markMovieSeen(e) : resume(e)} />
-  {:else if v2}
+  {:else}
     <CoverShelf
       display={widget.config?.display}
       label={def.title()}
@@ -180,64 +177,5 @@
       {loading}
       emptyArt="tv"
       empty={m.home_nothing_to_watch()} />
-  {:else}
-    <PosterRail
-      display={widget.config?.display}
-      label={def.title()}
-      bind:carousel
-      items={toWatch}
-      keyOf={(e) => e.id}
-      info={(e) => ({
-        href: mediaHref(e.mediaItem),
-        title: e.mediaItem.title,
-        imageUrl: e.mediaItem.coverUrl,
-        subtitle: e.progress?.nextEpisode
-          ? epCode(e.progress.nextEpisode)
-          : undefined,
-      })}
-      {size}
-      metaHeight={8}
-      {loading}
-      emptyArt="tv"
-      empty={m.home_nothing_to_watch()}>
-      {#snippet meta(e)}
-        {#if e.progress}
-          <ProgressBar
-            value={entryPct(e)}
-            label={m.common_selection_summary({
-              label: m.common_progress(),
-              selection: e.mediaItem.title,
-            })}
-            height="h-1"
-            class="mt-1"
-            title="{e.progress.watchedEpisodes} / {e.progress.totalEpisodes}" />
-        {/if}
-      {/snippet}
-      {#snippet action(e, variant)}
-        {@const next = e.progress?.nextEpisode}
-        {#if next}
-          <button
-            type="button"
-            class="btn btn-primary btn-sm {variant === 'strip'
-              ? 'h-6 w-full'
-              : 'shrink-0'}"
-            disabled={resumeMut.loading && resumeMut.variables?.id === e.id}
-            onclick={() => resume(e)}>
-            ▶ {epCode(next)}
-          </button>
-        {:else if e.mediaItem.type === "MOVIE"}
-          <button
-            type="button"
-            class="btn btn-primary btn-sm {variant === 'strip'
-              ? 'h-6 w-full'
-              : 'shrink-0'}"
-            disabled={movieSeenMut.loading &&
-              movieSeenMut.variables?.id === e.id}
-            onclick={() => markMovieSeen(e)}>
-            {m.home_mark_seen()}
-          </button>
-        {/if}
-      {/snippet}
-    </PosterRail>
   {/if}
 </WidgetShell>

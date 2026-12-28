@@ -41,7 +41,7 @@ function lastMonthKeys(months: number, now: Date): string[] {
 /** Daily watch counts for the last `days` days ending today, zero-filled. */
 export function computeHeatmap(
   watchedAt: Date[],
-  days = 365,
+  days: number,
   now: Date = new Date(),
 ): HeatmapDayResponseDto[] {
   const counts = new Map<string, number>();
@@ -91,7 +91,7 @@ export interface DatedMinutes {
 /** Last `months` calendar months ending with the current one, zero-filled. */
 export function computeMonthlyMinutes(
   rows: DatedMinutes[],
-  months = 12,
+  months: number,
   now: Date = new Date(),
 ): MonthMinutesResponseDto[] {
   const byMonth = new Map<string, number>();
@@ -113,7 +113,7 @@ export function computeMonthlyMinutes(
 // to sum.
 export function computeMonthlyCounts(
   dates: Date[],
-  months = 12,
+  months: number,
   now: Date = new Date(),
 ): MonthCountResponseDto[] {
   const byMonth = new Map<string, number>();

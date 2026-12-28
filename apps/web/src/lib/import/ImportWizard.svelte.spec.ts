@@ -5,16 +5,13 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { keys } from "#lib/api/keys.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { ErrorCode } from "@loomkeep/shared/catalog";
 import { Domain } from "@loomkeep/shared/enums";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { importJobError } from "./import-presentation";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import ImportWizard from "./ImportWizard.svelte";
 
 // Progress ticks arrive over the socket in the app; here every job is
@@ -111,19 +108,12 @@ async function analyzeExport() {
   const user = userEvent.setup();
   const { client } = renderWithQuery(ImportWizard, { source: "goodreads" });
 
-  const analyze = screen.getByRole<HTMLButtonElement>("button", {
-    name: m.common_analyze(),
-  });
-  expect(analyze.disabled).toBe(true);
-
   await user.upload(
     document.querySelector<HTMLInputElement>('input[type="file"]')!,
     new File(["Title,Author\nDune,Frank Herbert\n"], "goodreads.csv", {
       type: "text/csv",
     }),
   );
-  await waitFor(() => expect(analyze.disabled).toBe(false));
-  await user.click(analyze);
 
   return Object.assign(user, { client });
 }
@@ -131,6 +121,14 @@ async function analyzeExport() {
 beforeEach(() => {
   commitBody = null;
 });
+
+/** The tab of what found no match. */
+const openTodo = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(
+    screen.getByRole("tab", {
+      name: (name) => name.startsWith(m.import_tab_todo()),
+    }),
+  );
 
 describe("ImportWizard", () => {
   it("imports the reviewed selection and reports the outcome", async () => {
@@ -141,7 +139,7 @@ describe("ImportWizard", () => {
     // Only the automatically matched item starts selected; the other one
     // waits for a manual match.
     expect(
-      screen.getByText(m.import_unmatched_count({ count: 1 })),
+      screen.getByText(m.import_tab_selected({ selected: "1", total: "2" })),
     ).toBeTruthy();
 
     // Read before the import: stale once it wrote to the library.
@@ -151,7 +149,7 @@ describe("ImportWizard", () => {
       screen.getByRole("button", { name: m.common_import_action() }),
     );
 
-    expect(await screen.findByText(m.import_completed_title())).toBeTruthy();
+    expect(await screen.findByText(m.library_added_title())).toBeTruthy();
     expect(user.client.getQueryState(home)?.isInvalidated).toBe(true);
     expect(commitBody).toEqual({
       include: ["dune"],
@@ -167,14 +165,14 @@ describe("ImportWizard", () => {
         plan: { ...PLAN, lists: [{ name: "Kdrama night", itemCount: 4 }] },
       }),
     );
-    await analyzeExport();
+    const user = await analyzeExport();
 
-    expect(
-      await screen.findByRole("heading", {
-        name: `${m.import_lists_heading()} (1)`,
+    await user.click(
+      await screen.findByRole("tab", {
+        name: new RegExp(m.import_lists_heading()),
       }),
-    ).toBeTruthy();
-    expect(screen.getByText("Kdrama night")).toBeTruthy();
+    );
+    expect(await screen.findByText("Kdrama night")).toBeTruthy();
     expect(screen.getByText(m.import_list_titles({ count: "4" }))).toBeTruthy();
   });
 
@@ -201,6 +199,7 @@ describe("ImportWizard", () => {
     const user = await analyzeExport();
     await screen.findByText("Dune");
 
+    await openTodo(user);
     await user.click(screen.getByRole("button", { name: m.import_match() }));
     await user.click(
       screen.getByRole("button", { name: m.common_search_action() }),
@@ -216,11 +215,49 @@ describe("ImportWizard", () => {
       screen.getByRole("button", { name: m.common_import_action() }),
     );
 
-    await screen.findByText(m.import_completed_title());
+    await screen.findByText(m.library_added_title());
     expect(commitBody?.include).toEqual(["dune", "hyperion"]);
     expect(commitBody?.overrides).toEqual({
       hyperion: { source: "OPEN_LIBRARY", sourceId: "OL2W" },
     });
+  });
+
+  it("says when the catalogue didn't answer, and analyzes the same file again", async () => {
+    const outage: ImportPlanDto = {
+      ...PLAN,
+      groups: [
+        {
+          ...PLAN.groups[0],
+          items: PLAN.groups[0].items.map((item) =>
+            item.match ? item : { ...item, apiError: true },
+          ),
+        },
+      ],
+      counts: { ...PLAN.counts, apiErrors: 1 },
+    };
+    serveImport(job("analysis", { plan: outage }));
+    const user = await analyzeExport();
+
+    expect(await screen.findByText(m.import_unanswered_one())).toBeTruthy();
+    expect(screen.getByText(m.import_item_unanswered())).toBeTruthy();
+
+    let input: unknown;
+    server.use(
+      http.post(apiUrl("/import/goodreads/analyze"), async ({ request }) => {
+        input = ((await request.json()) as { input: unknown }).input;
+        return HttpResponse.json(running("again"));
+      }),
+      http.get(apiUrl("/import/again"), () =>
+        HttpResponse.json(job("again", { plan: PLAN })),
+      ),
+    );
+    await user.click(
+      screen.getByRole("button", { name: m.import_analyze_again() }),
+    );
+
+    expect(await screen.findByText("Dune")).toBeTruthy();
+    expect(screen.queryByText(m.import_unanswered_one())).toBeNull();
+    expect(input).toContain("Dune,Frank Herbert");
   });
 
   it("asks for confirmation before replacing the library", async () => {
@@ -242,7 +279,7 @@ describe("ImportWizard", () => {
       screen.getByRole("button", { name: m.import_overwrite_confirm() }),
     );
 
-    await screen.findByText(m.import_completed_title());
+    await screen.findByText(m.library_added_title());
     expect(commitBody?.overwrite).toBe(true);
   });
 
@@ -270,30 +307,12 @@ describe("ImportWizard", () => {
         }),
       ],
     );
-    expect(
-      await screen.findByText(/ratings\.csv, WATCHLIST\.csv/),
-    ).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: m.common_analyze() }));
 
     await waitFor(() => expect(input).not.toBeNull());
     expect(JSON.parse(input!)).toEqual([
       { name: "ratings.csv", text: "Const\ntt1\n" },
       { name: "WATCHLIST.csv", text: "Position,Const\n1,tt2\n" },
     ]);
-  });
-
-  it("returns to the upload step when the analysis fails", async () => {
-    const failed = job("analysis", {
-      status: "failed",
-      errorCode: ErrorCode.ImportMalformedExport,
-    });
-    serveImport(failed);
-    await analyzeExport();
-
-    expect(await screen.findByText(importJobError(failed))).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: m.common_analyze() }),
-    ).toBeTruthy();
   });
 
   it("searches each item of a mixed file in its own catalogue", async () => {
@@ -346,6 +365,7 @@ describe("ImportWizard", () => {
     const user = await analyzeExport();
     await screen.findByText("Kid A");
 
+    await openTodo(user);
     await user.click(screen.getByRole("button", { name: m.import_match() }));
     await user.click(
       screen.getByRole("button", { name: m.common_search_action() }),
@@ -355,7 +375,7 @@ describe("ImportWizard", () => {
       screen.getByRole("button", { name: m.common_import_action() }),
     );
 
-    await screen.findByText(m.import_completed_title());
+    await screen.findByText(m.library_added_title());
     expect(commitBody?.overrides).toEqual({
       "a|0": { source: "MUSICBRAINZ", sourceId: "mb1" },
     });
@@ -450,8 +470,10 @@ describe("ImportWizard, a listening history", () => {
       screen.getByRole<HTMLInputElement>("checkbox", { name: "OK Computer" })
         .checked,
     ).toBe(true);
+    await user.click(screen.getAllByRole("tab")[1]);
     expect(
-      screen.getByRole<HTMLInputElement>("checkbox", { name: "Kid A" }).checked,
+      (await screen.findByRole<HTMLInputElement>("checkbox", { name: "Kid A" }))
+        .checked,
     ).toBe(false);
     // Only adds listens: nothing to overwrite.
     expect(screen.queryByText(m.import_overwrite_data())).toBeNull();
@@ -460,7 +482,7 @@ describe("ImportWizard, a listening history", () => {
       screen.getByRole("button", { name: m.common_import_action() }),
     );
 
-    await screen.findByText(m.import_completed_title());
+    await screen.findByText(m.library_added_title());
     expect(commitBody?.include).toEqual(["OK Computer"]);
   });
 
@@ -475,8 +497,6 @@ describe("ImportWizard, a listening history", () => {
         type: "application/zip",
       }),
     );
-    expect(await screen.findByText("export.zip")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: m.common_analyze() }));
 
     await screen.findByText("OK Computer");
     expect(analyzedInput).toMatch(/^UEsD/);
@@ -569,12 +589,12 @@ describe("podcast subscriptions (OPML)", () => {
       container.querySelector<HTMLInputElement>('input[type="file"]')!,
       new File(["<opml/>"], "podcasts.opml"),
     );
-    await user.click(screen.getByRole("button", { name: m.common_analyze() }));
 
     expect(await screen.findByText("WNYC Studios")).toBeTruthy();
     // It only adds shows: nothing to overwrite.
     expect(screen.queryByText(m.import_overwrite_data())).toBeNull();
 
+    await openTodo(user);
     await user.click(screen.getByRole("button", { name: m.import_match() }));
     await user.click(
       screen.getByRole("button", { name: m.common_search_action() }),
@@ -586,7 +606,7 @@ describe("podcast subscriptions (OPML)", () => {
       screen.getByRole("button", { name: m.common_import_action() }),
     );
 
-    await screen.findByText(m.import_completed_title());
+    await screen.findByText(m.library_added_title());
     expect(commitBody).toMatchObject({
       include: ["feed-0", "feed-1"],
       statuses: { "feed-0": "LISTENING", "feed-1": "LISTENING" },
@@ -595,10 +615,7 @@ describe("podcast subscriptions (OPML)", () => {
   });
 });
 
-describe("ImportWizard in the V2", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("ImportWizard", () => {
   async function giveFile() {
     const user = userEvent.setup();
     renderWithQuery(ImportWizard, { source: "goodreads" });

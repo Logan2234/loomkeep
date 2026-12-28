@@ -16,8 +16,6 @@ export interface ProviderMusicCore {
   albumType: string | null;
   releaseDate: string | null;
   releaseDatePrecision: "day" | "month" | "year" | null;
-  /** The first credited artist, whose discography the album page shows. */
-  primaryArtistId: string | null;
   /** Every credited artist, in order. */
   artistCredits: MusicArtistCredit[];
   /** The album's Wikidata item ("Q…"), the way to its Wikipedia article. */
@@ -95,10 +93,4 @@ export interface ArtistReleaseGroup {
   firstReleaseDate: string | null;
   /** How many editions: how known it is. Null when the source doesn't count them. */
   releaseCount: number | null;
-}
-
-export interface MusicCatalogProvider {
-  readonly source: MusicSource;
-  search(query: string): Promise<MusicSummaryResponseDto[]>;
-  getDetails(sourceId: string): Promise<ProviderMusicDetails>;
 }

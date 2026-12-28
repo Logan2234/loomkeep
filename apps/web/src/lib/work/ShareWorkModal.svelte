@@ -8,9 +8,7 @@
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import ChatFriendPicker from "#lib/chat/ChatFriendPicker.svelte";
-  import { workKindLabel } from "#lib/chat/conversation-presentation.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { canShareLink, shareLink, workUrl } from "#lib/share/share.js";
@@ -19,7 +17,6 @@
   import { slide } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
   import Modal from "../ui/Modal.svelte";
-  import Poster from "./Poster.svelte";
 
   let {
     work,
@@ -30,12 +27,11 @@
     work: MessageWorkDto;
     /** False for an 18+ title: it never becomes a card in a conversation. */
     sendable?: boolean;
-    /** The V2's banner; a work without one shows its cover, blurred. */
+    /** The banner; a work without one shows its cover, blurred. */
     backdropUrl?: string | null;
     onclose: () => void;
   } = $props();
 
-  const v2 = isUiV2();
   const reduced = prefersReducedMotion();
   const url = $derived(workUrl(work.href));
   const withFriends = $derived(appConfig.chatEnabled && sendable);
@@ -73,27 +69,6 @@
     }
   }
 </script>
-
-{#snippet row(
-  icon: "share" | "link" | "check" | "qr-code",
-  label: string,
-  hint: string,
-  onclick: () => void,
-)}
-  <button
-    type="button"
-    class="hover:bg-surface-2 flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors duration-150"
-    {onclick}>
-    <span
-      class="bg-surface-2 text-fg grid h-9 w-9 shrink-0 place-items-center rounded-xl">
-      <Icon name={icon} class="h-4 w-4" />
-    </span>
-    <span class="min-w-0">
-      <span class="block text-sm font-semibold">{label}</span>
-      <span class="text-dim block truncate text-xs">{hint}</span>
-    </span>
-  </button>
-{/snippet}
 
 {#snippet picture()}
   <div
@@ -202,100 +177,9 @@
   </div>
 {/snippet}
 
-{#if v2}
-  <Modal
-    title={m.share_work_title({ title: work.title })}
-    banner={backdropUrl || work.imageUrl ? picture : undefined}
-    {onclose}>
-    {@render stage()}
-  </Modal>
-{:else}
-  <Modal title={m.common_share()} {onclose}>
-    <div class="flex flex-col gap-4">
-      <div class="bg-surface-2 flex items-center gap-3 rounded-xl p-2">
-        <span class="w-[34px] shrink-0 overflow-hidden rounded">
-          <Poster
-            src={work.imageUrl}
-            title={work.title}
-            alt=""
-            caption={false} />
-        </span>
-        <span class="min-w-0">
-          <span
-            class="text-accent text-micro block font-mono font-bold tracking-wider uppercase">
-            {workKindLabel(work.kind)}{work.year ? ` · ${work.year}` : ""}
-          </span>
-          <span class="font-display block truncate font-extrabold">
-            {work.title}
-          </span>
-        </span>
-      </div>
-
-      {#if withFriends}
-        <section class="flex flex-col gap-2">
-          <p
-            class="text-dim text-micro font-mono font-bold tracking-widest uppercase">
-            {m.share_work_send_to()}
-          </p>
-          <ChatFriendPicker bind:picked label={m.share_work_send_to()} />
-
-          {#if picked.length > 0}
-            <div
-              transition:slide={{ duration: reduced ? 0 : 200 }}
-              class="flex flex-col gap-2">
-              <label>
-                <span class="sr-only">{m.chat_recommend_note()}</span>
-                <textarea
-                  bind:value={note}
-                  rows="2"
-                  maxlength={MESSAGE_TEXT_MAX_LENGTH}
-                  class="input resize-none text-sm"
-                  placeholder={m.chat_recommend_note()}></textarea>
-              </label>
-              <button
-                type="button"
-                class="btn btn-primary"
-                disabled={sendMut.loading}
-                onclick={() => sendMut.mutate()}>
-                <Icon name="send" class="h-4 w-4" />
-                {picked.length > 1
-                  ? m.chat_recommend_send_many({ count: picked.length })
-                  : m.chat_recommend_send_one()}
-              </button>
-            </div>
-          {/if}
-        </section>
-      {/if}
-
-      <section class="-mx-2 flex flex-col">
-        {#if canShareLink()}
-          {@render row(
-            "share",
-            m.share_work_via(),
-            m.share_work_via_hint(),
-            () => void shareLink({ title: work.title, url }),
-          )}
-        {/if}
-        {@render row(
-          copied ? "check" : "link",
-          copied ? m.common_link_copied() : m.common_copy_link(),
-          url.replace(/^https?:\/\//, ""),
-          () => void copyLink(),
-        )}
-        {@render row(
-          "qr-code",
-          qrOpen ? m.share_work_qr_hide() : m.share_work_qr_show(),
-          m.share_work_qr_hint(),
-          () => (qrOpen = !qrOpen),
-        )}
-        {#if qrOpen}
-          <div
-            transition:slide={{ duration: reduced ? 0 : 200 }}
-            class="flex justify-center pt-2">
-            <QrCode text={url} class="h-46 w-46" />
-          </div>
-        {/if}
-      </section>
-    </div>
-  </Modal>
-{/if}
+<Modal
+  title={m.share_work_title({ title: work.title })}
+  banner={backdropUrl || work.imageUrl ? picture : undefined}
+  {onclose}>
+  {@render stage()}
+</Modal>

@@ -140,7 +140,7 @@ describe("DiscussionPreview", () => {
     renderPreview({ canParticipate: false });
 
     await userEvent.click(
-      await screen.findByRole("button", { name: m.comments_preview_read() }),
+      await screen.findByRole("button", { name: m.comments_read_discussion() }),
     );
 
     expect(chat.activeWork).toMatchObject({ targetId: "m1" });
@@ -151,9 +151,11 @@ describe("DiscussionPreview", () => {
     renderPreview();
 
     expect(
-      await screen.findByRole("button", { name: m.comments_preview_start() }),
+      await screen.findByRole("button", {
+        name: m.comments_start_discussion(),
+      }),
     ).toBeTruthy();
-    expect(screen.getByText(m.comments_preview_empty())).toBeTruthy();
+    expect(screen.getByText(m.comments_none_yet())).toBeTruthy();
   });
   it("has nowhere to go outside the library when nobody wrote", async () => {
     discussion([]);

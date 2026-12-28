@@ -5,9 +5,8 @@ export const DARK_THEME = {
   get label() {
     return m.common_theme_dark();
   },
-  bg: "#0c0d10",
-  surface: "#15171c",
-  line: "#2a2e38",
+  bg: "#0e0f13",
+  line: "#6d7282",
   accent: "#f5b841",
 };
 
@@ -16,10 +15,9 @@ export const LIGHT_THEME = {
   get label() {
     return m.common_theme_light();
   },
-  bg: "#f2ebdc",
-  surface: "#ffffff",
-  line: "#d9cba9",
-  accent: "#96570a",
+  bg: "#f7f5f3",
+  line: "#8b8f99",
+  accent: "#f5b841",
 };
 
 export const THEME_DEFINITIONS = [

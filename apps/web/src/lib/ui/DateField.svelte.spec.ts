@@ -2,7 +2,6 @@ import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { render, screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,14 +16,12 @@ const day = (iso: string) =>
 
 beforeEach(() => {
   auth.user = { locale: "fr" } as UserDto;
-  applyUiVersion(true);
   layout.compact = false;
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 26, 12) });
 });
 
 afterEach(() => {
   vi.useRealTimers();
-  applyUiVersion(false);
   layout.compact = true;
   auth.user = null;
 });
@@ -96,7 +93,7 @@ describe("a day", () => {
     expect(document.activeElement).toBe(day("2026-12-26"));
   });
 
-  it("keeps the phone's wheel, and the V1's field", () => {
+  it("keeps the phone's wheel", () => {
     layout.compact = true;
     show();
     expect(screen.getByLabelText("Date").getAttribute("type")).toBe("date");

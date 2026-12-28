@@ -261,8 +261,9 @@
     <path
       d="M10 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
   {:else if name === "logout"}
-    <path
-      d="M10 3.5H7a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h3M15.5 16.5 20 12l-4.5-4.5M20 12H9.5" />
+    <!-- Strokes apart, here and in the timer: one of them moves on hover. -->
+    <path d="M10 3.5H7a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h3" />
+    <path d="M15.5 16.5 20 12l-4.5-4.5M20 12H9.5" />
   {:else if name === "sparkles"}
     <path
       d="M10.5 4.2c.8 4 2.3 5.5 6.3 6.3-4 .8-5.5 2.3-6.3 6.3-.8-4-2.3-5.5-6.3-6.3 4-.8 5.5-2.3 6.3-6.3Z" />
@@ -335,7 +336,8 @@
     <circle cx="14.5" cy="11" r="1.1" fill="currentColor" stroke="none" />
   {:else if name === "timer"}
     <circle cx="12" cy="13" r="8" />
-    <path d="M12 9v4l2.5 1.5M9 2h6M12 2v3M18.5 6.5l1.5-1.5" />
+    <path d="M12 9v4l2.5 1.5" />
+    <path d="M9 2h6M12 2v3M18.5 6.5l1.5-1.5" />
   {:else if name === "mask"}
     <path d="M4 8c2-1.5 5-2 8-2s6 .5 8 2c0 6-3 11-8 11S4 14 4 8Z" />
     <circle cx="9" cy="10" r="1.3" fill="currentColor" stroke="none" />

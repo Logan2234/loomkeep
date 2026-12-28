@@ -2,7 +2,6 @@ import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -41,7 +40,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  applyUiVersion(false);
   Object.assign(appConfig, {
     socialEnabled: false,
     gamificationEnabled: false,
@@ -49,8 +47,7 @@ afterEach(() => {
   });
 });
 
-it("holds Messages with its unread count, and settings, in the V2", async () => {
-  applyUiVersion(true);
+it("holds Messages with its unread count, and settings", async () => {
   renderWithQuery(ProjectorDockDesktop, { children });
 
   const messages = await screen.findByRole("link", {
@@ -62,12 +59,4 @@ it("holds Messages with its unread count, and settings, in the V2", async () => 
       .getByRole("link", { name: m.common_settings() })
       .getAttribute("href"),
   ).toBe("/app/settings");
-});
-
-it("leaves the V1 as it was", () => {
-  renderWithQuery(ProjectorDockDesktop, { children });
-
-  expect(screen.getByRole("link", { name: "Logan" })).toBeTruthy();
-  expect(screen.queryByRole("link", { name: m.chat_title() })).toBeNull();
-  expect(screen.queryByRole("link", { name: m.common_settings() })).toBeNull();
 });

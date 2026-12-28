@@ -5,10 +5,12 @@
   // outgrow a phone screen — hence the baseline drawn as an inset shadow: a
   // bottom border pulled under the tabs with a negative margin would be
   // clipped by the scroll container. Pair it with TabPanels for the content.
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { adjacentTab, listenTabSwipe } from "#lib/ui/tab-swipe.js";
+  import {
+    adjacentTab,
+    listenTabSwipe,
+    slideInFrom,
+  } from "#lib/ui/tab-swipe.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import { formatNumber } from "#lib/ui/format.js";
   import NewBadge from "../premium/NewBadge.svelte";
@@ -30,7 +32,7 @@
       disabledReason?: string;
       /** A "Nouveau" pill after the label, see feature-badges.ts. */
       isNew?: boolean;
-      /** V2 only. */
+
       icon?: IconName;
       /** After the label in amber, hidden at zero. */
       count?: number;
@@ -44,16 +46,20 @@
     class?: string;
     /** Sliding across the page moves between tabs on a touch screen. */
     swipe?: boolean;
-    /** Chips instead of the underline: the V2's filters. */
+    /** Chips instead of the underline: the filters. */
     pills?: boolean;
   } = $props();
 
-  const v2 = isUiV2();
-  const reduced = prefersReducedMotion();
   const buttons: Partial<Record<T, HTMLButtonElement>> = {};
   let list = $state<HTMLDivElement>();
   /** What the content comes after: the strip, or the bar it shares. */
   const strip = $derived(list?.closest("[data-tabs-bar]") ?? list);
+
+  function* content() {
+    for (let el = strip?.nextElementSibling; el; el = el.nextElementSibling) {
+      yield el;
+    }
+  }
 
   $effect(() => {
     if (!swipe || !layout.compact) return;
@@ -64,15 +70,7 @@
         if (next !== null) onSelect(next);
       },
       {
-        targets: function* () {
-          for (
-            let el = strip?.nextElementSibling;
-            el;
-            el = el.nextElementSibling
-          ) {
-            yield el;
-          }
-        },
+        targets: content,
         canStep: (step) => adjacentTab(tabs, current, step) !== null,
       },
     );
@@ -85,16 +83,7 @@
     const index = (value: T) => tabs.findIndex((tab) => tab.value === value);
     const side = index(current) > index(shown) ? 1 : -1;
     shown = current;
-    if (reduced || !layout.compact) return;
-    for (let el = strip?.nextElementSibling; el; el = el.nextElementSibling) {
-      el.animate(
-        [
-          { opacity: 0, transform: `translateX(${side * 16}px)` },
-          { opacity: 1, transform: "none" },
-        ],
-        { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" },
-      );
-    }
+    if (layout.compact) slideInFrom(side, content());
   });
 
   const mark = createSlidingMark(
@@ -104,14 +93,18 @@
 
   // Where the underline would go, under the tab being pointed at.
   const HINT =
-    "v2:hover:text-fg v2:relative v2:after:absolute v2:after:inset-x-0 v2:after:-bottom-0.5 v2:after:h-0.5 v2:after:scale-x-0 v2:after:bg-(--surface-2-hover) v2:after:transition-[scale] v2:after:duration-200 v2:hover:after:scale-x-100";
+    "hover:text-fg after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:scale-x-0 after:bg-(--surface-2-hover) after:transition-[scale] after:duration-200 hover:after:scale-x-100";
+  // The strip clips what sticks out of it: a tab draws its own focus ring,
+  // and the strip leaves it room on both sides.
+  const RING =
+    "relative before:pointer-events-none before:absolute before:-inset-x-1.5 before:top-0 before:bottom-1.5 before:rounded-md before:-outline-offset-2 before:outline-accent focus-visible:outline-none! focus-visible:before:outline-2";
 </script>
 
 <div
   bind:this={list}
   class="no-scrollbar relative flex overflow-x-auto {pills
     ? 'gap-0.5'
-    : 'v2:shadow-none gap-6 shadow-[inset_0_-1px_0_var(--color-border)]'} {className}"
+    : '-mx-2 gap-6 px-2 shadow-none '} {className}"
   role="tablist"
   aria-label={label}>
   {#each tabs as tab (tab.value)}
@@ -124,18 +117,17 @@
       aria-selected={current === tab.value}
       disabled={tab.disabled}
       title={tab.disabled ? tab.disabledReason : undefined}
-      class="shrink-0 disabled:cursor-not-allowed disabled:opacity-40 {v2 &&
-      tab.icon
+      class="shrink-0 disabled:cursor-not-allowed disabled:opacity-40 {tab.icon
         ? 'inline-flex items-center gap-1.5'
         : ''} {pills
         ? current === tab.value
           ? 'chip chip-on'
           : 'chip'
-        : `border-b-2 border-transparent pb-2.5 text-sm font-bold whitespace-nowrap transition-colors duration-200 ${
+        : `border-b-2 border-transparent pb-2.5 text-sm font-bold whitespace-nowrap transition-colors duration-200 ${RING} ${
             current === tab.value ? 'text-fg' : `text-dim ${HINT}`
           }`}"
       onclick={() => onSelect(tab.value)}>
-      {#if v2 && tab.icon}<Icon name={tab.icon} class="h-4.5 w-4.5" />{/if}
+      {#if tab.icon}<Icon name={tab.icon} class="h-4.5 w-4.5" />{/if}
       {tab.label}
       {#if tab.count}
         <span class="text-accent ml-1 tabular-nums">

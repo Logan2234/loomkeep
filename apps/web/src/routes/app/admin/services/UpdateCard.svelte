@@ -1,7 +1,7 @@
 <script lang="ts">
   import CopyLabel from "#lib/ui/CopyLabel.svelte";
   import BusyLabel from "#lib/ui/BusyLabel.svelte";
-  import { TAG_V2 } from "#lib/ui/tone.js";
+  import { TAG } from "#lib/ui/tone.js";
   import { BACKUP_JOB_KEY } from "#lib/constants/admin-presentation.js";
   import type { AdminUpdateStatusDto } from "#lib/api/generated/contracts.js";
   import {
@@ -89,8 +89,7 @@
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="flex min-w-0 flex-col gap-1.5">
           <div class="flex flex-wrap items-center gap-2">
-            <span
-              class="bg-accent text-accent-fg v2:text-accent rounded-full px-2 py-0.5 text-[0.6rem] font-bold tracking-wide uppercase {TAG_V2}">
+            <span class="text-accent {TAG}">
               {m.admin_update_badge()}
             </span>
             <span class="timecode text-sm">
@@ -193,8 +192,7 @@
       <ol class="grid gap-3 md:grid-cols-2">
         <li
           class="bg-bg border-surface-2 flex flex-col items-start gap-2.5 rounded-xl border p-4">
-          <p
-            class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-wide uppercase">
+          <p class="timecode text-sm tracking-normal normal-case">
             1 · {m.admin_update_step_backup()}
           </p>
           <p class="text-sm">
@@ -219,8 +217,7 @@
         </li>
         <li
           class="bg-bg border-surface-2 flex min-w-0 flex-col gap-2.5 rounded-xl border p-4">
-          <p
-            class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-wide uppercase">
+          <p class="timecode text-sm tracking-normal normal-case">
             2 · {m.admin_update_step_update()}
           </p>
           <p class="text-sm">{m.admin_update_command_hint()}</p>
@@ -246,7 +243,7 @@
     </section>
   {:else}
     <div
-      class="card v2:border-0 v2:bg-transparent v2:p-0 v2:text-[15px] mb-6 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full px-4 py-2 text-sm">
+      class="card mb-6 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border-0 bg-transparent p-0 text-sm text-[0.9375rem]">
       <span
         class="h-2 w-2 rounded-full {status.lastCheckFailed
           ? 'bg-warning'

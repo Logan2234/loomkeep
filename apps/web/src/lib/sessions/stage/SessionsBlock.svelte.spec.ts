@@ -1,14 +1,13 @@
 import { BOOK_SESSIONS } from "#lib/books/book-sessions.js";
 import { GAME_SESSIONS } from "#lib/games/game-sessions.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { Component } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import SessionsBlock from "./SessionsBlock.svelte";
 
 const empty = {
@@ -85,9 +84,7 @@ const field = (name: string) =>
 
 beforeEach(() => {
   sent = [];
-  applyUiVersion(true);
 });
-afterEach(() => applyUiVersion(false));
 
 describe("a book's session", () => {
   it("asks for the page reached, from the last one", async () => {

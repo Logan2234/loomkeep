@@ -1,11 +1,10 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { createRawSnippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AdminPageShell from "./AdminPageShell.svelte";
@@ -32,7 +31,6 @@ vi.mock("#lib/auth/auth.svelte.js", () => ({
 }));
 
 beforeEach(() => {
-  applyUiVersion(true);
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -42,7 +40,6 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
-  applyUiVersion(false);
   vi.unstubAllGlobals();
 });
 
@@ -63,7 +60,7 @@ const job = (key: string, runs: unknown[], overdueSince: string | null) => ({
   runningSince: null,
 });
 
-describe("the V2's tasks", () => {
+describe("the tasks", () => {
   beforeEach(() =>
     server.use(
       http.get(apiUrl("/admin/jobs"), () =>
@@ -161,7 +158,36 @@ it("brings the search with its shortcut, on a page without a field", async () =>
   await waitFor(() => expect(screen.queryByRole("searchbox")).toBe(null));
 });
 
-describe("the V2's services", () => {
+it("says a new test of the services is running until they have answered", async () => {
+  let asked = 0;
+  server.use(
+    http.get(apiUrl("/admin/services"), async () => {
+      if (++asked > 1) await delay(50);
+      return HttpResponse.json({
+        checkedAt: "2026-10-04T13:00:00Z",
+        services: [],
+      });
+    }),
+    http.get(apiUrl("/admin/update"), () =>
+      HttpResponse.json({ enabled: false }),
+    ),
+  );
+  visit("/app/admin/services");
+  renderWithQuery(Services, {});
+  await waitFor(() => expect(asked).toBe(1));
+
+  const again = await screen.findByRole("button", {
+    name: m.admin_services_test_again(),
+  });
+  await waitFor(() => expect(again).toHaveProperty("disabled", false));
+  await userEvent.click(again);
+
+  expect(again).toHaveProperty("disabled", true);
+  await waitFor(() => expect(again).toHaveProperty("disabled", false));
+  expect(asked).toBe(2);
+});
+
+describe("the services", () => {
   const service = (key: string, over: object) => ({
     key,
     label: key,

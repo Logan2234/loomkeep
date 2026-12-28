@@ -2,7 +2,6 @@ import type { LibraryEntryDto, UserDto } from "#lib/api/generated/contracts.js";
 import { keys } from "#lib/api/keys.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { formatRuntime } from "#lib/ui/format.js";
@@ -17,7 +16,6 @@ beforeEach(() => {
 
 afterEach(() => {
   auth.user = null;
-  applyUiVersion(false);
 });
 
 it("leaves out the films still to come", async () => {
@@ -115,14 +113,13 @@ function featured() {
   });
 }
 
-it("features one work in the V2 and swaps it for a thumbnail", async () => {
-  applyUiVersion(true);
+it("features one work and swaps it for a thumbnail", async () => {
   featured();
 
   expect(await screen.findByRole("heading", { name: "Silo" })).toBeTruthy();
   expect(
     screen.getByRole("button", {
-      name: m.home_featured_episode_seen({ season: 2, episode: 7 }),
+      name: m.work_episode_seen({ season: 2, episode: 7 }),
     }),
   ).toBeTruthy();
 
@@ -145,13 +142,6 @@ it("features one work in the V2 and swaps it for a thumbnail", async () => {
   ).toBeTruthy();
 });
 
-it("keeps the row of posters in the V1, whatever was chosen in the V2", async () => {
-  featured();
-
-  expect(await screen.findByText("▶ S02E07")).toBeTruthy();
-  expect(screen.queryByRole("heading", { name: "Silo" })).toBeNull();
-});
-
 // The level and the streak shown beside it, whose animations wait for it.
 it("refreshes the XP and the streak once an episode is marked", async () => {
   featuredShows();
@@ -166,7 +156,7 @@ it("refreshes the XP and the streak once an episode is marked", async () => {
   });
   const refreshed = vi.spyOn(client, "invalidateQueries");
 
-  await fireEvent.click(await screen.findByText("▶ S02E07"));
+  await fireEvent.click(await screen.findByRole("button", { name: /S2 E7/ }));
 
   await waitFor(() => {
     const touched = refreshed.mock.calls.map(([filter]) => filter?.queryKey);

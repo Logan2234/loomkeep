@@ -2,11 +2,12 @@ import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
 import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatRuntime } from "#lib/ui/format.js";
+import { episodeLabel } from "#lib/work/episode-label.js";
 import type { MediaType } from "@loomkeep/shared/enums";
-import { episodeCode, progressPercent, workPath } from "@loomkeep/shared/rules";
+import { progressPercent, workPath } from "@loomkeep/shared/rules";
 
 export const epCode = (e: { seasonNumber: number; episodeNumber: number }) =>
-  episodeCode(e.seasonNumber, e.episodeNumber);
+  episodeLabel(e.seasonNumber, e.episodeNumber);
 
 export const mediaHref = (item: { type: MediaType; sourceId: string }) =>
   workPath({ domain: "MEDIA", type: item.type, sourceId: item.sourceId });

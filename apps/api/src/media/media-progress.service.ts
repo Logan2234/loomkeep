@@ -247,9 +247,9 @@ export class MediaProgressService {
   }
 
   /**
-   * Publishes the item's saga (a film collection, an anime's main line) once
-   * every released work in it is seen and nothing is announced. Checked on
-   * each finish, the only moment it can become true.
+   * Publishes the item's saga (a film collection) once every released work in
+   * it is seen and nothing is announced. Checked on each finish, the only
+   * moment it can become true.
    */
   async publishSagaIfCompleted(
     userId: string,
@@ -264,28 +264,22 @@ export class MediaProgressService {
       where: { key: item.sagaKey },
       select: {
         title: true,
-        members: { select: { type: true, sourceId: true, upcoming: true } },
+        members: { select: { sourceId: true, upcoming: true } },
       },
     });
     if (!saga) return;
 
-    const statuses = new Map<string, EntryStatus>();
-
-    const movieIds = saga.members
-      .filter((m) => m.type === "MOVIE")
-      .map((m) => m.sourceId);
-    const byId = await this.statusesBySourceId(
+    const statuses = await this.statusesBySourceId(
       userId,
       "TMDB",
       "MOVIE",
-      movieIds,
+      saga.members.map((m) => m.sourceId),
     );
-    for (const [id, status] of byId) statuses.set(`MOVIE:${id}`, status);
 
     const works = completedSagaWorks(
       saga.members.map((m) => ({
         upcoming: m.upcoming,
-        status: statuses.get(`${m.type}:${m.sourceId}`) ?? null,
+        status: statuses.get(m.sourceId) ?? null,
       })),
       MEDIA_SAGA_STATUS,
     );

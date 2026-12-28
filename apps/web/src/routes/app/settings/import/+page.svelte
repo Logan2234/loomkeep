@@ -5,7 +5,6 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { page } from "$app/state";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "#lib/ui/Icon.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
@@ -27,8 +26,6 @@
   import type { ImportSourceDescriptor } from "#lib/types/import-descriptor.js";
   import { Domain } from "@loomkeep/shared/enums";
   import { type ImportSource } from "@loomkeep/shared/contracts";
-
-  const v2 = isUiV2();
 
   const groups = Object.entries(IMPORTS_DEFINITION).reduce(
     (prev, [importType, descriptor]) => {
@@ -85,9 +82,9 @@
     <div class="skeleton mb-8 h-18 rounded-xl"></div>
   {:else if lastRun}
     <div
-      class="inset-card v2:border-0 v2:bg-transparent v2:p-0 mb-8 flex flex-wrap items-center gap-3 p-4 {lastRunOk
-        ? 'border-success/50 bg-success/5'
-        : 'border-danger/50 bg-danger/5'}">
+      class="inset-card mb-8 flex flex-wrap items-center gap-3 border-0 bg-transparent p-0 {lastRunOk
+        ? 'border-success/50 '
+        : 'border-danger/50 '}">
       <Icon
         name={lastRunOk ? "check" : "warning"}
         class="h-5 w-5 shrink-0 {lastRunOk ? 'text-success' : 'text-danger'}" />
@@ -115,9 +112,8 @@
         id="import-history"
         href="/app/settings/import/history"
         use:flashAnchor={{ anchor: "import-history", hash: page.url.hash }}
-        class="shrink-0 {v2 ? 'link-accent' : 'btn btn-ghost btn-sm'}">
+        class="link-accent shrink-0">
         {m.settings_import_history_action()}
-        {#if !v2}<Icon name="chevron-right" class="h-3.5 w-3.5" />{/if}
       </a>
     </div>
   {:else}
@@ -127,61 +123,43 @@
     </EmptyState>
   {/if}
 
-  <div class="v2:gap-9 flex flex-col gap-8">
+  <div class="flex flex-col gap-9">
     <section>
-      {#if !v2}
-        <p class="timecode mb-3 flex items-center gap-2 text-xs uppercase">
-          {m.settings_import_any_domain()}
-        </p>
-      {/if}
       {@render sourceCard({ ...IMPORTS_DEFINITION.csv, type: "csv" }, null)}
     </section>
     {#each orderedGroups as { domain, sources } (domain)}
       {#if isDomainEnabled(domain)}
-        {#if v2}
-          {@const now = sources.filter((source) => !source.comingSoon)}
-          {@const soon = sources.filter((source) => source.comingSoon)}
-          <section>
-            <h2 class="setting-title mb-3 flex items-center gap-2.5">
-              <Icon name={DOMAINS[domain].icon} class="h-5 w-5" />
-              {DOMAINS[domain].label}
-            </h2>
-            {#if now.length > 0}
-              <div class="grid gap-2.5 sm:grid-cols-2">
-                {#each now as source (source.label)}
-                  {@render sourceCard(source, domain)}
-                {/each}
-              </div>
-            {/if}
-            {#if soon.length > 0}
-              <p class="text-dim text-sm {now.length > 0 ? 'mt-3' : ''}">
-                {m.settings_import_coming_soon()}
-                {#each soon as source, i (source.label)}
-                  <span
-                    id={`import-source-${source.type}`}
-                    class="rounded"
-                    use:flashAnchor={{
-                      anchor: `import-source-${source.type}`,
-                      hash: page.url.hash,
-                    }}>
-                    {source.label}
-                  </span>{i < soon.length - 1 ? ", " : ""}
-                {/each}
-              </p>
-            {/if}
-          </section>
-        {:else}
-          <section>
-            <p class="timecode mb-3 flex items-center gap-2 text-xs uppercase">
-              {DOMAINS[domain].label}
-            </p>
-            <div class="flex flex-col gap-2">
-              {#each sources as source (source.label)}
+        {@const now = sources.filter((source) => !source.comingSoon)}
+        {@const soon = sources.filter((source) => source.comingSoon)}
+        <section>
+          <h2 class="setting-title mb-3 flex items-center gap-2.5">
+            <Icon name={DOMAINS[domain].icon} class="h-5 w-5" />
+            {DOMAINS[domain].label}
+          </h2>
+          {#if now.length > 0}
+            <div class="grid gap-2.5 sm:grid-cols-2">
+              {#each now as source (source.label)}
                 {@render sourceCard(source, domain)}
               {/each}
             </div>
-          </section>
-        {/if}
+          {/if}
+          {#if soon.length > 0}
+            <p class="text-dim text-sm {now.length > 0 ? 'mt-3' : ''}">
+              {m.settings_import_coming_soon()}
+              {#each soon as source, i (source.label)}
+                <span
+                  id={`import-source-${source.type}`}
+                  class="rounded"
+                  use:flashAnchor={{
+                    anchor: `import-source-${source.type}`,
+                    hash: page.url.hash,
+                  }}>
+                  {source.label}
+                </span>{i < soon.length - 1 ? ", " : ""}
+              {/each}
+            </p>
+          {/if}
+        </section>
       {/if}
     {/each}
   </div>
@@ -200,7 +178,7 @@
         hash: page.url.hash,
       }}
       href={source.href}
-      class="go-row border-border bg-bg hover:border-accent hover:bg-surface-2 v2:border-transparent v2:bg-surface v2:gap-3.5 v2:rounded-[14px] v2:p-3.5 flex items-center gap-3 rounded-lg border p-4 transition-colors">
+      class="go-row bg-surface flex items-center gap-3.5 rounded-[14px] border border-transparent p-3.5 transition-colors">
       {@render sourceMark(source.type, domain, "text-accent")}
       <span class="flex-1">
         <span class="flex items-center gap-2 font-semibold">
@@ -209,13 +187,11 @@
             <NewBadge />
           {/if}
         </span>
-        <span class="text-dim v2:text-soft v2:block v2:leading-snug text-sm">
+        <span class="text-soft block text-sm leading-snug">
           {source.description}
         </span>
       </span>
-      <Icon
-        name="chevron-right"
-        class="go-chevron text-dim v2:h-4 v2:w-4 h-5 w-5" />
+      <Icon name="chevron-right" class="go-chevron text-dim h-4 w-4" />
     </a>
   {:else}
     <div
@@ -224,7 +200,7 @@
         anchor: `import-source-${source.type}`,
         hash: page.url.hash,
       }}
-      class="border-border bg-bg v2:border-transparent v2:bg-surface v2:gap-3.5 v2:rounded-[14px] v2:p-3.5 flex items-center gap-3 rounded-lg border p-4 opacity-60">
+      class="bg-surface flex items-center gap-3.5 rounded-[14px] border border-transparent p-3.5 opacity-60">
       {@render sourceMark(source.type, domain, "text-dim")}
       <span class="flex-1">
         <span class="flex items-center gap-2 font-semibold">
@@ -233,7 +209,7 @@
             <NewBadge />
           {/if}
         </span>
-        <span class="text-dim v2:text-soft v2:block v2:leading-snug text-sm">
+        <span class="text-soft block text-sm leading-snug">
           {source.description}
         </span>
       </span>
@@ -248,13 +224,10 @@
 {#snippet sourceMark(type: ImportSource, domain: Domain | null, tone: string)}
   {@const brand = IMPORT_SOURCE_BRANDS[type]}
   {#if brand}
-    <ProviderMark
-      {brand}
-      decorative
-      class="go-mark v2:h-8 v2:w-8 h-6 w-6 shrink-0" />
+    <ProviderMark {brand} decorative class="go-mark h-8 w-8 shrink-0" />
   {:else}
     <Icon
       name={domain ? DOMAINS[domain].icon : "table"}
-      class="go-mark {tone} v2:mx-0.5 v2:h-7 v2:w-7 h-6 w-6" />
+      class="go-mark {tone} mx-0.5 h-7 w-7 " />
   {/if}
 {/snippet}

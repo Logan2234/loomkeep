@@ -54,7 +54,9 @@ self.addEventListener("activate", (event) => {
         .then((keys) =>
           Promise.all(
             keys
-              .filter((k) => k.startsWith(SHELL_CACHE_PREFIX) && k !== shellCache)
+              .filter(
+                (k) => k.startsWith(SHELL_CACHE_PREFIX) && k !== shellCache,
+              )
               .map((k) => caches.delete(k)),
           ),
         ),
@@ -86,7 +88,8 @@ self.addEventListener("push", (event) => {
       self.registration.showNotification(payload.title, {
         body: payload.body,
         icon: "/favicon.svg",
-        badge: "/favicon.svg",
+        // Android keeps only its shape.
+        badge: "/notification-badge.png",
         data: { url: openUrl(payload) },
         dir: "auto",
         lang: payload.locale,

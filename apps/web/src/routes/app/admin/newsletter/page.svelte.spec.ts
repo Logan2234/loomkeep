@@ -1,7 +1,6 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -25,7 +24,6 @@ const send = (id: string, title: string, failedCount = 0) => ({
 });
 
 beforeEach(() => {
-  applyUiVersion(true);
   visit("/app/admin/newsletter");
   auth.user = { id: "admin", role: "ADMIN" } as UserDto;
   server.use(
@@ -38,7 +36,6 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
-  applyUiVersion(false);
   auth.user = null;
 });
 

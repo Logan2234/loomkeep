@@ -3,10 +3,8 @@
   // sentence, then blurred blocks under a lock. The API sends these fields empty
   // for such an account, so the shapes behind the blur are made up.
   import Columns from "#lib/stats/Columns.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import type { ChartDatum } from "#lib/types/chart.js";
   import Icon from "#lib/ui/Icon.svelte";
-  import HistogramBars from "#lib/stats/HistogramBars.svelte";
   import RankBars from "#lib/stats/RankBars.svelte";
   import { m } from "#lib/paraglide/messages.js";
 
@@ -45,11 +43,7 @@
 {/snippet}
 
 {#snippet bars(points: ChartDatum[], label: string)}
-  {#if isUiV2()}
-    <Columns {points} {label} />
-  {:else}
-    <HistogramBars bars={points} />
-  {/if}
+  <Columns {points} {label} />
 {/snippet}
 {#snippet ratings()}{@render bars(
     RATINGS,

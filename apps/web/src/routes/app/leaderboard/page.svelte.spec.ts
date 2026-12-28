@@ -1,6 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { levelForXp } from "@loomkeep/shared/rules";
@@ -39,17 +38,12 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
-  applyUiVersion(false);
   appConfig.socialEnabled = false;
   appConfig.gamificationEnabled = false;
 });
 
-describe.each([
-  ["V1", false],
-  ["V2", true],
-])("the leaderboard, %s", (_, v2) => {
+describe("the leaderboard", () => {
   it("gives the account's level, not the period's", async () => {
-    applyUiVersion(v2);
     renderWithQuery(LeaderboardPage, {});
 
     const row = await screen.findByRole("link", { name: /Logan/ });
@@ -59,7 +53,6 @@ describe.each([
 });
 
 it("puts three on the podium and tells the viewer how far the next is", async () => {
-  applyUiVersion(true);
   renderWithQuery(LeaderboardPage, {});
 
   await screen.findByRole("link", { name: /Logan/ });

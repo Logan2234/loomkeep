@@ -14,9 +14,9 @@ reste dans Admin › Réglages.
 - Un flag a sa colonne, sa route (`admin/feature-flags`, authentification
   récente pour écrire) et son champ sur la page. Pas de moteur générique, ni de
   variable d'environnement.
-- Le seul flag à ce jour : les e-mails des comptes qui ont l'interface V2, en
-  une chaîne séparée par des virgules. Le web la reçoit avec le compte (`uiV2`)
-  et l'applique au chargement ; les e-mails envoyés à ces comptes suivent.
+- Le premier, l'interface V2 (les e-mails des comptes qui l'avaient), est parti
+  avec la V1. Sans flag en cours, la page reste et le dit ; la route de l'API
+  revient avec le prochain.
 - L'ancien flag `premium-features` n'en est pas un : la production ne l'a
   jamais activé. `PREMIUM_FEATURES_ENABLED` sert à voir les écrans verrouillés
   en développement. Au lancement du premium, la variable et

@@ -16,14 +16,12 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import BrandMark from "#lib/ui/BrandMark.svelte";
   import NotificationBell from "#lib/notifications/NotificationBell.svelte";
-  import OnboardingWidget from "#lib/onboarding/OnboardingWidget.svelte";
   import { ELEVATED_SIDE_PANEL_BACKDROP_Z_INDEX } from "#lib/ui/overlay-layers.js";
   import { onboardingReplay } from "#lib/onboarding/onboarding-replay.svelte.js";
   import RealtimeConnection from "#lib/shell/RealtimeConnection.svelte";
   import DesktopSidebar from "#lib/shell/sidebars/DesktopSidebar.svelte";
   import SkipLink from "#lib/shell/SkipLink.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import MobileLayout from "#lib/shell/sidebars/MobileLayout.svelte";
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import ProgrammeBoardDesktop from "#lib/ee/nav/ProgrammeBoardDesktop.svelte";
@@ -123,8 +121,7 @@
   <!-- Mounting triggers level-up bubbles; achievement unlocks can also arrive live. -->
   <UnlockBubble />
   <WidgetIdentify />
-  <!-- The V2 keeps it on the home page. -->
-  {#if !isUiV2()}<OnboardingWidget />{/if}
+
   <CreatorPeek />
   {#if appConfig.chatEnabled}
     <ChatRealtime />

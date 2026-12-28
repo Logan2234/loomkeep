@@ -39,25 +39,24 @@
   }
 </script>
 
-<ol
-  class="card divide-border v2:divide-y-0 v2:border-0 v2:bg-transparent v2:-mx-3 divide-y">
+<ol class="card divide-border -mx-3 divide-y-0 border-0 bg-transparent">
   {#each tracks as track (track.position)}
     {@const credits = track.recordingId
       ? creditsByRecording.get(track.recordingId)
       : undefined}
     {@const creditsOpen =
       !!track.recordingId && openCredits.has(track.recordingId)}
-    <li class="v2:text-base text-sm">
+    <li class="text-base">
       <div
-        class="v2:px-3 v2:py-1 v2:min-h-11 v2:rounded-[10px] v2:hover:bg-surface-2 v2:transition-colors flex items-center gap-3 px-4 py-2.5">
+        class="hover:bg-surface-2 flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-1 transition-colors">
         <span class="timecode text-dim w-6 shrink-0 text-right">
           {track.position}
         </span>
-        <span class="v2:font-semibold min-w-0 flex-1 truncate">
+        <span class="min-w-0 flex-1 truncate font-semibold">
           {track.title}
         </span>
         {#if track.durationMs !== null}
-          <span class="timecode v2:text-sm shrink-0 text-xs">
+          <span class="timecode shrink-0 text-sm">
             {formatTrackDuration(track.durationMs)}
           </span>
         {/if}
@@ -95,13 +94,13 @@
                 : ''}" />
           </button>
         {:else if creditsByRecording.size > 0}
-          <!-- Keeps the lengths of a V2 list in one column. -->
-          <span class="v2:block hidden h-7 w-7 shrink-0"></span>
+          <!-- Keeps the lengths of a list in one column. -->
+          <span class="block h-7 w-7 shrink-0"></span>
         {/if}
       </div>
       {#if credits && creditsOpen}
         <div
-          class="v2:pt-3 v2:pl-12 pr-4 pb-4 pl-4 sm:pl-13"
+          class="pt-3 pr-4 pb-4 pl-12"
           transition:slide={{ duration: reduced ? 0 : 200 }}>
           <TrackCredits {credits} />
         </div>

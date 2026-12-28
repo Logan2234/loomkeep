@@ -91,10 +91,7 @@ export class MusicController {
   /** Live catalogue search (MusicBrainz). */
   @Get("search")
   @ApiOkResponse({ type: MusicSearchResponseDto })
-  async search(
-    @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-  ): Promise<MusicSearchResponseDto> {
+  async search(@Query("q") q?: string): Promise<MusicSearchResponseDto> {
     const query = q?.trim();
 
     if (!query) {
@@ -289,10 +286,8 @@ export class MusicController {
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
   ): Promise<MusicExtrasResponseDto> {
-    return this.musicItemService.getExtras(
-      parseMusicSource(sourceParam),
-      sourceId,
-    );
+    parseMusicSource(sourceParam);
+    return this.musicItemService.getExtras(sourceId);
   }
 
   /** Each track's credits (MUS-41), asked once the page is on screen. */
@@ -302,11 +297,9 @@ export class MusicController {
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
   ): Promise<MusicTrackCreditsResponseDto> {
+    parseMusicSource(sourceParam);
     return {
-      tracks: await this.musicItemService.getTrackCredits(
-        parseMusicSource(sourceParam),
-        sourceId,
-      ),
+      tracks: await this.musicItemService.getTrackCredits(sourceId),
     };
   }
 
@@ -318,11 +311,8 @@ export class MusicController {
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
   ): Promise<MusicDiscographyResponseDto> {
-    return this.discography.getDiscography(
-      user.sub,
-      parseMusicSource(sourceParam),
-      sourceId,
-    );
+    parseMusicSource(sourceParam);
+    return this.discography.getDiscography(user.sub, sourceId);
   }
 
   /** The album's Wikipedia introduction, in the reader's language if any. */
@@ -333,9 +323,9 @@ export class MusicController {
     @Param("sourceId") sourceId: string,
     @Query("lang") lang?: string,
   ): Promise<MusicWikipediaResponseDto> {
+    parseMusicSource(sourceParam);
     return {
       summary: await this.musicItemService.getWikipediaSummary(
-        parseMusicSource(sourceParam),
         sourceId,
         safeLang(lang) ?? "en",
       ),
@@ -358,6 +348,7 @@ export class MusicController {
   }
 }
 
+/** Refuses an unknown source: also called for that alone. */
 function parseMusicSource(value: string): MusicSource {
   return parseEnumParam(value, [MusicSource.MUSICBRAINZ], "music source");
 }

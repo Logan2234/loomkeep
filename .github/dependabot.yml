@@ -23,6 +23,13 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@capacitor-mlkit/*"
         update-types: ["version-update:semver-major"]
+      # Prisma 8 replaces @prisma/client with another library, and its CLI no
+      # longer reads schema.prisma: moving to it is a rewrite of the queries.
+      # Prisma 7 gets fixes until June 2028.
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
     groups:
       # Core, CLI, Android platform and plugins move together, in apps/web
       # and apps/mobile alike (src/lib/native/plugins.spec.ts checks the two

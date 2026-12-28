@@ -11,6 +11,9 @@
   } from "#lib/api/social.js";
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import { projector } from "#lib/ui/projector.js";
+  import QrCode from "#lib/ui/QrCode.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import { canShareLink, shareLink } from "#lib/share/share.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -80,11 +83,25 @@
       </button>
     </div>
   {:else}
-    <p class="text-dim text-sm">{m.chat_invite_body()}</p>
-    <p
-      class="bg-surface-2 mt-4 truncate rounded-lg px-3 py-2.5 font-mono text-xs select-all">
-      {invitation.url}
-    </p>
+    <div
+      class="invitation text-btn-fg mt-1 flex max-sm:flex-col"
+      {@attach projector}>
+      <div class="flex min-w-0 flex-1 flex-col p-5">
+        <span class="text-sm font-medium">
+          {m.chat_invite_from({ name: auth.user?.displayName ?? "" })}
+        </span>
+        <span class="font-display text-3xl leading-tight font-extrabold">
+          {m.common_loomkeep()}
+        </span>
+        <span class="mt-auto pt-4 text-sm leading-snug font-medium">
+          {m.chat_invite_mutual()}
+        </span>
+      </div>
+      <div class="stub grid shrink-0 place-items-center p-4">
+        <QrCode text={invitation.url} class="h-30 w-30 p-1.5!" />
+      </div>
+    </div>
+
     <div class="mt-3 grid gap-2 {canShare ? 'grid-cols-2' : ''}">
       <button
         type="button"
@@ -125,3 +142,48 @@
     {/if}
   {/if}
 </Modal>
+
+<style>
+  /* Notched where the stub tears off: beside the code on a computer, above it
+     on a phone. */
+  .invitation {
+    border-radius: 18px;
+    background:
+      radial-gradient(
+        circle 13rem at var(--beam-x, 20%) var(--beam-y, 0%),
+        rgb(255 255 255 / 0.3),
+        transparent
+      ),
+      var(--btn);
+  }
+
+  .stub {
+    border-top: 2px dashed rgb(26 20 6 / 0.35);
+  }
+
+  @media (width >= 40rem) {
+    .invitation {
+      --stub: 10.5rem;
+
+      mask:
+        radial-gradient(
+            circle 0.7rem at calc(100% - var(--stub)) 0,
+            #0000 98%,
+            #000
+          )
+          top / 100% 51% no-repeat,
+        radial-gradient(
+            circle 0.7rem at calc(100% - var(--stub)) 100%,
+            #0000 98%,
+            #000
+          )
+          bottom / 100% 51% no-repeat;
+    }
+
+    .stub {
+      width: var(--stub);
+      border-top: 0;
+      border-left: 2px dashed rgb(26 20 6 / 0.35);
+    }
+  }
+</style>

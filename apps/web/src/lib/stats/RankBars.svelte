@@ -35,8 +35,7 @@
 
 {#snippet row(item: (typeof items)[number])}
   <li class="rank-bar">
-    <div
-      class="v2:mb-1.5 v2:text-base mb-1 flex items-center justify-between gap-2 text-sm">
+    <div class="mb-1.5 flex items-center justify-between gap-2 text-base">
       <span class="flex min-w-0 items-center gap-1.5">
         <span class="truncate">{item.label}</span>
         {#if item.badge}
@@ -49,7 +48,7 @@
           </span>
         {/if}
       </span>
-      <span class="rank-value timecode v2:text-soft v2:text-base shrink-0">
+      <span class="rank-value timecode text-soft shrink-0 text-base">
         {item.display ?? formatNumber(item.value)}
       </span>
     </div>

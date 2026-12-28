@@ -1,6 +1,5 @@
 <script lang="ts">
   import BirthDateField from "#lib/ui/BirthDateField.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { isAdult } from "@loomkeep/shared/rules";
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -67,27 +66,14 @@
           error={birthDateInvalid ? m.common_date_invalid() : null}
           mutation={saveBirthDateMut}>
           {#snippet control()}
-            {#if isUiV2()}
-              <BirthDateField
-                id="settings-birth-date"
-                label={m.common_birthdate()}
-                max={todayIso}
-                describedBy="settings-birth-date-description"
-                bind:value={birthDate}
-                bind:invalid={birthDateInvalid}
-                onchange={() => saveBirthDateMut.mutate()} />
-            {:else}
-              <input
-                type="date"
-                id="settings-birth-date"
-                name="birthDate"
-                autocomplete="bday"
-                class="input w-auto"
-                max={todayIso}
-                aria-describedby="settings-birth-date-description"
-                bind:value={birthDate}
-                onchange={() => saveBirthDateMut.mutate()} />
-            {/if}
+            <BirthDateField
+              id="settings-birth-date"
+              label={m.common_birthdate()}
+              max={todayIso}
+              describedBy="settings-birth-date-description"
+              bind:value={birthDate}
+              bind:invalid={birthDateInvalid}
+              onchange={() => saveBirthDateMut.mutate()} />
           {/snippet}
         </SettingRow>
 

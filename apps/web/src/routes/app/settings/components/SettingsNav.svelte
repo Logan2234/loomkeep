@@ -12,11 +12,9 @@
 
   import NewBadge from "#lib/premium/NewBadge.svelte";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { tick } from "svelte";
-  import { settingsShortcutLabel } from "../keyboard-navigation";
   import { SETTINGS_GROUPS, sectionHref } from "../nav";
   import { settingsSearch } from "../search-state.svelte";
   import { isSectionVisible } from "../section-visibility";
@@ -41,15 +39,6 @@
     })).filter((group) => group.sections.length > 0),
   );
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
-  const sections = $derived(groups.flatMap((group) => group.sections));
-
-  // The V2 keeps them to the shortcuts page.
-  function shortcutFor(slug: string): string | null {
-    if (v2) return null;
-    const index = sections.findIndex((section) => section.slug === slug);
-    return index === -1 ? null : settingsShortcutLabel(index + 1);
-  }
 
   function isActive(slug: string): boolean {
     const href = sectionHref(slug);
@@ -110,7 +99,7 @@
     bind:this={navEl}
     bind:clientHeight={navHeight}
     aria-label={m.common_settings()}
-    class="v2:gap-3.5 relative flex flex-col gap-4">
+    class="relative flex flex-col gap-3.5">
     <!-- One indicator for the whole rail: a tinted pill with a straight
          accent bar down its left edge, sliding between entries. -->
     <div
@@ -123,38 +112,31 @@
         : 'none'}"
       aria-hidden="true">
       <div class="bg-accent/10 h-full rounded-lg"></div>
-      <div class="bg-accent v2:hidden absolute inset-y-0 left-0 w-0.5"></div>
     </div>
 
     {#each groups as group (group.id)}
       <div>
         <p
-          class="timecode text-micro v2:text-[13px] v2:tracking-normal v2:normal-case mb-1 px-3 tracking-[0.14em] uppercase">
+          class="timecode mb-1 px-3 text-[0.8125rem] leading-[1.3] tracking-normal normal-case">
           {group.label}
         </p>
         <ul>
           {#each group.sections as section (section.slug)}
             {@const active = isActive(section.slug)}
-            {@const shortcut = shortcutFor(section.slug)}
             <li>
               <a
                 href={sectionHref(section.slug)}
                 aria-current={active ? "page" : undefined}
                 onclick={() => settingsSearch.clear()}
-                class="v2:rounded-[10px] v2:py-2 v2:text-[15px] v2:font-medium relative flex items-center gap-2 rounded-lg py-1.5 pr-2 pl-3 text-sm transition-colors {active
-                  ? 'text-fg v2:text-accent font-semibold'
+                class="relative flex items-center gap-2 rounded-[10px] py-2 pr-2 pl-3 text-sm text-[0.9375rem] font-medium transition-colors {active
+                  ? ' text-accent '
                   : section.danger
-                    ? 'v2:text-soft text-dim hover:text-danger hover:bg-surface-2'
-                    : 'v2:text-soft text-dim hover:text-fg hover:bg-surface-2'}">
-                <span class="v2:whitespace-normal min-w-0 flex-1 truncate">
+                    ? 'text-soft hover:bg-surface-2'
+                    : 'text-soft hover:bg-surface-2'}">
+                <span class="min-w-0 flex-1 truncate whitespace-normal">
                   {section.label}
                 </span>
-                {#if shortcut}
-                  <kbd
-                    class="border-border text-dim shrink-0 rounded border px-1 py-0.5 font-mono text-[0.65rem] leading-none whitespace-nowrap">
-                    {shortcut}
-                  </kbd>
-                {/if}
+
                 {#if alerts[section.slug]}
                   <span
                     class="bg-warning h-1.5 w-1.5 shrink-0 rounded-full"
@@ -176,23 +158,21 @@
   <nav aria-label={m.common_settings()} class="flex flex-col gap-5">
     {#each groups as group (group.id)}
       <div>
-        <p
-          class="timecode text-micro v2:px-0 v2:text-sm v2:tracking-normal v2:normal-case mb-1.5 px-1 tracking-[0.14em] uppercase">
+        <p class="timecode mb-1.5 px-0 text-sm tracking-normal normal-case">
           {group.label}
         </p>
         <ul class="setting-list setting-plain">
           {#each group.sections as section (section.slug)}
-            {@const shortcut = shortcutFor(section.slug)}
             <li>
               <SettingsLinkRow
                 icon={section.icon}
                 iconClass="h-5 w-5 shrink-0 {section.danger
                   ? 'text-danger'
-                  : 'v2:text-soft text-accent'}"
+                  : 'text-soft '}"
                 chevronClass="text-dim h-5 w-5 shrink-0"
                 href={sectionHref(section.slug)}
                 onclick={() => settingsSearch.clear()}
-                class="hover:bg-surface-2 flex items-center gap-3 px-3.5 py-3 transition-colors">
+                class="flex items-center gap-3 py-3 transition-colors">
                 <span class="min-w-0 flex-1">
                   <span
                     class="flex items-center gap-2 font-semibold {section.danger
@@ -209,12 +189,7 @@
                     </span>
                   {/if}
                 </span>
-                {#if shortcut}
-                  <kbd
-                    class="border-border text-dim hidden shrink-0 rounded border px-1 py-0.5 font-mono text-[0.65rem] leading-none whitespace-nowrap md:block">
-                    {shortcut}
-                  </kbd>
-                {/if}
+
                 {#if alerts[section.slug]}
                   <span
                     class="bg-warning h-2 w-2 shrink-0 rounded-full"

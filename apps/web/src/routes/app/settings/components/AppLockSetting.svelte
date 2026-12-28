@@ -26,13 +26,13 @@
 </script>
 
 {#if supported && status}
-  <section class="setting-block setting-rows v2:mt-3 mt-3">
+  <section class="setting-block setting-rows mt-3">
     <div class="setting-row flex items-center gap-4">
       <div class="min-w-0 flex-1">
-        <p class="v2:text-base text-sm font-semibold">
+        <p class="text-base font-semibold">
           {m.settings_app_lock_label()}
         </p>
-        <p class="text-muted v2:text-soft v2:text-[15px] mt-0.5 text-sm">
+        <p class="text-muted text-soft mt-0.5 text-sm text-[0.9375rem]">
           {status.available
             ? m.settings_app_lock_desc()
             : m.settings_app_lock_unavailable()}

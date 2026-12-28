@@ -16,7 +16,6 @@ import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { AdminCacheService } from "./admin-cache.service";
 import { AdminCacheDeleteOrphansResultResponseDto } from "./dto/admin-cache-delete-orphans-result-response.dto";
-import { AdminCacheItemDetailResponseDto } from "./dto/admin-cache-item-detail-response.dto";
 import { AdminCacheListResultResponseDto } from "./dto/admin-cache-list-response.dto";
 import { AdminCacheResyncStaleResultResponseDto } from "./dto/admin-cache-resync-stale-result-response.dto";
 
@@ -47,16 +46,6 @@ export class AdminCacheController {
       sort: ADMIN_CACHE_SORTS.find((value) => value === sort) ?? "stale",
       orphansOnly: orphans === "true",
     });
-  }
-
-  /** Cache-state detail of one item (freshness, external ids, media seasons, in-app link). */
-  @Get("cache/:domain/:id")
-  @ApiOkResponse({ type: AdminCacheItemDetailResponseDto })
-  detail(
-    @Param("domain") domain: string,
-    @Param("id") id: string,
-  ): Promise<AdminCacheItemDetailResponseDto> {
-    return this.cache.detail(domainOrThrow(domain), id);
   }
 
   /** Forces a re-sync from the canonical source, bypassing the 24h TTL. */

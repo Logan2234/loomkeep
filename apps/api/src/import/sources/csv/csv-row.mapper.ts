@@ -86,7 +86,6 @@ export function keyOf(part: Part, { row, index }: Indexed): string {
 
 export function toParsedImport(rows: Indexed[]): ParsedImport {
   return {
-    source: "csv",
     movies: rows
       .filter(({ row }) => row.kind === "movie")
       .map(({ row }) => toMovie(row)),

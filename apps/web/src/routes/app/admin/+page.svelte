@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Pill from "#lib/ui/Pill.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import * as env from "$app/env/public";
   import { adminAttentionData } from "#lib/admin/admin-attention.js";
@@ -28,15 +27,12 @@
   import { m } from "#lib/paraglide/messages.js";
   import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
   import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
-  import AttentionLink from "./AttentionLink.svelte";
   import type { IconName } from "#lib/types/icon-name.js";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { adminSearch } from "./admin-search.svelte";
   import AdminSearchField from "./AdminSearchField.svelte";
   import AdminSearchResults from "./AdminSearchResults.svelte";
   import OverviewFigure from "./OverviewFigure.svelte";
-  import DashboardTile from "./components/DashboardTile.svelte";
   import { surveyDialog } from "./components/survey-dialog.svelte.js";
 
   const overviewQuery = createApiQuery(() => ({
@@ -73,8 +69,6 @@
   const attention = $derived(
     adminAttentionData(services, jobs, backupsQuery.data),
   );
-  const loadingText = (loading: boolean) =>
-    loading ? m.common_loading() : m.common_unavailable();
 
   const usersTotal = $derived(overview?.accounts ?? null);
   const usersDelta7d = $derived(overview?.newAccountsLast7Days ?? null);
@@ -145,7 +139,6 @@
 
   const grouped = VISIBLE_ADMIN_NAV_GROUPS;
 
-  const v2 = isUiV2();
   let searchInput = $state<HTMLInputElement>();
   const searching = $derived(!!adminSearch.query.trim());
 
@@ -254,27 +247,27 @@
           href={`${DOCS_URL}/self-hosting/administration/`}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={v2 && layout.compact ? m.admin_docs_link() : undefined}
-          class={v2 && layout.compact
+          aria-label={layout.compact ? m.admin_docs_link() : undefined}
+          class={layout.compact
             ? "btn-icon h-11 w-11"
             : "btn btn-ghost shrink-0"}>
           <Icon
             name="book-open"
-            class={v2 && layout.compact ? "h-5 w-5" : "h-4 w-4"} />
-          {#if !(v2 && layout.compact)}{m.admin_docs_link()}{/if}
+            class={layout.compact ? "h-5 w-5" : "h-4 w-4"} />
+          {#if !layout.compact}{m.admin_docs_link()}{/if}
         </a>
-        {#if v2 && !layout.compact}
+        {#if !layout.compact}
           <AdminSearchField bind:input={searchInput} class="w-72" />
         {/if}
       </div>
     {/snippet}
   </PageHeader>
 
-  {#if v2 && layout.compact}
+  {#if layout.compact}
     <AdminSearchField bind:input={searchInput} class="mb-6" />
   {/if}
 
-  {#if v2 && searching}
+  {#if searching}
     <AdminSearchResults
       onclear={() => {
         adminSearch.query = "";
@@ -282,292 +275,41 @@
       }} />
   {/if}
 
-  <div hidden={v2 && searching}>
-    {#if v2}
-      {@render figures()}
-    {:else}
-      <!-- Each indicator links to its operational page. -->
-      <div
-        class="border-border bg-border mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border sm:grid-cols-3 {appConfig.socialEnabled
-          ? 'lg:grid-cols-5'
-          : 'lg:grid-cols-4'}">
-        <DashboardTile
-          href="/app/admin/users"
-          dot={overview ? "success" : "dim"}
-          label={m.common_users()}
-          value={usersTotal !== null
-            ? formatNumber(usersTotal)
-            : loadingText(overviewQuery.loading)}
-          hint={usersDelta7d !== null
-            ? m.admin_users_added_7d({ count: formatNumber(usersDelta7d) })
-            : " "}>
-          <span class="text-dim flex items-center gap-1.5 text-xs">
-            {#if usersOnline !== null}
-              <span
-                class="bg-success h-1.5 w-1.5 rounded-full"
-                aria-hidden="true"></span>
-              {m.admin_users_online_now({ count: formatNumber(usersOnline) })}
-            {:else}
-              &nbsp;
-            {/if}
-          </span>
-        </DashboardTile>
-
-        <DashboardTile
-          href="/app/admin/services"
-          dot={!services ? "dim" : servicesDegraded > 0 ? "danger" : "success"}
-          label={m.admin_services_title()}
-          value={services
-            ? `${servicesLive.length - servicesDegraded}/${servicesLive.length}`
-            : loadingText(servicesQuery.loading)}
-          alert={servicesDegraded > 0}
-          hint={services
-            ? servicesDegraded > 0
-              ? m.admin_degraded_count({ count: servicesDegraded })
-              : m.admin_services_all_healthy()
-            : m.common_unavailable()} />
-
-        <DashboardTile
-          href="/app/admin/jobs"
-          dot={jobsFailedRecent === null
-            ? "dim"
-            : jobsFailedRecent
-              ? "danger"
-              : "success"}
-          label={m.admin_jobs_last_failure()}
-          value={jobsFailedRecent !== null
-            ? formatNumber(jobsFailedRecent)
-            : loadingText(jobsQuery.loading)}
-          alert={!!jobsFailedRecent}
-          hint={jobsLastRunAt
-            ? m.admin_last_run({ date: formatRelative(jobsLastRunAt) })
-            : m.common_unavailable()} />
-
-        {#if appConfig.socialEnabled}
-          <DashboardTile
-            href="/app/admin/reports"
-            dot={!reportsPending.available
-              ? "dim"
-              : reportsPending.count > 0
-                ? "danger"
-                : "success"}
-            label={m.admin_social_reports_title()}
-            value={reportsPending.available
-              ? formatNumber(reportsPending.count)
-              : loadingText(!reportsPending.error)}
-            alert={reportsPending.count > 0}
-            hint={!reportsPending.available
-              ? loadingText(!reportsPending.error)
-              : reportsPending.count > 0
-                ? m.admin_moderation_pending()
-                : m.admin_up_to_date()} />
-        {/if}
-
-        <DashboardTile
-          href="/app/admin/backup"
-          label={m.admin_backup_title()}
-          valueClass="text-xl"
-          value={backupsQuery.data
-            ? attention.latest
-              ? formatRelative(attention.latest.createdAt)
-              : m.admin_no_backups()
-            : loadingText(backupsQuery.loading)}
-          hint={backupsQuery.data
-            ? m.admin_backup_available({ count: attention.available.length })
-            : loadingText(backupsQuery.loading)}>
-          {#if attention.anomalies}
-            <span class="text-warning text-xs">
-              {m.admin_backup_anomalies({ count: attention.anomalies })}
-            </span>
-          {/if}
-        </DashboardTile>
-      </div>
-    {/if}
+  <div hidden={searching}>
+    {@render figures()}
 
     {#if overviewQuery.error || servicesQuery.error || jobsQuery.error || backupsQuery.error || reportsPending.error}
       <div class="mb-8 space-y-2" aria-label={m.common_error()}>
         {#if overviewQuery.error}
           <QueryErrorBanner
-            class=""
             message={`${m.common_users()}: ${overviewQuery.error}`}
             queryKey={keys.admin.overview()} />
         {/if}
         {#if servicesQuery.error}
           <QueryErrorBanner
-            class=""
             message={`${m.admin_services_title()}: ${servicesQuery.error}`}
             queryKey={keys.admin.services()} />
         {/if}
         {#if jobsQuery.error}
           <QueryErrorBanner
-            class=""
             message={`${m.admin_jobs_title()}: ${jobsQuery.error}`}
             queryKey={keys.admin.jobs()} />
         {/if}
         {#if backupsQuery.error}
           <QueryErrorBanner
-            class=""
             message={`${m.admin_backup_title()}: ${backupsQuery.error}`}
             queryKey={keys.admin.backups()} />
         {/if}
         {#if reportsPending.error}
           <QueryErrorBanner
-            class=""
             message={`${m.admin_social_reports_title()}: ${reportsPending.error}`}
             onRetry={reportsPending.retry} />
         {/if}
       </div>
     {/if}
 
-    {#if v2}
-      {@render todoList()}
-      {@render menu()}
-    {:else}
-      <section class="card mb-8 p-5" aria-labelledby="admin-attention-title">
-        <h2
-          id="admin-attention-title"
-          class="font-display mb-3 text-lg font-bold">
-          {m.admin_attention()}
-        </h2>
-        <ul class="space-y-1">
-          {#each attention.degraded as service (service.key)}<li>
-              <AttentionLink
-                href={`/app/admin/services#service-${service.key}`}
-                icon="gauge"
-                title={service.label}
-                detail={m.admin_services_title()}
-                tone="danger" />
-            </li>{/each}
-          {#each attention.failed as job (job.key)}<li>
-              <AttentionLink
-                href={`/app/admin/jobs#job-${job.key}`}
-                icon="calendar"
-                title={adminJobLabel(job.key)}
-                detail={m.common_failure()}
-                tone="danger" />
-            </li>{/each}
-          {#each attention.overdueHost as job (job.key)}<li>
-              <AttentionLink
-                href={`/app/admin/jobs#job-${job.key}`}
-                icon="calendar"
-                title={adminJobLabel(job.key)}
-                detail={m.admin_jobs_overdue({
-                  date: formatDate(job.overdueSince!),
-                })}
-                tone="warning" />
-            </li>{/each}
-          {#if appConfig.socialEnabled && reportsPending.available && reportsPending.count > 0}<li>
-              <AttentionLink
-                href="/app/admin/reports?status=PENDING"
-                icon="flag"
-                title={m.admin_reports_pending_count({
-                  count: reportsPending.count,
-                })}
-                detail={m.admin_social_reports_title()}
-                tone="warning" />
-            </li>{/if}
-          {#if backupsQuery.data && (attention.anomalies || !attention.latest)}<li>
-              <AttentionLink
-                href="/app/admin/backup"
-                icon="database"
-                title={attention.anomalies
-                  ? m.admin_backup_anomalies({ count: attention.anomalies })
-                  : m.admin_no_backups()}
-                detail={m.admin_backup_title()}
-                tone="warning" />
-            </li>{/if}
-          {#if adminUpdate.available}<li>
-              <AttentionLink
-                href="/app/admin/services"
-                icon="sparkles"
-                title={m.admin_update_attention()}
-                detail={m.admin_services_title()}
-                tone="warning" />
-            </li>{/if}
-          {#if surveyState === "row"}<li>
-              <AttentionLink
-                onclick={() => (surveyDialog.open = true)}
-                icon="heart"
-                title={m.admin_survey_attention_title()}
-                detail={m.admin_survey_attention_detail()}
-                tone="warning" />
-            </li>{/if}
-        </ul>
-        {#if overviewQuery.loading || servicesQuery.loading || jobsQuery.loading || backupsQuery.loading || (appConfig.socialEnabled && !reportsPending.available && !reportsPending.error)}<p
-            class="text-dim mt-3 text-sm"
-            role="status">
-            {m.common_loading()}
-          </p>
-        {:else if !attention.degraded.length && !attention.failed.length && !attention.overdueHost.length && !(appConfig.socialEnabled && reportsPending.count > 0) && !(backupsQuery.data && (attention.anomalies || !attention.latest)) && !adminUpdate.available && surveyState !== "row"}<p
-            class="text-dim text-sm">
-            {m.admin_attention_empty()}
-          </p>{/if}
-        {#if servicesQuery.error || jobsQuery.error || backupsQuery.error || (appConfig.socialEnabled && reportsPending.error)}<p
-            class="text-warning mt-3 text-sm">
-            {m.admin_attention_partial()}
-          </p>{/if}
-        {#if surveyState === "link"}
-          <button
-            type="button"
-            class="btn-text mt-3"
-            onclick={() => (surveyDialog.open = true)}>
-            {m.admin_survey_link()}
-          </button>
-        {/if}
-      </section>
-
-      <div class="grid items-start gap-8 lg:grid-cols-2">
-        {#each grouped as cat (cat.label)}
-          <section>
-            <h2
-              class="text-dim mb-2 flex items-center gap-2 text-xs font-bold tracking-wide uppercase">
-              {cat.label}
-              <span class="bg-border h-px flex-1"></span>
-            </h2>
-            <div class="border-border overflow-hidden rounded-xl border">
-              {#each cat.items as item, i (item.href)}
-                <a
-                  href={item.href}
-                  class="bg-surface hover:bg-surface-2 flex items-center gap-3 px-4 py-3 transition-colors {i >
-                  0
-                    ? 'border-border border-t'
-                    : ''}">
-                  <span
-                    class="bg-accent/10 text-accent grid h-9 w-9 shrink-0 place-items-center rounded-lg">
-                    <Icon name={item.icon} class="h-4.5 w-4.5" />
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <span class="text-fg flex items-center gap-2 font-semibold">
-                      {item.label}
-                      {#if appConfig.socialEnabled && item.href === "/app/admin/reports" && reportsPending.count > 0}
-                        <span
-                          class="bg-accent text-accent-fg rounded-full px-1.5 py-0.5 text-[0.65rem] font-bold">
-                          {reportsPending.count}
-                        </span>
-                      {:else if item.href === "/app/admin/services" && servicesDegraded > 0}
-                        <Pill tone="danger" small>
-                          {m.admin_degraded_count({ count: servicesDegraded })}
-                        </Pill>
-                      {/if}
-                    </span>
-                    <p class="text-dim mt-0.5 text-sm">{item.description}</p>
-                  </div>
-                  {#if metricByHref[item.href]}
-                    <span
-                      class="timecode hidden shrink-0 text-xs whitespace-nowrap sm:block">
-                      {metricByHref[item.href]}
-                    </span>
-                  {/if}
-                  <Icon
-                    name="chevron-right"
-                    class="text-dim h-4 w-4 shrink-0" />
-                </a>
-              {/each}
-            </div>
-          </section>
-        {/each}
-      </div>
-    {/if}
+    {@render todoList()}
+    {@render menu()}
 
     <p class="text-dim mt-8 flex items-center justify-center gap-2 text-xs">
       <a
@@ -693,7 +435,9 @@
             </span>
             <span class="min-w-0 flex-1">
               <span class="block font-semibold">{item.title}</span>
-              <span class="text-soft block text-[15px]">{item.detail}</span>
+              <span class="text-soft block text-[0.9375rem]">
+                {item.detail}
+              </span>
             </span>
             <Icon
               name="chevron-right"
@@ -708,7 +452,9 @@
       <p class="text-soft">{m.admin_attention_empty()}</p>
     {/if}
     {#if todoPartial}
-      <p class="text-warning mt-3 text-[15px]">{m.admin_attention_partial()}</p>
+      <p class="text-warning mt-3 text-[0.9375rem]">
+        {m.admin_attention_partial()}
+      </p>
     {/if}
     {#if surveyState === "link"}
       <button
@@ -735,7 +481,7 @@
                 <Icon name={item.icon} class="text-accent h-5 w-5 shrink-0" />
                 <span class="min-w-0 flex-1 font-semibold">{item.label}</span>
                 {#if metricByHref[item.href]}
-                  <span class="text-dim shrink-0 text-[15px]">
+                  <span class="text-dim shrink-0 text-[0.9375rem]">
                     {metricByHref[item.href]}
                   </span>
                 {/if}

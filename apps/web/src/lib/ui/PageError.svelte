@@ -2,7 +2,6 @@
   import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import { useQueryClient, type Query } from "@tanstack/svelte-query";
   import Banner from "./Banner.svelte";
@@ -14,15 +13,15 @@
     message,
     icon,
     backHref,
-    backLabel,
     title = m.common_page_error_title(),
+    stale = false,
   }: {
     message: string;
     icon: IconName;
     backHref: string;
-    /** The V1's link; the V2 says "Back". */
-    backLabel: string;
     title?: string;
+    /** The page still shows an earlier copy of its subject: a line is enough. */
+    stale?: boolean;
   } = $props();
 
   const client = useQueryClient();
@@ -43,7 +42,11 @@
   }
 </script>
 
-{#if isUiV2()}
+{#if stale}
+  <div class="mx-auto max-w-4xl px-5 py-6 md:px-8">
+    <Banner variant="error">{message}</Banner>
+  </div>
+{:else}
   <div
     class="flex min-h-[70dvh] flex-col items-center justify-center px-6 text-center"
     role="alert">
@@ -68,12 +71,5 @@
         {m.common_back()}
       </a>
     </div>
-  </div>
-{:else}
-  <div class="mx-auto max-w-4xl px-5 py-6 md:px-8">
-    <Banner variant="error">{message}</Banner>
-    <a href={backHref} onclick={goBack} class="btn btn-ghost mt-4">
-      ← {backLabel}
-    </a>
   </div>
 {/if}

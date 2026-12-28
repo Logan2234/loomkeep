@@ -20,15 +20,15 @@
   import { Cooldown } from "#lib/ui/cooldown.svelte.js";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
   import Icon from "#lib/ui/Icon.svelte";
+  import OtpInput from "#lib/auth/OtpInput.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import PasswordInput from "#lib/auth/PasswordInput.svelte";
   import PasswordRequirements from "#lib/auth/PasswordRequirements.svelte";
-  import { normalizeCodeInput } from "#lib/auth/one-time-code.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { USER_LIMITS, OTP_CODE_LENGTH } from "@loomkeep/shared/contracts";
   import {
+    profilePath,
     isPasswordValid,
     PASSWORD_MIN_LENGTH,
     PASSWORD_MAX_LENGTH,
@@ -47,6 +47,7 @@
   }
 
   let usernameInput = $state("");
+  const typedUsername = $derived(usernameInput.trim());
   type UsernameCheck = "idle" | "checking" | "available" | "taken" | "error";
   let usernameCheck = $state<UsernameCheck>("idle");
 
@@ -98,6 +99,8 @@
   let emailAlreadyCurrentError = $state("");
   let emailStep: "form" | "code" = $state("form");
   let emailCodeInput = $state("");
+  let emailCodesSent = $state(0);
+  const emailCodeCooldown = new Cooldown();
 
   function openEmailModal() {
     emailInput = "";
@@ -111,7 +114,11 @@
 
   const saveEmailMut = createApiMutation(() => ({
     mutate: () => changeEmail({ newEmail: emailInput.trim() }),
-    onSuccess: () => (emailStep = "code"),
+    onSuccess: () => {
+      emailStep = "code";
+      emailCodesSent += 1;
+      emailCodeCooldown.start(VERIFICATION_RESEND_SECONDS);
+    },
   }));
 
   function saveEmail() {
@@ -158,13 +165,11 @@
 
   let currentPasswordInput = $state("");
   let newPasswordInput = $state("");
-  let confirmPasswordInput = $state("");
   let localPasswordError = $state("");
 
   function openPasswordModal() {
     currentPasswordInput = "";
     newPasswordInput = "";
-    confirmPasswordInput = "";
     localPasswordError = "";
     savePasswordMut.reset();
     openModal = "password";
@@ -188,10 +193,8 @@
       localPasswordError = m.settings_password_invalid();
       return;
     }
-    if (newPasswordInput !== confirmPasswordInput) {
-      localPasswordError = m.settings_passwords_mismatch();
-      return;
-    }
+    // Asked once: the eye shows what was typed.
+
     savePasswordMut.mutate();
   }
 
@@ -216,22 +219,19 @@
 
 {#if auth.user}
   <section class="setting-block">
-    {#if isUiV2()}
-      <h2 class="setting-title mb-3">{m.auth_login_title()}</h2>
-    {/if}
+    <h2 class="setting-title mb-3">{m.auth_login_title()}</h2>
+
     <div class="setting-rows">
       <div
         id="username"
         use:flashAnchor={{ anchor: "username", hash: page.url.hash }}
         class="flex items-center justify-between gap-4 py-4 first:pt-0">
         <div>
-          <p class="text-dim v2:text-soft text-sm">{m.common_username()}</p>
+          <p class="text-soft text-sm">{m.common_username()}</p>
           <p class="font-semibold">{auth.user.username}</p>
         </div>
         <button
-          class={isUiV2()
-            ? "btn btn-ghost btn-sm shrink-0"
-            : "link-accent text-sm"}
+          class="btn btn-ghost btn-sm shrink-0"
           onclick={openUsernameModal}>
           {m.common_edit()}
         </button>
@@ -241,7 +241,7 @@
         use:flashAnchor={{ anchor: "email", hash: page.url.hash }}
         class="flex items-center justify-between gap-4 py-4">
         <div class="min-w-0">
-          <p class="text-dim v2:text-soft text-sm">{m.common_email()}</p>
+          <p class="text-soft text-sm">{m.common_email()}</p>
           <p class="flex items-center gap-1.5 font-semibold">
             <span class="truncate">{auth.user.email}</span>
             {#if auth.user.emailVerified}
@@ -293,11 +293,7 @@
           {/if}
         </div>
 
-        <button
-          class={isUiV2()
-            ? "btn btn-ghost btn-sm shrink-0"
-            : "link-accent text-sm"}
-          onclick={openEmailModal}>
+        <button class="btn btn-ghost btn-sm shrink-0" onclick={openEmailModal}>
           {m.common_edit()}
         </button>
       </div>
@@ -306,13 +302,11 @@
         use:flashAnchor={{ anchor: "password", hash: page.url.hash }}
         class="flex items-center justify-between gap-4 py-4 last:pb-0">
         <div>
-          <p class="text-dim v2:text-soft text-sm">{m.common_password()}</p>
+          <p class="text-soft text-sm">{m.common_password()}</p>
           <p class="font-semibold tracking-widest">••••••••</p>
         </div>
         <button
-          class={isUiV2()
-            ? "btn btn-ghost btn-sm shrink-0"
-            : "link-accent text-sm"}
+          class="btn btn-ghost btn-sm shrink-0"
           onclick={openPasswordModal}>
           {m.common_edit()}
         </button>
@@ -329,10 +323,10 @@
     <li>
       <SettingsLinkRow
         icon="monitor"
-        iconClass="text-accent v2:text-soft h-5 w-5 shrink-0"
+        iconClass=" text-soft h-5 w-5 shrink-0"
         chevronClass="text-dim h-5 w-5 shrink-0"
         href={sectionHref("security/devices")}
-        class="hover:bg-surface-2 flex items-center gap-3 px-4 py-3.5 transition-colors">
+        class="flex items-center gap-3 py-3.5 transition-colors">
         <span class="min-w-0 flex-1">
           <span class="block font-semibold">
             {m.settings_sessions_title()}
@@ -346,10 +340,10 @@
     <li>
       <SettingsLinkRow
         icon="activity"
-        iconClass="text-accent v2:text-soft h-5 w-5 shrink-0"
+        iconClass=" text-soft h-5 w-5 shrink-0"
         chevronClass="text-dim h-5 w-5 shrink-0"
         href={sectionHref("security/activity")}
-        class="hover:bg-surface-2 flex items-center gap-3 px-4 py-3.5 transition-colors">
+        class="flex items-center gap-3 py-3.5 transition-colors">
         <span class="min-w-0 flex-1">
           <span class="block font-semibold">
             {m.settings_activity_title()}
@@ -370,39 +364,74 @@
           e.preventDefault();
           saveUsername();
         }}>
-        <label class="block">
-          <span class="mb-1.5 block text-sm font-semibold">
-            {m.common_username()}
+        <div
+          class="input focus-within:border-accent flex items-center gap-2 rounded-2xl px-4 py-2.5">
+          <span class="font-display flex min-w-0 flex-1 text-2xl font-bold">
+            <span class="text-dim pr-0.5" aria-hidden="true">@</span>
+            <input
+              type="text"
+              name="username"
+              class="w-full min-w-0 bg-transparent focus-visible:outline-none!"
+              minlength="1"
+              maxlength={USER_LIMITS.username}
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-label={m.common_username()}
+              required
+              bind:value={usernameInput}
+              oninput={onUsernameInput} />
           </span>
-          <input
-            type="text"
-            name="username"
-            class="input"
-            minlength="1"
-            maxlength={USER_LIMITS.username}
-            autocomplete="username"
-            required
-            bind:value={usernameInput}
-            oninput={onUsernameInput} />
-        </label>
-        {#if usernameCheck === "checking"}
-          <p class="text-dim text-sm">{m.common_verifying()}</p>
-        {:else if usernameCheck === "available"}
-          <p class="text-success flex items-center gap-1.5 text-sm">
-            <Icon name="check" class="h-4 w-4" />
-            {m.settings_username_available()}
-          </p>
-        {:else if usernameCheck === "taken"}
-          <p class="text-danger flex items-center gap-1.5 text-sm">
-            <Icon name="warning" class="h-4 w-4" />
-            {m.settings_username_taken()}
-          </p>
-        {:else if usernameCheck === "error"}
-          <p class="text-danger flex items-center gap-1.5 text-sm">
-            <Icon name="warning" class="h-4 w-4" />
+          <span
+            role="status"
+            class="flex shrink-0 items-center gap-1.5 text-sm font-semibold {usernameCheck ===
+            'available'
+              ? 'text-success'
+              : usernameCheck === 'taken' || usernameCheck === 'error'
+                ? 'text-danger'
+                : 'text-dim'}">
+            {#if usernameCheck === "available"}
+              <Icon name="check" class="h-4.5 w-4.5" />
+              {m.settings_username_free()}
+            {:else if usernameCheck === "taken"}
+              <Icon name="x" class="h-4.5 w-4.5" />
+              {m.settings_username_not_free()}
+            {:else if usernameCheck === "checking"}
+              {m.common_verifying()}
+            {:else if typedUsername && usernameCheck === "idle"}
+              {m.settings_username_yours()}
+            {/if}
+          </span>
+        </div>
+        {#if usernameCheck === "error"}
+          <p class="text-danger text-sm">
             {m.settings_username_check_error()}
           </p>
         {/if}
+        <ul class="text-soft flex flex-col gap-2 text-sm">
+          <li
+            class="flex gap-2.5 transition-opacity duration-150 {usernameCheck ===
+            'taken'
+              ? 'opacity-50'
+              : ''}">
+            <Icon name="link" class="text-dim mt-px h-4.5 w-4.5 shrink-0" />
+            <span class="min-w-0 wrap-anywhere">
+              {m.settings_username_address()}
+              <span class="text-fg font-semibold">
+                {location.host}{profilePath(typedUsername)}
+              </span>
+            </span>
+          </li>
+          <li class="flex gap-2.5">
+            <Icon name="warning" class="text-dim mt-px h-4.5 w-4.5 shrink-0" />
+            {m.settings_username_old_links()}
+          </li>
+          <li class="flex gap-2.5">
+            <Icon name="key" class="text-dim mt-px h-4.5 w-4.5 shrink-0" />
+            {m.settings_username_sign_in()}
+          </li>
+        </ul>
+
         {#if saveUsernameMut.error}
           <p class="text-danger text-sm">{saveUsernameMut.error}</p>
         {/if}
@@ -451,47 +480,47 @@
             oncancel={closeModal} />
         </form>
       {:else}
-        <form
-          class="flex flex-col gap-3"
-          onsubmit={(e) => {
-            e.preventDefault();
-            confirmEmail();
-          }}>
-          <p class="text-sm">
-            {m.settings_confirmation_sent()} <strong>{emailInput}</strong>.
-          </p>
-          <label class="block">
-            <span class="mb-1.5 block text-sm font-semibold">
-              {m.common_code()}
+        <div class="flex flex-col gap-4">
+          <p class="text-soft flex gap-3 text-sm">
+            <Icon name="mail" class="text-dim mt-0.5 h-5 w-5 shrink-0" />
+            <span>
+              {m.settings_confirmation_sent()}
+              <strong class="text-fg font-semibold">{emailInput}</strong>.
             </span>
-            <input
-              type="text"
-              name="code"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              minlength={OTP_CODE_LENGTH}
-              required
-              enterkeyhint="done"
-              class="input"
-              placeholder="123456"
-              value={emailCodeInput}
-              oninput={(e) =>
-                (emailCodeInput = normalizeCodeInput(
-                  e.currentTarget,
-                  OTP_CODE_LENGTH,
-                ))} />
-          </label>
-          {#if confirmEmailMut.error}
-            <p class="text-danger text-sm">{confirmEmailMut.error}</p>
+          </p>
+          <!-- A refused or a new code empties the boxes. -->
+          {#key `${confirmEmailMut.error}-${emailCodesSent}`}
+            <OtpInput
+              length={OTP_CODE_LENGTH}
+              label={m.common_code()}
+              oninput={(code) => (emailCodeInput = code)}
+              oncomplete={() => confirmEmailMut.loading || confirmEmail()} />
+          {/key}
+          {#if confirmEmailMut.error || saveEmailMut.error}
+            <p class="text-danger text-sm" role="alert">
+              {confirmEmailMut.error ?? saveEmailMut.error}
+            </p>
           {/if}
-          <ModalFormActions
-            label={m.common_confirm()}
-            busyLabel={m.common_verifying()}
-            busy={confirmEmailMut.loading}
-            disabled={emailCodeInput.trim().length !== OTP_CODE_LENGTH}
-            cancelLabel={m.common_back()}
-            oncancel={() => (emailStep = "form")} />
-        </form>
+          <div class="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              class="link-accent text-sm font-semibold disabled:opacity-50"
+              disabled={saveEmailMut.loading || emailCodeCooldown.remaining > 0}
+              onclick={() => saveEmailMut.mutate()}>
+              {emailCodeCooldown.remaining > 0
+                ? m.common_resend_cooldown({
+                    seconds: emailCodeCooldown.remaining,
+                  })
+                : m.auth_mfa_resend_email_code()}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              onclick={() => (emailStep = "form")}>
+              {m.common_back()}
+            </button>
+          </div>
+        </div>
       {/if}
     </Modal>
   {/if}
@@ -532,28 +561,14 @@
             <PasswordRequirements value={newPasswordInput} />
           </div>
         </label>
-        <label class="block">
-          <span class="mb-1.5 block text-sm font-semibold">
-            {m.settings_confirm_password_label()}
-          </span>
-          <PasswordInput
-            name="confirmPassword"
-            autocomplete="new-password"
-            enterkeyhint="done"
-            minlength={PASSWORD_MIN_LENGTH}
-            maxlength={PASSWORD_MAX_LENGTH}
-            required
-            bind:value={confirmPasswordInput} />
-        </label>
+
         {#if passwordError}
           <p class="text-danger text-sm">{passwordError}</p>
         {/if}
         <ModalFormActions
           label={m.common_save()}
           busy={savePasswordMut.loading}
-          disabled={!currentPasswordInput ||
-            !isPasswordValid(newPasswordInput) ||
-            !confirmPasswordInput}
+          disabled={!currentPasswordInput || !isPasswordValid(newPasswordInput)}
           oncancel={closeModal} />
       </form>
     </Modal>

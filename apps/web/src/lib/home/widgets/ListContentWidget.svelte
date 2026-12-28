@@ -8,8 +8,6 @@
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
   import CoverShelf from "../CoverShelf.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
-  import PosterRail from "../PosterRail.svelte";
   import type { Snippet } from "svelte";
   import WidgetShell from "../WidgetShell.svelte";
 
@@ -62,7 +60,7 @@
   icon={def.icon}
   title={list?.title ?? def.title()}
   href={list ? listPath(list.id) : undefined}
-  tag={isUiV2() && ranked ? m.home_list_ranked() : undefined}
+  tag={ranked ? m.home_list_ranked() : undefined}
   linkLabel={m.home_list_content_see_list()}>
   {#if !listId}
     <p
@@ -74,7 +72,7 @@
       class="text-dim flex h-full items-center justify-center text-center text-sm">
       {m.home_list_content_missing()}
     </p>
-  {:else if isUiV2()}
+  {:else}
     <CoverShelf
       display={widget.config?.display}
       label={list?.title ?? def.title()}
@@ -91,20 +89,5 @@
       empty={m.home_list_content_empty()}
       lead={ranked ? rank : undefined}
       customCard={ranked ? rankedCard : undefined} />
-  {:else}
-    <PosterRail
-      display={widget.config?.display}
-      label={list?.title ?? def.title()}
-      items={list?.items ?? []}
-      keyOf={(item) => item.id}
-      info={(item) => ({
-        href: item.target?.href ?? null,
-        title: item.target?.title ?? "—",
-        imageUrl: item.target?.imageUrl ?? null,
-      })}
-      {size}
-      loading={listQuery.loading}
-      emptyArt="list"
-      empty={m.home_list_content_empty()} />
   {/if}
 </WidgetShell>

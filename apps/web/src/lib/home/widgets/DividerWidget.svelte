@@ -1,13 +1,11 @@
 <script lang="ts">
-  import { isUiV2 } from "#lib/shell/ui-version.js";
-
   // A letterbox hairline (DESIGN.md), fading out at both ends, centred in its
-  // one-cell-thick slot. In the V2 it can name what follows.
+  // one-cell-thick slot. It can name what follows.
   let { vertical = false, title }: { vertical?: boolean; title?: string } =
     $props();
 </script>
 
-{#if title?.trim() && isUiV2()}
+{#if title?.trim()}
   <div class="flex h-full w-full items-center gap-4.5">
     <h2 class="font-display min-w-0 truncate text-[1.35rem] font-bold">
       {title.trim()}

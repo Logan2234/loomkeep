@@ -10,9 +10,8 @@ import {
   runProgress,
   selectionActions,
   selectionRange,
-  selectionSpan,
   tabKeyOf,
-  unwatchedGapCount,
+  unwatchedBefore,
   upNextEpisode,
 } from "./episodes";
 
@@ -172,25 +171,6 @@ describe("selection", () => {
       unwatch: [rewatched[0].id],
     });
   });
-
-  it("gives a selection's ends in one tab, or how many tabs", () => {
-    const tabs = episodeTabs([season(1, [{}, {}, {}]), season(2, [{}])]);
-    const one = new Set([tabs[0].episodes[0].id!, tabs[0].episodes[2].id!]);
-    expect(selectionSpan(tabs, one, NOW)).toEqual({
-      tabs: 1,
-      seasonNumber: 1,
-      first: 1,
-      last: 3,
-      contiguous: false,
-    });
-    expect(
-      selectionSpan(tabs, new Set([...one, tabs[0].episodes[1].id!]), NOW),
-    ).toMatchObject({ contiguous: true });
-    expect(
-      selectionSpan(tabs, new Set([...one, tabs[1].episodes[0].id!]), NOW),
-    ).toEqual({ tabs: 2, sliced: false });
-    expect(selectionSpan(tabs, new Set(), NOW)).toBeNull();
-  });
 });
 
 describe("runProgress", () => {
@@ -203,20 +183,20 @@ describe("runProgress", () => {
   });
 });
 
-describe("unwatchedGapCount", () => {
+describe("unwatchedBefore", () => {
   it("counts the earlier unwatched regular episodes only", () => {
     const seasons = [
       season(0, [{}]),
       season(1, [{ watched: true }, {}]),
       season(2, [{}, {}]),
     ];
-    expect(unwatchedGapCount(seasons, 2, 2)).toBe(2);
-    expect(unwatchedGapCount(seasons, 0, 1)).toBe(0);
+    expect(unwatchedBefore(seasons, 2, 2)).toHaveLength(2);
+    expect(unwatchedBefore(seasons, 0, 1)).toHaveLength(0);
   });
 
   it("counts what wasn't seen again yet during a rewatch", () => {
     const seasons = [season(1, [{ watched: true }, { before: true }, {}])];
-    expect(unwatchedGapCount(seasons, 1, 3)).toBe(1);
+    expect(unwatchedBefore(seasons, 1, 3)).toHaveLength(1);
   });
 });
 
@@ -287,5 +267,9 @@ describe("rewatch", () => {
     expect(
       upNextEpisode(seen, { rewatching: false, progress: null }, NOW),
     ).toBeNull();
+    // Marked, the API not having picked another yet.
+    const marking = new Set(["s1e2"]);
+    const rest = [season(1, [{ watched: true }, { watched: true }, {}])];
+    expect(upNextEpisode(rest, entry, NOW, marking)?.episode.id).toBe("s1e3");
   });
 });

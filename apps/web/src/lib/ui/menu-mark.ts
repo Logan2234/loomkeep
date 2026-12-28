@@ -1,4 +1,3 @@
-import { isUiV2 } from "#lib/shell/ui-version.js";
 import { prefersReducedMotion } from "./motion.js";
 
 const ROWS = ':is([role^="menuitem"], [role="option"])';
@@ -7,12 +6,10 @@ const MAX_ROWS = 10;
 
 /**
  * A menu's rows come down one after the other, then one ground follows the
- * pointer from row to row instead of each row having its own (V2). `mark` is
+ * pointer from row to row instead of each row having its own. `mark` is
  * that ground, a child of the panel.
  */
 export function menuRows(panel: HTMLElement, mark: () => HTMLElement | null) {
-  if (!isUiV2()) return;
-
   if (!prefersReducedMotion()) {
     [...panel.querySelectorAll<HTMLElement>(ROWS)]
       .slice(0, MAX_ROWS)

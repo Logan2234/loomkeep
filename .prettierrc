@@ -12,11 +12,5 @@
   "tabWidth": 2,
   "trailingComma": "all",
   "useTabs": false,
-  "plugins": ["prettier-plugin-organize-imports"],
-  "overrides": [
-    {
-      "files": ["**/*"],
-      "excludeFiles": "./apps/web/src/lib/paraglide/**"
-    }
-  ]
+  "plugins": ["prettier-plugin-organize-imports"]
 }

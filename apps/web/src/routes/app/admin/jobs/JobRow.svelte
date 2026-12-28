@@ -88,10 +88,10 @@
         <span class="h-2.5 w-2.5 shrink-0 rounded-full {status.dot}"></span>
         <span class="min-w-0 font-semibold">{adminJobLabel(job.key)}</span>
       </span>
-      <span class="text-soft hidden truncate text-[15px] md:block">
+      <span class="text-soft hidden truncate text-[0.9375rem] md:block">
         {adminJobSchedule(job.key)}
       </span>
-      <span class="text-[15px] max-md:pl-5.5 {status.text}">
+      <span class="text-[0.9375rem] max-md:pl-5.5 {status.text}">
         {status.label}
       </span>
     </button>
@@ -142,7 +142,7 @@
             aria-label={m.admin_jobs_history({ count: job.runs.length })}>
             {#each job.runs as run (run.id)}
               <li
-                class="grid grid-cols-[auto_6rem_4rem] items-baseline gap-x-3 py-1.5 text-[15px] sm:grid-cols-[auto_7.5rem_4.5rem_minmax(0,1fr)]">
+                class="grid grid-cols-[auto_6rem_4rem] items-baseline gap-x-3 py-1.5 text-[0.9375rem] sm:grid-cols-[auto_7.5rem_4.5rem_minmax(0,1fr)]">
                 <span
                   role="img"
                   aria-label={run.status === "FAILURE"

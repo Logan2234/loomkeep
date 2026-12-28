@@ -23,7 +23,7 @@ describe("InviteFriendModal", () => {
       .mockResolvedValue(undefined);
     renderWithQuery(InviteFriendModal, { onclose: () => {} });
 
-    await screen.findByText(LINK);
+    await screen.findByText(m.chat_invite_mutual());
     expect(
       screen.getByText(m.chat_invite_joined_many({ count: 2 })),
     ).toBeTruthy();
@@ -52,9 +52,8 @@ describe("InviteFriendModal", () => {
       .mockResolvedValue(undefined);
     renderWithQuery(InviteFriendModal, { onclose: () => {} });
 
-    await screen.findByText(LINK);
     await user.click(
-      screen.getByRole("button", { name: m.chat_invite_renew() }),
+      await screen.findByRole("button", { name: m.chat_invite_renew() }),
     );
     expect(screen.getByText(m.chat_invite_renew_confirm())).toBeTruthy();
     expect(renewed).toBe(false);
@@ -64,6 +63,5 @@ describe("InviteFriendModal", () => {
     );
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(NEW_LINK));
-    await screen.findByText(NEW_LINK);
   });
 });

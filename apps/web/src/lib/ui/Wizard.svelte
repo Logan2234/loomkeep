@@ -185,7 +185,7 @@
       ? 'text-fg'
       : done
         ? 'text-dim hover:bg-surface-2'
-        : 'text-dim/50 v2:text-dim'}"
+        : ' text-dim'}"
     disabled={!done}
     onclick={() => done && onJump(index)}>
     <span
@@ -199,7 +199,7 @@
           <Icon name="check" class="text-accent h-3.5 w-3.5" />
         </span>
       {:else}
-        <span class={fullscreen ? "v2:sr-only" : ""}>
+        <span class={fullscreen ? "sr-only" : ""}>
           {String(index + 1).padStart(2, "0")}
         </span>
       {/if}
@@ -215,18 +215,15 @@
     </div>
   {:else if fullscreen}
     <aside
-      class="border-border v2:bg-surface v2:border-r-0 hidden w-72 shrink-0 flex-col border-r border-dashed px-6 pt-8 pb-7 md:flex">
+      class="border-border bg-surface hidden w-72 shrink-0 flex-col border-r-0 border-dashed px-6 pt-8 pb-7 md:flex">
       {@render asideHeader?.()}
       <nav bind:this={nav} class="relative flex flex-col gap-0.5">
         {#if highlight}
           <div
-            class="bg-accent/10 v2:bg-surface-2 pointer-events-none absolute inset-x-0 top-0 rounded-lg transition-[translate,height] duration-250 ease-out motion-reduce:transition-none"
+            class="bg-surface-2 pointer-events-none absolute inset-x-0 top-0 rounded-lg transition-[translate,height] duration-250 ease-out motion-reduce:transition-none"
             style:translate={`0 ${highlight.top}px`}
             style:height={`${highlight.height}px`}
             aria-hidden="true">
-            <span
-              class="bg-accent v2:hidden absolute top-1/2 -left-1 h-1.5 w-1.5 -translate-y-1/2 rounded-full shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-accent)_20%,transparent)]"
-            ></span>
           </div>
         {/if}
         {#each steps as _step, i (steps[i].id)}
@@ -330,7 +327,7 @@
       </div>
 
       <div
-        class="border-border v2:border-t-0 relative hidden h-21 shrink-0 items-center gap-4 border-t border-dashed px-16 md:flex">
+        class="border-border relative hidden h-21 shrink-0 items-center gap-4 border-t-0 border-dashed px-16 md:flex">
         <button
           type="button"
           class="btn btn-ghost transition-opacity duration-200 {showBack
@@ -354,7 +351,7 @@
         {/if}
         <button
           type="button"
-          class="btn btn-primary v2:min-w-37 {isLast
+          class="btn btn-primary min-w-37 {isLast
             ? 'btn-primary-cartouche'
             : ''}"
           disabled={!canAdvance}

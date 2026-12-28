@@ -42,12 +42,10 @@ export const EN_COPY: MailCopy = {
     moderationDecision: "Read the decision, its reasons and how to appeal.",
   },
   layout: {
-    tagline: "Everything you follow, in one place",
     contact: "Contact",
     shortContact: "Contact",
     fallback: "If the button does not work, copy this link into your browser:",
-    codeSafety:
-      "Never share this code. Loomkeep will never ask for it by email or phone.",
+    codeSafety: "Don't share this code: Loomkeep will never ask you for it.",
     unexpectedVerification:
       "If you did not create a Loomkeep account, ignore this email.",
     seriesReason: "You follow these titles or their releases on Loomkeep.",
@@ -56,7 +54,6 @@ export const EN_COPY: MailCopy = {
     unsubscribe: "Unsubscribe",
     adminReason: (host) => `Administration of ${host}`,
     adminLink: "Open administration",
-    eventAt: (date) => `Event date: ${date}`,
     appealReason: "You can appeal this decision.",
     appealLink: "Contact moderation",
   },
@@ -167,8 +164,7 @@ export const EN_COPY: MailCopy = {
     subject: "Your Loomkeep password was changed",
     heading: "Password changed",
     intro: "The password for your Loomkeep account was just changed.",
-    warning:
-      "If you did not do this, your account may be compromised: reset your password immediately.",
+    warning: "If this wasn't you, reset your password right away.",
     button: "Reset my password",
     apiKeys: (count) =>
       count === 1
@@ -177,14 +173,14 @@ export const EN_COPY: MailCopy = {
   },
   newDevice: {
     subject: "New sign-in to your Loomkeep account",
-    heading: "New sign-in detected",
+    heading: "New sign-in",
     unknownDevice: "Unknown device",
     on: "on",
-    intro: (device, ip) =>
-      `A sign-in to your Loomkeep account just occurred from an unrecognized device: ${device}${ip}.`,
+    intro: "An unknown device just signed in to your account.",
+    ip: (ip) => `IP address ${ip}`,
     warning:
-      "If this wasn't you, change your password immediately and sign out other devices from Settings > Security.",
-    button: "Open security settings",
+      "If this wasn't you, change your password and sign out the other devices.",
+    button: "Check my security",
   },
   apiKeyCreated: {
     subject: "New API key on your Loomkeep account",
@@ -348,8 +344,7 @@ export const EN_COPY: MailCopy = {
     heading: "Email address changed",
     intro: (email) =>
       `The email address for your Loomkeep account was changed to ${email}.`,
-    warning:
-      "If you did not do this, your account may be compromised: report it immediately.",
+    warning: "If this wasn't you, report it right away.",
     button: "Report it",
   },
   emailChangedNew: {
@@ -364,15 +359,15 @@ export const EN_COPY: MailCopy = {
     subject: "Confirm your new Loomkeep email address",
     heading: "Confirm your email address",
     intro: "Here is your confirmation code:",
-    expiry:
-      "This code expires in 15 minutes. If you did not request it, ignore this email.",
+    validity: "Enter this code in Loomkeep. It works for 15 minutes.",
+    unexpected: "Not you? Ignore this email.",
   },
   mfaCode: {
     subject: "Your Loomkeep sign-in code",
     heading: "Your sign-in code",
     intro: "Here is your sign-in code:",
-    expiry:
-      "This code expires in 10 minutes. If you did not attempt to sign in, ignore this email and check your password.",
+    validity: "It works for 10 minutes.",
+    unexpected: "Not you? Ignore this email and change your password.",
   },
   welcome: {
     subject: "Welcome to Loomkeep",
@@ -400,16 +395,15 @@ export const EN_COPY: MailCopy = {
       `This invitation is valid until ${date}. If you weren't expecting it, just ignore this email.`,
   },
   episodeDigest: {
-    today: "today",
-    thisWeek: "in the last 7 days",
     oneSubject: (title) => `New release: ${title}`,
-    oneIntro: (period) => `A new release is waiting for you ${period}.`,
-    severalSubject: (count, period) => `${count} new releases ${period}`,
-    severalIntro: (period) => `Here's what came out ${period}.`,
-    manySubject: (count, period) => `${count} releases ${period}`,
-    manyIntro: (count, period) =>
-      `A packed lineup: ${count} new releases ${period}.`,
+    daily: (count) => `${count} releases today`,
+    weekly: (count) => `${count} releases this past week`,
+    range: (from, to) => `From ${from} to ${to}.`,
+    episode: ({ season, number, title }) =>
+      `${season === 0 ? `Special ${number}` : `Season ${season}, episode ${number}`}${title ? `: ${title}` : ""}`,
     seasonFinale: "Season finale",
+    calendar: "Open my calendar",
+    podcasts: "Open my podcasts",
     preferences: "Manage my notifications",
   },
   newsletter: {
@@ -418,36 +412,5 @@ export const EN_COPY: MailCopy = {
     unsubscribe: "Unsubscribe",
     button: "View the changelog",
     eyebrow: "New version",
-  },
-  v2: {
-    newDevice: {
-      heading: "New sign-in",
-      intro: "An unknown device just signed in to your account.",
-      ip: (ip) => `IP address ${ip}`,
-      warning:
-        "If this wasn't you, change your password and sign out the other devices.",
-      button: "Check my security",
-    },
-    passwordWarning: "If this wasn't you, reset your password right away.",
-    emailWarning: "If this wasn't you, report it right away.",
-    mfaCode: {
-      validity: "It works for 10 minutes.",
-      unexpected: "Not you? Ignore this email and change your password.",
-    },
-    emailChangeCode: {
-      validity: "Enter this code in Loomkeep. It works for 15 minutes.",
-      unexpected: "Not you? Ignore this email.",
-    },
-    codeSafety: "Don't share this code: Loomkeep will never ask you for it.",
-    digest: {
-      weekly: (count) => `${count} releases this past week`,
-      daily: (count) => `${count} releases today`,
-      range: (from, to) => `From ${from} to ${to}.`,
-      episode: ({ season, number, title }) =>
-        `${season === 0 ? `Special ${number}` : `Season ${season}, episode ${number}`}${title ? `: ${title}` : ""}`,
-      seasonFinale: "Season finale",
-      calendar: "Open my calendar",
-      podcasts: "Open my podcasts",
-    },
   },
 };

@@ -3,11 +3,9 @@
   // Everything activity-related comes from refresh-token usage (see the API
   // service) — ActivityEvent only exists since P4 and would bury old accounts.
   import Columns from "#lib/stats/Columns.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import StatsCard from "./StatsCard.svelte";
   import type { AdminAccountsSectionDto } from "#lib/api/generated/contracts.js";
   import { getAdminNewAccountsTrend } from "#lib/api/client.js";
-  import HistogramBars from "#lib/stats/HistogramBars.svelte";
   import RankBars from "#lib/stats/RankBars.svelte";
   import StatFigure from "#lib/stats/StatFigure.svelte";
   import {
@@ -129,14 +127,13 @@
   const showAcquisition = $derived(hosted || acquisitionAnswers > 0);
 </script>
 
-<div
-  class="v2:gap-x-11 v2:gap-y-11 grid gap-3.5 {hosted ? 'lg:grid-cols-2' : ''}">
+<div class="grid gap-3.5 gap-x-11 gap-y-11 {hosted ? 'lg:grid-cols-2' : ''}">
   <TrendPeriodCard
     title={m.admin_accounts_new_title()}
     initial={stats.newAccounts}
     load={getAdminNewAccountsTrend}>
     {#snippet footer(trend)}
-      <p class="timecode v2:text-sm mt-1.5 text-xs">
+      <p class="timecode mt-1.5 text-sm">
         {m.admin_accounts_trend_summary({
           total: formatNumber(trend.totalAccounts),
           delta: formatNumber(trend.delta),
@@ -155,8 +152,7 @@
   {/if}
 </div>
 
-<div
-  class="v2:mt-11 v2:gap-x-11 v2:gap-y-11 mt-3.5 grid gap-3.5 lg:grid-cols-3">
+<div class="mt-11 grid gap-3.5 gap-x-11 gap-y-11 lg:grid-cols-3">
   <StatsCard
     title={m.admin_accounts_domains_title()}
     description={m.admin_accounts_domains_desc()}>
@@ -180,18 +176,13 @@
   </StatsCard>
 </div>
 
-<div
-  class="v2:mt-11 v2:gap-x-11 v2:gap-y-11 mt-3.5 grid gap-3.5 lg:grid-cols-2">
+<div class="mt-11 grid gap-3.5 gap-x-11 gap-y-11 lg:grid-cols-2">
   <StatsCard
     title={m.admin_accounts_age_title()}
     description={m.admin_accounts_age_desc()}>
-    {#if isUiV2()}
-      <Columns points={ageBars} label={m.admin_accounts_age_title()} />
-    {:else}
-      <HistogramBars bars={ageBars} />
-    {/if}
-    <div
-      class="border-border v2:border-t-0 v2:pt-0 mt-3.5 grid grid-cols-2 gap-3 border-t pt-3.5">
+    <Columns points={ageBars} label={m.admin_accounts_age_title()} />
+
+    <div class="border-border mt-3.5 grid grid-cols-2 gap-3 border-t-0 pt-0">
       <StatFigure
         value={formatPercent(stats.age.birthDateSetPercent)}
         label={m.admin_accounts_age_birthdate_percent()} />

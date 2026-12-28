@@ -1,7 +1,6 @@
 import type { PremiereDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { formatDate, formatRegion } from "#lib/ui/format.js";
@@ -102,11 +101,7 @@ describe("premieres page", () => {
       screen.getByRole("link", { name: /Monte-Cristo/ }).getAttribute("href"),
     ).toBe("/app/media/series/1");
     // A worldwide streamer's date needs no country; HBO's is Britain's.
-    expect(
-      screen.getByText(
-        m.calendar_premieres_origin({ country: formatRegion("GB") }),
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(new RegExp(formatRegion("GB")))).toBeTruthy();
   });
 
   it("narrows the list to the networks of the user's services", async () => {
@@ -115,7 +110,7 @@ describe("premieres page", () => {
     renderWithQuery(PremieresView, {});
 
     const mine = await screen.findByRole("button", {
-      name: `${m.calendar_premieres_filter_mine()} (1)`,
+      name: m.calendar_premieres_filter_mine(),
     });
     await user.click(mine);
 
@@ -157,10 +152,7 @@ describe("premieres page", () => {
   });
 });
 
-describe("premieres in the V2", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("premieres", () => {
   it("adds any premiere from its cover", async () => {
     renderWithQuery(PremieresView, {});
     await userEvent.click(

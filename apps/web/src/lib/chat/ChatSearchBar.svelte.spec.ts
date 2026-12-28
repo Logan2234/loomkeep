@@ -43,6 +43,30 @@ const FOUND = {
 } satisfies MessageDto;
 
 describe("ChatSearchBar", () => {
+  it("says how many it found and marks the words", async () => {
+    server.use(
+      http.get(apiUrl("/chat/conversations/cv1/search"), () =>
+        HttpResponse.json([FOUND]),
+      ),
+    );
+    const { container } = renderWithQuery(ChatSearchBar, {
+      key: (query) => ["search", query],
+      search: (query) =>
+        searchMessages("cv1", query).then((found) =>
+          found.map((message) => messageHit(message, null, "Léa")),
+        ),
+      onpick: vi.fn(),
+      onclose: vi.fn(),
+    });
+
+    await userEvent.type(screen.getByRole("textbox"), "helly");
+
+    expect(
+      await screen.findByText(m.chat_search_found_one({ count: 1 })),
+    ).toBeTruthy();
+    expect(container.querySelector("mark")?.textContent).toBe("Helly");
+  });
+
   it("searches the conversation and hands back the message picked", async () => {
     let asked = "";
     server.use(
@@ -57,7 +81,7 @@ describe("ChatSearchBar", () => {
       key: (query) => ["search", query],
       search: (query) =>
         searchMessages("cv1", query).then((found) =>
-          found.map((message) => messageHit(message, "Léa")),
+          found.map((message) => messageHit(message, null, "Léa")),
         ),
       onpick,
       onclose: vi.fn(),

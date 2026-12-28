@@ -175,13 +175,12 @@
 
 <div class="max-w-xl">
   <section
-    class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:mb-14 v2:max-w-2xl mb-6 space-y-4 p-4 md:p-5">
-    <h2
-      class="font-display v2:font-sans v2:text-xl v2:font-semibold text-lg font-bold">
+    class="card mb-14 max-w-2xl space-y-4 overflow-visible rounded-none border-0 bg-transparent p-0">
+    <h2 class="font-sans text-xl font-semibold">
       {m.admin_communications_individual_test()}
     </h2>
     <div>
-      <span class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
+      <span class="text-dim mb-1 block text-sm font-semibold">
         {m.common_account()}
       </span>
       <UserSelector
@@ -225,7 +224,7 @@
         <div>
           <label
             for="admin-push-title"
-            class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
+            class="text-dim mb-1 block text-sm font-semibold">
             {m.common_title()}
             {m.common_optional_parentheses()}
           </label>
@@ -242,7 +241,7 @@
         <div>
           <label
             for="admin-push-body"
-            class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
+            class="text-dim mb-1 block text-sm font-semibold">
             {m.admin_communications_optional_message()}
           </label>
           <textarea
@@ -269,7 +268,7 @@
       </Banner>
     {:else if devices && devices.length > 0}
       <div>
-        <p class="text-dim v2:text-sm mb-1.5 text-xs font-semibold">
+        <p class="text-dim mb-1.5 text-sm font-semibold">
           {devices.length === 1
             ? m.admin_subscribed_device_one({ count: devices.length })
             : m.admin_subscribed_device_many({ count: devices.length })}
@@ -323,10 +322,9 @@
   </section>
 
   <section
-    class="card border-accent/40 v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:max-w-2xl space-y-4 p-4 md:p-5">
+    class="card border-accent/40 max-w-2xl space-y-4 overflow-visible rounded-none border-0 bg-transparent p-0">
     <div>
-      <h2
-        class="font-display v2:font-sans v2:text-xl v2:font-semibold text-lg font-bold">
+      <h2 class="font-sans text-xl font-semibold">
         {m.admin_communications_broadcast()}
       </h2>
       <p class="text-dim mt-1 text-sm">
@@ -348,7 +346,7 @@
     <div>
       <label
         for="admin-broadcast-title"
-        class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
+        class="text-dim mb-1 block text-sm font-semibold">
         {m.common_title()}
         {m.common_optional_parentheses()}
       </label>
@@ -365,7 +363,7 @@
     <div>
       <label
         for="admin-broadcast-body"
-        class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
+        class="text-dim mb-1 block text-sm font-semibold">
         {m.admin_communications_optional_message()}
       </label>
       <textarea
@@ -402,6 +400,7 @@
 {#if showBroadcastConfirm}
   <ConfirmationModal
     title={m.admin_communications_confirm_broadcast()}
+    icon="bell"
     message={m.admin_communications_broadcast_message({
       accounts: accountCount ?? 0,
       devices: deviceCount ?? 0,

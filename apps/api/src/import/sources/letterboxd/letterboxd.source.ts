@@ -42,7 +42,7 @@ export class LetterboxdImportSource extends MediaImportSource<ParsedImport> {
       isWanted,
     );
     const { movies, lists } = parseLetterboxdExport(entries);
-    return { source: this.id, shows: [], movies, lists };
+    return { shows: [], movies, lists };
   }
 
   protected override acceptsMatch(match: ResolvedMatch): boolean {

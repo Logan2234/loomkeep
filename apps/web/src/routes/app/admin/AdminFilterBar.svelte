@@ -20,11 +20,11 @@
 
 <section
   aria-label={m.common_filters()}
-  class="card v2:mb-6 v2:border-0 v2:bg-transparent v2:p-0 mb-5 space-y-3 p-4">
+  class="card mb-6 space-y-3 border-0 bg-transparent p-0">
   <div class="flex flex-wrap items-center gap-2">{@render children()}</div>
   <div
-    class="border-border v2:border-t-0 v2:pt-0 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-    <p class="text-dim v2:text-sm text-xs" aria-live="polite">
+    class="border-border flex flex-wrap items-center justify-between gap-2 border-t-0 pt-0">
+    <p class="text-dim text-sm" aria-live="polite">
       {loading
         ? m.common_loading()
         : error
@@ -41,7 +41,7 @@
     <div class="flex flex-wrap gap-2">
       {#each active as filter (filter)}
         <button
-          class="border-border text-dim hover:text-fg v2:rounded-[9px] v2:border-transparent v2:bg-surface-2 v2:text-sm rounded-full border px-2.5 py-1 text-xs"
+          class="text-dim hover:text-fg bg-surface-2 rounded-[9px] border border-transparent px-2.5 py-1 text-sm"
           onclick={filter.remove}>
           {filter.label}
           <span aria-hidden="true">×</span>

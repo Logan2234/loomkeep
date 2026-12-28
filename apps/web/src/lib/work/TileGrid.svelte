@@ -2,7 +2,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import type { Snippet } from "svelte";
 
-  // As many works a row as the space takes, on a V2 page.
+  // As many works a row as the space takes, on a page.
   let {
     children,
     loading = 0,

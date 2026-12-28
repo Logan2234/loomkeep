@@ -18,14 +18,13 @@
 </script>
 
 <div
-  class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 p-4 {className}">
+  class="card overflow-visible rounded-none border-0 bg-transparent p-0 {className}">
   <div class="flex items-baseline gap-2">
-    <h3
-      class="font-display v2:font-sans v2:text-lg v2:font-semibold text-[0.9375rem] font-bold">
+    <h3 class="font-sans text-lg font-semibold">
       {title}
     </h3>
     {@render action?.()}
   </div>
-  <p class="text-dim v2:mb-4 v2:text-sm mt-0.5 mb-3.5 text-xs">{description}</p>
+  <p class="text-dim mt-0.5 mb-4 text-sm">{description}</p>
   {@render children()}
 </div>

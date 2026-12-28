@@ -1,6 +1,5 @@
 import { tonightLook, type BoxSize } from "#lib/home/sizing.js";
 import { m } from "#lib/paraglide/messages.js";
-import { isUiV2 } from "#lib/shell/ui-version.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import type {
   HomeWidgetSort,
@@ -14,6 +13,7 @@ export interface HomeGate {
   isDomainEnabled: (domain: Domain) => boolean;
   socialEnabled: boolean;
   gamificationEnabled: boolean;
+  chatEnabled: boolean;
   isAdmin: boolean;
 }
 
@@ -70,10 +70,7 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
   toWatch: {
     type: "toWatch",
     icon: "tv",
-    title: () =>
-      isUiV2()
-        ? m.home_title_to_watch()
-        : `${m.common_Media()} · ${m.home_media_to_watch()}`,
+    title: () => m.home_title_to_watch(),
     description: () => m.home_widget_to_watch_description(),
     min: { w: 3, h: 4 },
     max: { w: 12, h: 8 },
@@ -104,10 +101,7 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
   gamesPlaying: {
     type: "gamesPlaying",
     icon: "gamepad",
-    title: () =>
-      isUiV2()
-        ? m.home_title_games()
-        : `${m.common_Games()} · ${m.home_games_playing()}`,
+    title: () => m.home_title_games(),
     description: () => m.home_widget_games_description(),
     min: { w: 3, h: 4 },
     max: { w: 12, h: 8 },
@@ -119,10 +113,7 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
   booksReading: {
     type: "booksReading",
     icon: "book",
-    title: () =>
-      isUiV2()
-        ? m.home_title_books()
-        : `${m.common_Books()} · ${m.home_books_reading()}`,
+    title: () => m.home_title_books(),
     description: () => m.home_widget_books_description(),
     min: { w: 3, h: 3 },
     max: { w: 12, h: 8 },
@@ -137,20 +128,15 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
     title: () => m.reading_goal_title(),
     description: () => m.home_widget_reading_goal_description(),
     min: { w: 2, h: 3 },
-    // As wide as the V2's sidebar.
-    get max() {
-      return { w: isUiV2() ? 4 : 3, h: 6 };
-    },
+    // As wide as the sidebar.
+    max: { w: 4, h: 6 },
     initial: { w: 3, h: 3 },
     available: domain(Domain.BOOKS),
   },
   musicToListen: {
     type: "musicToListen",
     icon: "music",
-    title: () =>
-      isUiV2()
-        ? m.home_title_music()
-        : `${m.common_Music()} · ${m.home_music_listening()}`,
+    title: () => m.home_title_music(),
     description: () => m.home_widget_music_description(),
     min: { w: 3, h: 3 },
     max: { w: 12, h: 8 },
@@ -162,10 +148,7 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
   podcastsToListen: {
     type: "podcastsToListen",
     icon: "podcast",
-    title: () =>
-      isUiV2()
-        ? m.home_title_podcasts()
-        : `${m.common_Podcasts()} · ${m.home_podcasts_to_listen()}`,
+    title: () => m.home_title_podcasts(),
     description: () => m.home_widget_podcasts_description(),
     min: { w: 3, h: 3 },
     max: { w: 12, h: 8 },
@@ -262,10 +245,8 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
     title: () => m.gamification_widget_level_streak_title(),
     description: () => m.gamification_widget_level_streak_description(),
     min: { w: 3, h: 3 },
-    // The V2 has a row more to spell the streak out under the week.
-    get max() {
-      return { w: 4, h: isUiV2() ? 4 : 3 };
-    },
+    // The last row spells the streak out under the week.
+    max: { w: 4, h: 4 },
     initial: { w: 3, h: 3 },
     available: (gate) => gate.gamificationEnabled,
   },
@@ -331,10 +312,8 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
     max: { w: 12, h: 1 },
     initial: { w: 12, h: 1 },
     repeatable: true,
-    // Its title, which only the V2 shows.
-    get configurable() {
-      return isUiV2();
-    },
+    // Its title.
+    configurable: true,
     available: always,
   },
   dividerVertical: {
@@ -424,18 +403,16 @@ const FILLED: ReadonlySet<HomeWidgetType> = new Set([
 ]);
 
 /**
- * In the V2, covers sit straight on the page; what is only read (days, figures,
+ * Covers sit straight on the page; what is only read (days, figures,
  * names) gets a ground.
  */
-export const isFilled = (type: HomeWidgetType): boolean =>
-  isUiV2() && FILLED.has(type);
+export const isFilled = (type: HomeWidgetType): boolean => FILLED.has(type);
 
 /** A filled widget, or one that draws a ground of its own: a sheet, a poster. */
 export const hasGround = (type: HomeWidgetType, size: BoxSize): boolean =>
   isFilled(type) ||
-  (isUiV2() &&
-    (type === "note" ||
-      (type === "tonightPick" && tonightLook(size) !== "facts")));
+  type === "note" ||
+  (type === "tonightPick" && tonightLook(size) !== "facts");
 
 /** Whether a stored widget is shown: a known, shipped kind the gate allows. */
 export function isWidgetShown(type: string, gate: HomeGate): boolean {

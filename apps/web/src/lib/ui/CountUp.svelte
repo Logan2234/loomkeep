@@ -1,11 +1,10 @@
 <script lang="ts">
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { formatNumber } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { cubicOut } from "svelte/easing";
 
   // A large figure that counts up to its value, once, when it comes on screen
-  // (V2). It may hold more than a number: "3 d 4 h", "1,248", "8.4".
+  //. It may hold more than a number: "3 d 4 h", "1,248", "8.4".
   let { text }: { text: string } = $props();
 
   const DURATION_MS = 600;
@@ -32,7 +31,6 @@
   $effect(() => {
     if (
       !box ||
-      !isUiV2() ||
       DATED.test(text) ||
       prefersReducedMotion() ||
       typeof IntersectionObserver === "undefined"
@@ -59,16 +57,12 @@
   });
 </script>
 
-{#if isUiV2()}
-  <!-- The value itself holds the room and is what is read out. -->
-  <span bind:this={box} class="relative inline-block">
-    <span class={share < 1 ? "opacity-0" : ""}>{text}</span>
-    {#if share < 1}
-      <span class="absolute inset-0 whitespace-nowrap" aria-hidden="true">
-        {at(share)}
-      </span>
-    {/if}
-  </span>
-{:else}
-  {text}
-{/if}
+<!-- The value itself holds the room and is what is read out. -->
+<span bind:this={box} class="relative inline-block">
+  <span class={share < 1 ? "opacity-0" : ""}>{text}</span>
+  {#if share < 1}
+    <span class="absolute inset-0 whitespace-nowrap" aria-hidden="true">
+      {at(share)}
+    </span>
+  {/if}
+</span>

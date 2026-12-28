@@ -1,5 +1,4 @@
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -96,13 +95,12 @@ describe("share target page", () => {
 
     renderWithQuery(SharePage, {});
 
-    expect(await screen.findByText(m.share_unrecognized_title())).toBeTruthy();
+    expect(await screen.findByText(m.share_unknown_title())).toBeTruthy();
     expect(goto).not.toHaveBeenCalled();
   });
 });
 
-it("searches from the page itself when the V2 doesn't know the link", async () => {
-  applyUiVersion(true);
+it("searches from the page itself when the link isn't known", async () => {
   answer(null);
   visit(`/app/share?url=${encodeURIComponent("https://example.org/x")}`);
   const user = userEvent.setup();
@@ -112,5 +110,4 @@ it("searches from the page itself when the V2 doesn't know the link", async () =
   await user.type(screen.getByRole("searchbox"), "Dune{Enter}");
 
   expect(goto).toHaveBeenCalledWith("/app/search?query=Dune");
-  applyUiVersion(false);
 });

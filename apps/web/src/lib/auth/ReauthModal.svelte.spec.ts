@@ -95,9 +95,6 @@ describe("ReauthModal", () => {
     );
     expect(await screen.findByText(m.reauth_webauthn_cancelled())).toBeTruthy();
     await user.click(
-      screen.getByRole("button", { name: m.reauth_other_method() }),
-    );
-    await user.click(
       screen.getByRole("button", { name: new RegExp(m.common_password()) }),
     );
     await user.type(
@@ -123,10 +120,8 @@ describe("ReauthModal", () => {
     open();
 
     // Six digits send themselves.
-    await user.type(
-      await screen.findByRole("textbox", { name: m.common_code() }),
-      "135790",
-    );
+    await user.click((await screen.findAllByRole("textbox"))[0]);
+    await user.keyboard("135790");
 
     expect(
       await screen.findByText(m.apierr_auth_totp_code_reused()),
@@ -198,12 +193,31 @@ describe("ReauthModal", () => {
     await screen.findByLabelText(m.common_current_password(), {
       selector: "input",
     });
-    expect(
-      screen.queryByRole("button", { name: m.reauth_other_method() }),
-    ).toBeNull();
-    await user.click(screen.getByRole("button", { name: m.common_cancel() }));
+    expect(screen.queryByText(m.common_or())).toBeNull();
+    await user.keyboard("{Escape}");
 
     await expect(confirmed).resolves.toBe(false);
     await waitFor(() => expect(proofs).toEqual([]));
+  });
+
+  it("shows every way at once, the key asked for as soon as it's pressed", async () => {
+    localStorage.setItem(STORAGE_KEYS.reauthMethod, "password");
+    serve(["webauthn", "totp", "password"]);
+    startAuthentication.mockResolvedValue({ id: "cred-1" });
+    const confirmed = open();
+
+    expect(
+      await screen.findByLabelText(m.common_current_password(), {
+        selector: "input",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: m.auth_mfa_totp_label() }),
+    ).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: m.common_security_key() }),
+    );
+
+    await expect(confirmed).resolves.toBe(true);
   });
 });

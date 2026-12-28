@@ -14,7 +14,7 @@
 <div
   class="mx-auto w-full px-5 py-6 md:px-8 md:py-10 {ADMIN_PAGE_WIDTH[
     layout
-  ]} {layout === 'reading' ? 'v2:max-w-5xl' : ''}"
+  ]} {layout === 'reading' ? 'max-w-5xl' : ''}"
   data-admin-layout={layout}>
   <AdminSearch {pathname}>{@render children()}</AdminSearch>
 </div>

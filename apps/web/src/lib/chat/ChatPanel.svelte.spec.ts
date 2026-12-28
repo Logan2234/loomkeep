@@ -146,7 +146,22 @@ describe("ChatPanel", () => {
     );
 
     expect(
-      await screen.findByText("https://loomkeep.test/register?invite=abc"),
+      await screen.findByRole("button", { name: m.common_copy_link() }),
     ).toBeTruthy();
+  });
+
+  it("goes from the list to a conversation and back", async () => {
+    chat.show();
+    const user = userEvent.setup();
+    renderWithQuery(ChatPanel, {});
+
+    await user.click(await screen.findByText("Léa"));
+    await screen.findAllByText("Message m2");
+    expect(chat.activeId).toBe("cv1");
+
+    await user.click(screen.getByRole("button", { name: m.common_back() }));
+
+    expect(chat.activeId).toBeNull();
+    expect(chat.open).toBe(true);
   });
 });

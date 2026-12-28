@@ -7,7 +7,7 @@
   import { scale } from "svelte/transition";
   import type { EpisodeTab } from "./episodes";
 
-  // The V2's seasons: a name, how far along, a thin bar. Names shorten to
+  // The seasons: a name, how far along, a thin bar. Names shorten to
   // "S3" once the row would no longer hold them in full.
   let {
     tabs,
@@ -122,7 +122,7 @@
     role="tablist"
     tabindex="-1"
     aria-label={m.media_episodes()}
-    class="relative flex min-w-0 flex-1 [scrollbar-width:none] overflow-x-auto md:gap-1"
+    class="ring-inside relative flex min-w-0 flex-1 [scrollbar-width:none] overflow-x-auto md:gap-1"
     onkeydown={onKeydown}>
     {#each tabs as tab (tab.key)}
       {@const open = tab.key === active}

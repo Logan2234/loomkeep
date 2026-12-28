@@ -6,7 +6,7 @@
   import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
 
-  // A saga on a V2 work's page: its works side by side, in order, the one on
+  // A saga on a work's page: its works side by side, in order, the one on
   // screen ringed, each with where the viewer stands.
   let {
     title,

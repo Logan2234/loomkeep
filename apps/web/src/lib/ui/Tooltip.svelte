@@ -61,10 +61,13 @@
   function computePos() {
     if (!wrapperEl || !tooltipEl) return;
     const trigger = (triggerEl ?? wrapperEl).getBoundingClientRect();
-    const tooltip = tooltipEl.getBoundingClientRect();
     pos = computeTooltipPosition({
       trigger,
-      tooltip: { width: tooltip.width, height: tooltip.height },
+      // offset* ignores the opening scale, which shrinks the bounding rect.
+      tooltip: {
+        width: tooltipEl.offsetWidth,
+        height: tooltipEl.offsetHeight,
+      },
       viewport: viewportBounds(),
       placement,
     });
@@ -72,6 +75,7 @@
   }
 
   function show() {
+    if (open) return;
     positioned = false;
     open = true;
     void tick().then(computePos);
@@ -181,7 +185,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <span
   bind:this={wrapperEl}
-  class="relative {className}"
+  class="relative cursor-default {className}"
   data-escape-consumer={open ? "" : undefined}
   role={hasKeyboardTrigger ? "presentation" : triggerEl ? undefined : "button"}
   tabindex={hasKeyboardTrigger ? undefined : 0}

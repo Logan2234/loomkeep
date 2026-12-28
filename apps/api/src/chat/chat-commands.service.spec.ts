@@ -3,8 +3,8 @@ import { type Mock, vi } from "vitest";
 import type { BookSagaService } from "../books/book-saga.service";
 import { AppException } from "../common/app.exception";
 import type { GameSagaService } from "../games/game-saga.service";
-import type { MediaItemService } from "../media/media-item.service";
 import type { MediaSagaService } from "../media/media-saga.service";
+import type { TmdbProvider } from "../media/providers/tmdb.provider";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { FollowService } from "../social/follow.service";
 import type { WorkFriendsService } from "../social/work-friends.service";
@@ -78,10 +78,7 @@ function setup({ leaVisible = true } = {}) {
     listFriendIds: vi.fn().mockResolvedValue([LEA]),
   } as unknown as FollowService;
   const mediaSagas = { savedSaga: vi.fn() } as unknown as MediaSagaService;
-  const extras = { getExtras: vi.fn() };
-  const media = {
-    providerFor: vi.fn(() => extras),
-  } as unknown as MediaItemService;
+  const tmdb = { getExtras: vi.fn() };
 
   const service = new ChatCommandsService(
     prisma,
@@ -93,9 +90,9 @@ function setup({ leaVisible = true } = {}) {
     mediaSagas,
     {} as GameSagaService,
     {} as BookSagaService,
-    media,
+    tmdb as unknown as TmdbProvider,
   );
-  return { service, prisma, chat, mediaSagas, extras };
+  return { service, prisma, chat, mediaSagas, tmdb };
 }
 
 async function expectCode(promise: Promise<unknown>, code: string) {
@@ -172,7 +169,7 @@ describe("ChatCommandsService", () => {
     });
 
     it("puts the platforms members have first, with the members who share them", async () => {
-      const { service, prisma, chat, extras } = setup();
+      const { service, prisma, chat, tmdb } = setup();
       (chat.commandMessage as Mock).mockResolvedValue({
         id: "m1",
         sagaDomain: null,
@@ -194,7 +191,7 @@ describe("ChatCommandsService", () => {
         name,
         logoUrl: null,
       });
-      extras.getExtras.mockResolvedValue({
+      tmdb.getExtras.mockResolvedValue({
         watchProviders: {
           region: "FR",
           flatrate: [provider(1899, "Max"), provider(381, "Canal+")],
@@ -208,7 +205,7 @@ describe("ChatCommandsService", () => {
 
       const where = await service.where(ME, "m1", "fr-FR");
 
-      expect(extras.getExtras).toHaveBeenCalledWith(
+      expect(tmdb.getExtras).toHaveBeenCalledWith(
         "693134",
         "MOVIE",
         undefined,

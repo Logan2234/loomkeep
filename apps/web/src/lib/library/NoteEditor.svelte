@@ -149,7 +149,7 @@
   <div
     bind:this={box}
     data-escape-consumer={emojiAt && emojis.length > 0 ? "" : undefined}
-    class="note-field input bg-surface-2 v2:bg-surface v2:rounded-xl v2:p-0 relative rounded-l-sm p-0">
+    class="note-field input bg-surface relative rounded-xl p-0">
     <MarkdownField
       bind:this={field}
       bind:value
@@ -157,7 +157,7 @@
       {autofocus}
       {label}
       {placeholder}
-      class="selection:bg-accent/30 v2:px-4 v2:pt-3.5 v2:pb-3 v2:text-base v2:leading-relaxed v2:[&_.cm-content]:min-h-32 px-3 py-2 text-sm [--field-max-height:min(60vh,32rem)] [&_.cm-content]:min-h-12"
+      class="selection:bg-accent/30 px-4 py-2 pt-3.5 pb-3 text-base leading-relaxed [--field-max-height:min(60vh,32rem)] [&_.cm-content]:min-h-32"
       {oninput}
       {onselect}
       {onkeydown}
@@ -188,7 +188,7 @@
       onseparator={() => apply((_, end) => insertSeparator(value, end))}>
       {#if value.length > maxLength * 0.9}
         <span
-          class="v2:w-full v2:text-right ml-auto px-2 text-xs tabular-nums {tooLong
+          class="ml-auto w-full px-2 text-right text-xs tabular-nums {tooLong
             ? 'text-danger'
             : 'text-dim'}">
           {value.length} / {maxLength}
@@ -208,8 +208,8 @@
 {/if}
 
 <style>
-  /* The box around the field and its toolbar answers like the V2's inputs. */
-  :global(html[data-ui="v2"]) .note-field:focus-within {
+  /* The box around the field and its toolbar answers like the inputs. */
+  .note-field:focus-within {
     border-color: var(--accent);
     box-shadow: 0 0 0 1px var(--accent);
   }

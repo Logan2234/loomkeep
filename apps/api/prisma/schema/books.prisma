@@ -148,7 +148,6 @@ model BookReading {
   pagesRead          Int                 @default(0)
   startedAt          DateTime?
   finishedAt         DateTime?
-  legacyIncomplete   Boolean             @default(false)
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 

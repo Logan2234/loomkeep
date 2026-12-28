@@ -261,3 +261,31 @@ describe("ImdbImportSource — input", () => {
     );
   });
 });
+
+describe("ImdbImportSource — TMDB outage", () => {
+  it("counts the titles TMDB didn't answer for, rated episodes included", async () => {
+    const { plan } = makeSource(
+      vi.fn((id: string) =>
+        id === "tt0903747"
+          ? Promise.resolve({ ...nothing, ...TMDB[id] })
+          : Promise.reject(new Error("TMDB down")),
+      ),
+    );
+
+    const { groups, counts } = await plan(ratings(BREAKING_BAD, HEAT, FLY));
+
+    // The episode has no item of its own: it is only counted.
+    expect(counts).toEqual({
+      total: 3,
+      matched: 1,
+      unresolved: 2,
+      apiErrors: 2,
+    });
+    expect(
+      groups.flatMap((g) => g.items).map((item) => [item.title, item.apiError]),
+    ).toEqual([
+      ["Breaking Bad", undefined],
+      ["Heat", true],
+    ]);
+  });
+});

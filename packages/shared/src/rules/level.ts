@@ -3,7 +3,7 @@
  * detection, leaderboards) and the web (progress bar) so both read the exact
  * same thresholds.
  *
- * cost(N → N+1) = min(LEVEL_BASE + LEVEL_STEP × N, LEVEL_CAP_COST), where N
+ * cost(N → N+1) = min(LEVEL_BASE + 12 × N, LEVEL_CAP_COST), where N
  * is the level being left. The constant term gives the first levels real
  * weight (level 2 costs 112 XP) — raised from an original 40/52 once
  * DOMAIN_STARTED's 100 XP one-off (see xp-rules.ts) turned out to clear the
@@ -26,20 +26,10 @@
  * the boundary is an invariant of the two formulas above, not something
  * currently checked by a test — preserve it if either constant changes.
  */
-/**
- * @public Not read anywhere else in this repo yet (`xpForLevel`/
- * `levelProgress` below are the API every current caller actually uses) —
- * kept exported for whoever wants the raw curve constants directly (e.g. a
- * settings page explaining "how leveling works"). Flagged as unused by knip
- * otherwise; this tag is a standing call to keep it, not delete it.
- */
-export const LEVEL_BASE = 100;
-/** @public See `LEVEL_BASE`. */
-export const LEVEL_STEP = 12;
-/** @public See `LEVEL_BASE`. */
-export const LEVEL_CAP_COST = 1000;
+const LEVEL_BASE = 100;
+const LEVEL_CAP_COST = 1000;
 // Level whose outgoing step first hits LEVEL_CAP_COST: 100 + 12×75 = 1000.
-export const LEVEL_CAP_LEVEL = 75;
+const LEVEL_CAP_LEVEL = 75;
 // xpForLevel(LEVEL_CAP_LEVEL + 1), i.e. the cumulative XP at which every
 // subsequent level starts costing a flat LEVEL_CAP_COST. Precomputed so
 // `levelForXp` doesn't need to evaluate the quadratic branch to find it.

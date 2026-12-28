@@ -1,7 +1,6 @@
 import type { ReviewDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { fireEvent, screen } from "@testing-library/svelte";
@@ -119,9 +118,7 @@ describe("ReviewsSection", () => {
     renderSection();
 
     expect(await screen.findByText("First page")).toBeTruthy();
-    expect(
-      screen.getByText(m.reviews_section_community_title({ count: 2 })),
-    ).toBeTruthy();
+
     expect(screen.queryByText("Second page")).toBe(null);
 
     await fireEvent.click(
@@ -136,10 +133,7 @@ describe("ReviewsSection", () => {
   });
 });
 
-describe("ReviewsSection, V2", () => {
-  beforeEach(() => applyUiVersion(true));
-  afterEach(() => applyUiVersion(false));
-
+describe("ReviewsSection", () => {
   it("names each author beside their rating, and votes on others' only", async () => {
     appConfig.socialEnabled = true;
     stubReview(mine);

@@ -10,7 +10,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { joinMeta } from "#lib/ui/format.js";
   import LoadMoreSentinel from "#lib/ui/LoadMoreSentinel.svelte";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { fetchTrackedMedia, trackKey } from "#lib/work/tracked-media.js";
   import type { PagedResult } from "@loomkeep/shared/contracts";
   import type { MediaType } from "@loomkeep/shared/enums";
@@ -21,7 +20,6 @@
     type SearchPanelProps,
   } from "./panel-search.svelte.js";
   import type { ResultTile } from "./ResultTiles.svelte";
-  import { cardLine } from "./search-card-line.js";
   import SearchResults from "./SearchResults.svelte";
 
   // `type` is owned by the search page, as BookSearchPanel's `mode` is. A
@@ -100,12 +98,7 @@
   query={searchQuery}
   found={results.length > 0}
   {works}
-  cardOf={(i) => ({
-    line: cardLine(MEDIA_TYPE_LABEL[shown[i].type], shown[i].year),
-  })}
   onadd={(i) => addMut.mutate(shown[i])}
-  enterMs={prefersReducedMotion() ? 0 : 220}
-  textGap="gap-1.5"
   loadingMore={searchQuery.isFetchingNextPage && !props.limit}
   empty={props.limit ? undefined : m.common_no_results()}
   hint={props.limit ? undefined : m.search_media_hint()}

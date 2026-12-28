@@ -7,52 +7,50 @@
   import { slide } from "svelte/transition";
   import {
     appsFor,
-    RIVALS_V2,
+    RIVALS,
     SALLE_ICONS,
     type Salle,
-    SALLES_V2,
+    SALLES,
   } from "./landing-content";
 
   let { hosted }: { hosted: boolean } = $props();
 
-  const shipped = SALLES_V2.filter((salle) => salle.shipped);
+  const shipped = SALLES.filter((salle) => salle.shipped);
   const open = shipped.filter((salle) => !salle.earlyAccess);
   const early = shipped.filter((salle) => salle.earlyAccess);
-  const planned = SALLES_V2.filter((salle) => !salle.shipped);
+  const planned = SALLES.filter((salle) => !salle.shipped);
 
   const GROUPS = [
-    { title: m.landing_v2_domains_open, salles: open },
+    { title: m.landing_domains_open, salles: open },
     { title: m.common_early_access, salles: early },
-    { title: m.landing_v2_domains_planned, salles: planned },
+    { title: m.landing_domains_planned, salles: planned },
   ];
 
   // One row per app someone following everything would need.
   const APPS = appsFor(
-    SALLES_V2.map((salle) => salle.id),
-    RIVALS_V2,
+    SALLES.map((salle) => salle.id),
+    RIVALS,
   ).apps;
 
   let picked = $state<Salle[]>(open.map((salle) => salle.id));
   let showDetail = $state(false);
 
-  const needed = $derived(appsFor(picked, RIVALS_V2).apps);
+  const needed = $derived(appsFor(picked, RIVALS).apps);
   const missing = $derived(planned.some(({ id }) => picked.includes(id)));
   const partial = $derived(early.some(({ id }) => picked.includes(id)));
 
   const verdict = $derived.by(() => {
     const count = needed.length;
-    if (count === 0) return m.landing_v2_verdict_none();
+    if (count === 0) return m.landing_verdict_none();
 
     if (count === 1) {
-      if (missing) return m.landing_v2_verdict_planned_one();
-      return partial
-        ? m.landing_v2_verdict_early_one()
-        : m.landing_v2_verdict_one();
+      if (missing) return m.landing_verdict_planned_one();
+      return partial ? m.landing_verdict_early_one() : m.landing_verdict_one();
     }
 
     return missing || partial
-      ? m.landing_v2_verdict_planned({ count })
-      : m.landing_v2_verdict_many({ count });
+      ? m.landing_verdict_planned({ count })
+      : m.landing_verdict_many({ count });
   });
 
   function toggle(id: Salle) {
@@ -65,14 +63,14 @@
 </script>
 
 {#snippet cell(
-  salle: (typeof SALLES_V2)[number],
+  salle: (typeof SALLES)[number],
   state: "yes" | "no" | "early" | "planned",
 )}
   {@const labels = {
     yes: m.common_yes,
     no: m.common_no,
     early: m.common_early_access,
-    planned: m.landing_v2_table_planned,
+    planned: m.landing_table_planned,
   }}
   <span
     role="img"
@@ -97,9 +95,9 @@
       <h2
         id="domains-title"
         class="font-display text-3xl leading-[1.08] font-extrabold tracking-tight text-balance md:text-5xl">
-        {m.landing_v2_domains_title()}
+        {m.landing_domains_title()}
       </h2>
-      <p class="text-soft mt-4 max-w-md">{m.landing_v2_domains_body()}</p>
+      <p class="text-soft mt-4 max-w-md">{m.landing_domains_body()}</p>
 
       {#if hosted}
         {#each GROUPS as group (group.title)}
@@ -132,7 +130,7 @@
           </div>
         {/each}
         <p class="text-dim mt-3 max-w-md text-sm">
-          {m.landing_v2_domains_manga_note()}
+          {m.landing_domains_manga_note()}
         </p>
       {/if}
     </div>
@@ -148,9 +146,9 @@
               <th
                 scope="col"
                 class="w-[34%] py-2 text-left text-sm font-medium">
-                {m.landing_v2_table_app()}
+                {m.landing_table_app()}
               </th>
-              {#each SALLES_V2 as salle (salle.id)}
+              {#each SALLES as salle (salle.id)}
                 <th scope="col" class="py-2" title={salle.label()}>
                   <span class="sr-only">{salle.label()}</span>
                   <Icon
@@ -169,7 +167,7 @@
                   class:text-dim={!needed.includes(app)}>
                   {app.name}
                 </th>
-                {#each SALLES_V2 as salle (salle.id)}
+                {#each SALLES as salle (salle.id)}
                   <td class="text-center">
                     {@render cell(
                       salle,
@@ -185,7 +183,7 @@
                 class="rounded-l-[10px] py-3.5 pl-3 text-left font-bold">
                 {m.common_loomkeep()}
               </th>
-              {#each SALLES_V2 as salle (salle.id)}
+              {#each SALLES as salle (salle.id)}
                 <td class="text-center last:rounded-r-[10px]">
                   {@render cell(
                     salle,
@@ -212,7 +210,7 @@
             class="h-4 w-4 transition-transform duration-200 {showDetail
               ? 'rotate-90'
               : ''}" />
-          {showDetail ? m.landing_v2_detail_hide() : m.landing_v2_detail_show()}
+          {showDetail ? m.landing_detail_hide() : m.landing_detail_show()}
         </button>
       </div>
     {/if}
@@ -223,11 +221,11 @@
       {#if showDetail}
         <div transition:slide={{ duration: prefersReducedMotion() ? 0 : 250 }}>
           <p class="text-soft max-w-2xl pt-10">
-            {m.landing_v2_detail_note()}
+            {m.landing_detail_note()}
           </p>
           <ul class="mt-6 grid gap-x-16 gap-y-7 md:grid-cols-2">
-            {#each RIVALS_V2 as rival (rival.name)}
-              {@const covers = SALLES_V2.filter(({ id }) =>
+            {#each RIVALS as rival (rival.name)}
+              {@const covers = SALLES.filter(({ id }) =>
                 rival.full.includes(id),
               ).map(({ label }) => label())}
               <li>
@@ -236,7 +234,7 @@
                   {[
                     ...covers,
                     rival.partial?.what(),
-                    rival.selfHost && m.landing_v2_detail_selfhost(),
+                    rival.selfHost && m.landing_detail_selfhost(),
                     rival.price(),
                   ]
                     .filter(Boolean)
@@ -267,12 +265,12 @@
   </ul>
   {#if !hosted}
     <p class="text-dim mt-8 text-sm">
-      {m.landing_v2_domains_planned_line({
+      {m.landing_domains_planned_line({
         domains: planned
           .map(({ label }) => label().toLocaleLowerCase(getLocale()))
           .join(", "),
       })}
-      {m.landing_v2_domains_manga_note()}
+      {m.landing_domains_manga_note()}
     </p>
   {/if}
 </section>

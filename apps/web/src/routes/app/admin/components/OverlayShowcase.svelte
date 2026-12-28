@@ -112,7 +112,7 @@
   <Tooltip text={m.admin_components_tooltip_text()}>
     <button
       type="button"
-      class="btn-icon-bordered"
+      class="btn-icon-bordered cursor-default"
       aria-label={m.admin_components_tooltip_trigger()}>
       <Icon name="question" class="h-4 w-4" />
     </button>
@@ -121,7 +121,7 @@
   <Tooltip text={m.admin_components_tooltip_long_text()} placement="bottom">
     <button
       type="button"
-      class="btn-icon-bordered"
+      class="btn-icon-bordered cursor-default"
       aria-label={m.admin_components_tooltip_long_trigger()}>
       <Icon name="question" class="h-4 w-4" />
     </button>

@@ -258,11 +258,11 @@
 )}
   <button
     type="button"
-    class="border-border hover:border-accent hover:bg-accent/5 focus-visible:border-accent v2:border-transparent v2:bg-surface-2 v2:hover:bg-(--surface-2-hover) flex min-h-16 items-center gap-3 rounded-xl border px-4 py-3 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
+    class="bg-surface-2 flex min-h-16 items-center gap-3 rounded-xl border border-transparent px-4 py-3 text-left transition-[border-color,background-color,transform] duration-150 hover:bg-(--surface-2-hover) active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
     {disabled}
     {onclick}>
     <span
-      class="bg-accent/12 text-accent v2:bg-transparent v2:text-fg grid size-10 shrink-0 place-items-center rounded-full"
+      class="text-fg grid size-10 shrink-0 place-items-center rounded-full bg-transparent"
       class:animate-pulse={busy}>
       <Icon name={icon} class="h-5 w-5" />
     </span>
@@ -361,7 +361,7 @@
         <!-- A security key is offered once it knows whose account to open. -->
         <button
           type="button"
-          class="btn border-accent text-accent hover:bg-accent/10 v2:border-transparent v2:bg-surface-2 v2:text-fg v2:hover:bg-(--surface-2-hover) border"
+          class="btn bg-surface-2 text-fg border border-transparent hover:bg-(--surface-2-hover)"
           disabled={!identifier.trim() || passwordlessMut.loading}
           onclick={() => passwordlessMut.mutate()}>
           <Icon name="key" class="h-4 w-4" />

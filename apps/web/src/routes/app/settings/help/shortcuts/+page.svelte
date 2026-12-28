@@ -1,8 +1,6 @@
 <script lang="ts">
   import { appConfig } from "#lib/shell/config.svelte.js";
   import type { IconName } from "#lib/types/icon-name.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
-  import Icon from "#lib/ui/Icon.svelte";
   import KeyCap from "#lib/ui/KeyCap.svelte";
   import { isAppleKeyboard, modKeyLabel } from "#lib/ui/mod-key.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
@@ -17,7 +15,6 @@
     keys: string[];
   }
 
-  const v2 = isUiV2();
   const mod = modKeyLabel();
   const alt = isAppleKeyboard() ? "⌥" : "Alt";
   const esc = m.settings_shortcuts_escape();
@@ -162,7 +159,7 @@
               icon: section.icon,
               label: section.label,
               // One cap per key: "Alt ⇧1" is three of them.
-              keys: [v2 ? shortcut.replace(/⇧(?=\S)/, "⇧ ") : shortcut],
+              keys: [shortcut.replace(/⇧(?=\S)/, "⇧ ")],
             },
           ]
         : [];
@@ -259,104 +256,52 @@
 </svelte:head>
 
 <svelte:window
-  onkeydown={v2 ? light : undefined}
+  onkeydown={light}
   onkeyup={() => {
     held = [];
     fading = setTimeout(() => (lit = ""), 700);
   }}
   onblur={() => (held = [])} />
 
-<div class="v2:max-w-4xl max-w-3xl">
+<div class="max-w-4xl">
   <PageHeader
     icon="keyboard"
     title={m.settings_shortcuts_title()}
     back="/app/settings/help"
     class="mb-6" />
 
-  {#if v2}
-    <p class="text-soft -mt-2 mb-7">{m.settings_shortcuts_try()}</p>
-    <div class="gap-6 lg:columns-2">
-      {#each groups as group (group.title)}
-        <section class="mb-7 break-inside-avoid">
-          <h2 class="font-display mb-2.5 text-xl font-bold">{group.title}</h2>
-          <dl class="bg-surface rounded-2xl p-1">
-            {#each group.shortcuts as { label, keys } (label)}
-              {@const on = keys.includes(lit)}
-              <div
-                class="ruled-row flex min-h-11.5 items-center justify-between gap-4 px-3 py-1.5 transition-colors duration-150 {on
-                  ? 'bg-surface-2'
-                  : ''}">
-                <dt>{label}</dt>
-                <dd class="flex shrink-0 items-center gap-1.5">
-                  {#each keys as combo, i (combo)}
-                    {#if i > 0}
-                      <span class="text-dim text-sm">{m.common_or()}</span>
-                    {/if}
-                    <span class="flex gap-1">
-                      {#each combo.split(" ") as key (key)}
-                        <KeyCap
-                          label={key}
-                          lit={combo === lit}
-                          down={held.includes(key)} />
-                      {/each}
-                    </span>
-                  {/each}
-                </dd>
-              </div>
-            {/each}
-          </dl>
-        </section>
-      {/each}
-    </div>
-  {:else}
-    {@render list(null, GENERAL_SHORTCUTS)}
-    {@render list(m.common_search(), SEARCH_SHORTCUTS)}
-    {@render list(m.common_libraries(), LIBRARY_SHORTCUTS)}
-    {@render list(m.settings_shortcuts_viewer_title(), VIEWER_SHORTCUTS)}
-    {#if appConfig.socialEnabled}
-      {@render list(m.settings_shortcuts_mentions_title(), MENTION_SHORTCUTS)}
-    {/if}
-    {@render list(m.settings_shortcuts_overlays_title(), OVERLAY_SHORTCUTS)}
-    {#if appConfig.chatEnabled}
-      {@render list(m.settings_chat_title(), CHAT_SHORTCUTS, "py-2.5")}
-    {/if}
-    {@render list(
-      m.settings_shortcuts_jump_title(),
-      sectionShortcuts,
-      "py-2.5",
-    )}
-  {/if}
-</div>
-
-{#snippet list(
-  title: string | null,
-  shortcuts: Shortcut[],
-  rowPadding = "py-3",
-)}
-  {#if title}
-    <h2 class="text-dim mb-2 text-sm font-semibold">
-      {title}
-    </h2>
-  {/if}
-  <section class="setting-block setting-rows mb-4 last:mb-0">
-    {#each shortcuts as { icon, label, keys } (label)}
-      <div
-        class="flex items-center justify-between gap-4 first:pt-0 last:pb-0 {rowPadding}">
-        <span class="flex items-center gap-3">
-          {#if icon}
-            <Icon name={icon} class="text-dim h-4 w-4 shrink-0" />
-          {/if}
-          <span class="font-semibold">{label}</span>
-        </span>
-        <span class="flex items-center gap-1">
-          {#each keys as key (key)}
-            <kbd
-              class="border-border text-dim rounded border px-1.5 py-0.5 font-mono text-xs whitespace-nowrap">
-              {key}
-            </kbd>
+  <p class="text-soft -mt-2 mb-7">{m.settings_shortcuts_try()}</p>
+  <div class="gap-6 lg:columns-2">
+    {#each groups as group (group.title)}
+      <section class="mb-7 break-inside-avoid">
+        <h2 class="font-display mb-2.5 text-xl font-bold">{group.title}</h2>
+        <dl class="bg-surface rounded-2xl p-1">
+          {#each group.shortcuts as { label, keys } (label)}
+            {@const on = keys.includes(lit)}
+            <div
+              class="ruled-row flex min-h-11.5 items-center justify-between gap-4 px-3 py-1.5 transition-colors duration-150 {on
+                ? 'bg-surface-2'
+                : ''}">
+              <dt>{label}</dt>
+              <dd class="flex shrink-0 items-center gap-1.5">
+                {#each keys as combo, i (combo)}
+                  {#if i > 0}
+                    <span class="text-dim text-sm">{m.common_or()}</span>
+                  {/if}
+                  <span class="flex gap-1">
+                    {#each combo.split(" ") as key (key)}
+                      <KeyCap
+                        label={key}
+                        lit={combo === lit}
+                        down={held.includes(key)} />
+                    {/each}
+                  </span>
+                {/each}
+              </dd>
+            </div>
           {/each}
-        </span>
-      </div>
+        </dl>
+      </section>
     {/each}
-  </section>
-{/snippet}
+  </div>
+</div>

@@ -43,10 +43,15 @@ export class CalendarService {
       where: { id: userId },
       select: {
         timezone: true,
+        locale: true,
         preferences: { select: { watchRegion: true } },
       },
     });
     const watchRegion = user.preferences?.watchRegion ?? null;
+    const translations = {
+      where: { locale: user.locale },
+      select: { title: true },
+    };
     const now = new Date();
     const today = localDayOrUtc(user.timezone, now);
     // Air dates are calendar days: bounded by the day itself, at midnight UTC.
@@ -75,11 +80,13 @@ export class CalendarService {
       ],
       take: MAX_EPISODES,
       include: {
+        translations,
         season: {
           include: {
             mediaItem: {
               include: {
                 externalIds: true,
+                translations,
                 // Unique per (userId, mediaItemId), and guaranteed to exist
                 // by the `where` above — this is the user's tracked entry.
                 entries: {
@@ -101,7 +108,10 @@ export class CalendarService {
 
     const episodeEntries: CalendarEntryResponseDto[] = episodes.map(
       (episode) => ({
-        mediaItem: toMediaItemDto(episode.season.mediaItem),
+        mediaItem: toMediaItemDto(
+          episode.season.mediaItem,
+          episode.season.mediaItem.translations[0]?.title ?? undefined,
+        ),
         game: null,
         album: null,
         entryId: episode.season.mediaItem.entries[0].id,
@@ -110,13 +120,13 @@ export class CalendarService {
         episodesBehind: behind.get(episode.season.mediaItemId) ?? 0,
         seasonNumber: episode.season.number,
         episodeNumber: episode.number,
-        episodeTitle: episode.title,
+        episodeTitle: episode.translations[0]?.title ?? episode.title,
         ...(episode.episodeType === "finale" ? { seasonFinale: true } : {}),
         // airDate is guaranteed non-null by the `gte` filter above.
         airDate: episode.airDate!.toISOString(),
       }),
     );
-    const movies = await this.moviesStillToRelease(userId, today);
+    const movies = await this.moviesStillToRelease(userId, today, user.locale);
     const gameEntries = await this.calendarGames(userId, today);
     const albumEntries = await this.calendarAlbums(userId, today);
     const movieEntries: CalendarEntryResponseDto[] = movies.flatMap((entry) => {
@@ -133,7 +143,10 @@ export class CalendarService {
         return [];
       return [
         {
-          mediaItem: toMediaItemDto(entry.mediaItem),
+          mediaItem: toMediaItemDto(
+            entry.mediaItem,
+            entry.mediaItem.translations[0]?.title ?? undefined,
+          ),
           game: null,
           album: null,
           entryId: entry.id,
@@ -162,7 +175,11 @@ export class CalendarService {
    * local date is the earliest of its region's. Filtered in SQL, so the
    * release dates of a whole film library aren't loaded on every call.
    */
-  private async moviesStillToRelease(userId: string, today: string) {
+  private async moviesStillToRelease(
+    userId: string,
+    today: string,
+    locale: string,
+  ) {
     const candidates = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT e.id
       FROM "MediaEntry" e
@@ -183,7 +200,14 @@ export class CalendarService {
 
     return this.prisma.mediaEntry.findMany({
       where: { id: { in: candidates.map((c) => c.id) } },
-      include: { mediaItem: { include: { externalIds: true } } },
+      include: {
+        mediaItem: {
+          include: {
+            externalIds: true,
+            translations: { where: { locale }, select: { title: true } },
+          },
+        },
+      },
     });
   }
 

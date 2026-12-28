@@ -35,7 +35,7 @@
     title: string;
     canParticipate?: boolean;
     compact?: boolean;
-    /** Among the icons of a work's page (V2). */
+    /** Among the icons of a work's page. */
     stage?: boolean;
     /** With Messages on, the discussion opens there: over what's left behind. */
     onMovedToMessages?: () => void;

@@ -12,7 +12,7 @@
   }: {
     children: Snippet;
     size?: LibraryPosterSize;
-    /** Beside an open filters panel (V2): fewer posters, the same size. */
+    /** Beside an open filters panel: fewer posters, the same size. */
     narrow?: boolean;
   } = $props();
 

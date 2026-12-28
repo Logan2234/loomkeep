@@ -9,8 +9,6 @@
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
   import CoverShelf from "../CoverShelf.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
-  import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";
   import { ENTRY_SORTS } from "./sorts";
 
@@ -34,47 +32,27 @@
 </script>
 
 <WidgetShell icon={def.icon} title={def.title()} href="/app/music">
-  {#if isUiV2()}
-    <CoverShelf
-      display={widget.config?.display}
-      label={def.title()}
-      items={musicQuery.data ?? []}
-      keyOf={(e) => e.id}
-      itemOf={({ album }) => {
-        const artist = album.artists.join(", ");
-        return {
-          href: workPath({ domain: "MUSIC", sourceId: album.sourceId }),
-          title: album.title,
-          imageUrl: album.coverUrl,
-          detail: album.releaseYear
-            ? `${artist}, ${album.releaseYear}`
-            : artist,
-          rowDetail: artist,
-        };
-      }}
-      {size}
-      loading={musicQuery.loading}
-      square
-      emptyArt="vinyl"
-      empty={m.home_nothing_listening()}
-      behind={disc} />
-  {:else}
-    <PosterRail
-      display={widget.config?.display}
-      label={def.title()}
-      items={musicQuery.data ?? []}
-      keyOf={(e) => e.id}
-      info={(e) => ({
-        href: workPath({ domain: "MUSIC", sourceId: e.album.sourceId }),
-        title: e.album.title,
-        imageUrl: e.album.coverUrl,
-      })}
-      {size}
-      loading={musicQuery.loading}
-      square
-      emptyArt="vinyl"
-      empty={m.home_nothing_listening()} />
-  {/if}
+  <CoverShelf
+    display={widget.config?.display}
+    label={def.title()}
+    items={musicQuery.data ?? []}
+    keyOf={(e) => e.id}
+    itemOf={({ album }) => {
+      const artist = album.artists.join(", ");
+      return {
+        href: workPath({ domain: "MUSIC", sourceId: album.sourceId }),
+        title: album.title,
+        imageUrl: album.coverUrl,
+        detail: album.releaseYear ? `${artist}, ${album.releaseYear}` : artist,
+        rowDetail: artist,
+      };
+    }}
+    {size}
+    loading={musicQuery.loading}
+    square
+    emptyArt="vinyl"
+    empty={m.home_nothing_listening()}
+    behind={disc} />
 </WidgetShell>
 
 <!-- The record slides out of the sleeve pointed at. -->

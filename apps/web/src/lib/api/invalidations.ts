@@ -163,7 +163,6 @@ export const invalidate = {
   adminInvitations: () => of(keys.admin.invitations()),
   adminJobs: () => of(keys.admin.jobs()),
   adminInstanceSettings: () => of(keys.admin.instanceSettings()),
-  adminFeatureFlags: () => of(keys.admin.featureFlags()),
   adminSurvey: () => of(keys.admin.survey()),
   announcement: () => of(keys.announcement()),
   adminPush: (email?: string) =>

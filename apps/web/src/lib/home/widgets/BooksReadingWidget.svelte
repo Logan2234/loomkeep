@@ -12,7 +12,6 @@
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     type HomeWidgetSort,
     type BookSortKey,
@@ -20,7 +19,6 @@
   import CoverShelf from "../CoverShelf.svelte";
   import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
-  import PosterRail from "../PosterRail.svelte";
   import type { Snippet } from "svelte";
   import { formatPercent } from "#lib/ui/format.js";
   import WidgetShell from "../WidgetShell.svelte";
@@ -49,14 +47,6 @@
     if (!e.book.pageCount) return null;
     return Math.round((e.currentPage / e.book.pageCount) * 100);
   }
-  const pages = (e: BookEntryDto) => {
-    const { currentPage: page } = e;
-    const total = e.book.pageCount;
-
-    return total
-      ? `${m.book_page_short()} ${page} / ${total}`
-      : `${m.book_page_short()} ${page}`;
-  };
   /** What is left, or the page reached in a book whose length is unknown. */
   const left = (e: BookEntryDto) => {
     if (!e.book.pageCount) return m.book_page_reached({ page: e.currentPage });
@@ -110,7 +100,7 @@
             {percentOf(e)}
           </span>
         {/if}
-        <span class="text-soft mb-2 block text-[13.5px]">{left(e)}</span>
+        <span class="text-soft mb-2 block text-[0.84375rem]">{left(e)}</span>
         {#if barOf(e)}<ProgressBar {...barOf(e)!} height="h-1" />{/if}
       </span>
     </a>
@@ -120,60 +110,23 @@
 {/snippet}
 
 <WidgetShell icon={def.icon} title={def.title()} href="/app/books">
-  {#if isUiV2()}
-    <CoverShelf
-      display={widget.config?.display}
-      label={def.title()}
-      items={booksQuery.data ?? []}
-      keyOf={(e) => e.id}
-      itemOf={(e) => ({
-        href: hrefOf(e),
-        title: e.book.title,
-        imageUrl: e.book.coverUrl,
-        detail: left(e),
-        progress: barOf(e),
-        rowBadge: percentOf(e),
-      })}
-      {size}
-      stripMinWidth={480}
-      loading={booksQuery.loading}
-      emptyArt="book"
-      empty={m.home_nothing_reading()}
-      customCard={beside} />
-  {:else}
-    <!-- The other way round from the video widgets: a list by default (the
-       page matters more than the cover), covers side by side only once the
-       widget is wide enough for several. -->
-    <PosterRail
-      display={widget.config?.display}
-      label={def.title()}
-      items={booksQuery.data ?? []}
-      keyOf={(e) => e.id}
-      info={(e) => {
-        return {
-          href: workPath({ domain: "BOOKS", sourceId: e.book.sourceId }),
-          title: e.book.title,
-          imageUrl: e.book.coverUrl,
-          subtitle: pages(e),
-        };
-      }}
-      {size}
-      metaHeight={26}
-      stripMinWidth={480}
-      loading={booksQuery.loading}
-      emptyArt="book"
-      empty={m.home_nothing_reading()}>
-      {#snippet meta(e)}
-        {@const p = pct(e)}
-        {#if p !== null}
-          <ProgressBar
-            value={p}
-            label={progressLabel(e)}
-            height="h-1"
-            class="mt-1" />
-        {/if}
-        <p class="timecode text-micro mt-0.5 truncate">{pages(e)}</p>
-      {/snippet}
-    </PosterRail>
-  {/if}
+  <CoverShelf
+    display={widget.config?.display}
+    label={def.title()}
+    items={booksQuery.data ?? []}
+    keyOf={(e) => e.id}
+    itemOf={(e) => ({
+      href: hrefOf(e),
+      title: e.book.title,
+      imageUrl: e.book.coverUrl,
+      detail: left(e),
+      progress: barOf(e),
+      rowBadge: percentOf(e),
+    })}
+    {size}
+    stripMinWidth={480}
+    loading={booksQuery.loading}
+    emptyArt="book"
+    empty={m.home_nothing_reading()}
+    customCard={beside} />
 </WidgetShell>

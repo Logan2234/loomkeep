@@ -21,7 +21,6 @@
     type SearchPanelProps,
   } from "./panel-search.svelte.js";
   import type { ResultTile } from "./ResultTiles.svelte";
-  import { cardLine } from "./search-card-line.js";
   import SearchResults from "./SearchResults.svelte";
 
   let props: SearchPanelProps = $props();
@@ -87,10 +86,6 @@
   found={results.length > 0}
   {works}
   square
-  cardOf={(i) => ({
-    line: cardLine(shown[i].artists[0], shown[i].year) || m.music_album(),
-    badge: kindOf(shown[i]),
-  })}
   onadd={(i) => addMut.mutate(shown[i])}
   empty={props.limit ? undefined : m.search_music_empty()}
   hint={props.limit ? undefined : m.search_music_hint()}

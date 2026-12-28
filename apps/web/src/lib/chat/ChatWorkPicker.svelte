@@ -12,7 +12,6 @@
   import { loadRecentWorks } from "#lib/chat/recent-works.js";
   import { workDomain } from "#lib/chat/work-library.js";
   import { hasSquareCovers } from "#lib/constants/domains.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     isDomainEnabled,
     orderedDomains,
@@ -70,9 +69,9 @@
       : [],
   );
 
-  // Before anything is typed, the V2 offers what was added last: it is often
+  // Before anything is typed, it offers what was added last: often
   // what one wants to talk about.
-  const offersRecent = $derived(isUiV2() && holdsEnter && query.trim() === "");
+  const offersRecent = $derived(holdsEnter && query.trim() === "");
   const domains = $derived(
     orderedDomains(auth.user?.domainOrder).filter(isDomainEnabled),
   );
@@ -117,28 +116,24 @@
             square={isSquare(work)} />
         </span>
       </span>
-      <span class="mt-1.5 block truncate text-[13.5px] font-semibold">
+      <span class="mt-1.5 block truncate text-[0.84375rem] font-semibold">
         {work.title}
       </span>
     {:else}
-      <span
-        class="v2:w-10 v2:rounded-[7px] w-[26px] shrink-0 overflow-hidden rounded">
+      <span class="w-10 shrink-0 overflow-hidden rounded-[7px]">
         <Poster
           src={work.imageUrl}
           title={work.title}
           alt=""
           caption={false}
-          square={isUiV2() && isSquare(work)} />
+          square={isSquare(work)} />
       </span>
       <span class="min-w-0">
-        <span class="v2:text-base block truncate text-sm font-semibold">
+        <span class="block truncate text-base font-semibold">
           {work.title}
         </span>
-        <span
-          class="text-dim text-micro v2:text-soft v2:font-sans v2:text-sm v2:normal-case block font-mono uppercase">
-          {workKindLabel(work.kind)}{work.year
-            ? `${isUiV2() ? "," : " ·"} ${work.year}`
-            : ""}
+        <span class="text-soft block font-sans text-sm normal-case">
+          {workKindLabel(work.kind)}{work.year ? `, ${work.year}` : ""}
         </span>
       </span>
     {/if}

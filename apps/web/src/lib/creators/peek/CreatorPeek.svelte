@@ -16,6 +16,7 @@
   } from "#lib/creators/creator-href.js";
   import { formatRegion, joinMeta } from "#lib/ui/format.js";
   import { lifeYears } from "#lib/creators/life-years.js";
+  import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { fade, scale } from "svelte/transition";
@@ -136,12 +137,12 @@
       0}px; z-index: {TOOLTIP_Z_INDEX}; transform-origin: {position?.above
       ? 'bottom'
       : 'top'} left;"
-    class="border-border bg-surface fixed w-[21rem] max-w-[calc(100vw-1rem)] rounded-xl border p-3.5 shadow-xl">
-    <div class="grid grid-cols-[4rem_minmax(0,1fr)] items-start gap-3">
+    class="bg-surface fixed w-82 max-w-[calc(100vw-1rem)] overflow-hidden rounded-[20px] shadow-2xl shadow-black/60">
+    <div class="flex items-center gap-4 p-4 pb-3">
       {#if shown.studio}
         <!-- Logos are drawn for a light background, dark themes included. -->
         <div
-          class="grid aspect-square place-items-center overflow-hidden rounded-lg bg-white p-1.5">
+          class="grid h-20 w-23 shrink-0 place-items-center overflow-hidden rounded-[13px] bg-white p-2.5">
           {#if photo}
             <img
               src={photo}
@@ -151,7 +152,7 @@
         </div>
       {:else}
         <div
-          class="bg-surface-2 aspect-2/3 overflow-hidden rounded-lg"
+          class="bg-surface-2 aspect-2/3 w-23 shrink-0 overflow-hidden rounded-[13px]"
           data-creator-portrait>
           {#if photo}
             <img src={photo} alt="" class="h-full w-full object-cover" />
@@ -160,37 +161,38 @@
       {/if}
       <div class="min-w-0">
         {#if role}
-          <p class="text-dim truncate text-xs">{role}</p>
+          <p class="text-dim truncate text-sm">{role}</p>
         {/if}
         <p
           id="creator-peek-name"
-          class="font-display text-lg leading-tight font-bold text-balance">
+          class="font-display text-xl leading-tight font-extrabold text-balance">
           {shown.ref.name}
         </p>
         {#if meta}
-          <p class="timecode mt-1 text-xs">{meta}</p>
+          <p class="text-dim mt-1 text-sm">{meta}</p>
         {/if}
       </div>
     </div>
 
     {#if loaded?.description}
-      <p class="text-dim mt-3 line-clamp-3 text-sm">{loaded.description}</p>
+      <p class="text-soft line-clamp-3 px-4 text-sm">{loaded.description}</p>
     {:else if !loaded}
-      <div class="mt-3 flex flex-col gap-1.5" aria-hidden="true">
+      <div class="flex flex-col gap-1.5 px-4" aria-hidden="true">
         <div class="skeleton h-3 w-full rounded"></div>
         <div class="skeleton h-3 w-5/6 rounded"></div>
       </div>
     {/if}
 
     {#if works.length > 0}
-      <p class="timecode mt-3 text-xs">{m.media_known_for()}</p>
-      <ul class="mt-1.5 grid grid-cols-4 gap-1.5">
+      <ul
+        class="grid grid-cols-4 gap-2 px-4 pt-3"
+        aria-label={m.media_known_for()}>
         {#each works as work (`${work.type}:${work.sourceId}`)}
           <li>
             <a
               href={workHref(work)}
               aria-label={work.title}
-              class="hover:border-accent block overflow-hidden rounded-md border border-transparent transition-colors">
+              class="block overflow-hidden rounded-lg transition-[scale] duration-200 ease-(--ease-pop) hover:scale-105 motion-reduce:transition-none">
               <Poster src={work.coverUrl} title={work.title} alt="" />
             </a>
           </li>
@@ -198,8 +200,11 @@
       </ul>
     {/if}
 
-    <div class="mt-3 flex justify-end">
-      <a {href} class="btn btn-primary">{m.creator_see_page()}</a>
-    </div>
+    <a
+      {href}
+      class="bg-surface-2 mt-4 flex items-center justify-between px-4 py-3 font-semibold transition-colors hover:bg-(--surface-2-hover)">
+      {m.creator_see_page()}
+      <Icon name="chevron-right" class="text-dim h-4.5 w-4.5" />
+    </a>
   </div>
 {/if}

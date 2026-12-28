@@ -16,7 +16,7 @@
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { levelProgress } from "@loomkeep/shared/rules";
 
-  // The V2's level: how far the next one is, the streak, the medals put
+  // The level: how far the next one is, the streak, the medals put
   // forward, and on one's own profile the way to the pages behind them.
   let {
     profile,
@@ -56,7 +56,7 @@
   aria-label={m.common_level()}>
   <div class="flex flex-wrap items-baseline gap-x-4.5 gap-y-1">
     <h2
-      class="font-display text-[2.125rem] leading-tight font-extrabold tracking-tight md:text-[2.5rem]">
+      class="font-display text-[2.125rem] leading-tight font-extrabold tracking-tight md:text-[2rem]">
       {m.gamification_level({ level: progress.level })}
     </h2>
     <p class="text-soft">

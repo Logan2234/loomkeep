@@ -13,6 +13,7 @@ const gate = (domains: Domain[]): HomeGate => ({
   isDomainEnabled: (d) => domains.includes(d),
   socialEnabled: true,
   gamificationEnabled: true,
+  chatEnabled: true,
   isAdmin: false,
 });
 const ALL = [Domain.MEDIA, Domain.GAMES, Domain.BOOKS, Domain.MUSIC];
@@ -81,11 +82,12 @@ it("gives a shelf drawn as rows less height than a poster shelf", () => {
 
 // A poster shelf drops its block's 18px top and bottom padding on a phone:
 // its box shrinks by as much, so the posters keep their size.
-it("shortens a poster shelf's box by its dropped padding only", () => {
-  const shelf = { id: "a", type: "toWatch" } as const;
-  const rows = { ...shelf, config: { display: "rows" } } as const;
-  expect(phoneBoxHeight(shelf, 360)).toBe(
-    phoneWidgetSize(shelf, 360).height - 36,
+it("drops a phone block's padding, but not from what never had any", () => {
+  const books = { id: "b", type: "booksReading" } as const;
+  const search = { id: "s", type: "quickSearch" } as const;
+
+  expect(phoneBoxHeight(books, 360)).toBe(
+    phoneWidgetSize(books, 360).height - 36,
   );
-  expect(phoneBoxHeight(rows, 360)).toBe(phoneWidgetSize(rows, 360).height);
+  expect(phoneBoxHeight(search, 360)).toBe(phoneWidgetSize(search, 360).height);
 });

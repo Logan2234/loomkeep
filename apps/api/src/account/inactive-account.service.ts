@@ -14,7 +14,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { notSuspended } from "../users/suspension.util";
 import { AccountDeletionService } from "./account-deletion.service";
 
-/** Relance à 24 mois d'inactivité, suppression à 36 mois. */
+/** A reminder after 24 months of inactivity, deletion after 36. */
 const WARNING_AFTER_MONTHS = 24;
 const DELETE_AFTER_MONTHS = 36;
 /**

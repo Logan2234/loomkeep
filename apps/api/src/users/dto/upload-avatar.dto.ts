@@ -5,7 +5,7 @@ import {
 import { IsIn, IsString, MaxLength } from "class-validator";
 
 // 3MB of base64 text decodes to ~2.2MB of bytes — comfortably above what a
-// client-side canvas resize (see ProfileSection.svelte) produces, but still
+// client-side canvas resize (see EditAvatarModal.svelte) produces, but still
 // bounded so a user can't stash arbitrary large blobs in the database.
 const MAX_AVATAR_BASE64_LENGTH = 3 * 1024 * 1024;
 

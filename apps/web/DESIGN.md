@@ -1,28 +1,20 @@
 # Visual identity
 
-Two interfaces ship side by side until the V2 is finished. The V2 replaces the
-V1 screen by screen, for the accounts listed in Admin › Feature flags
-only; everything
-after its section describes the V1, still what everyone else sees.
-
-## V2 (in progress, behind a flag)
-
 **Concept:** dark first, clean and quiet; the posters give the light and the
 colour. No loom or weaving imagery.
 
-**Rules of the redesign**
+**Rules**
 
-- A V2 screen keeps every function of its V1. Whatever adds, removes, moves or
-  renames something is listed and decided by Logan before it is coded.
+- Whatever adds, removes, moves or renames something on a screen is listed and
+  decided by Logan before it is coded.
+
 - Nothing assumes four domains. Podcasts, board games and manga are coming: a
   row of domains wraps, a table takes seven columns, a sentence doesn't list
   or count them by hand. A planned domain shows its icon and its name in
   `dim`, says it is planned, and gets its hue when it opens.
-- The V1 must not change: check it when a shared component is touched.
-- Tokens and shared classes live in `src/ui-v2.css`. Inside a component, a
-  `v2:` utility restyles, and `v2:hidden` / `hidden v2:block` swap markup.
-- The flag can only follow the signed-in device: the docs, the app icon and the
-  share image change for everyone on launch day.
+- Tokens and shared classes live in `src/app.css`, the source of truth for the
+  values below.
+- A phone has four text sizes: 12px (`.text-micro`) for metadata, 14px, 16px for body and rows, 20px and up for titles.
 
 **Palette**: amber is the main action, progress and the active item, nothing
 else.
@@ -41,7 +33,7 @@ else.
 | `accent`         | `#F5B841`             | `#7F5708` | progress, active item, link            |
 | `btn` / `btn-fg` | `#F5B841` / `#1A1406` | same      | main action                            |
 
-Success, danger, warning, the domain hues and the tiers are the V1's. A domain
+A domain
 hue always comes with its icon and its name: games and books are too close for
 some colour-blind readers.
 
@@ -51,6 +43,11 @@ only `code`, `kbd` and `pre` stay monospaced. Sizes are 13 (`text-xs`,
 `.text-micro`), 15 (`text-sm`), 16, 20 (`text-xl`), 28 (`text-3xl`) and 44 px
 (`text-5xl`); a redone screen uses no other, the landing's headline aside.
 Titles are in sentence case, never small capitals.
+On a computer the root is 15px: these become 12, 14, 15, 19, 26 and 41, read
+from further away but on a screen that holds more. So a size is always in rem
+(`text-sm`, `text-[1.05rem]`), never in px, which would ignore this and the
+density setting; `text-sizes.spec.ts` checks it. Spacing and page widths are in
+px and don't move.
 
 **Shapes**: space separates blocks, not lines; a block gets a background when
 it can be moved or clicked. Radius 10px for controls, 44px high at least on
@@ -65,16 +62,53 @@ installed app (`static/shortcut-*.svg`, and their Android glyphs) repeat them.
 **Fields**: a text field, a checkbox and a radio answer the pointer (the outline
 brightens), the press (a box shrinks to 0.9, its tick springs in) and the focus.
 The focus ring hugs the border, so both share one curve; a button keeps a gap
-around its own, and a bare link gets 6px corners.
+around its own, and a bare link gets 6px corners. A strip that scrolls clips what
+sticks out of it: its ring goes inside (`ring-inside`).
 
 **Logo**: a poster beside a cover (`BrandMark`), and the name in one colour
-(`Wordmark`).
+(`Wordmark`). One mark everywhere, on a dark tile outside the app: the browser's
+tab, the installed app, Android (`ic_launcher_*`, `ic_splash_*`,
+`ic_stat_notify`), the docs, the Play Store and the share images. On a light
+background the cover turns dark.
 
-**Motion**: what the V1 section says under "Motion", plus: a control shrinks to
+**Motion** is part of the feature, never a later polish pass: every change ships
+the transitions of what it adds.
+
+- What moves: anything that appears, disappears, expands or collapses
+  (sections, modals, menus, toasts), and every state change a pointer or a key
+  causes (hover, focus, pressed, selected, a chevron turning).
+- Character: warm and lively, never loud, like the light of a projector
+  coming up — fades, short slides, a slight scale (never below 0.95), colour
+  and brightness shifts. A small playful touch is welcome where it rewards
+  the user (a card lifting under the cursor, a badge or a level arriving, a
+  count rolling up): a light overshoot of a few pixels or a few percent that
+  settles at once. What stays out is the loud: big or repeated bounces,
+  elastic wobble, spinning or shaking icons, long travel across the screen,
+  anything still moving once attention has moved on, and anything that slows
+  down an action repeated many times in a row (marking episodes, scrolling).
+- Timing: ~150 ms for hover, press and colour; 180–250 ms for entering,
+  leaving, expanding; ease-out in, ease-in out. Nothing past 300 ms except a
+  deliberate one-off moment (a level reached, a count-up), and those stay
+  under 500 ms.
+- How: CSS transitions (`transition-colors`, `transition-transform`,
+  `duration-150`/`200`) for state changes; Svelte's `fade`/`slide`/`scale` for
+  what enters or leaves the DOM. Animate opacity, transform, colour and
+  filter — not layout, so nothing around the movement shifts (Svelte's
+  `slide` is the one exception, for unfolding content).
+- Pressed, on touch: a phone has no hover, so whatever is tapped must answer
+  the finger. Anything tappable without a pressed state of its own dims to
+  70 % while pressed (`app.css`, base layer); a component that wants better
+  (a scale, a fill) gives itself an `active:` utility, which opts it out.
+- Reduced motion: Svelte transitions take their duration from
+  `prefersReducedMotion()` (`#lib/ui/motion`, `duration: reduced ? 0 : 200`), and
+  spatial CSS ones (transform) add `motion-reduce:transition-none`. Colour
+  fades may stay.
+
+A control shrinks to
 0.96 when pressed, the main button glows when hovered. An animation explains a
 change (progress, XP, a season finished) and never plays under reduced motion.
 What can be pressed always answers the pointer, the same way for the same thing;
-the classes are at the end of `ui-v2.css`:
+the classes are at the end of `app.css`:
 
 - What leads somewhere (`.setting-link`, `.go-row`) lights up, its mark
   (`.go-mark`) leans and its chevron (`.go-chevron`) moves on. A line that
@@ -88,7 +122,10 @@ the classes are at the end of `ui-v2.css`:
   `.link-accent`, `.btn-text`) fills its line from the left.
 - A file to drop: the arrow falls into the tray (`.drop-zone`).
 - The icon of a button makes the gesture of what it does: a plus turns, a lid
-  lifts, an arrow goes down (by its `data-icon`, nothing to add in the markup).
+  lifts, an arrow goes down. One rule per icon in `icon-motion.css`, by its
+  `data-icon`: nothing to add in the markup. It plays when the icon is a direct
+  child of a button or a link, or in the menu. A new icon of an action gets its
+  own; one that only marks a state has none.
 - A password that shows comes from the left as a bar crosses the eye.
 - What waits keeps its size: `BusyLabel` in a button, `.skeleton` for content.
 
@@ -119,11 +156,15 @@ tinted, never outlined.
 **Leaving a page**: nothing fades out with it, the next page would show under it
 (`page-exit.spec.ts`).
 
+**Empty states**: `EmptyState` with an `art` line drawing
+(`EmptyArt`, traced once in amber), a title, one sentence, one action —
+`compact` for a widget or a section. A filter with no match or an admin
+table keeps a plain sentence. No dashed boxes.
+
 **Loading**: placeholders stand for what isn't known yet only; the way back is
 real and works at once (`StageBack`).
 
-**Landing** (`routes/components/LandingV2.svelte`): the server reads the `lk-ui`
-cookie and loads one version only. Sections in order: hero, playable demo,
+**Landing** (`routes/components/Landing.svelte`). Sections in order: hero, playable demo,
 import, domains, "what if it stops", phone, questions, final call; a
 self-hosted instance drops the ones that speak for loomkeep.app.
 
@@ -144,7 +185,37 @@ happened in plain words: no cinema vocabulary, someone may only track books.
 Its number is on an amber ticket (`ErrorTicket`): whole and "valid nowhere" for
 a 404, torn as the page arrives for any failure, which also offers a retry.
 
-**Menu** (the V1 components, restyled with `v2:`):
+**Legal pages** (`routes/legal/LegalShell`): the mark and the way back, the other
+documents as tabs, and the contents beside the text (folded on a phone), read
+from its titles. The texts are never touched by the design.
+
+**Windows**: a window says what it does with what the app already knows, rather
+than with an empty field.
+
+- A number is set between a minus and a plus (`.number-big`), with a sentence on
+  what it means: a goal's pace, the episode it leads to.
+- A code is always six boxes (`OtpInput`), sent by the last digit.
+- The answers to a question are filled and turn light once picked (`.answer`).
+  A `.chip` has no ground at rest: it filters a list, it answers nothing.
+- A list of people goes from the furthest to the least far, the viewer among
+  them (`WorkFriendsReel`).
+- Selecting anything brings the same floating bar, its actions in words.
+- A new password is typed once: the eye checks it.
+- Removing or overwriting shows what goes and what stays, before the button.
+- A question (`ConfirmationModal`) is centred, under a picture of what it is
+  about: the work, the person, else an icon. No cross: its two buttons answer it.
+- A choice that opens another folds the rest: the tile picked in a report stays
+  alone, with "Change", above what it asks next.
+- Paper is the home's Note widget only: a work's note in a list is a quiet filled
+  field, next to an amber button.
+- Who may do something is one list to tick, the search above it, never a tab for
+  those who can and a tab for the others.
+- Large images: thumbnails instead of dots, the place in the set at the top.
+- Every window is in Admin › Components with made-up data, and
+  `windows/examples.spec.ts` fails when one is missing: that list is the
+  inventory to go through when the design changes.
+
+**Menu**:
 
 - Desktop: the menu blends into the page, without panel or rule. Section
   titles in sentence case ("Library", "Tracking"), "Activity feed" for the
@@ -157,15 +228,23 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   under the pointer: in place of the logo when folded, right of the name when
   open. The choice is kept on the device; without one, it starts open from
   1024px. The settings, which have a column of their own, fold it.
-- The bell is an entry under Messages, in the admin too: its panel opens beside
-  the menu (`bell.svelte.ts`), and nothing floats over the page's top any more.
-- The first-steps pill and the three navigation styles stay; the V2 menu takes the place of Marquee. Dock sizes its buttons on
+- Messages and the bell come right after Search, before the works: they say what
+  waits for an answer. The admin's list keeps the bell in the same place.
+- Folded, a line takes the place of each section title: the entries move up
+  rather than leaving a hole.
+- The bell's panel opens beside
+  the menu (`bell.svelte.ts`), and nothing floats over the page's top.
+- The first-steps pill and the three navigation styles stay; this menu takes the place of Marquee. Dock sizes its buttons on
   the height of the window, so seven domains still fit.
 - Phone: "Library" and "Profile" get short labels (`tabLabel`), the avatar stays. The active
   tab's amber disc, the menu handle and the edge tab (alerts and messages)
   don't change: icons beside a long page title don't fit.
+- The edge tab shows 32 px of itself with a 20 px icon: the bell, or the bubble
+  when a message came in last. Something coming in makes it lean out, ring and
+  lean back; scrolling down draws it back by 14 px, never out of sight. A tap
+  always offers both.
 
-**Home** (`lib/home/`, the V1's blocks and grid):
+**Home** (`lib/home/`):
 
 - Covers sit straight on the page, lined up with its title. What is only read
   (days, figures, names: `isFilled`) gets a ground, and the filled blocks
@@ -212,6 +291,12 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   names the mode, one line under it says what matters now, and the actions float
   in a bar at the bottom, like a selection's: nothing crosses the page. A phone
   edits its own home as a list.
+- A widget is set beside itself (`WidgetPanel`, a sheet on a phone): the page
+  stays in view and the widget answers each choice, saved at once and undone
+  from the bar. No "Apply". A display is chosen on a drawing, which under the
+  pointer does what the display does; kinds are chips, none picked meaning all;
+  more than three orders, a list or a view are lines (`ChoiceRows`). Quick links
+  have one field, for a page of the app or an address.
 - Phone: a block is only as tall as what it shows. The level and streak pills,
   the first-steps card and the dots under a row stay.
 
@@ -267,7 +352,9 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   menu. Only a picture gives it a minimum height: without one, it is as tall
   as what it says. The status is the only solid pill and opens a small menu to change it;
   the other pills, the ratings and the back button are dark glass, in both
-  themes. On a phone, no poster over a picture; a cover alone is centred.
+  themes. On a phone, over a picture, the poster is small, right of the
+  title: a tapped card flies to it, and it opens the pictures. A cover alone is
+  centred.
 - One yellow button per page: the next step ("S3 E1 watched", "Reading
   session"). Done, it turns quiet ("Rewatch"). Not tracked, "Add to my library"
   stands with lists, the discussion and sharing only (listing a work doesn't
@@ -359,7 +446,7 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   whose works come a page at a time.
 - Biography, details and links on the right; the photo's credit at the bottom.
 
-# Seasons (V1 and V2)
+## Seasons
 
 A few weeks a year, the app dresses up (`src/lib/seasons/`). The current season
 fills fixed places (`SeasonSlot`: loading screen, logo, home title, home posters,
@@ -424,19 +511,28 @@ nothing out of season. Screens never name a season.
   in the "…" of the hover. The level beside a name is grey (`LevelBadge quiet`).
 - A comment is written on one line that grows, with a send icon. The count only
   shows near the limit.
-- Filters by domain carry the domain's icon everywhere, as chips (`Tabs pills`)
-  over a list, as underlined tabs over sections.
+- Choosing a domain on a page of one's own (feed, statistics) is underlined tabs
+  with the domain's icon, whatever is under them. `Tabs pills` is for a filter
+  that isn't a domain (unread notifications).
 
 **Messages** (`lib/chat`, `routes/app/messages`), one markup for the page, the
 floating window and the phone's sheet:
 
-- The list is frameless rows under underlined tabs; the one being read is filled,
-  or ringed in amber in the window's folded rail. Works are searched too.
+- The list is frameless rows under underlined tabs; the one being read is filled.
+  Works are searched too.
+- The floating window is one column, the phone's sheet in a frame
+  (`ChatColumn`): the list, then the conversation over it, with a way back. The
+  full screen is the one with two columns.
+- The bubble that opens it is grey: amber is for its count and for the page's
+  main button. It turns into the cross that closes the window.
 - What's written is in a bubble, the viewer's in an amber wash. A card (work,
   poll, review…) is never in a bubble: it is one itself. A work's card opens
   whole, and says what adding does in its domain's words ("To read").
-- Searching and the shared works are in the header, the pinned message in a band
-  under it: alone, it is reached and unpinned there; several open their list.
+- The header is the friend (picture and name, one link to the profile), the
+  search and "…", which holds the shared works. Searching takes the header's
+  place, the results that of the messages, with the words found marked.
+- Shared works are covers, by month, with who shared them under the title.
+- The pinned message is in a band under the header: alone, it is reached and unpinned there; several open their list.
 - "+" opens the commands, and gives back what was being written. Typing "/"
   still does.
 - The commands lead with what they do, `/reco` and the like under it. Each picker
@@ -451,7 +547,7 @@ floating window and the phone's sheet:
 - "Seen at" takes the place of the time. Days and the unread line are plain
   words.
 
-**Tags** (`TAG_V2`: `Pill`, `NewBadge`, `EarlyAccessBadge`, `BetaBadge`): one
+**Tags** (`TAG`: `Pill`, `NewBadge`, `EarlyAccessBadge`, `BetaBadge`): one
 shape wherever a word qualifies what it sits beside, a feature or a state. 13px,
 in lower case, on a tint of its own colour, never outlined.
 
@@ -506,6 +602,11 @@ refuses to copy it.
 
 **Profile** (`lib/profile`):
 
+- Editing it is one window (`ProfileEditor`): the photo, the name and the bio,
+  seen above the fields as others will see them. The photo is dragged and zoomed
+  in its own view; nothing is sent before "Save".
+- A choice with consequences shows them before and after, with their real
+  numbers (`GhostSwitchModal`), never as a paragraph.
 - Who they are sits straight on the page; the level is the only framed block.
 - A domain is named once (`ProfileDomains`): what it holds, then what was made of
   it.
@@ -518,8 +619,7 @@ refuses to copy it.
 
 - A subject is a title and its rows straight on the page, set apart by space:
   `.setting-block`, `.setting-title`, `.setting-rows`, `.setting-list` and
-  `.setting-heading` in `app.css` carry the frame of the V1 and the space of the
-  V2, so a page writes neither.
+  `.setting-heading` in `app.css` carry that space, so a page writes none.
 - Only what is picked or opened keeps a surface: a style, a tile, a link out.
 - "Saved" shows beside the control that changed, never at the top: these pages
   are long.
@@ -556,11 +656,10 @@ at a time. The starter deck comes first while the library is thin, then the
 checklist; "Later" puts the deck off and leaves it in the list, "Skip" is for
 good. No floating pill on the other pages.
 
-**Emails** (`MailLayoutV2`, API): a card on the page, no banner, the mark drawn
+**Emails** (`MailLayout`, API): a card on the page, no banner, the mark drawn
 with cells so that it shows without images. Light by default; the dark twin only
 where the mail app reads `prefers-color-scheme`. One amber button, on the left.
-Works come with their cover, times in the account's own zone. They go to the
-accounts that have the V2.
+Works come with their cover, times in the account's own zone.
 
 **Administration**: the settings' quietness, for tables. Figures on their tiles
 (as in Statistics), one line per thing with a colored dot for its state, details
@@ -579,117 +678,3 @@ the optional ones folded; reports to decide on as large cards with the content
 to read, the decided ones as lines below. The statistics show one subject per
 tab. A tool's controls hold in one bar above what they act on, the rest opening
 under it (the e-mails' sample and test).
-
-# V1 — "Séance"
-
-Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.
-Applies to the whole `apps/web` front. The semantic custom properties in
-`src/app.css` are the source of truth; this document records their intent and
-current values.
-
-**Concept:** the two themes mean something — dark = "la salle" (lights off,
-poster glows), light = "le programme" (paper). Signature devices: metadata as
-a **timecode in a mono font** (year, `S01E04`, `2:46:00`, `12 / 24`), thin
-**letterbox** hairline rules, rating shown as an **amber "marquee" cartouche**.
-
-**Typography** (self-hosted via `@fontsource`, no runtime external calls):
-
-- Display / titles: **Bricolage Grotesque** (chosen over Fraunces).
-- Body / UI: **Hanken Grotesk** (replaces the old Inter).
-- Data / timecodes: **Space Mono**.
-
-**Smallest readable size** — running text that carries information (a cast
-role, a legal notice, a caption) uses `.text-micro`: 11px on a phone, 12px
-once there is room.
-
-Pills are the exception and stay at `text-[0.6rem]`: a badge is read as a
-shape and a colour before it is read as a word (ADMIN, PREMIUM, DÉBLOQUÉ,
-NOUVEAU), and at 12px they stop reading as pills at all.
-
-**Phone type scale** (SHL-07): four sizes, no arbitrary ones in between —
-`.text-micro`/12px for metadata, 14px (`text-sm`) for secondary text, 16px
-(`text-base`) for body and rows, 20px and up for titles. Space Mono is for
-short metadata only (`S01E04`, `2:46:00`, `12 / 24`), never for a sentence
-such as "Released on 05/10/1994 · In cinemas".
-
-**Blocks on a phone** (SHL-06): a group is a filled, borderless block, its
-title above it, one markup for both shells. `.panel` / `.panel-head` /
-`.panel-body` when the title is a heading (home widgets, stats),
-`.inset-card` when the title is the group's first row (settings). A poster
-strip (`.panel-bleed`) stays out of the block. `.card` remains for objects
-that stand apart.
-
-**Page headers** (SHL-03): on a phone, `PageHeader` is a 56dp app bar —
-icon, 20px title, actions at its end, a chevron only when the page isn't a
-tab's own. The large title is the home screen's alone (`hero`). A subtitle
-says what the page doesn't show already: a rule, a side effect, never a
-rephrasing of the title.
-
-**Empty states** (SHL-08): `EmptyState` with an `art` line drawing
-(`EmptyArt`, traced once in amber), a title, one sentence, one action —
-`compact` for a widget or a section. A filter with no match or an admin
-table keeps a plain sentence. No dashed boxes.
-
-**Palette** — single ownable accent = **projector amber**.
-
-| Token     | Dark ("la salle") | Light ("le programme")                                    |
-| --------- | ----------------- | --------------------------------------------------------- |
-| bg        | `#0C0D10`         | `#F7F5F3` (warm paper; cards carry the visual lift)       |
-| surface   | `#15171C`         | `#FFFFFF`                                                 |
-| surface-2 | `#1E2128`         | `#EDEAE3`                                                 |
-| border    | `#2A2E38`         | `#D3C7A8`                                                 |
-| fg        | `#ECECEA`         | `#1C1712`                                                 |
-| dim       | `#9AA0AE`         | `#6B6354`                                                 |
-| accent    | `#F5B841`         | `#8A5F0A` (deep gold, AA-compliant as both text and fill) |
-| accent-fg | `#1A1406`         | `#FFFFFF`                                                 |
-| button    | `#F5B841`         | `#1C1712`                                                 |
-| button-fg | `#1A1406`         | `#FFFFFF`                                                 |
-| success   | `#5BD6A0`         | `#257E58`                                                 |
-| danger    | `#F0647C`         | `#C73C57`                                                 |
-| warning   | `#FFA552`         | `#AB590D`                                                 |
-
-Primary button is asymmetric: amber fill in dark, ink fill in light.
-Green/red are semantic only (success/danger), never decoration.
-
-**Themes:** both light and dark shipped (toggle + system pref).
-
-**Navigation:** collapsible icon **rail** on desktop (toggle button at top
-expands it to a labelled sidebar; user avatar at bottom) + fixed **bottom tab
-bar** on mobile. No horizontal top nav.
-
-**Motion** — part of the feature, never a later polish pass: every UI change
-ships the transitions of what it adds.
-
-- What moves: anything that appears, disappears, expands or collapses
-  (sections, modals, menus, toasts), and every state change a pointer or a key
-  causes (hover, focus, pressed, selected, a chevron turning).
-- Character: warm and lively, never loud, like the light of a projector
-  coming up — fades, short slides, a slight scale (never below 0.95), colour
-  and brightness shifts. A small playful touch is welcome where it rewards
-  the user (a card lifting under the cursor, a badge or a level arriving, a
-  count rolling up): a light overshoot of a few pixels or a few percent that
-  settles at once. What stays out is the loud: big or repeated bounces,
-  elastic wobble, spinning or shaking icons, long travel across the screen,
-  anything still moving once attention has moved on, and anything that slows
-  down an action repeated many times in a row (marking episodes, scrolling).
-- Timing: ~150 ms for hover, press and colour; 180–250 ms for entering,
-  leaving, expanding; ease-out in, ease-in out. Nothing past 300 ms except a
-  deliberate one-off moment (a level reached, a count-up), and those stay
-  under 500 ms.
-- How: CSS transitions (`transition-colors`, `transition-transform`,
-  `duration-150`/`200`) for state changes; Svelte's `fade`/`slide`/`scale` for
-  what enters or leaves the DOM. Animate opacity, transform, colour and
-  filter — not layout, so nothing around the movement shifts (Svelte's
-  `slide` is the one exception, for unfolding content).
-- Pressed, on touch: a phone has no hover, so whatever is tapped must answer
-  the finger. Anything tappable without a pressed state of its own dims to
-  70 % while pressed (`app.css`, base layer); a component that wants better
-  (a scale, a fill) gives itself an `active:` utility, which opts it out.
-- Reduced motion: Svelte transitions take their duration from
-  `prefersReducedMotion()` (`#lib/ui/motion`, `duration: reduced ? 0 : 200`), and
-  spatial CSS ones (transform) add `motion-reduce:transition-none`. Colour
-  fades may stay.
-
-Implementation: Tailwind v4 (`@tailwindcss/vite`), semantic light/dark tokens
-in `src/app.css`, shared component classes (`.btn`, `.input`, `.card`,
-`.chip`, `.timecode`).

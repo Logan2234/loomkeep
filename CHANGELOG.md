@@ -4,12 +4,13 @@ All notable changes to this project are documented here, one section per
 version. The roadmap lives on
 [feedback.loomkeep.app/roadmap](https://feedback.loomkeep.app/roadmap). The
 `version` field in `package.json` (root + every `apps/*`/`packages/*`, kept
-in lockstep) is the record of where the app stands; the only tagged releases
-are the Android app's (`android-v<version>`). See `CLAUDE.md` → Pull requests
-for the versioning rule.
+in lockstep) is the record of where the app stands. Since 1.12.0, each
+version is also a GitHub release (`v<version>`), with its Docker images and
+Android app. See `CLAUDE.md` → Pull requests for the versioning rule.
 
-This file is updated on each version bump; it does not reconstruct the
-history from before it was started.
+Each pull request adds its changes under `[Unreleased]`, which a version bump
+turns into that version's section; the history from before this file was
+started is not reconstructed.
 
 ## [Unreleased]
 
@@ -18,7 +19,7 @@ history from before it was started.
 - Unleash is no longer used. Before upgrading, remove
   `docker/docker-compose.unleash.yml` from `COMPOSE_FILE`; then delete the
   `UNLEASH_*` and `PUBLIC_UNLEASH_*` variables and the `flags.` DNS record.
-  Paste the emails of your `ui-v2` flag into Admin › Feature flags. The
+  The `ui-v2` flag has no replacement: the new interface is everyone's. The
   `unleash` database is no longer backed up offsite: drop it when you're done.
 - A start with pending migrations now dumps the database first, into the
   backups volume: keep room there. If the dump fails, the API stops before
@@ -33,19 +34,65 @@ history from before it was started.
 - A malformed `SMTP_FROM` is now refused instead of repaired, and no email
   leaves: check that yours is `noreply@example.com` or
   `Loomkeep <noreply@example.com>`, without quotes around the whole value.
+- `GET /api/media/entries/{id}/episodes`, which the app stopped using, is
+  removed: read `GET /api/media/{type}/{sourceId}` instead, which has the same
+  seasons and watch counts. The `legacyIncomplete` field of readings and
+  playthroughs, which nothing showed, is dropped with its columns.
 - The Android app needs Android 8.0: on Android 7, keep the version you have or
   use Loomkeep in the browser.
 
 ### Other changes
 
+- In English, the Ghost privacy mode is called by that name everywhere.
+- A review card in a conversation that someone other than its author passed on
+  now shows only to people who may see that review.
+- A new interface, for everyone: the posters give the light and the colour, one
+  colour, icon and name per domain, a quieter menu, redrawn pages, settings,
+  administration and emails.
+- Marking an episode as watched shows at once, without waiting for the server;
+  if saving fails, the tick is taken back and a message says why.
+- Episodes are written the same way across the app: "S1 E3" where room is
+  short, instead of three different forms.
+- Framing a profile photo: zoom buttons, and a line that says to drag it.
+- On a phone, a film's, a series' or a game's page shows its poster again, beside
+  the title: a tapped card flies to it, and it opens the pictures.
+- The picture shown when a link to Loomkeep is shared, and the ones offered
+  when installing it from the browser, show the new interface.
+- Film, series and game genres are in your language on the stats page and on a
+  work's page. On a phone, the viewing-hours charts fit the screen, and a tap on
+  the map of countries shows its figures.
+- The calendar names shows and episodes in your language when a translation
+  exists, as the rest of the app does.
+- One logo everywhere, the one the app already wears: browser tab, installed
+  app, Android icon, launch screen, notifications and widgets, docs and shared
+  links.
+- The keyboard's focus ring is no longer cut off on tabs, seasons, the legal
+  pages' menu and a list's filters.
+- On a phone, the alerts and messages button is larger, stays in sight while
+  scrolling, and shows a bubble instead of the bell when a message came in last.
+- When a catalog is down, the page of a game, a book, an album or a podcast
+  already known to the instance no longer says that it won't open above its own
+  content: one line says the catalog is unavailable.
+- `DELETE /api/books/reading-goal/{year}` removes a year's reading goal.
+- An import tells the titles the catalogue didn't answer for from the ones it
+  doesn't have, and offers to analyze again instead of matching them by hand.
+- Admin › Users › Invitations says when each invitation was last emailed.
 - In the administration, an account's page says how many reviews, comments,
   follows, lists and reports it has before you open them, and names its devices
   ("Chrome on Linux"). The newsletter page no longer filters by date.
-- Admin › Feature flags: a new page to choose which accounts get the new
-  interface.
+- The density setting, and the system's font size in the Android app, now reach
+  every text.
+- Quick links on the home can also lead to Messages, Notifications, your
+  sagas, imports, exports and the main settings; the calendar is offered to
+  whoever follows only games.
+- The administration keeps itself up to date: Jobs, Statistics, Reports and
+  Security no longer need a refresh button. Services has "Test again".
+- In Admin › Users, a click anywhere on a row opens the account.
 - Emails and notifications no longer say "we": they read right whoever hosts the
   instance.
 - A disabled button, chip or tab no longer lights up under the pointer.
+- Changing tab on a phone no longer blinks, and a tooltip no longer moves when
+  clicked.
 - Figures in statistics and administration sit on their own tiles, with a
   chevron on those that open a page. A service only unfolds when it has more to
   say, and the home page's glow no longer spills over the announcement.
@@ -59,8 +106,8 @@ history from before it was started.
   pushes the navigation down. It is also easier to read, and shorter on a phone.
 - Private notes and session notes understand Markdown: headings (`#` to
   `###`), lists, quotes, separators, named links, bold… with a small toolbar,
-  shown formatted as you write, and emoji by their code (`:fire`). On the new
-  interface, a long note unfolds in place and its boxes (`- [ ]`) tick there.
+  shown formatted as you write, and emoji by their code (`:fire`). A long note
+  unfolds in place and its boxes (`- [ ]`) tick there.
 - A backslash writes a marker as it is, `\*`, in messages, comments and notes.
 - Your profile opens its lists at the first one, no longer at the end of the
   strip.

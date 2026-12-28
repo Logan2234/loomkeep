@@ -1,7 +1,7 @@
 import type { Locale } from "@loomkeep/shared/catalog";
 import { ErrorCode, LEGAL_VERSION } from "@loomkeep/shared/catalog";
 import type { ListenService, MfaMethod } from "@loomkeep/shared/contracts";
-import { OTP_CODE_LENGTH, RealtimeEvent } from "@loomkeep/shared/contracts";
+import { RealtimeEvent } from "@loomkeep/shared/contracts";
 import { NotificationType } from "@loomkeep/shared/enums";
 import { deviceLabel, profilePath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
@@ -14,11 +14,7 @@ import * as bcrypt from "bcryptjs";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { ApiKeysService } from "../api-keys/api-keys.service";
 import { AppException } from "../common/app.exception";
-import {
-  randomNumericCode,
-  randomToken,
-  sha256Hex,
-} from "../common/crypto.util";
+import { randomOtpCode, randomToken, sha256Hex } from "../common/crypto.util";
 import { DAY_MS, utcDateKey } from "../common/date.util";
 import { normalizeEmail } from "../common/email.util";
 import { HibpService } from "../common/hibp.service";
@@ -29,7 +25,6 @@ import {
 import { primaryWebOrigin } from "../common/web-origin.util";
 import { EventsGateway } from "../events/events.gateway";
 import {
-  hasUiV2,
   instanceSetting,
   isHostedConfig,
   selfHostSetting,
@@ -513,7 +508,7 @@ export class AuthService {
     let emailCodeExpiresAt: Date | undefined;
 
     if (factors.email && !factors.totp && !webauthnAllowed) {
-      const code = randomNumericCode(OTP_CODE_LENGTH);
+      const code = randomOtpCode();
       emailCodeHash = sha256Hex(code);
       emailCodeExpiresAt = new Date(
         Date.now() + MFA_EMAIL_CODE_TTL_MINUTES * 60_000,
@@ -568,7 +563,7 @@ export class AuthService {
       );
     }
 
-    const code = randomNumericCode(OTP_CODE_LENGTH);
+    const code = randomOtpCode();
     await this.prisma.mfaLoginChallenge.update({
       where: { id: challenge.id },
       data: {
@@ -1497,6 +1492,5 @@ export function toUserDto(user: UserForDto): UserResponseDto {
     homeLayout: readHomeLayout(prefs.homeLayout),
     homePhoneLayout: readHomePhoneLayout(prefs.homePhoneLayout),
     deletionScheduledFor: user.deletionScheduledFor?.toISOString() ?? null,
-    uiV2: hasUiV2(user.email),
   };
 }

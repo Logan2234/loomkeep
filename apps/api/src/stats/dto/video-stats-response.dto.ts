@@ -35,8 +35,6 @@ export class VideoStatsResponseDto {
   /** Episode viewings, rewatches included, specials excluded. */
   episodesWatched!: number;
 
-  /** Distinct episodes among `episodesWatched` — the difference is rewatches. */
-  uniqueEpisodesWatched!: number;
   seasonsCompleted!: number;
 
   /** Movie/series/anime split, by count and by minutes (for a count↔time toggle). */

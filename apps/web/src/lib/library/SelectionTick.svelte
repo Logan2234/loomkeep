@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The round tick a poster wears while selecting, in the V2.
+  // The round tick a poster wears while selecting.
   import { backOut } from "svelte/easing";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { fade, scale } from "svelte/transition";

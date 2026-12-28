@@ -10,7 +10,7 @@ import { CsvImportSource } from "./csv.source";
 
 const progress: ProgressReporter = { setTotal: () => {}, tick: () => {} };
 
-function setup() {
+function setup({ tmdb = {}, domains = ["GAMES", "MUSIC", "BOOKS"] } = {}) {
   const prisma = {
     review: { findUnique: vi.fn().mockResolvedValue(null) },
     list: { findMany: vi.fn().mockResolvedValue([]) },
@@ -40,12 +40,10 @@ function setup() {
       matches: new Map([["9780441172719", dune]]),
       failedIsbns: [],
     }),
-    resolve: vi.fn(),
-    providerFor: () => ({
-      getStoredDetails: vi
-        .fn()
-        .mockResolvedValue({ summary: dune, editionKey: null, pageCount: 600 }),
-    }),
+    firstMatch: vi.fn(),
+    getStoredDetails: vi
+      .fn()
+      .mockResolvedValue({ summary: dune, editionKey: null, pageCount: 600 }),
     persistDetails: vi.fn().mockResolvedValue({ id: "book-1" }),
   };
   const igdb = {
@@ -80,7 +78,6 @@ function setup() {
         artists: ["Radiohead"],
       },
     ]),
-    providerFor: vi.fn(),
     upsertFromSource: vi.fn().mockResolvedValue({ id: "album-1" }),
   };
   const gameItems = {
@@ -100,13 +97,14 @@ function setup() {
     bookItems as never,
     gameItems as never,
     igdb as never,
-    {} as never,
+    tmdb as never,
     musicItems as never,
+    {} as never,
     new ImportReviewWriter(prisma as never, reviews as never, reviews as never),
     new ImportListWriter(prisma as never, lists as never, lists as never),
     { allowsAdultContent: vi.fn().mockResolvedValue(false) } as never,
     {
-      getEnabledDomains: vi.fn().mockResolvedValue(["GAMES", "MUSIC", "BOOKS"]),
+      getEnabledDomains: vi.fn().mockResolvedValue(domains),
     } as never,
   );
   return { source, prisma, igdb, gameItems, musicItems, reviews, lists };
@@ -139,6 +137,25 @@ describe("CsvImportSource", () => {
     });
     expect(musicItems.search).toHaveBeenCalledWith("Kid A Radiohead");
     expect(plan.lists).toEqual([{ name: "Best of", itemCount: 2 }]);
+  });
+
+  it("flags a series TMDB didn't answer for", async () => {
+    const { source } = setup({
+      tmdb: { search: vi.fn().mockRejectedValue(new Error("TMDB down")) },
+      domains: ["MEDIA"],
+    });
+
+    const plan = await source.buildPlan(
+      "u1",
+      parseImportCsv("type,title,status\nseries,Severance,completed"),
+      progress,
+    );
+
+    expect(plan.counts).toMatchObject({ matched: 0, apiErrors: 1 });
+    expect(plan.groups[0].items[0]).toMatchObject({
+      title: "Severance",
+      apiError: true,
+    });
   });
 
   it("writes them with status, dates, note, rating and review, then their list", async () => {

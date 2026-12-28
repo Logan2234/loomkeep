@@ -46,12 +46,10 @@ async function pasteCode(
   user: ReturnType<typeof userEvent.setup>,
   code: string,
 ) {
-  const dialog = screen.getByRole("dialog");
-  await user.click(
-    within(dialog).getByRole("textbox", { name: m.common_code() }),
-  );
+  const boxes = await screen.findAllByRole("textbox");
+  expect(boxes).toHaveLength(6);
+  await user.click(boxes[0]);
   await user.paste(code);
-  return dialog;
 }
 
 describe("TOTP setup confirmation code", () => {
@@ -77,15 +75,8 @@ describe("TOTP setup confirmation code", () => {
     await user.click(
       await screen.findByRole("switch", { name: m.auth_mfa_totp_label() }),
     );
-    const next = await screen.findByRole("button", { name: m.common_next() });
-    await waitFor(() =>
-      expect((next as HTMLButtonElement).disabled).toBe(false),
-    );
-    await user.click(next);
-    const dialog = await pasteCode(user, pasted);
-    await user.click(
-      within(dialog).getByRole("button", { name: m.common_enable() }),
-    );
+    await screen.findByText("JBSW Y3DP EHPK 3PXP");
+    await pasteCode(user, pasted);
 
     await waitFor(() => expect(sentCode).toBe("123456"));
   });
@@ -124,10 +115,7 @@ describe("email change confirmation code", () => {
     );
 
     await screen.findByText(m.settings_confirmation_sent(), { exact: false });
-    const dialog = await pasteCode(user, pasted);
-    await user.click(
-      within(dialog).getByRole("button", { name: m.common_confirm() }),
-    );
+    await pasteCode(user, pasted);
 
     await waitFor(() => expect(sentCode).toBe("123456"));
   });

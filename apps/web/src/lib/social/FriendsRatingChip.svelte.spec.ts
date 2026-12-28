@@ -44,7 +44,7 @@ describe("FriendsRatingChip", () => {
     const chip = await screen.findByRole("img", {
       name: m.work_friends_rating_label_many({ rating: "8.3", count: 2 }),
     });
-    expect(chip.textContent).toContain(m.common_friends());
+    expect(chip.textContent).toContain(m.work_friends_count_many({ count: 2 }));
   });
 
   it("stays out of the way when no friend left a readable rating", async () => {

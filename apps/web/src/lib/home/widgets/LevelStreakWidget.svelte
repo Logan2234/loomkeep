@@ -5,14 +5,12 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
-  import ProgressBar from "#lib/ui/ProgressBar.svelte";
   import type { ProfileActivityStatsDto } from "#lib/api/generated/contracts.js";
   import StreakBadge from "#lib/gamification/StreakBadge.svelte";
   import StreakWeek from "#lib/gamification/StreakWeek.svelte";
   import XpGain from "#lib/gamification/XpGain.svelte";
   import { useXpGain } from "#lib/gamification/xp-gain.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -21,8 +19,6 @@
   let { size }: { size: BoxSize } = $props();
 
   const def = HOME_WIDGETS.levelStreak;
-  // At 3 columns the "next level in…" half of the line doesn't fit.
-  const roomy = $derived(bodyOf(size).width >= 280);
 
   const level = useLevelProgress(() => !!auth.user);
   // The profile's level card is too tall for a 3-row widget: the same
@@ -49,7 +45,7 @@
     days={activity.streakDays}
     securedToday={activity.streakSecuredToday}
     isSelf
-    spelled={isUiV2()}
+    spelled={true}
     trackKey={auth.user ? `streak:${auth.user.id}` : undefined} />
 {/snippet}
 
@@ -90,7 +86,7 @@
   {/if}
 {/snippet}
 
-{#if isUiV2() && untitled && progress}
+{#if untitled && progress}
   <a
     href="/app/profile"
     title={def.title()}
@@ -114,7 +110,7 @@
         <div class="skeleton h-6 w-1/3 rounded"></div>
         <div class="skeleton h-2 w-full rounded"></div>
       </div>
-    {:else if progress && isUiV2()}
+    {:else if progress}
       <div class="flex h-full flex-col justify-between gap-3">
         <div class="flex items-center gap-4">
           {@render medal(68)}
@@ -122,7 +118,7 @@
             <p class="font-display text-xl leading-6 font-bold">
               {m.gamification_level({ level: progress.level })}
             </p>
-            <p class="text-soft text-[14.5px]">
+            <p class="text-soft text-[0.90625rem]">
               {m.home_level_before({
                 xp: progress.xpToNext,
                 level: progress.level + 1,
@@ -142,36 +138,8 @@
           {/if}
         </div>
       </div>
-    {:else if progress}
-      <div class="flex h-full flex-col justify-center gap-2">
-        <div class="flex items-center justify-between gap-2">
-          <p class="font-display text-xl font-extrabold">
-            {m.common_level()}
-            <span class="text-accent">{progress.level}</span>
-          </p>
-          {#if activity}
-            {@render streak(activity)}
-          {/if}
-        </div>
-        <ProgressBar
-          value={level.share * 100}
-          label={m.common_progress()}
-          height="h-2" />
-        <p class="timecode text-micro truncate">
-          {roomy
-            ? m.gamification_level_progress({
-                xpInLevel: progress.xpInLevel,
-                xpForLevel: level.span,
-                xpToNext: progress.xpToNext,
-              })
-            : m.gamification_level_xp({
-                xpInLevel: progress.xpInLevel,
-                xpForLevel: level.span,
-              })}
-        </p>
-      </div>
     {:else}
-      <div class="v2:items-start flex h-full items-center">
+      <div class="flex h-full items-start">
         <EmptyState compact art="trophy">
           {m.gamification_level_streak_empty()}
         </EmptyState>

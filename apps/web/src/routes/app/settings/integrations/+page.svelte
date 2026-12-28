@@ -112,7 +112,7 @@
     id="api-keys"
     use:flashAnchor={{ anchor: "api-keys", hash: page.url.hash }}
     class="flex flex-col gap-3 rounded-lg">
-    <h2 class="font-display v2:text-xl text-lg font-bold">
+    <h2 class="font-display text-xl font-bold">
       {m.settings_api_keys_title()}
     </h2>
     <Banner variant="info">
@@ -177,8 +177,8 @@
       </div>
     {/if}
 
-    <div class="v2:mt-6 mt-3 flex flex-col gap-2">
-      <h3 class="v2:text-base text-sm font-semibold">
+    <div class="mt-6 flex flex-col gap-2">
+      <h3 class="text-base font-semibold">
         {m.settings_api_keys_recipes_title()}
         <span class="text-dim font-normal">
           · {m.settings_api_keys_recipes_hint()}
@@ -208,9 +208,8 @@
   <section
     id="subscription-links"
     use:flashAnchor={{ anchor: "subscription-links", hash: page.url.hash }}
-    class="v2:mt-10 mt-8 flex flex-col gap-3 rounded-lg">
-    <h2
-      class="font-display v2:text-xl flex items-center gap-2 text-lg font-bold">
+    class="mt-10 flex flex-col gap-3 rounded-lg">
+    <h2 class="font-display flex items-center gap-2 text-xl font-bold">
       {m.settings_subscription_links_title()}
       {#if eeLock.locked}
         <PremiumLockBadge />
@@ -223,9 +222,7 @@
       {#each links as link (link.id)}
         <div class="flex items-center gap-4 px-4 py-3">
           <span class="setting-mark">
-            <Icon
-              name={link.icon}
-              class="text-dim v2:block v2:text-soft hidden h-5 w-5 shrink-0 sm:block" />
+            <Icon name={link.icon} class="text-soft block h-5 w-5 shrink-0" />
           </span>
           <div class="min-w-0 flex-1">
             <p class="flex items-center gap-2 font-semibold">
@@ -271,6 +268,7 @@
     title={expired
       ? m.settings_api_keys_delete_title({ name: revoking.name })
       : m.settings_api_keys_revoke_title({ name: revoking.name })}
+    icon="key"
     message={expired
       ? m.settings_api_keys_delete_body()
       : m.settings_api_keys_revoke_body()}
@@ -286,6 +284,7 @@
 {#if revokingAll}
   <ConfirmationModal
     title={m.settings_api_keys_revoke_all_title()}
+    icon="key"
     message={m.settings_api_keys_revoke_all_body()}
     confirmLabel={m.settings_api_keys_revoke_all()}
     danger

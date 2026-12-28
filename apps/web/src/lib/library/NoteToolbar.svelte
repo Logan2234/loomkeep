@@ -50,7 +50,7 @@
   ];
 
   const BUTTON =
-    "grid h-8 min-w-8 place-items-center rounded-md px-1 text-xs font-bold transition-[background-color,color,scale] duration-150 active:scale-95 motion-reduce:transition-none v2:h-9 v2:max-w-11 v2:min-w-0 v2:flex-1 v2:basis-0 v2:rounded-lg v2:text-sm";
+    "grid place-items-center px-1 font-bold transition-[background-color,color,scale] duration-150 active:scale-95 motion-reduce:transition-none h-9 max-w-11 min-w-0 flex-1 basis-0 rounded-lg text-sm";
 </script>
 
 <!-- A press keeps the field focused, and the phone's keyboard open. -->
@@ -58,7 +58,7 @@
   role="toolbar"
   tabindex="-1"
   aria-label={m.chat_formatting()}
-  class="border-border v2:py-1.5 flex flex-wrap items-center gap-0.5 border-t p-1"
+  class="border-border flex flex-wrap items-center gap-0.5 border-t p-1 py-1.5"
   onmousedown={(event) => event.preventDefault()}>
   {#each BLOCKS as item (item.block)}
     {@const pressed = block === item.block}

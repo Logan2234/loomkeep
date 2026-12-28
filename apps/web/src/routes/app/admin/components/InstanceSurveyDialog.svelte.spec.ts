@@ -38,6 +38,17 @@ beforeEach(() => {
   dismissed = 0;
 });
 
+/** From the first step to the last, where the e-mail is asked and it is sent. */
+async function toLastStep(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: m.common_next() }));
+  await user.click(
+    await screen.findByRole("button", { name: m.common_next() }),
+  );
+  return screen.findByRole<HTMLButtonElement>("button", {
+    name: m.common_send(),
+  });
+}
+
 describe("InstanceSurveyDialog", () => {
   it("comes up by itself once the wait is over, and records that it did", async () => {
     serve("modal");
@@ -70,22 +81,27 @@ describe("InstanceSurveyDialog", () => {
     renderWithQuery(InstanceSurveyDialog, {});
     await screen.findByRole("dialog");
 
-    const send = screen.getByRole("button", { name: m.common_send() });
-    expect((send as HTMLButtonElement).disabled).toBe(true);
-
+    const send = await toLastStep(user);
+    expect(send.disabled).toBe(true);
     await user.type(
       screen.getByLabelText(m.admin_survey_q_email()),
       "me@example.com",
     );
-    expect((send as HTMLButtonElement).disabled).toBe(true);
+    expect(send.disabled).toBe(true);
+    for (let step = 0; step < 2; step++)
+      await user.click(
+        await screen.findByRole("button", { name: m.common_back() }),
+      );
 
     await user.click(
-      screen.getByRole("button", { name: m.admin_survey_audience_family() }),
+      await screen.findByRole("button", {
+        name: m.admin_survey_audience_family(),
+      }),
     );
     await user.click(screen.getByRole("button", { name: m.common_Books() }));
     await user.click(screen.getByRole("button", { name: m.common_Music() }));
     await user.click(screen.getByRole("button", { name: m.common_Music() }));
-    await user.click(send);
+    await user.click(await toLastStep(user));
 
     await waitFor(() =>
       expect(sent).toEqual({
@@ -109,9 +125,7 @@ describe("InstanceSurveyDialog", () => {
     await user.click(
       screen.getByRole("button", { name: m.admin_survey_hosting_nas() }),
     );
-    const send = screen.getByRole("button", {
-      name: m.common_send(),
-    }) as HTMLButtonElement;
+    const send = await toLastStep(user);
     expect(send.disabled).toBe(false);
 
     await user.type(screen.getByLabelText(m.admin_survey_q_email()), "me@");
@@ -147,6 +161,7 @@ describe("InstanceSurveyDialog", () => {
     await user.click(
       screen.getByRole("button", { name: m.admin_survey_hosting_nas() }),
     );
+    await toLastStep(user);
     await user.click(
       screen.getByRole("button", { name: m.admin_survey_sent_toggle() }),
     );
@@ -154,5 +169,30 @@ describe("InstanceSurveyDialog", () => {
     expect(screen.getByText(m.admin_survey_line_version())).toBeTruthy();
     expect(screen.getByText(m.common_language())).toBeTruthy();
     expect(screen.getByText(m.admin_survey_line_hosting())).toBeTruthy();
+  });
+
+  it("asks in three steps and keeps the answers of each", async () => {
+    serve("modal");
+    const user = userEvent.setup();
+    renderWithQuery(InstanceSurveyDialog, {});
+    await screen.findByRole("dialog");
+
+    await user.click(
+      screen.getByRole("button", { name: m.admin_survey_audience_family() }),
+    );
+    expect(screen.queryByRole("button", { name: m.common_send() })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: m.common_next() }));
+    await user.click(
+      await screen.findByRole("button", { name: m.admin_survey_reason_free() }),
+    );
+    await user.click(screen.getByRole("button", { name: m.common_next() }));
+    await user.click(
+      await screen.findByRole("button", { name: m.common_send() }),
+    );
+
+    await waitFor(() =>
+      expect(sent).toEqual({ audience: "FAMILY", reasons: ["FREE"] }),
+    );
   });
 });

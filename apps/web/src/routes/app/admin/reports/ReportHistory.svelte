@@ -109,7 +109,7 @@
                     : 'bg-dim'}"></span>
                 {REPORT_STATUS_LABELS[report.status]}
               </span>
-              <span class="text-soft truncate text-[15px] max-md:pl-5.5">
+              <span class="text-soft truncate text-[0.9375rem] max-md:pl-5.5">
                 {report.targetOwner
                   ? m.admin_reports_handled_line({
                       target: REPORT_TARGET_LABELS[report.targetType],
@@ -117,13 +117,14 @@
                     })
                   : REPORT_TARGET_LABELS[report.targetType]}
               </span>
-              <span class="text-soft truncate text-[15px] max-md:pl-5.5">
+              <span class="text-soft truncate text-[0.9375rem] max-md:pl-5.5">
                 {m.admin_reports_reported_by()}
                 {report.reporter
                   ? `@${report.reporter.username}`
                   : m.admin_reports_deleted_user()}
               </span>
-              <span class="text-dim text-[15px] max-md:pl-5.5 md:text-right">
+              <span
+                class="text-dim text-[0.9375rem] max-md:pl-5.5 md:text-right">
                 {formatDate(
                   report.resolvedAt ?? report.createdAt,
                   DATE_MEDIUM_OPTIONS,

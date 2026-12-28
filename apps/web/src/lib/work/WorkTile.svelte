@@ -14,7 +14,7 @@
   import StatusLine from "./StatusLine.svelte";
   import type { WorkStatus } from "./work-status";
 
-  // A work of the catalogue on a V2 page: its cover without a frame, where the
+  // A work of the catalogue on a page: its cover without a frame, where the
   // viewer stands in words, and a button to add it when they don't have it.
   let {
     href,

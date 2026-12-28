@@ -196,7 +196,6 @@ describe("message catalogs", () => {
 
       for (const key of [
         "common_links",
-        "common_detail",
         "common_lists",
         "common_view_all",
         "common_copy_link",
@@ -204,7 +203,6 @@ describe("message catalogs", () => {
         "common_learn_more",
         "common_type",
         "common_visibility",
-        "common_action",
         "common_more_actions",
         "common_albums",
         "common_domain",

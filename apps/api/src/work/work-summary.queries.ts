@@ -24,6 +24,16 @@ export interface WorkSummary {
   episodeNumber?: number;
 }
 
+/** The ids of the targets of one type, each once. */
+export const targetIds = (
+  targets: readonly WorkTargetRef[],
+  type: string,
+): string[] => [
+  ...new Set(
+    targets.filter((t) => t.targetType === type).map((t) => t.targetId),
+  ),
+];
+
 export const targetKey = ({ targetType, targetId }: WorkTargetRef): string =>
   `${targetType}:${targetId}`;
 
@@ -42,11 +52,7 @@ export async function resolveWorkSummaries(
   prisma: PrismaService,
   targets: WorkTargetRef[],
 ): Promise<Map<string, WorkSummary>> {
-  const idsOf = (type: WorkTargetType) => [
-    ...new Set(
-      targets.filter((t) => t.targetType === type).map((t) => t.targetId),
-    ),
-  ];
+  const idsOf = (type: WorkTargetType) => targetIds(targets, type);
   const summaries = new Map<string, WorkSummary>();
 
   const add = (

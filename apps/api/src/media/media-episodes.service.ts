@@ -5,7 +5,6 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { EpisodeWatch, Prisma } from "@prisma/client";
 import { lockFor } from "../common/advisory-lock.util";
 import { AppException } from "../common/app.exception";
-import { utcDateKey } from "../common/date.util";
 import {
   isSeasonComplete,
   isSeriesComplete,
@@ -14,7 +13,6 @@ import { PrismaService } from "../prisma/prisma.service";
 import { WatchEpisodeDto } from "./dto/watch-episode.dto";
 
 import { isAired } from "./airing-status.util";
-import type { EntryEpisodesResponseResponseDto } from "./dto/entry-episodes-response.dto";
 import type { EpisodeWatchResponseDto } from "./dto/episode-watch-response.dto";
 import type {
   EpisodeWatchRestoreBodyDto,
@@ -176,40 +174,6 @@ export class MediaEpisodesService {
         new SeasonFinishedEvent(userId, mediaItemId, season.number),
       );
     }
-  }
-
-  /** Persisted seasons/episodes of an entry's media, with the user's watch counts. */
-  async getEntryEpisodes(
-    userId: string,
-    entryId: string,
-  ): Promise<EntryEpisodesResponseResponseDto> {
-    const entry = await this.progress.assertEntryOwnership(userId, entryId);
-
-    const seasons = await this.prisma.season.findMany({
-      where: { mediaItemId: entry.mediaItemId },
-      orderBy: { number: "asc" },
-      include: {
-        episodes: {
-          orderBy: { number: "asc" },
-          include: { watches: { where: { userId }, select: { id: true } } },
-        },
-      },
-    });
-
-    return {
-      seasons: seasons.map((season) => ({
-        id: season.id,
-        number: season.number,
-        title: season.title,
-        episodes: season.episodes.map((episode) => ({
-          id: episode.id,
-          number: episode.number,
-          title: episode.title,
-          airDate: episode.airDate ? utcDateKey(episode.airDate) : null,
-          watchCount: episode.watches.length,
-        })),
-      })),
-    };
   }
 
   async watchEpisode(

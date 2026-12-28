@@ -5,7 +5,6 @@
   import Icon from "#lib/ui/Icon.svelte";
   import { readStorage, writeStorage } from "#lib/ui/local-storage.js";
   import type { Snippet } from "svelte";
-  import EarlyAccessBadge from "./EarlyAccessBadge.svelte";
 
   // A domain's "early access" notice: says once what is missing, then stays
   // out of the way once closed (per device).
@@ -30,7 +29,6 @@
   <Banner variant="neutral" class={cls}>
     <div class="flex items-start gap-3">
       <p class="min-w-0 flex-1">
-        <EarlyAccessBadge class="v2:hidden mr-1.5" />
         {@render children()}
       </p>
       <button

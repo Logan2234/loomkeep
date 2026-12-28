@@ -1,15 +1,12 @@
 <script lang="ts">
   import DateRangeField from "#lib/ui/DateRangeField.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import type { Tone } from "#lib/ui/tone.js";
-  import Pill from "#lib/ui/Pill.svelte";
   import type { AdminImportRunDto } from "#lib/api/generated/contracts.js";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import AdminFilterBar from "../AdminFilterBar.svelte";
-  import Tooltip from "#lib/ui/Tooltip.svelte";
   import ImportDetailModal from "./ImportDetailModal.svelte";
   import {
     importRunFigures,
@@ -18,7 +15,6 @@
   import Banner from "#lib/ui/Banner.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { withSearchParams } from "#lib/shell/url-params.js";
   import OverviewFigure from "../OverviewFigure.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -32,9 +28,6 @@
   import Combobox from "#lib/ui/Combobox.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import KpiStrip from "#lib/stats/KpiStrip.svelte";
-  import RankBars from "#lib/stats/RankBars.svelte";
-  import SectionLabel from "#lib/stats/SectionLabel.svelte";
   import UserSelector from "#lib/social/UserSelector.svelte";
   import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
   import {
@@ -68,18 +61,13 @@
     FAILURE: m.common_failure(),
     RUNNING: m.admin_jobs_running(),
   };
-  const STATUS_TONES: Record<AdminImportStatus, Tone> = {
-    SUCCESS: "success",
-    FAILURE: "danger",
-    RUNNING: "accent",
-  };
 
   const STATUS_DOTS: Record<AdminImportStatus, string> = {
     SUCCESS: "bg-success",
     FAILURE: "bg-danger",
     RUNNING: "bg-btn",
   };
-  const v2 = isUiV2();
+
   let datesOpen = $state(false);
 
   const activeSource = $derived(page.url.searchParams.get("source") ?? "");
@@ -186,46 +174,8 @@
   }));
   const summary = $derived(summaryQuery.data);
 
-  const kpis = $derived(
-    summary
-      ? [
-          {
-            value: formatNumber(summary.total),
-            label: m.admin_imports_title(),
-          },
-          {
-            value: formatNumber(summary.success),
-            label: m.admin_successful_plural(),
-          },
-          {
-            value: formatNumber(summary.failure),
-            label: m.admin_failures(),
-            alert: summary.failure > 0,
-          },
-          {
-            value:
-              summary.successPercent === null
-                ? m.admin_metric_no_sample()
-                : String(summary.successPercent),
-            unit: summary.successPercent === null ? undefined : "%",
-            label: m.admin_success_rate(),
-          },
-        ]
-      : [],
-  );
-
-  const sourceBars = $derived(
-    (summary?.bySource ?? []).map((s) => ({
-      label: importSourceLabel(s.sourceId),
-      value: s.items,
-      display: m.admin_imports_item_count({ count: formatNumber(s.items) }),
-      badge: { text: m.admin_imports_run_count({ count: s.runs }) },
-    })),
-  );
-
   function outcome(run: AdminImportRunDto): string {
-    if (run.status === "FAILURE")
-      return run.error ?? (v2 ? m.common_failure() : "");
+    if (run.status === "FAILURE") return run.error ?? m.common_failure();
     if (run.status === "RUNNING") {
       if (run.phase === "analyze") return m.import_analyzing();
       return run.progress?.total
@@ -237,9 +187,7 @@
     }
     return (
       importRunFigures(run) ??
-      (v2
-        ? m.admin_user_import_items({ count: formatNumber(run.itemCount) })
-        : `${run.itemCount} ${m.admin_imports_items_suffix()}`)
+      m.admin_user_import_items({ count: formatNumber(run.itemCount) })
     );
   }
 
@@ -261,7 +209,7 @@
   {#if summaryQuery.error}<Banner variant="error" class="mb-4">
       {summaryQuery.error}
     </Banner>{/if}
-  {#if summary && v2}
+  {#if summary}
     {@const top = summary.bySource[0]}
     <div class="mb-9 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <OverviewFigure
@@ -292,14 +240,6 @@
           })} />
       {/if}
     </div>
-  {:else if summary}
-    <KpiStrip tiles={kpis} />
-    {#if sourceBars.length > 0}
-      <div class="card mb-5 p-4">
-        <SectionLabel label={m.admin_imports_by_source()} class="mb-3" />
-        <RankBars items={sourceBars} />
-      </div>
-    {/if}
   {:else if summaryQuery.loading}
     <div class="animate-pulse">
       <KpiStripSkeleton count={4} />
@@ -330,14 +270,14 @@
     <UserSelector
       value={accountId}
       onChange={(id) => changeFilters({ account: id })} />
-    {#if v2 && !layout.compact}
+    {#if !layout.compact}
       <DateRangeField
         {from}
         {to}
         emptyLabel={m.admin_all_dates()}
         onchange={(first, last) =>
           changeFilters({ from: first || null, to: last || null })} />
-    {:else if v2}
+    {:else}
       <button
         type="button"
         class="btn btn-ghost min-h-10.5 px-3.5 text-sm"
@@ -346,7 +286,7 @@
         {m.admin_all_dates()}
       </button>
     {/if}
-    {#if !v2 || (layout.compact && datesShown)}
+    {#if layout.compact && datesShown}
       <label class="text-dim flex items-center gap-2 text-sm">
         {m.admin_date_from()}<input
           class="input"
@@ -393,13 +333,13 @@
           {m.admin_filters_reset()}
         </button>{/if}
     </EmptyState>
-  {:else if v2}
+  {:else}
     <ul class="data-list">
       {#each runs as run (run.id)}
         <li
           class="border-border relative flex min-h-14 items-center gap-4 border-b py-2 last:border-b-0">
           <div
-            class="grid min-w-0 flex-1 items-center gap-x-4 text-[15px] md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.3fr)_5rem_7rem]">
+            class="grid min-w-0 flex-1 items-center gap-x-4 text-[0.9375rem] md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.3fr)_5rem_7rem]">
             <!-- The whole line opens the details; the account link sits above it. -->
             <button
               type="button"
@@ -444,59 +384,6 @@
             </span>
           </div>
           <Icon name="chevron-right" class="text-dim h-4 w-4 shrink-0" />
-        </li>
-      {/each}
-    </ul>
-
-    {#if runsQuery.hasNextPage}
-      <LoadMoreButton query={runsQuery} class="btn btn-ghost mt-4 w-full" />
-    {/if}
-  {:else}
-    <ul class="space-y-2">
-      {#each runs as run (run.id)}
-        <li class="card p-3.5">
-          <div class="flex flex-wrap items-center gap-2">
-            <Pill tone={STATUS_TONES[run.status]}>
-              {STATUS_LABELS[run.status]}
-            </Pill>
-            <span class="text-fg font-semibold">
-              {importSourceLabel(run.sourceId)}
-            </span><span class="text-dim text-sm">·&nbsp;</span>
-            {#if run.userId && run.identifier}
-              <a
-                href="/app/admin/users?q={encodeURIComponent(run.identifier)}"
-                class="ink-link text-dim hover:text-fg text-sm underline decoration-dotted underline-offset-4"
-                title={m.admin_view_account()}>
-                {run.identifier}
-              </a>
-            {:else if run.identifier}
-              <span class="text-dim text-sm">{run.identifier}</span>
-            {/if}
-            {#if run.overwrite}
-              <Tooltip text={m.admin_imports_overwrite_help()}>
-                <Pill tone="accent">
-                  {m.admin_imports_overwrite()}
-                </Pill>
-              </Tooltip>
-            {/if}
-            <span class="timecode ml-auto text-xs">
-              {formatDateTime(run.startedAt)}
-            </span>
-          </div>
-          <p class="text-dim mt-1.5 text-sm">
-            {outcome(run)}
-            <span class="timecode">· {durationLabel(run)}</span>
-          </p>
-          <button
-            class="btn btn-ghost btn-sm mt-3"
-            onclick={() => (selectedRun = run.id)}>
-            {m.admin_imports_details()}
-          </button>
-          {#if !run.userId}
-            <p class="text-dim mt-1 text-xs italic">
-              {m.admin_deleted_account()}
-            </p>
-          {/if}
         </li>
       {/each}
     </ul>

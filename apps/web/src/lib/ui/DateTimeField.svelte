@@ -1,7 +1,6 @@
 <script lang="ts">
   import { m } from "#lib/paraglide/messages.js";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Calendar from "./Calendar.svelte";
   import { datePlaceholder, type Day, today } from "./calendar";
   import DigitBoxes from "./DigitBoxes.svelte";
@@ -10,7 +9,7 @@
   import Icon from "./Icon.svelte";
 
   // A day and an hour, "2026-12-26T09:00" in the reader's own time. A phone
-  // keeps its wheel, and the V1 the browser's field.
+  // keeps its wheel.
   let {
     value = $bindable(""),
     label,
@@ -24,7 +23,7 @@
   } = $props();
 
   const DEFAULT_TIME = "09:00";
-  const native = $derived(!isUiV2() || layout.compact);
+  const native = $derived(layout.compact);
 
   const day = $derived(value.slice(0, 10));
   let time = $state((value.slice(11, 16) || DEFAULT_TIME).split(":"));

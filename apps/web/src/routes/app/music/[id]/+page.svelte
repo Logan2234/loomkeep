@@ -1,11 +1,4 @@
 <script lang="ts">
-  import AlertBell from "#lib/ui/AlertBell.svelte";
-  import WikipediaCredit from "#lib/work/WikipediaCredit.svelte";
-  import type { MusicEntryDto } from "#lib/api/generated/contracts.js";
-  import Icon from "#lib/ui/Icon.svelte";
-  import ClampedText from "#lib/ui/ClampedText.svelte";
-  import CreatorNames from "#lib/creators/CreatorNames.svelte";
-  import { layout } from "#lib/shell/layout.svelte.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
 
@@ -32,63 +25,31 @@
   import { keys } from "#lib/api/keys.js";
   import MusicDiscographySection from "./components/MusicDiscographySection.svelte";
   import MusicPage from "./components/MusicPage.svelte";
-  import TrackList from "./components/TrackList.svelte";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
-  import NoteField from "#lib/library/NoteField.svelte";
-  import OwnershipField from "#lib/library/OwnershipField.svelte";
-  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
-  import FriendsRatingChip from "#lib/social/FriendsRatingChip.svelte";
-  import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
-  import { appConfig } from "#lib/shell/config.svelte.js";
-  import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
-  import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
   import PageError from "#lib/ui/PageError.svelte";
+  import { landing } from "#lib/share/shared-poster.svelte.js";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
-  import DetailsCard from "#lib/work/DetailsCard.svelte";
-  import Poster from "#lib/work/Poster.svelte";
-  import ServiceLinks from "#lib/work/ServiceLinks.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { useQueryClient } from "@tanstack/svelte-query";
 
   import { musicWork } from "#lib/chat/work-search.js";
-  import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
-  import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
-  import { getStatusCorrections } from "#lib/library/status-corrections.js";
-  import { albumTypeLabel } from "#lib/constants/album-types.js";
-  import MusicListens from "#lib/music/MusicListens.svelte";
   import { createListenRemovals } from "#lib/music/listen-removals.svelte.js";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
-  import WorkActionBar from "#lib/work/WorkActionBar.svelte";
-  import WorkHero from "#lib/work/WorkHero.svelte";
-  import WorkTrackingFold from "#lib/work/WorkTrackingFold.svelte";
-  import Tooltip from "#lib/ui/Tooltip.svelte";
-  import { releaseDigestOff } from "#lib/work/release-alerts.js";
 
   import {
-    MUSIC_OWNERSHIP_SOURCES,
-    MUSIC_OWNERSHIP_STATUS_OPTIONS,
     ownershipSourceLabel,
     scannedDiscFormat,
   } from "#lib/constants/ownership-sources.js";
-  import {
-    MUSIC_STATUS_SEG_ACTIVE as SEG_ACTIVE,
-    MUSIC_STATUS_DESC as STATUS_DESC,
-    MUSIC_STATUS_META as STATUS_META,
-    MUSIC_STATUS_ORDER as STATUS_ORDER,
-  } from "#lib/constants/status-labels.js";
   import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { MONTH_YEAR_OPTIONS, formatDate, joinMeta } from "#lib/ui/format.js";
 
   // MusicBrainz is the only music source today; the web route carries just the id.
   const SOURCE = "musicbrainz";
 
-  let compact = $state(false);
   let lightboxOpen = $state(false);
   let lightboxIndex = $state(0);
 
@@ -185,9 +146,6 @@
   const entry = $derived(
     trackedEntry ? listenRemovals.apply(trackedEntry) : null,
   );
-  const reviewMeta = $derived(
-    detail ? joinMeta(detail.artists.join(", "), detail.year) : "",
-  );
 
   // Arrived from a scanned disc (MUS-70): offer to add it as owned, in its
   // format, unless the library already says how it's owned.
@@ -225,19 +183,6 @@
     errorToast: true,
   }));
 
-  // Precise release date, respecting the source's actual precision — a
-  // year-only date must not be shown as if it were "1 janvier".
-  const releaseDateLabel = $derived.by(() => {
-    if (!detail?.releaseDate) return null;
-    if (detail.releaseDatePrecision === "day") {
-      return formatDate(detail.releaseDate);
-    }
-    if (detail.releaseDatePrecision === "month") {
-      return formatDate(detail.releaseDate, MONTH_YEAR_OPTIONS);
-    }
-    return null;
-  });
-
   // The services the user listens on first, each group in display order.
   const listenLinks = $derived.by(() => {
     const mine = new Set(auth.user?.listenServices ?? []);
@@ -250,14 +195,6 @@
       ...links.filter((l) => !mine.has(l.service)),
     ];
   });
-
-  const hasMeta = $derived(
-    !!detail &&
-      (detail.externalLinks.length > 0 ||
-        detail.listenLinks.length > 0 ||
-        !!detail.label ||
-        !!detail.catalogNumber),
-  );
 
   // Front cover + any archived extras (back, booklet…), for one lightbox gallery.
   const galleryImages = $derived(
@@ -282,19 +219,8 @@
     lightboxOpen = true;
   }
 
-  function formatTotalDuration(ms: number): string {
-    const totalMinutes = Math.round(ms / 60000);
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-    return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
-  }
-
   const { addMut, patchMut, addReplayMut } = entryTracking;
 
-  // Like a game still to come (MUS-34): a reminder in place of the listens.
-  const upcoming = $derived(!!detail?.upcoming);
-  // With no release summary on, the reminder would change nothing.
-  const digestOff = $derived(releaseDigestOff());
   const releaseAlertsMut = createApiMutation(() => ({
     mutate: (enabled: boolean) =>
       updateMusicEntry(entry!.id, { releaseAlertsEnabled: enabled }),
@@ -341,11 +267,6 @@
     starredNow.set(recordingId, starred);
     starMut.mutate({ recordingId, title, starred });
   }
-
-  let statusEditorOpen = $state(false);
-  const statusCorrections = $derived(
-    entry ? getStatusCorrections(STATUS_ORDER, entry.status) : [],
-  );
 </script>
 
 <svelte:head>
@@ -358,17 +279,16 @@
 {#if error}
   <PageError
     message={error}
+    stale={!!detail}
     icon="music"
-    backHref="/app/music"
-    backLabel={m.common_Music()} />
+    backHref="/app/music" />
 {/if}
 
-{#if detail && isUiV2()}
+{#if detail && !landing.held}
   <MusicPage
     {detail}
     {entry}
     {saving}
-    {reviewMeta}
     {listenLinks}
     {wikipedia}
     {extraCoverImages}
@@ -402,388 +322,6 @@
       {/if}
     {/snippet}
   </MusicPage>
-{:else if detail}
-  <WorkHero
-    title={detail.title}
-    backdropUrl={null}
-    coverUrl={detail.coverUrl || null}
-    square
-    backHref="/app/music"
-    backLabel={m.common_Music()}
-    onEnlargeCover={() => openLightbox(detail?.coverUrl ?? null)}
-    onCompactChange={(value) => (compact = value)}>
-    {#snippet pills()}
-      <span
-        class="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur">
-        {detail.albumType ? albumTypeLabel(detail.albumType) : m.music_album()}
-      </span>
-      {#if upcoming}
-        <span
-          class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white backdrop-blur">
-          <Icon name="calendar" class="h-3.5 w-3.5" />{m.media_upcoming()}
-        </span>
-      {:else if entry}
-        <TrackingStatusBadge domain="MUSIC" status={entry.status} onImage />
-      {/if}
-    {/snippet}
-    {#if detail.artistRefs.length > 0}
-      <p class="font-display mt-1.5 font-semibold text-white/90">
-        <CreatorNames refs={detail.artistRefs} />
-      </p>
-    {:else if detail.artists.length > 0}
-      <p class="font-display mt-1.5 font-semibold text-white/90">
-        {detail.artists.join(", ")}
-      </p>
-    {/if}
-    {#if detail.disambiguation}
-      <p class="mt-0.5 text-sm text-white/70 italic">
-        {detail.disambiguation}
-      </p>
-    {/if}
-    <p class="timecode mt-1.5 text-sm text-white/80">
-      {#if releaseDateLabel}
-        {releaseDateLabel}
-      {:else if detail.year}
-        {detail.year}
-      {/if}
-      {#if detail.genres.length > 0}
-        {#if releaseDateLabel || detail.year}·{/if}
-        {detail.genres.slice(0, 3).join(", ")}
-      {/if}
-    </p>
-    {#if entry && !upcoming}
-      <div class="mt-2.5 flex flex-wrap gap-1.5">
-        <MyRatingBadge
-          targetType="MUSIC"
-          targetId={entry.album.id}
-          workTitle={detail.title}
-          workMeta={reviewMeta}
-          workImageUrl={detail.coverUrl}
-          overlay />
-        {#if appConfig.socialEnabled && detail.commentTargetId}
-          <FriendsRatingChip
-            targetType="MUSIC"
-            targetId={detail.commentTargetId}
-            overlay />
-        {/if}
-      </div>
-    {/if}
-  </WorkHero>
-
-  <WorkActionBar
-    tracked={!!entry}
-    status={entry ? STATUS_META[entry.status].label : undefined}
-    statusTone={entry?.status === "DROPPED"
-      ? "danger"
-      : entry?.status === "LISTENED"
-        ? "success"
-        : "accent"}
-    {compact}
-    title={detail.title}
-    {saving}
-    favorite={entry?.favorite}
-    listTarget={entry ? { type: "MUSIC", id: entry.album.id } : undefined}
-    actions={!entry || upcoming
-      ? []
-      : [
-          ...(statusCorrections.length > 0
-            ? [
-                {
-                  label: m.tracking_correct_status(),
-                  icon: "edit" as const,
-                  onSelect: () => (statusEditorOpen = true),
-                },
-              ]
-            : []),
-        ]}
-    onAdd={() => addMut.mutate()}
-    onToggleFavorite={() =>
-      entry && patchMut.mutate({ favorite: !entry.favorite })}
-    onShare={() => (sharing = true)}
-    onRemove={entryTracking.remove}>
-    {#snippet socialActions()}
-      {#if appConfig.socialEnabled && detail.commentTargetId}
-        <CommentsPanel
-          targetType="MUSIC"
-          targetId={detail.commentTargetId}
-          title={detail.title}
-          canParticipate={!!entry}
-          compact />
-      {/if}
-    {/snippet}
-  </WorkActionBar>
-
-  {#if scanOffer}
-    <div class="mx-auto max-w-5xl px-5 pt-4 md:px-8">
-      <div
-        class="card flex flex-wrap items-center justify-between gap-3 p-4"
-        role="region"
-        aria-label={m.music_scanned_title()}>
-        <div>
-          <p class="font-semibold">{m.music_scanned_title()}</p>
-          <p class="text-dim text-sm">
-            {scannedFormat
-              ? m.music_scanned_detail({
-                  format: ownershipSourceLabel(scannedFormat),
-                })
-              : m.music_scanned_detail_plain()}
-          </p>
-        </div>
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          disabled={saving}
-          onclick={() => ownMut.mutate()}>
-          {m.music_scanned_add()}
-        </button>
-      </div>
-    </div>
-  {/if}
-
-  <!-- Desktop: the work's details in a column beside the page, as before;
-       a phone gets them right after "My tracking". -->
-  <div
-    class="mx-auto max-w-5xl px-5 pb-6 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start md:gap-x-10 md:px-8 md:pb-10">
-    <div class="min-w-0">
-      {#if appConfig.socialEnabled && detail.commentTargetId}
-        <WorkFriendsStrip
-          domain="MUSIC"
-          targetType="MUSIC"
-          targetId={detail.commentTargetId}
-          revision={entry?.status ?? ""} />
-      {/if}
-
-      {#if entry && upcoming}
-        <div class="mt-6 max-w-xl">
-          {@render releaseReminder(entry)}
-        </div>
-      {:else if entry}
-        <div class="mt-6 max-w-xl">
-          <MusicListens
-            {entry}
-            {saving}
-            onListened={() => patchMut.mutate({ status: "LISTENED" })}
-            onListening={() => patchMut.mutate({ status: "LISTENING" })}
-            onRelisten={() => addReplayMut.mutate()}
-            onRemoveRelisten={(relistenId) =>
-              trackedEntry &&
-              listenRemovals.removeRelisten(trackedEntry, relistenId)}
-            onRemoveFirstListen={() =>
-              trackedEntry && listenRemovals.removeFirstListen(trackedEntry)} />
-        </div>
-      {/if}
-
-      {#if wikipedia}
-        <div class="mt-6 max-w-2xl" lang={wikipedia.lang}>
-          <ClampedText
-            text={wikipedia.text}
-            lines={layout.compact ? 3 : 6}
-            class="text-dim" />
-          <WikipediaCredit url={wikipedia.url} class="mt-2" />
-        </div>
-      {/if}
-
-      {#if detail.tracks.length > 0}
-        <div class="mt-8">
-          <div class="mb-3 flex items-baseline justify-between">
-            <h2 class="font-display text-lg font-bold">{m.music_tracks()}</h2>
-            {#if detail.totalDurationMs !== null}
-              <span class="timecode text-xs">
-                {formatTotalDuration(detail.totalDurationMs)}
-              </span>
-            {/if}
-          </div>
-          <TrackList
-            tracks={detail.tracks}
-            {creditsByRecording}
-            isStarred={entry ? isStarred : undefined}
-            onToggleStar={toggleStar} />
-        </div>
-      {/if}
-
-      {#if entry}
-        <WorkTrackingFold summary={m.media_tracking_summary()}>
-          <OwnershipField
-            status={entry.ownershipStatus}
-            source={entry.ownershipSource}
-            statusOptions={MUSIC_OWNERSHIP_STATUS_OPTIONS}
-            sourceOptionsByStatus={MUSIC_OWNERSHIP_SOURCES}
-            loan={entry}
-            onLoanChange={(patch) => patchMut.mutate(patch)}
-            onChange={(status, source) =>
-              patchMut.mutate({
-                ownershipStatus: status as typeof entry.ownershipStatus,
-                ownershipSource: source,
-              })} />
-          {#key entry.id}
-            <NoteField
-              value={entry.notes}
-              placeholder={m.music_note_placeholder()}
-              onChange={(v) => patchMut.mutate({ notes: v })} />
-          {/key}
-        </WorkTrackingFold>
-      {/if}
-
-      {#if hasMeta}
-        <div class="mt-8 md:hidden">
-          {@render detailsPanel()}
-        </div>
-      {/if}
-
-      {#if extraCoverImages.length > 0}
-        <div class="mt-8">
-          <h2 class="font-display mb-3 text-lg font-bold">
-            {m.music_artwork()}
-          </h2>
-          <div class="flex flex-wrap gap-3">
-            {#each extraCoverImages as img (img.url)}
-              <button
-                type="button"
-                class="border-border hover:border-accent w-20 shrink-0 overflow-hidden rounded-lg border shadow-sm transition-colors"
-                aria-label={m.music_enlarge_artwork({ type: img.type })}
-                onclick={() => openLightbox(img.url)}>
-                <Poster
-                  src={img.url}
-                  title={`${detail.title} — ${img.type}`}
-                  alt=""
-                  square />
-              </button>
-            {/each}
-          </div>
-        </div>
-      {/if}
-
-      {#if discographyQuery.data}
-        <MusicDiscographySection
-          discography={discographyQuery.data}
-          {discographyKey}
-          sourceId={id}
-          entryStatus={entry?.status ?? null} />
-      {/if}
-
-      <WorkSocialSection
-        targetType="MUSIC"
-        reviewTargetId={entry && !upcoming ? entry.album.id : null}
-        commentTargetId={detail.commentTargetId}
-        title={detail.title}
-        meta={reviewMeta}
-        imageUrl={detail.coverUrl}
-        canParticipate={!!entry}
-        finished={entry?.status === "LISTENED"} />
-    </div>
-    {#if hasMeta}
-      <aside class="hidden md:sticky md:top-20 md:mt-6 md:block">
-        {@render detailsPanel()}
-      </aside>
-    {/if}
-  </div>
-
-  {#snippet bellButton(entry: MusicEntryDto)}
-    <button
-      type="button"
-      class="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-50 {entry.releaseAlertsEnabled
-        ? 'bg-accent text-accent-fg'
-        : 'border-border text-dim hover:text-fg border'}"
-      disabled={saving || releaseAlertsMut.loading || digestOff}
-      aria-pressed={entry.releaseAlertsEnabled}
-      aria-label={entry.releaseAlertsEnabled
-        ? m.media_movie_reminder_cancel()
-        : m.media_movie_reminder_enable()}
-      title={digestOff
-        ? undefined
-        : entry.releaseAlertsEnabled
-          ? m.media_movie_reminder_cancel()
-          : m.media_movie_reminder_enable()}
-      onclick={() => releaseAlertsMut.mutate(!entry.releaseAlertsEnabled)}>
-      <AlertBell on={entry.releaseAlertsEnabled} class="h-5 w-5" />
-    </button>
-  {/snippet}
-
-  {#snippet releaseReminder(entry: MusicEntryDto)}
-    <div class="flex flex-col gap-3">
-      <div class="flex items-center gap-3">
-        {#if digestOff}
-          <Tooltip
-            text={m.release_alerts_channels_off()}
-            class="inline-flex shrink-0">
-            {@render bellButton(entry)}
-          </Tooltip>
-        {:else}
-          {@render bellButton(entry)}
-        {/if}
-        <div class="min-w-0 text-sm">
-          <p class={digestOff ? "text-dim" : ""}>
-            {entry.releaseAlertsEnabled
-              ? m.media_movie_reminder_active()
-              : m.media_movie_reminder_enable()}
-          </p>
-          <!-- Dated to a year only: no day to go off on until MusicBrainz narrows it. -->
-          {#if entry.releaseAlertsEnabled && detail?.releaseDatePrecision === "year"}
-            <p class="text-dim text-xs">
-              {m.game_release_reminder_vague_hint()}
-            </p>
-          {/if}
-        </div>
-      </div>
-      <p class="text-dim text-xs">{m.music_upcoming_tracking_hint()}</p>
-    </div>
-  {/snippet}
-
-  {#snippet detailsPanel()}
-    <DetailsCard>
-      {#if detail && detail.label}
-        <div>
-          <dt class="timecode text-xs">{m.music_label()}</dt>
-          <dd class="mt-0.5 text-sm">{detail.label}</dd>
-        </div>
-      {/if}
-      {#if detail && detail.catalogNumber}
-        <div>
-          <dt class="timecode text-xs">{m.music_catalog_number()}</dt>
-          <dd class="mt-0.5 text-sm">{detail.catalogNumber}</dd>
-        </div>
-      {/if}
-      {#if listenLinks.length > 0}
-        <div>
-          <dt class="timecode text-xs">
-            {m.music_listen_on()}
-          </dt>
-          <dd class="mt-1.5"><ServiceLinks links={listenLinks} /></dd>
-        </div>
-      {/if}
-      {#if detail && detail.externalLinks.length > 0}
-        <div>
-          <dt class="timecode text-xs">{m.common_links()}</dt>
-          <dd class="mt-1.5 flex flex-wrap gap-2">
-            {#each detail.externalLinks as link (link.url)}
-              <a
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors">
-                {link.label} ↗
-              </a>
-            {/each}
-          </dd>
-        </div>
-      {/if}
-    </DetailsCard>
-  {/snippet}
-
-  {#if statusEditorOpen && entry}
-    <StatusCorrectionModal
-      onclose={() => (statusEditorOpen = false)}
-      statuses={statusCorrections}
-      current={entry.status}
-      disabled={saving}
-      meta={STATUS_META}
-      desc={STATUS_DESC}
-      activeClass={SEG_ACTIVE}
-      onSelect={(status) => {
-        statusEditorOpen = false;
-        patchMut.mutate({ status });
-      }} />
-  {/if}
 {:else if !error}
   <DetailHeroSkeleton
     backHref="/app/music"

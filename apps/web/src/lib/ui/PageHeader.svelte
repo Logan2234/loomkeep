@@ -40,7 +40,7 @@
     title: string;
     subtitle?: string;
     actions?: Snippet;
-    /** Belongs to the title (V2): against it, or under it on a phone, where
+    /** Belongs to the title: against it, or under it on a phone, where
      * the actions also stay in the compact bar. */
     beside?: Snippet;
     /** Where the "<" leads. Set on pages reached from another one (the
@@ -164,13 +164,13 @@
     {/if}
   {:else}
     <div
-      class="max-md:v2:flex-nowrap max-md:v2:items-center max-md:v2:gap-2 flex flex-wrap items-start justify-between gap-4">
+      class="flex flex-wrap items-start justify-between gap-4 max-md:flex-nowrap max-md:items-center max-md:gap-2">
       <div>
         <!-- `items-start` plus a 1lh-tall slot per adornment: centring the
              whole row pushed the chevron and icon halfway down whenever the
              title wrapped to two lines. The slot keeps them centred on the
              first line at both text sizes. -->
-        <div class="v2:md:text-3xl flex items-start gap-2 text-3xl md:text-4xl">
+        <div class="flex items-start gap-2 text-3xl md:text-3xl">
           {#if backHref}{@render backLink("h-lh")}{/if}
           {#if brand}
             <span class="flex h-lh shrink-0 items-center">
@@ -179,7 +179,7 @@
           {:else if icon}
             <span
               class="flex h-lh shrink-0 items-center {hero
-                ? 'max-md:v2:hidden'
+                ? 'max-md:hidden'
                 : ''}">
               <Icon name={icon} class="text-accent h-7 w-7" />
             </span>

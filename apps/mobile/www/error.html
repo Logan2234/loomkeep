@@ -23,7 +23,7 @@
       }
       :root {
         color-scheme: dark;
-        --bg: #0c0d10;
+        --bg: #0e0f13;
         --fg: #ececea;
         --dim: #9aa0ae;
         --line: #2a2e38;
@@ -72,9 +72,6 @@
         font-weight: 800;
         letter-spacing: -0.02em;
         margin: 0 0 2rem;
-      }
-      .wordmark span {
-        color: var(--accent);
       }
       .timecode {
         font-family: "Space Mono", ui-monospace, monospace;
@@ -178,17 +175,10 @@
   <body>
     <main id="failure">
       <svg class="mark" viewBox="0 0 100 100" aria-hidden="true">
-        <g stroke-width="14" stroke-linecap="round">
-          <line x1="16" y1="12" x2="16" y2="88" stroke="#d6a02a" />
-          <line x1="36" y1="12" x2="36" y2="88" stroke="#1f9dae" />
-          <line x1="56" y1="12" x2="56" y2="88" stroke="#d866a0" />
-          <line x1="76" y1="12" x2="76" y2="88" stroke="#6e97e0" />
-          <line x1="8" y1="30" x2="92" y2="30" stroke="#f5b841" />
-          <line x1="36" y1="23" x2="36" y2="37" stroke="#1f9dae" />
-          <line x1="76" y1="23" x2="76" y2="37" stroke="#6e97e0" />
-        </g>
+        <rect x="12.5" y="6.25" width="40.625" height="87.5" rx="9.375" fill="#f5b841" />
+        <rect x="60.9375" y="62.5" width="28.125" height="31.25" rx="7.8125" fill="currentColor" />
       </svg>
-      <p class="wordmark">LOOM<span>KEEP</span></p>
+      <p class="wordmark">Loomkeep</p>
       <p class="timecode" id="status"></p>
       <h1 id="title"></h1>
       <p id="body"></p>

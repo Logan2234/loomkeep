@@ -4,7 +4,6 @@
   // bottom on a phone and sliding in from the right on a wide screen. The
   // list behind updates as each control changes; the footer only closes.
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import type {
     LibraryPosterSize,
     LibraryViewMode,
@@ -18,7 +17,6 @@
   import LibraryDisplayPicker from "./LibraryDisplayPicker.svelte";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
   import SidePanel from "../ui/SidePanel.svelte";
-  import Switch from "../ui/Switch.svelte";
 
   let {
     onclose,
@@ -66,7 +64,7 @@
     switches?: {
       key: string;
       label: string;
-      /** Its name on the V2's button, where the full one is too long. */
+      /** Its name on the button, where the full one is too long. */
       short?: string;
       icon: IconName;
       hint?: string;
@@ -95,11 +93,10 @@
     onToggleColumn?: (key: string) => void;
     onResetColumns?: () => void;
     onReset: () => void;
-    /** In the page beside the works (V2, wide screens) rather than over them. */
+    /** In the page beside the works (wide screens) rather than over them. */
     beside?: boolean;
   } = $props();
 
-  const v2 = isUiV2();
   let drawer = $state<Drawer | null>(null);
   const titleId = "library-filters-title";
 
@@ -111,14 +108,7 @@
 </script>
 
 {#snippet heading(label: string)}
-  {#if v2}
-    <h3 class="mt-5 mb-2 font-semibold">{label}</h3>
-  {:else}
-    <h3
-      class="text-dim text-micro mt-6 mb-2.5 flex items-center gap-3 font-mono font-bold tracking-[0.14em] uppercase">
-      {label}<span class="bg-border h-px flex-1"></span>
-    </h3>
-  {/if}
+  <h3 class="mt-5 mb-2 font-semibold">{label}</h3>
 {/snippet}
 
 {#snippet flag(
@@ -154,9 +144,7 @@
       {@const on = values.includes(option.value)}
       <button
         type="button"
-        class="chip {v2
-          ? `min-h-9 ${beside ? 'bg-hover' : 'bg-surface-2'}`
-          : ''}"
+        class="chip {`min-h-9 ${beside ? 'bg-hover' : 'bg-surface-2'}`}"
         class:chip-on={on}
         aria-pressed={on}
         onclick={() =>
@@ -206,7 +194,7 @@
       )}
     {/if}
 
-    {#if v2 && (favorites || switches.length > 0)}
+    {#if favorites || switches.length > 0}
       {@render heading(m.library_filters_only())}
       <div class="flex flex-wrap gap-2">
         {#if favorites}
@@ -227,36 +215,7 @@
           )}
         {/each}
       </div>
-    {:else if favorites}
-      <label
-        class="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3">
-        <span class="font-medium">{m.library_favorites_only()}</span>
-        <Switch
-          checked={favoritesOnly}
-          label={m.library_favorites_only()}
-          onChange={(next) => (favoritesOnly = next)} />
-      </label>
     {/if}
-
-    {#each v2 ? [] : switches as item (item.key)}
-      <label
-        class="flex min-h-11 cursor-pointer items-center justify-between gap-3"
-        class:mt-4={!favorites}
-        class:mt-2={favorites}>
-        <span class="flex flex-col">
-          <span class="flex items-center gap-2 font-medium">
-            {item.label}
-          </span>
-          {#if item.hint}
-            <span class="text-dim text-xs">{item.hint}</span>
-          {/if}
-        </span>
-        <Switch
-          checked={item.checked}
-          label={item.label}
-          onChange={item.onChange} />
-      </label>
-    {/each}
 
     {@render heading(m.common_sort_by())}
     <div
@@ -345,7 +304,7 @@
   </div>
 
   <div
-    class="border-border v2:border-t-0 flex shrink-0 items-center gap-2 border-t px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+    class="border-border flex shrink-0 items-center gap-2 border-t-0 px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
     <button type="button" class="btn btn-ghost" onclick={onReset}>
       {m.common_reset()}
     </button>

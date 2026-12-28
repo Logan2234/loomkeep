@@ -200,9 +200,9 @@ describe("Loomkeep API (e2e)", () => {
     expect(response.body.items[0].id).toBe(entryId);
   });
 
-  it("exposes the persisted episodes of the entry", async () => {
+  it("shows the persisted episodes on the media page", async () => {
     const response = await request(http)
-      .get(`/api/media/entries/${entryId}/episodes`)
+      .get("/api/media/anime/4242")
       .set("Cookie", sessionCookies)
       .expect(200);
 
@@ -242,7 +242,7 @@ describe("Loomkeep API (e2e)", () => {
       .expect(201);
 
     const episodes = await request(http)
-      .get(`/api/media/entries/${entryId}/episodes`)
+      .get("/api/media/anime/4242")
       .set("Cookie", sessionCookies)
       .expect(200);
     expect(episodes.body.seasons[0].episodes[0].watchCount).toBe(2);
@@ -266,7 +266,7 @@ describe("Loomkeep API (e2e)", () => {
       .expect(204);
 
     const episodes = await request(http)
-      .get(`/api/media/entries/${entryId}/episodes`)
+      .get("/api/media/anime/4242")
       .set("Cookie", sessionCookies)
       .expect(200);
     const eps = episodes.body.seasons[0].episodes;
@@ -284,7 +284,7 @@ describe("Loomkeep API (e2e)", () => {
 
   it("rejects marking an unaired episode as watched, directly or via watch-through", async () => {
     const episodes = await request(http)
-      .get(`/api/media/entries/${entryId}/episodes`)
+      .get("/api/media/anime/4242")
       .set("Cookie", sessionCookies)
       .expect(200);
     const futureEpisodeId = episodes.body.seasons[0].episodes[2].id;
@@ -425,7 +425,7 @@ describe("Loomkeep API (e2e)", () => {
     const newEntryId = created.body.id;
 
     const before = await request(http)
-      .get(`/api/media/entries/${newEntryId}/episodes`)
+      .get("/api/media/anime/5555")
       .set("Cookie", sessionCookies)
       .expect(200);
     const eps = before.body.seasons[0].episodes;
@@ -437,7 +437,7 @@ describe("Loomkeep API (e2e)", () => {
       .expect(204);
 
     const after = await request(http)
-      .get(`/api/media/entries/${newEntryId}/episodes`)
+      .get("/api/media/anime/5555")
       .set("Cookie", sessionCookies)
       .expect(200);
     const counts = after.body.seasons[0].episodes.map(
@@ -462,7 +462,7 @@ describe("Loomkeep API (e2e)", () => {
       .expect(200);
 
     const undone = await request(http)
-      .get(`/api/media/entries/${newEntryId}/episodes`)
+      .get("/api/media/anime/5555")
       .set("Cookie", sessionCookies)
       .expect(200);
     expect(
@@ -483,7 +483,7 @@ describe("Loomkeep API (e2e)", () => {
 
     const watchCounts = async () => {
       const res = await request(http)
-        .get(`/api/media/entries/${newEntryId}/episodes`)
+        .get("/api/media/anime/5555")
         .set("Cookie", sessionCookies)
         .expect(200);
       return res.body.seasons[0].episodes.map(

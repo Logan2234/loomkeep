@@ -12,7 +12,7 @@
   import { HOME_LAYOUT_LIMITS } from "@loomkeep/shared/contracts";
   import { withNote } from "./note";
 
-  // The V2's note: a sheet of paper, its first line as a title. Touching it
+  // The note: a sheet of paper, its first line as a title. Touching it
   // opens the editor of the private notes.
   let { widget }: { widget: HomeWidgetBody } = $props();
 

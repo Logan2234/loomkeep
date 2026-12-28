@@ -47,4 +47,8 @@ export class ReadingGoalService {
     );
     return { year: dto.year, target: dto.target, completed };
   }
+
+  async deleteReadingGoal(userId: string, year: number): Promise<void> {
+    await this.prisma.readingGoal.deleteMany({ where: { userId, year } });
+  }
 }

@@ -3,6 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { addDays, sinceDaysAgo } from "../common/date.util";
 import { localDay, localDayOrUtc } from "../common/local-day.util";
 import { PrismaService } from "../prisma/prisma.service";
+import { timezoneOf } from "../users/user.queries";
 import { XpService } from "./xp.service";
 
 @Injectable()
@@ -22,7 +23,7 @@ export class SessionXpService {
   }
 
   async refreshAfterDelete(userId: string, createdAt: Date): Promise<void> {
-    const timezone = await this.timezoneFor(userId);
+    const timezone = await timezoneOf(this.prisma, userId);
     const day = localDayOrUtc(timezone, createdAt);
     const from = sinceDaysAgo(createdAt, 2);
     const to = addDays(createdAt, 2);
@@ -58,16 +59,8 @@ export class SessionXpService {
   }
 
   private async dayFor(userId: string, date: Date): Promise<string> {
-    const timezone = await this.timezoneFor(userId);
+    const timezone = await timezoneOf(this.prisma, userId);
     return localDayOrUtc(timezone, date);
-  }
-
-  private async timezoneFor(userId: string): Promise<string> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { timezone: true },
-    });
-    return user?.timezone ?? "UTC";
   }
 
   private sourceId(userId: string, day: string): string {

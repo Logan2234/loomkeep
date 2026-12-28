@@ -81,13 +81,8 @@ export class GameBrowseService {
           id: r.id,
           status: r.status,
           rating: ratings.get(r.gameItemId) ?? null,
-          playtimeMinutes: r.playtimeMinutes,
-          startedAt: r.startedAt?.toISOString() ?? null,
-          finishedAt: r.finishedAt?.toISOString() ?? null,
-          createdAt: r.createdAt.toISOString(),
           game: {
             title: r.gameItem.title,
-            releaseDate: r.gameItem.releaseDate?.toISOString() ?? null,
           },
         }));
       },

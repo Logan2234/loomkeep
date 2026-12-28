@@ -4,7 +4,6 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
@@ -17,7 +16,6 @@ vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
 
 afterEach(() => {
   auth.user = null;
-  applyUiVersion(false);
 });
 
 it("shows enabled planned tabs in domain order without making them selectable", async () => {
@@ -77,8 +75,7 @@ const activity = (
   ...over,
 });
 
-it("files the V2's feed by day, the suggestions after the third activity's", async () => {
-  applyUiVersion(true);
+it("files the feed by day, the suggestions after the third activity's", async () => {
   auth.user = { enabledDomains: ["MEDIA", "GAMES"] } as UserDto;
   server.use(
     http.get(apiUrl("/social/feed"), () =>

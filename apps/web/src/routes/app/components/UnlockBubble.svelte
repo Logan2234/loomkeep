@@ -26,7 +26,6 @@
   } from "#lib/ui/last-known.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { successFeedback } from "#lib/native/haptics.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { onRealtimeEvent } from "#lib/realtime/socket.js";
@@ -34,13 +33,11 @@
   import { useQueryClient } from "@tanstack/svelte-query";
   import { backOut } from "svelte/easing";
   import { fly } from "svelte/transition";
-  import AchievementMedallion from "#lib/gamification/AchievementMedallion.svelte";
   import { achievementName, entryIcon } from "../achievements/labels";
 
   const queryClient = useQueryClient();
 
   const reduced = prefersReducedMotion();
-  const v2 = isUiV2();
 
   // Nothing is rendered or requested while gamification is disabled.
   const enabled = $derived(appConfig.gamificationEnabled && auth.isLoggedIn);
@@ -202,9 +199,7 @@
       onclick={open}
       in:fly={{ y: -90, duration: reduced ? 0 : ENTER_MS, easing: backOut }}
       out:fly={{ y: -90, duration: reduced ? 0 : EXIT_MS }}
-      class="unlock-bubble pointer-events-auto relative flex w-full max-w-sm items-center overflow-hidden text-left {v2
-        ? 'unlock-bubble-v2 bg-surface-2 gap-4 rounded-[19px] py-3 pr-5 pl-3.5'
-        : 'border-accent/60 bg-surface gap-3 rounded-xl border py-2.5 pr-4 pl-3 shadow-[0_12px_36px_rgba(0,0,0,.32)] backdrop-blur'} {reduced
+      class="unlock-bubble unlock-bubble-v2 bg-surface-2 pointer-events-auto relative flex w-full max-w-sm items-center gap-4 overflow-hidden rounded-[19px] py-3 pr-5 pl-3.5 text-left {reduced
         ? ''
         : 'unlock-bubble-animated'}">
       <!-- A single sweep of light across the card, once, just after it lands
@@ -212,83 +207,38 @@
       <span class="unlock-shine" aria-hidden="true"></span>
 
       <span class="unlock-medal shrink-0">
-        {#if v2}
-          <span
-            class="medal font-display grid h-13.5 w-13.5 place-items-center rounded-full text-[1.4rem] font-extrabold"
-            data-tier={entry?.tier ?? "gold"}>
-            {#if current.kind === "level"}
-              {current.level}
-            {:else if entry}
-              <Icon name={entryIcon(entry)} class="h-6.5 w-6.5" />
-            {/if}
-          </span>
-        {:else}
-          {#if current.kind === "achievement" && entry}
-            <!-- `?? "gold"` because an untiered achievement carries no tier at
-               all, and the medallion's neutral ring is its *locked* look —
-               the one thing this bubble must never show. -->
-            <AchievementMedallion
-              icon={entryIcon(entry)}
-              tier={entry.tier ?? "gold"} />
-          {:else if current.kind === "level"}
-            <!-- The level's own insignia in the medallion's place: same
-               footprint, same ring weight, the number instead of a glyph. -->
-            <span
-              class="border-accent text-accent bg-bg font-display grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 text-base font-extrabold">
-              {current.level}
-            </span>
+        <span
+          class="medal font-display grid h-13.5 w-13.5 place-items-center rounded-full text-[1.4rem] font-extrabold"
+          data-tier={entry?.tier ?? "gold"}>
+          {#if current.kind === "level"}
+            {current.level}
+          {:else if entry}
+            <Icon name={entryIcon(entry)} class="h-6.5 w-6.5" />
           {/if}
-        {/if}
+        </span>
       </span>
 
-      {#if v2}
-        <span class="relative flex min-w-0 flex-1 flex-col">
-          <span class="text-soft text-sm">
-            {current.kind === "achievement"
-              ? m.gamification_bubble_unlocked()
-              : m.gamification_bubble_level_reached()}
-          </span>
-          <span class="font-display text-fg truncate text-[1.2rem] font-bold">
-            {current.kind === "level"
-              ? m.gamification_level({ level: current.level })
-              : entry
-                ? achievementName(entry)
-                : ""}
-          </span>
+      <span class="relative flex min-w-0 flex-1 flex-col">
+        <span class="text-soft text-sm">
+          {current.kind === "achievement"
+            ? m.gamification_bubble_unlocked()
+            : m.gamification_bubble_level_reached()}
         </span>
-        {#if current.kind === "achievement"}
-          <span
-            class="unlock-reward text-accent relative shrink-0 font-bold tabular-nums">
-            {m.gamification_xp_award({ xp: formatNumber(current.xp) })}
-          </span>
-        {:else}
-          <Icon name="chevron-right" class="text-dim h-4.5 w-4.5" />
-        {/if}
+        <span class="font-display text-fg truncate text-[1.2rem] font-bold">
+          {current.kind === "level"
+            ? m.gamification_level({ level: current.level })
+            : entry
+              ? achievementName(entry)
+              : ""}
+        </span>
+      </span>
+      {#if current.kind === "achievement"}
+        <span
+          class="unlock-reward text-accent relative shrink-0 font-bold tabular-nums">
+          {m.gamification_xp_award({ xp: formatNumber(current.xp) })}
+        </span>
       {:else}
-        <span class="flex min-w-0 flex-col">
-          {#if current.kind === "achievement"}
-            <span
-              class="text-accent text-micro font-semibold tracking-widest uppercase">
-              {m.gamification_bubble_unlocked()}
-            </span>
-            <span class="font-display text-fg truncate text-base font-bold">
-              {entry ? achievementName(entry) : ""}
-            </span>
-            <span class="unlock-reward timecode text-accent text-xs">
-              {m.gamification_xp_award({ xp: formatNumber(current.xp) })}
-            </span>
-          {:else}
-            <span
-              class="text-accent text-micro font-semibold tracking-widest uppercase">
-              {m.gamification_bubble_level_reached()}
-            </span>
-            <span class="font-display text-fg truncate text-base font-bold">
-              {m.gamification_level({ level: current.level })}
-            </span>
-            <!-- No XP line here: the level *is* the XP, restating it would
-               say the same thing twice. -->
-          {/if}
-        </span>
+        <Icon name="chevron-right" class="text-dim h-4.5 w-4.5" />
       {/if}
     </button>
   </div>

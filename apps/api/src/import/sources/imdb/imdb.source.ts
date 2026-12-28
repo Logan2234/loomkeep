@@ -3,7 +3,6 @@ import { mapWithConcurrency } from "../../../common/concurrency.util";
 import { MediaItemService } from "../../../media/media-item.service";
 import { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import { PrismaService } from "../../../prisma/prisma.service";
-import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import { readImportFiles } from "../../import-files.util";
 import { ImportListWriter } from "../../import-list.writer";
 import { ImportReviewWriter } from "../../import-review.writer";
@@ -15,7 +14,11 @@ import type {
   ParsedImport,
 } from "../../media-import-model";
 import { MediaImportSource } from "../media/media-import.source";
-import { MediaMatchResolver, toMatch } from "../media/media-match-resolver";
+import {
+  isUnknownId,
+  MediaMatchResolver,
+  toMatch,
+} from "../media/media-match-resolver";
 import { type ImdbRatedEpisode, parseImdbExport } from "./imdb.parser";
 
 /** The parse model plus the episodes still to be located against TMDB. */
@@ -62,7 +65,7 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
     const { shows, movies, ratedEpisodes, lists } = parseImdbExport(
       readImportFiles(input),
     );
-    return { source: this.id, shows, movies, ratedEpisodes, lists };
+    return { shows, movies, ratedEpisodes, lists };
   }
 
   protected override async load(
@@ -82,12 +85,14 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
     progress.setTotal(ids.length);
 
     const found = new Map<string, Found>();
+    const failed = new Set<string>();
     await mapWithConcurrency(ids, RESOLVE_CONCURRENCY, async (id) => {
       try {
         found.set(id, await this.tmdb.findByImdbId(id));
       } catch (error) {
         // One failed lookup leaves that title for a manual match rather than
         // failing the whole analysis.
+        failed.add(id);
         this.log.warn(`IMDb lookup failed for ${id}: ${String(error)}`);
       }
 
@@ -96,7 +101,19 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
     const lookup = (id: string | undefined) => (id && found.get(id)) || NOTHING;
 
     this.settleTitles(parsed, lookup);
+
+    for (const title of [
+      ...parsed.movies,
+      ...parsed.shows,
+      ...(parsed.lists ?? []).flatMap((list) => list.items),
+    ]) {
+      if (failed.has(title.externalIds.imdb ?? "")) title.lookupFailed = true;
+    }
+
     const newSeries = this.attachEpisodes(parsed, lookup);
+    parsed.unplacedByOutage = parsed.ratedEpisodes.filter((episode) =>
+      failed.has(episode.imdbId),
+    ).length;
 
     // A series known only through its rated episodes still needs its title.
     progress.setTotal(ids.length + newSeries.size);
@@ -104,8 +121,15 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
       [...newSeries],
       RESOLVE_CONCURRENCY,
       async ([tmdbId, show]) => {
-        show.match = await this.seriesMatch(tmdbId);
-        if (show.match) show.title = show.match.title;
+        try {
+          show.match = toMatch(
+            await this.tmdb.getSeriesSummaryByTmdbId(tmdbId),
+          );
+          show.title = show.match.title;
+        } catch (error) {
+          show.lookupFailed = !isUnknownId(error);
+        }
+
         progress.tick();
       },
     );
@@ -204,7 +228,6 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
       show.episodes.push({
         season: episode.season,
         episode: episode.episode,
-        sourceEpisodeId: `tmdb:${episode.seriesTmdbId}:${episode.season}:${episode.episode}`,
         // IMDb dates the rating, not the viewing (see the parser).
         watchedAt: null,
         totalWatches: 1,
@@ -214,16 +237,6 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
 
     parsed.unplaced = unplaced;
     return newSeries;
-  }
-
-  private async seriesMatch(
-    tmdbId: string,
-  ): Promise<ImportMatchResponseDto | null> {
-    try {
-      return toMatch(await this.tmdb.getSeriesSummaryByTmdbId(tmdbId));
-    } catch {
-      return null;
-    }
   }
 }
 

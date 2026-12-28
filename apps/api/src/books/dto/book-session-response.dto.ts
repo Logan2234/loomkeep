@@ -25,14 +25,12 @@ export class BookSessionSummaryResponseDto {
   hasMore!: boolean;
   totalSessions!: number;
   totalTrackedMinutes!: number;
-  totalPagesRead!: number;
   weekMinutes!: number;
   weekSessions!: number;
 
   @ApiProperty({ type: SessionWeekDayResponseDto, isArray: true })
   weekDays!: SessionWeekDayResponseDto[];
 
-  monthMinutes!: number;
   averagePagesPerDay!: number | null;
   estimatedCompletionDate!: string | null;
   completionSuggested!: boolean;

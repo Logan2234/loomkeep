@@ -28,6 +28,7 @@
     overflowVisible = false,
     initialFocus,
     halfOpen = false,
+    centered = false,
   }: {
     title: string;
     description?: string;
@@ -58,6 +59,9 @@
     initialFocus?: HTMLElement | null;
     /** On a phone, a long sheet opens halfway (see Drawer). */
     halfOpen?: boolean;
+    /** A question rather than a form: its title in the middle, and no cross
+     * beside the buttons that answer it. */
+    centered?: boolean;
   } = $props();
 
   // Only one of Drawer/dialog is ever mounted — not both at once toggled by
@@ -98,14 +102,13 @@
       {@render leading?.()}
       <div class="min-w-0">
         {#if eyebrow}
-          <p
-            class="timecode v2:text-sm v2:normal-case truncate text-[0.7rem] uppercase">
+          <p class="timecode truncate text-sm normal-case">
             {eyebrow}
           </p>
         {/if}
         <h3
           id="modal-title"
-          class="font-display v2:text-xl text-lg leading-tight font-bold text-balance">
+          class="font-display text-xl leading-tight font-bold text-balance">
           {title}
           {@render titleBadge()}
         </h3>
@@ -115,8 +118,12 @@
       </div>
     </div>
   {:else}
-    <div class="mb-4 pr-8">
-      <h3 id="modal-title" class="font-display v2:text-xl text-lg font-bold">
+    <div class={centered ? "mb-2 text-center" : "mb-4 pr-8"}>
+      <h3
+        id="modal-title"
+        class="font-display text-xl font-bold {centered
+          ? 'leading-tight text-balance'
+          : ''}">
         {title}
         {@render titleBadge()}
       </h3>
@@ -170,12 +177,11 @@
           ? 'overflow-visible'
           : 'min-h-0 flex-1 overflow-y-auto'}">
         {@render banner?.()}
-        {@render header(dismissable)}
+        {@render header(dismissable && !centered)}
         {@render children()}
       </div>
       {#if actions}
-        <div
-          class="border-border v2:border-t-0 v2:pb-5 shrink-0 border-t px-5 py-3">
+        <div class="border-border shrink-0 border-t-0 px-5 py-3 pb-5">
           {@render actions()}
         </div>
       {/if}
@@ -208,7 +214,7 @@
     </div>
     {#if actions}
       <div
-        class="border-border v2:border-t-0 shrink-0 border-t px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        class="border-border shrink-0 border-t-0 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         {@render actions()}
       </div>
     {/if}

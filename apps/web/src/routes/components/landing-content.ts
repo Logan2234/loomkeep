@@ -2,7 +2,7 @@ import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@loomkeep/shared/contracts";
 
-// What both landing pages say: the V1 (LandingV1.svelte) and the V2.
+// What the landing page says.
 
 export type Salle =
   "video" | "games" | "books" | "music" | "podcasts" | "boardgames" | "manga";
@@ -62,6 +62,14 @@ export const SALLES: {
   {
     id: "boardgames",
     label: m.common_Boardgames,
+    detail: m.landing_salle_boardgames_detail,
+    catalog: null,
+    color: null,
+    shipped: false,
+  },
+  {
+    id: "manga",
+    label: m.landing_salle_manga_label,
     detail: m.landing_salle_boardgames_detail,
     catalog: null,
     color: null,
@@ -201,23 +209,6 @@ export const RIVALS: Rival[] = [
     note: m.landing_rival_ryot_note,
     selfHost: true,
   },
-];
-
-// The V2 announces manga too, and says who tracks them today.
-export const SALLES_V2: typeof SALLES = [
-  ...SALLES,
-  {
-    id: "manga",
-    label: m.landing_salle_manga_label,
-    detail: m.landing_salle_boardgames_detail,
-    catalog: null,
-    color: null,
-    shipped: false,
-  },
-];
-
-export const RIVALS_V2: Rival[] = [
-  ...RIVALS,
   {
     name: "MyAnimeList",
     full: ["manga"],

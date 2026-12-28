@@ -13,7 +13,7 @@
     /** The panel's filters in use. */
     count: number;
     expanded: boolean;
-    /** In a phone's title row (V2): the icon, with its count on the corner. */
+    /** In a phone's title row: the icon, with its count on the corner. */
     iconOnly?: boolean;
     onclick: (event: MouseEvent) => void;
   } = $props();
@@ -40,7 +40,7 @@
 {:else}
   <button
     type="button"
-    class="v2:rounded-[10px] bg-surface-2 hover:bg-border relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors after:absolute after:inset-x-0 after:-inset-y-1"
+    class="bg-surface-2 hover:bg-border relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] px-3.5 text-sm font-semibold transition-colors after:absolute after:inset-x-0 after:-inset-y-1"
     aria-label={count > 0 ? m.library_filters_active({ count }) : undefined}
     aria-haspopup="dialog"
     aria-expanded={expanded}

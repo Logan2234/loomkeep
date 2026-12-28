@@ -67,6 +67,6 @@ it("shows local movie releases alongside episode codes in the home calendar", as
   expect(
     await screen.findByText(`${m.media_release_cinema()} · FR`),
   ).toBeTruthy();
-  expect(screen.getByText("S01E02")).toBeTruthy();
+  expect(screen.getByText("S1 E2")).toBeTruthy();
   expect(screen.queryByText("SnullEnull")).toBeNull();
 });

@@ -28,7 +28,6 @@ describe("sessionPeriodMinutes", () => {
     expect(result).toEqual({
       weekMinutes: 135,
       weekSessions: 3,
-      monthMinutes: 155,
       weekDays: [
         { date: "2026-09-14", durationMinutes: 75, sessionCount: 2 },
         { date: "2026-09-15", durationMinutes: 0, sessionCount: 0 },

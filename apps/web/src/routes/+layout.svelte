@@ -118,7 +118,7 @@
     property="og:title"
     content="{m.common_loomkeep()} — {m.landing_meta_tagline()}" />
   <meta property="og:description" content={m.landing_meta_description()} />
-  <meta property="og:image" content="{page.url.origin}/og.png" />
+  <meta property="og:image" content="{page.url.origin}/og.jpg" />
   <meta property="og:image:width" content="1280" />
   <meta property="og:image:height" content="640" />
   <meta property="og:image:alt" content={m.landing_meta_description()} />

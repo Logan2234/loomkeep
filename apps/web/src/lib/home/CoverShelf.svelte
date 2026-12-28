@@ -21,6 +21,7 @@
     action?: {
       icon: IconName;
       label: string;
+      /** Pressed, being saved: shown as done already. */
       busy: boolean;
       onclick: () => void;
     };
@@ -28,7 +29,7 @@
 </script>
 
 <script lang="ts" generics="T">
-  // The V2's body of the widgets that show works: covers side by side when
+  // The body of the widgets that show works: covers side by side when
   // there is room, rows when the widget is narrow or short. Both say the same
   // things; a widget only maps its works to ShelfItem.
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
@@ -36,6 +37,7 @@
   import type { EmptyArtName } from "#lib/ui/EmptyArt.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import { popWhen } from "#lib/ui/pop.js";
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
   import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
@@ -139,8 +141,13 @@
       title={item.action.label}
       disabled={item.action.busy}
       onclick={item.action.onclick}
-      class="bg-btn text-btn-fg grid h-9 w-9 shrink-0 place-items-center rounded-[10px] transition-[background-color,scale] duration-150 after:absolute after:-inset-1 hover:bg-(--btn-hover) active:scale-90 disabled:opacity-50 motion-reduce:transition-none {place}">
-      <Icon name={item.action.icon} class="h-4.5 w-4.5" />
+      class="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] transition-[background-color,color,scale] duration-150 after:absolute after:-inset-1 active:scale-90 motion-reduce:transition-none {item
+        .action.busy
+        ? 'bg-surface-2 text-success'
+        : 'bg-btn text-btn-fg hover:bg-(--btn-hover)'} {place}">
+      <span use:popWhen={item.action.busy}>
+        <Icon name={item.action.icon} class="h-4.5 w-4.5" />
+      </span>
     </button>
   {/if}
 {/snippet}
@@ -168,7 +175,7 @@
           </CoverFrame>
           {#if entry.badge}
             <span
-              class="absolute top-1.75 left-1.75 rounded-lg bg-[#101116]/86 px-2 py-0.5 text-[13.5px] font-bold text-[#f1efe9]">
+              class="absolute top-1.75 left-1.75 rounded-lg bg-[#101116]/86 px-2 py-0.5 text-[0.84375rem] font-bold text-[#f1efe9]">
               {entry.badge}
             </span>
           {/if}
@@ -181,11 +188,11 @@
           {/if}
         </div>
       {/if}
-      <p class="mt-1.5 truncate text-[14.5px] leading-5.5 font-semibold">
+      <p class="mt-1.5 truncate text-[0.90625rem] leading-5.5 font-semibold">
         {entry.title}
       </p>
       {#if withDetail}
-        <p class="text-soft h-5 truncate text-[13.5px] leading-5">
+        <p class="text-soft h-5 truncate text-[0.84375rem] leading-5">
           {entry.detail ?? ""}
         </p>
       {/if}
@@ -256,7 +263,7 @@
           </span>
           <span class="min-w-0 flex-1">
             <span
-              class="group-hover:text-accent block truncate text-[15.5px] leading-6 font-semibold transition-colors duration-150">
+              class="group-hover:text-accent block truncate text-[0.96875rem] leading-6 font-semibold transition-colors duration-150">
               {entry.title}
             </span>
             {#if entry.rowDetail ?? entry.detail}
@@ -272,7 +279,9 @@
             {/if}
           </span>
           {#if !entry.action && (entry.rowBadge ?? entry.badge)}
-            <b class="shrink-0 text-[15px]">{entry.rowBadge ?? entry.badge}</b>
+            <b class="shrink-0 text-[0.9375rem]">
+              {entry.rowBadge ?? entry.badge}
+            </b>
           {/if}
         </svelte:element>
         {@render action(entry, "relative")}

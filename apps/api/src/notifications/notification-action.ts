@@ -1,5 +1,5 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { DAY_MS } from "../common/date.util";
+import { readToken, signToken } from "../common/signed-token.util";
 
 /** What a button on an Android notification can do without opening the app (MOB-17). */
 export const NotificationAction = {
@@ -42,17 +42,6 @@ export interface ActionClaims {
 
 const TOKEN_LIFETIME_MS = 7 * DAY_MS;
 
-// The access-token secret, but never its value: a key derived for this use
-// only, so an action token can't be mistaken for anything else it signs.
-function signingKey(): Buffer {
-  const secret = process.env.JWT_ACCESS_SECRET;
-  if (!secret) throw new Error("JWT_ACCESS_SECRET is not set");
-  return createHmac("sha256", secret).update("notification-action").digest();
-}
-
-const signature = (payload: string): Buffer =>
-  createHmac("sha256", signingKey()).update(payload).digest();
-
 /**
  * A token carrying one action on one target, for one device: the button
  * sends it back to `POST /notifications/actions`, which needs no session.
@@ -61,10 +50,10 @@ export function signAction(
   claims: Omit<ActionClaims, "expiresAt">,
   now = Date.now(),
 ): string {
-  const payload = Buffer.from(
-    JSON.stringify({ ...claims, expiresAt: now + TOKEN_LIFETIME_MS }),
-  ).toString("base64url");
-  return `${payload}.${signature(payload).toString("base64url")}`;
+  return signToken(
+    { ...claims, expiresAt: now + TOKEN_LIFETIME_MS },
+    "notification-action",
+  );
 }
 
 /** The token's claims, or null when it was tampered with or has expired. */
@@ -72,21 +61,6 @@ export function verifyAction(
   token: string,
   now = Date.now(),
 ): ActionClaims | null {
-  const [payload, sig, extra] = token.split(".");
-  if (!payload || !sig || extra !== undefined) return null;
-
-  const expected = signature(payload);
-  const provided = Buffer.from(sig, "base64url");
-
-  if (
-    provided.length !== expected.length ||
-    !timingSafeEqual(provided, expected)
-  ) {
-    return null;
-  }
-
-  const claims = JSON.parse(
-    Buffer.from(payload, "base64url").toString(),
-  ) as ActionClaims;
-  return claims.expiresAt > now ? claims : null;
+  const claims = readToken<ActionClaims>(token, "notification-action");
+  return claims && claims.expiresAt > now ? claims : null;
 }

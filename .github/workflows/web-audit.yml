@@ -27,6 +27,9 @@ env:
   JWT_ACCESS_SECRET: ci-audit-access-secret
   JWT_REFRESH_SECRET: ci-audit-refresh-secret
   BACKUP_ENCRYPTION_PUBLIC_KEY: ci-audit-unused-backup-key
+  # Nothing to dump in an empty database, and age refuses the key above: the
+  # API would stop before its first migration.
+  PRE_MIGRATION_BACKUP: "false"
 
 jobs:
   # Three pages of the public site and a dozen screens of the app (one per
@@ -103,7 +106,7 @@ jobs:
           fi
       - name: Upload Pa11y SARIF
         if: always() && hashFiles('pa11y-results.sarif') != ''
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: pa11y-results.sarif
           category: pa11y
@@ -212,6 +215,8 @@ jobs:
           for sarif in zap-results/*.fixed.sarif.json; do
             [ -e "$sarif" ] || continue
             count=$(jq '[.runs[].results[] | select(.level == "error")] | length' "$sarif")
+            jq -r '.runs[].results[] | select(.level == "error")
+              | "High: \(.message.text) (rule \(.ruleId), \(.locations[0].physicalLocation.artifactLocation.uri))"' "$sarif"
             high=$((high + count))
           done
           if [ ! -e zap-results/zap-results.fixed.sarif.json ] || [ ! -e zap-results/zap-api-results.fixed.sarif.json ]; then
@@ -221,13 +226,13 @@ jobs:
           fi
       - name: Upload ZAP SARIF (web)
         if: always() && hashFiles('zap-results/zap-results.fixed.sarif.json') != ''
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: zap-results/zap-results.fixed.sarif.json
           category: zap
       - name: Upload ZAP SARIF (api)
         if: always() && hashFiles('zap-results/zap-api-results.fixed.sarif.json') != ''
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: zap-results/zap-api-results.fixed.sarif.json
           category: zap-api

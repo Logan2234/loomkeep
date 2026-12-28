@@ -21,7 +21,6 @@ import type {
 import type { MusicTrackResponseDto } from "../dto/music-track-response.dto";
 import type {
   MusicArtistMatch,
-  MusicCatalogProvider,
   MusicUrlRelation,
   ProviderMusicArtist,
   ProviderMusicCore,
@@ -129,9 +128,8 @@ const EXTERNAL_LINK_LABELS: Record<string, string> = {
  * `MIN_REQUEST_INTERVAL_MS`) and requires an identifying `User-Agent`.
  */
 @Injectable()
-export class MusicBrainzProvider implements MusicCatalogProvider {
+export class MusicBrainzProvider {
   private readonly logger = new Logger(MusicBrainzProvider.name);
-  readonly source = MusicSource.MUSICBRAINZ;
 
   private readonly client: ProviderHttpClient;
 
@@ -173,7 +171,6 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       albumType: releaseGroup["primary-type"] ?? null,
       releaseDate: toIsoDate(date),
       releaseDatePrecision: datePrecision(date),
-      primaryArtistId: releaseGroup["artist-credit"]?.[0]?.artist?.id ?? null,
       artistCredits: (releaseGroup["artist-credit"] ?? []).flatMap(
         ({ artist }) =>
           artist

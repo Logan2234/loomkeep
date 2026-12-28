@@ -1,4 +1,3 @@
-import { isUiV2 } from "#lib/shell/ui-version.js";
 import { prefersReducedMotion } from "./motion.js";
 
 // What moves by itself when its value changes, never when it first shows.
@@ -17,7 +16,7 @@ const RING: Keyframe[] = [
 ];
 
 function play(node: HTMLElement, frames: Keyframe[], duration: number) {
-  if (!isUiV2() || prefersReducedMotion()) return;
+  if (prefersReducedMotion()) return;
   node.animate?.(frames, { duration, easing: "ease-out" });
 }
 
@@ -39,6 +38,33 @@ export function popOnRise(node: HTMLElement, count: number) {
     update(next: number) {
       if (next > was) play(node, POP, 360);
       was = next;
+    },
+  };
+}
+
+/** Leans `by` pixels sideways for a moment when a count grows. */
+export function leanOnRise(
+  node: HTMLElement,
+  lean: { count: number; by: number },
+) {
+  let was = lean.count;
+  return {
+    update(next: typeof lean) {
+      if (next.count > was) {
+        const out = `translateX(${next.by}px)`;
+        play(
+          node,
+          [
+            { transform: "none" },
+            { transform: out, offset: 0.25 },
+            { transform: out, offset: 0.75 },
+            { transform: "none" },
+          ],
+          900,
+        );
+      }
+
+      was = next.count;
     },
   };
 }

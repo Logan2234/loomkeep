@@ -158,14 +158,13 @@
               {m.settings_api_keys_all_read()}
             </button>
           </div>
-          <div
-            class="border-border v2:rounded-none v2:border-0 overflow-hidden rounded-lg border">
+          <div class="border-border overflow-hidden rounded-none border-0">
             <table class="w-full text-sm">
-              <thead class="bg-surface-2 v2:bg-transparent">
+              <thead class="bg-transparent">
                 <tr
-                  class="text-dim v2:font-sans v2:text-sm v2:tracking-normal v2:normal-case font-mono text-[0.7rem] tracking-wider uppercase">
-                  <th class="v2:px-0 px-3 py-2 text-left font-normal">
-                    <span class="v2:sr-only">
+                  class="text-dim font-sans text-sm tracking-normal normal-case">
+                  <th class="px-0 py-2 text-left font-normal">
+                    <span class="sr-only">
                       {m.settings_api_keys_resource()}
                     </span>
                   </th>
@@ -181,20 +180,18 @@
                 {#each API_KEY_RESOURCES as resource (resource)}
                   {@const labels = RESOURCE_LABELS[resource]}
                   <tr>
-                    <td class="v2:px-0 v2:py-2.5 px-3 py-2">
-                      <span
-                        class="v2:text-base v2:font-semibold block font-medium">
+                    <td class="px-0 py-2.5">
+                      <span class="block text-base font-semibold">
                         {labels.label()}
                       </span>
-                      <span
-                        class="text-dim v2:text-soft v2:text-sm block text-xs">
+                      <span class="text-soft block text-sm">
                         {labels.description()}
                       </span>
                     </td>
                     <td class="px-2 py-2 text-center">
                       <input
                         type="checkbox"
-                        class="accent-accent v2:h-5 v2:w-5 h-4 w-4"
+                        class="accent-accent h-5 w-5"
                         aria-label="{labels.label()} — {m.settings_api_keys_read()}"
                         checked={readable.has(resource)}
                         onchange={() => toggle(resource)} />
@@ -202,7 +199,7 @@
                     <td class="px-2 py-2 text-center opacity-40">
                       <input
                         type="checkbox"
-                        class="v2:h-5 v2:w-5 h-4 w-4"
+                        class="h-5 w-5"
                         disabled
                         aria-label="{labels.label()} — {m.settings_api_keys_write()}" />
                     </td>
@@ -211,7 +208,7 @@
               </tbody>
             </table>
           </div>
-          <p class="text-dim v2:text-soft v2:text-sm text-xs">
+          <p class="text-soft text-sm">
             {m.settings_api_keys_access_hint()}
           </p>
         </div>
@@ -228,7 +225,7 @@
             class="flex-wrap self-start" />
           {#if expiration === "custom"}
             <DateField
-              class="v2:w-44 self-start"
+              class="w-44 self-start"
               min={minCustomDate()}
               label={m.settings_api_keys_expiration_date()}
               bind:value={customDate} />

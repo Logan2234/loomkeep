@@ -11,7 +11,7 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- One tag, no `media`: the app theme is chosen in the settings, not by
          the OS, so the boot script below and `theme.svelte.ts` drive it. -->
-    <meta name="theme-color" content="#0c0d10" />
+    <meta name="theme-color" content="#0e0f13" />
 
     <link rel="manifest" href="/manifest.webmanifest?lang=%paraglide.lang%" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -47,11 +47,6 @@
       document.querySelector('link[rel="manifest"]').href =
         "/manifest.webmanifest?lang=" + locale;
 
-      // Keep in sync with lib/shell/ui-version.ts.
-      if (document.cookie.split("; ").includes("lk-ui=v2")) {
-        document.documentElement.dataset.ui = "v2";
-      }
-
       // Apply the saved (or system) theme before first paint to avoid a flash.
       try {
         // Keep these keys in sync with lib/constants/storage-keys.ts.
@@ -61,7 +56,7 @@
           : matchMedia("(prefers-color-scheme: dark)").matches;
         if (dark) document.documentElement.classList.add("dark");
         document.querySelector('meta[name="theme-color"]').content = dark
-          ? "#0c0d10"
+          ? "#0e0f13"
           : "#f7f5f3";
 
         if (localStorage.getItem("lk-a11y-motion") === "reduce") {

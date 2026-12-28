@@ -14,7 +14,7 @@
   import { formatDate } from "#lib/ui/format.js";
   import Poster from "#lib/work/Poster.svelte";
 
-  // The V2's « Cette semaine »: the days first. Seven columns when it is wide,
+  // The « Cette semaine »: the days first. Seven columns when it is wide,
   // a date tile per day otherwise, one line per release when it is low.
   let { entries, body }: { entries: CalendarEntryDto[]; body: BoxSize } =
     $props();
@@ -126,7 +126,7 @@
               </a>
             {/each}
           </div>
-          <p class="mt-auto truncate text-[13.5px]">
+          <p class="mt-auto truncate text-[0.84375rem]">
             {#if list.length === 1}
               <b>{calendarCode(list[0]) || calendarTitle(list[0])}</b>
             {:else if list.length > COVERS}
@@ -134,7 +134,7 @@
             {/if}
           </p>
         {:else}
-          <p class="text-dim text-[13.5px]">{m.home_week_nothing()}</p>
+          <p class="text-dim text-[0.84375rem]">{m.home_week_nothing()}</p>
         {/if}
       </li>
     {/each}
@@ -156,7 +156,7 @@
             {dayName(day)}
           </span>
           <b
-            class="group-hover:text-accent min-w-0 flex-1 truncate text-[15.5px] transition-colors duration-150">
+            class="group-hover:text-accent min-w-0 flex-1 truncate text-[0.96875rem] transition-colors duration-150">
             {calendarTitle(entry)}
           </b>
           <span class="text-soft shrink-0 text-sm">{calendarCode(entry)}</span>
@@ -174,7 +174,7 @@
           )
             ? 'bg-btn text-btn-fg'
             : 'bg-surface-2'}">
-          <span class="block text-[12.5px] leading-4 font-semibold">
+          <span class="block text-[0.78125rem] leading-4 font-semibold">
             {isToday(day) ? m.common_today_short() : weekday(day)}
           </span>
           <b class="font-display block text-xl leading-5.5">
@@ -188,7 +188,7 @@
                 href={calendarHref(entry)}
                 class="group flex items-baseline gap-2 leading-5.75">
                 <b
-                  class="group-hover:text-accent truncate text-[15.5px] transition-colors duration-150">
+                  class="group-hover:text-accent truncate text-[0.96875rem] transition-colors duration-150">
                   {calendarTitle(entry)}
                 </b>
                 <span class="text-soft shrink-0 text-sm">

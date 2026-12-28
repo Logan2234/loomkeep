@@ -72,7 +72,6 @@
   found={results.length > 0}
   {works}
   square
-  cardOf={(i) => ({ line: shown[i].author ?? m.podcast_kind() })}
   onadd={(i) => addMut.mutate(shown[i])}
   empty={silent ? undefined : m.search_podcast_empty()}
   hint={silent ? undefined : m.search_podcast_hint()} />

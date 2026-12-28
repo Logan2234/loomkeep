@@ -3,6 +3,6 @@ import { WebauthnCredentialResponseDto } from "./webauthn-credential-response.dt
 export class WebauthnRegistrationVerifyResultDto {
   credential!: WebauthnCredentialResponseDto;
 
-  /** Only present when this is the account's first-ever MFA method — same convention as ConfirmTotpResponseDto. */
+  /** Only present when this is the account's first-ever MFA method — same convention as ConfirmTotpResultDto. */
   recoveryCodes?: string[];
 }

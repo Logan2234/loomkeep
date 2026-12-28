@@ -184,6 +184,13 @@
     }
     const dates = dateLine(invitation);
     if (dates) parts.push(dates);
+    if (invitation.emailedAt) {
+      parts.push(
+        m.admin_invitations_emailed_on({
+          date: formatDate(invitation.emailedAt),
+        }),
+      );
+    }
     if (invitation.createdByName) {
       parts.push(
         m.admin_invitations_created_by({ name: invitation.createdByName }),
@@ -271,7 +278,7 @@
         in:fade|global={{ duration: reduced ? 0 : 140 }}
         class="flex items-start gap-3 px-4 py-3.5 transition-opacity {invitation.status ===
           'revoked' || invitation.status === 'expired'
-          ? 'v2:opacity-100 opacity-75'
+          ? 'opacity-100 '
           : ''}">
         <span
           class="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full {status.dot}">
@@ -290,7 +297,7 @@
                 · {invitation.label}
               </span>
             {/if}
-            <Pill tone={status.tone} outline={status.outline} small>
+            <Pill tone={status.tone}>
               {status.label()}
             </Pill>
           </div>
@@ -377,6 +384,7 @@
 {#if revoking}
   <ConfirmationModal
     title={m.admin_invitations_revoke_title()}
+    icon="mail"
     message={m.admin_invitations_revoke_identified({
       invitation:
         revoking.email ?? revoking.label ?? m.admin_invitations_shared_link(),
@@ -390,6 +398,7 @@
 {#if renewing}
   <ConfirmationModal
     title={m.admin_invitations_renew_title()}
+    icon="refresh"
     message={m.admin_invitations_renew_warning() +
       (renewing.email
         ? " " + m.admin_invitations_renew_email({ email: renewing.email })

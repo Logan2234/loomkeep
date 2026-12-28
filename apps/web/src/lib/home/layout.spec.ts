@@ -2,6 +2,7 @@ import type { HomeLayoutBody } from "#lib/api/generated/contracts.js";
 import { Domain } from "@loomkeep/shared/enums";
 import { describe, expect, it } from "vitest";
 import { defaultHomeLayout, hiddenWidgets, resolveHomeLayout } from "./layout";
+import { defaultPhoneLayout } from "./phone-layout";
 import { HOME_WIDGETS, type HomeGate } from "./widgets";
 
 const gate = (
@@ -12,59 +13,49 @@ const gate = (
   isDomainEnabled: (d) => domains.includes(d),
   socialEnabled,
   gamificationEnabled,
+  chatEnabled: true,
   isAdmin: false,
 });
 const ALL = [Domain.MEDIA, Domain.GAMES, Domain.BOOKS, Domain.MUSIC];
-const place = (widgets: { type: string; x: number; y: number; w: number }[]) =>
-  Object.fromEntries(widgets.map(({ type, x, y, w }) => [type, { x, y, w }]));
 
 describe("defaultHomeLayout", () => {
-  it("puts the search on top, a main column and a sidebar below it", () => {
-    expect(place(defaultHomeLayout(gate(ALL, true, true)))).toEqual({
-      quickSearch: { x: 0, y: 0, w: 12 },
-      toWatch: { x: 0, y: 1, w: 9 },
-      gamesPlaying: { x: 0, y: 7, w: 6 },
-      booksReading: { x: 6, y: 7, w: 3 },
-      musicToListen: { x: 0, y: 12, w: 3 },
-      tonightPick: { x: 3, y: 12, w: 3 },
-      onThisDay: { x: 6, y: 12, w: 3 },
-      activity: { x: 0, y: 17, w: 9 },
-      levelStreak: { x: 9, y: 1, w: 3 },
-      thisWeek: { x: 9, y: 4, w: 3 },
-      readingGoal: { x: 9, y: 9, w: 3 },
-      quickLinks: { x: 9, y: 12, w: 3 },
-    });
+  it("puts the quick links last, without the search nor a year ago", () => {
+    const page = defaultHomeLayout(gate(ALL, true, true));
+
+    expect(page.map(({ type, x, y, w }) => [type, x, y, w])).toEqual([
+      ["toWatch", 0, 0, 8],
+      ["gamesPlaying", 0, 8, 4],
+      ["booksReading", 4, 8, 4],
+      ["activity", 0, 13, 8],
+      ["levelStreak", 8, 0, 4],
+      ["thisWeek", 8, 3, 4],
+      ["readingGoal", 8, 8, 4],
+      ["tonightPick", 8, 11, 4],
+      ["musicToListen", 8, 16, 4],
+      ["quickLinks", 0, 20, 12],
+    ]);
   });
 
-  it("lets the widgets of a row fill the space a disabled domain leaves", () => {
-    const layout = place(defaultHomeLayout(gate([Domain.GAMES])));
+  it("moves the music to the main column when there are no friends to follow", () => {
+    const music = defaultHomeLayout(gate(ALL, false, true)).filter(
+      (w) => w.type === "musicToListen",
+    );
 
-    expect(layout.gamesPlaying).toEqual({ x: 0, y: 1, w: 9 });
-    expect(layout.booksReading).toBeUndefined();
-    expect(layout.onThisDay).toEqual({ x: 0, y: 6, w: 9 });
+    expect(music).toHaveLength(1);
+    expect(music[0]).toMatchObject({ x: 0, w: 8 });
   });
 
-  it("keeps the main column filled with no domain at all", () => {
-    expect(place(defaultHomeLayout(gate([], false)))).toEqual({
-      quickSearch: { x: 0, y: 0, w: 12 },
-      onThisDay: { x: 0, y: 1, w: 9 },
-      quickLinks: { x: 9, y: 1, w: 3 },
-    });
-  });
-
-  it("keeps every widget within its kind's size bounds, whatever is on", () => {
+  it("keeps every widget within its size bounds, whatever is on", () => {
     for (let mask = 0; mask < 1 << ALL.length; mask++) {
       const domains = ALL.filter((_, i) => mask & (1 << i));
 
       for (const social of [false, true]) {
-        for (const gamification of [false, true]) {
-          for (const w of defaultHomeLayout(
-            gate(domains, social, gamification),
-          )) {
-            const { min, max } = HOME_WIDGETS[w.type];
-            expect(w.w).toBeGreaterThanOrEqual(min.w);
-            expect(w.w).toBeLessThanOrEqual(max.w);
-          }
+        for (const w of defaultHomeLayout(gate(domains, social, true))) {
+          const { min, max } = HOME_WIDGETS[w.type];
+          expect(w.w, w.type).toBeGreaterThanOrEqual(min.w);
+          expect(w.w, w.type).toBeLessThanOrEqual(max.w);
+          expect(w.h, w.type).toBeGreaterThanOrEqual(min.h);
+          expect(w.h, w.type).toBeLessThanOrEqual(max.h);
         }
       }
     }
@@ -108,7 +99,7 @@ describe("resolveHomeLayout", () => {
       gate(ALL),
     );
 
-    expect(out[0]).toMatchObject({ x: 9, w: 3, h: 3 });
+    expect(out[0]).toMatchObject({ x: 8, w: 4, h: 3 });
   });
 
   it("falls back to the default page when nothing but dividers is left", () => {
@@ -131,4 +122,16 @@ describe("resolveHomeLayout", () => {
     expect(out.map((w) => w.type)).toContain("toWatch");
     expect(out.map((w) => w.type)).not.toContain("dividerHorizontal");
   });
+});
+
+it("features a large work only on a home nobody customised", () => {
+  const toWatch = { id: "a", type: "toWatch" as const, x: 0, y: 0, w: 9, h: 6 };
+  const display = (page: { type: string; config?: { display?: string } }[]) =>
+    page.find((w) => w.type === "toWatch")?.config?.display;
+
+  expect(display(resolveHomeLayout(null, gate(ALL)))).toBe("featured");
+  expect(display(defaultPhoneLayout(gate(ALL)))).toBe("featured");
+  expect(
+    display(resolveHomeLayout({ widgets: [toWatch] }, gate(ALL))),
+  ).toBeUndefined();
 });

@@ -3,14 +3,13 @@ import type {
   MusicEntryDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createRawSnippet } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import MusicPage from "./MusicPage.svelte";
 
 const DETAIL: MusicDetailDto = {
@@ -81,10 +80,8 @@ const LISTENED: MusicEntryDto = {
 };
 
 beforeEach(() => {
-  applyUiVersion(true);
   server.use(http.get(apiUrl("/reviews/*"), () => HttpResponse.json(null)));
 });
-afterEach(() => applyUiVersion(false));
 
 function renderPage(
   entry: MusicEntryDto | null,
@@ -107,7 +104,6 @@ function renderPage(
     detail,
     entry,
     saving: false,
-    reviewMeta: "",
     listenLinks: detail.listenLinks,
     wikipedia: null,
     extraCoverImages: [],

@@ -2,7 +2,6 @@ import type {
   HomeLayoutBody,
   HomeWidgetBody,
 } from "#lib/api/generated/contracts.js";
-import { isUiV2 } from "#lib/shell/ui-version.js";
 import type { HomeWidgetType } from "@loomkeep/shared/contracts";
 import { HOME_GRID_COLUMNS } from "@loomkeep/shared/contracts";
 import { compact } from "./grid";
@@ -31,41 +30,7 @@ interface DefaultPage {
   config: Partial<Record<HomeWidgetType, HomeWidgetBody["config"]>>;
 }
 
-// A row missing a widget (its domain turned off) lets the others fill it. "Il
-// y a un an" needs no domain: the third row is never empty, and "Ce soir ?" (6
-// columns at most) never has to stretch over 9 alone.
-const V1_PAGE: DefaultPage = {
-  search: true,
-  mainColumns: 9,
-  rows: () => [
-    { h: 6, cells: [["toWatch", 1]] },
-    {
-      h: 5,
-      cells: [
-        ["gamesPlaying", 2],
-        ["booksReading", 1],
-      ],
-    },
-    {
-      h: 5,
-      cells: [
-        ["musicToListen", 1],
-        ["tonightPick", 1],
-        ["onThisDay", 1],
-      ],
-    },
-    { h: 6, cells: [["activity", 1]] },
-  ],
-  sidebar: [
-    ["levelStreak", 3],
-    ["thisWeek", 5],
-    ["readingGoal", 3],
-    ["quickLinks", 6],
-  ],
-  config: { quickLinks: { links: DEFAULT_QUICK_LINKS } },
-};
-
-const V2_PAGE: DefaultPage = {
+const PAGE: DefaultPage = {
   mainColumns: 8,
   // Without the activity of friends, the music fills the main column rather
   // than leaving the sidebar far longer.
@@ -99,13 +64,11 @@ const V2_PAGE: DefaultPage = {
 
 /**
  * The page a user gets until they edit it: a wide main column and a narrow
- * sidebar, under the search in the V1. Built, not stored: it follows the
+ * sidebar. Built, not stored: it follows the
  * domains they turn on and off, and whatever the default becomes later.
  */
 export function defaultHomeLayout(gate: HomeGate): HomeWidgetBody[] {
-  const { search, mainColumns, rows, sidebar, footer, config } = isUiV2()
-    ? V2_PAGE
-    : V1_PAGE;
+  const { search, mainColumns, rows, sidebar, footer, config } = PAGE;
   const widgets: HomeWidgetBody[] = [];
 
   const place = (

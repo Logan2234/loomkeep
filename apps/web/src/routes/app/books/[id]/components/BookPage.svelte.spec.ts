@@ -3,13 +3,12 @@ import type {
   BookEntryDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import BookPage from "./BookPage.svelte";
 
 const DETAIL: BookDetailDto = {
@@ -77,7 +76,6 @@ const ENTRY: BookEntryDto = {
 };
 
 beforeEach(() => {
-  applyUiVersion(true);
   server.use(
     http.get(apiUrl("/session-timer"), () => HttpResponse.json(null)),
     http.get(apiUrl("/books/entries/entry/sessions"), () =>
@@ -86,11 +84,9 @@ beforeEach(() => {
         hasMore: false,
         totalSessions: 0,
         totalTrackedMinutes: 0,
-        totalPagesRead: 0,
         weekMinutes: 0,
         weekSessions: 0,
         weekDays: [],
-        monthMinutes: 0,
         activeReading: null,
         averagePagesPerDay: null,
         estimatedCompletionDate: null,
@@ -100,7 +96,6 @@ beforeEach(() => {
     http.get(apiUrl("/reviews/*"), () => HttpResponse.json(null)),
   );
 });
-afterEach(() => applyUiVersion(false));
 
 function renderPage(entry: BookEntryDto | null = ENTRY) {
   const onEdition = vi.fn();
@@ -120,7 +115,6 @@ function renderPage(entry: BookEntryDto | null = ENTRY) {
       onChange: onEdition,
     },
     saving: false,
-    reviewMeta: "",
     onAdd: vi.fn(),
     onPatch: vi.fn(),
     onRemove: vi.fn(),

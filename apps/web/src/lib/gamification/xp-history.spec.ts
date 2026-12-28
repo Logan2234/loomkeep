@@ -140,7 +140,7 @@ describe("chartBars", () => {
 describe("labels", () => {
   it("names an episode with its code", () => {
     expect(itemLabel(item({ seasonNumber: 3, episodeNumber: 2 }))).toBe(
-      "The Bear · S03E02",
+      "The Bear · S3 E2",
     );
   });
 

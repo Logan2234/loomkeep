@@ -1,2 +1,3 @@
 pnpm-lock.yaml
 apps/web/project.inlang/plugins
+apps/web/src/lib/paraglide

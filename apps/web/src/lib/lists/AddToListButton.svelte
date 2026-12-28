@@ -19,7 +19,7 @@
     targetId: string | null;
     /** The work's page, to list it without tracking it. */
     href?: string;
-    /** The V2's: in words, or a bare icon among others. */
+    /** In words, or a bare icon among others. */
     look?: "button" | "icon";
   } = $props();
 
@@ -45,7 +45,7 @@
   </button>
 {:else}
   <button
-    class="btn btn-ghost v2:max-sm:min-h-0 h-9 w-9 rounded-md p-0 sm:h-auto sm:w-auto sm:rounded-lg sm:px-4 sm:py-2"
+    class="btn btn-ghost h-9 w-9 rounded-md p-0 max-sm:min-h-0 sm:h-auto sm:w-auto sm:rounded-lg sm:px-4 sm:py-2"
     title={m.add_to_list_button()}
     onclick={() => (open = true)}>
     <Icon name="list" class="h-4 w-4" />

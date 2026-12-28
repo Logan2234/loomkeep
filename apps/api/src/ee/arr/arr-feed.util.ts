@@ -1,4 +1,5 @@
 import type { ExternalSource, MediaType } from "@prisma/client";
+import { VARIOUS_ARTISTS } from "../../music/various-artists.util";
 
 export interface ArrFeedItem {
   title: string;
@@ -33,10 +34,6 @@ export interface LidarrListItem {
   artistName: string;
 }
 
-// MusicBrainz's special artist credited on compilations: following it would
-// queue tens of thousands of unrelated albums.
-const VARIOUS_ARTISTS = "89ad4ac3-39f7-470e-963a-56509c546377";
-
 const idOf = (item: ArrFeedItem, source: ExternalSource) =>
   item.externalIds.find((id) => id.source === source)?.externalId;
 
@@ -62,6 +59,7 @@ export function sonarrList(items: ArrFeedItem[]): SonarrListItem[] {
 }
 
 export function lidarrList(artists: ArrFeedArtist[]): LidarrListItem[] {
+  // Following it would queue tens of thousands of unrelated albums.
   const seen = new Set<string>([VARIOUS_ARTISTS]);
   return artists.flatMap(({ artistId, name }) => {
     if (seen.has(artistId)) return [];

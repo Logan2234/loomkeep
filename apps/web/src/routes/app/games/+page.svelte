@@ -27,7 +27,6 @@
   } from "#lib/library/library-filters.svelte.js";
   import { notePreview } from "#lib/chat/chat-markdown.js";
   import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
-  import PosterCard from "#lib/work/PosterCard.svelte";
   import SagasModeSwitch, {
     sagasMode,
   } from "#lib/sagas/SagasModeSwitch.svelte";
@@ -47,7 +46,6 @@
     DATE_MEDIUM_OPTIONS,
     formatDate,
     formatHours,
-    formatRating,
   } from "#lib/ui/format.js";
   import {
     ownershipText,
@@ -268,29 +266,6 @@
     {/snippet}
     {#snippet catalogPreview(query: string, onResults: (n: number) => void)}
       <GameSearchPanel {query} limit={EMBEDDED_SEARCH_LIMIT} {onResults} />
-    {/snippet}
-    {#snippet card(
-      entry: GameEntryDto,
-      onToggleFavorite: (next: boolean) => void,
-    )}
-      <PosterCard
-        href={workPath({ domain: "GAMES", sourceId: entry.game.sourceId })}
-        src={entry.game.coverUrl}
-        title={entry.game.title}
-        favorite={entry.favorite}
-        {onToggleFavorite}>
-        {#snippet meta()}
-          <span class="timecode text-[0.7rem]">
-            {entry.game.upcoming
-              ? m.media_upcoming()
-              : GAME_STATUS_LABELS[entry.status]}{#if entry.rating !== null}
-              · ★ {formatRating(
-                entry.rating,
-              )}{/if}{#if isSessionPaused(entry, "PLAYING")}
-              {m.media_paused_suffix()}{/if}
-          </span>
-        {/snippet}
-      </PosterCard>
     {/snippet}
   </LibraryBrowser>
 {/if}

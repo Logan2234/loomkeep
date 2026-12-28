@@ -6,7 +6,6 @@
   import ChatMessageText from "#lib/chat/ChatMessageText.svelte";
   import LevelBadge from "#lib/gamification/LevelBadge.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -41,8 +40,7 @@
     footer: Snippet;
   } = $props();
 
-  const v2 = isUiV2();
-  const size = $derived(v2 ? (isReply ? 32 : 40) : isReply ? 28 : 32);
+  const size = $derived(isReply ? 32 : 40);
   const mentioned = $derived(
     comment.mentions.some((mention) => mention.id === auth.user?.id),
   );
@@ -93,27 +91,20 @@
               {m.common_deleted_user()}
             </span>
           {:else if comment.author.anonymized}
-            <span
-              class={v2
-                ? "truncate font-bold"
-                : "timecode truncate text-sm font-semibold"}>
+            <span class="truncate font-bold">
               {comment.author.displayName}
             </span>
           {:else}
             <a
               href={profilePath(comment.author.username)}
-              class={v2
-                ? "truncate font-bold underline-offset-4 hover:underline"
-                : "btn-text text-sm"}>
+              class="truncate font-bold underline-offset-4 hover:underline">
               {comment.author.displayName}
             </a>
             {#if appConfig.gamificationEnabled}
-              <LevelBadge xp={comment.author.xp} quiet={v2} />
+              <LevelBadge xp={comment.author.xp} quiet={true} />
             {/if}
           {/if}
-          <RelativeTime
-            iso={comment.createdAt}
-            class={v2 ? "text-dim text-sm" : "timecode text-micro"} />
+          <RelativeTime iso={comment.createdAt} class="text-dim text-sm" />
           {#if comment.edited}
             <span class="text-dim text-xs">{m.comment_edited_marker()}</span>
           {/if}
@@ -125,9 +116,7 @@
           <!-- The same hatched wall as a spoiler message in Messages. -->
           <button
             type="button"
-            class="text-fg v2:bg-surface-2 mt-1.5 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-[filter] duration-150 hover:brightness-110 {v2
-              ? ''
-              : 'bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--accent)_22%,transparent)_0_8px,var(--surface-2)_8px_16px)]'}"
+            class="text-fg bg-surface-2 mt-1.5 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-[filter] duration-150 hover:brightness-110"
             onclick={onreveal}>
             <Icon name="eye-off" class="h-4 w-4" />
             {m.comment_reveal_spoiler()}

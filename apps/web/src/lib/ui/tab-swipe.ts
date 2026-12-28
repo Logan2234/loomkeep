@@ -53,6 +53,21 @@ function followFinger(follow: SwipeFollow) {
   };
 }
 
+/**
+ * The new tab's content comes from its side. It never fades: the old content is
+ * already gone, and starting from nothing reads as a blink.
+ */
+export function slideInFrom(side: -1 | 1, content: Iterable<Element>) {
+  if (prefersReducedMotion()) return;
+
+  for (const el of content) {
+    el.animate(
+      [{ transform: `translateX(${side * 24}px)` }, { transform: "none" }],
+      { duration: SETTLE_MS, easing: SETTLE_CURVE },
+    );
+  }
+}
+
 /** -1 for the previous tab, 1 for the next, 0 for neither. */
 export function swipeStep(dx: number, dy: number, ms: number): -1 | 0 | 1 {
   const distance = Math.abs(dx);
@@ -207,18 +222,7 @@ export function tabSwipe(node: HTMLElement, onStep: (step: -1 | 1) => void) {
       const tabs = inUse();
       if (!tabs) return;
       step(direction);
-      if (prefersReducedMotion()) return;
-      requestAnimationFrame(() => {
-        for (const el of afterTabs(tabs)) {
-          el.animate(
-            [
-              { opacity: 0, transform: `translateX(${direction * 16}px)` },
-              { opacity: 1, transform: "none" },
-            ],
-            { duration: SETTLE_MS, easing: SETTLE_CURVE },
-          );
-        }
-      });
+      requestAnimationFrame(() => slideInFrom(direction, afterTabs(tabs)));
     },
     {
       targets: () => {

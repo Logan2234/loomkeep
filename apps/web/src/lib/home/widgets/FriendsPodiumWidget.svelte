@@ -13,7 +13,6 @@
   import { formatNumber } from "#lib/ui/format.js";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
   import WidgetShell from "../WidgetShell.svelte";
 
@@ -79,9 +78,7 @@
   title={scope === "friends"
     ? def.title()
     : m.gamification_widget_podium_global_title()}
-  tag={isUiV2() && size.width < 340
-    ? undefined
-    : LEADERBOARD_PERIOD_LABELS[period]()}
+  tag={size.width < 340 ? undefined : LEADERBOARD_PERIOD_LABELS[period]()}
   href="/app/leaderboard"
   linkLabel={m.common_see()}>
   {#if boardQuery.loading}
@@ -90,7 +87,7 @@
         <div class="skeleton w-14 rounded-t-md {step.height}"></div>
       {/each}
     </div>
-  {:else if top.length > 0 && isUiV2()}
+  {:else if top.length > 0}
     <div class="flex h-full gap-5">
       <!-- Down to the edge of the ground, like steps on the floor. -->
       <ol
@@ -115,7 +112,7 @@
                   {nameOf(entry)}
                 </b>
               </a>
-              <span class="text-soft text-[13px]">
+              <span class="text-soft text-[0.8125rem]">
                 {m.gamification_podium_xp({ xp: formatNumber(entry.xp) })}
               </span>
               <span
@@ -143,10 +140,10 @@
                     seed={entry.username}
                     url={entry.avatarUrl}
                     size={32} />
-                  <b class="min-w-0 flex-1 truncate text-[15px]">
+                  <b class="min-w-0 flex-1 truncate text-[0.9375rem]">
                     {entry.isViewer ? m.common_you() : firstName(entry)}
                   </b>
-                  <span class="text-soft shrink-0 text-[14.5px]">
+                  <span class="text-soft shrink-0 text-[0.90625rem]">
                     {m.gamification_podium_xp({ xp: formatNumber(entry.xp) })}
                   </span>
                 </a>
@@ -154,7 +151,7 @@
             {/each}
           </ol>
           {#if gap || viewer}
-            <p class="text-soft mx-3 mt-2.5 text-[14.5px] leading-snug">
+            <p class="text-soft mx-3 mt-2.5 text-[0.90625rem] leading-snug">
               {gap
                 ? m.home_podium_gap(gap)
                 : m.gamification_podium_viewer({
@@ -166,51 +163,8 @@
         </div>
       {/if}
     </div>
-  {:else if top.length > 0}
-    <div class="flex h-full flex-col">
-      <ol class="flex min-h-0 flex-1 items-end justify-center gap-2">
-        {#each STEPS as step (step.place)}
-          {@const entry = top[step.place]}
-          <li class="flex w-1/3 max-w-24 min-w-0 flex-col items-center">
-            {#if entry}
-              <Avatar
-                seed={entry.username}
-                url={entry.avatarUrl}
-                size={step.place === 0 ? 44 : 36} />
-              <p
-                class="mt-1 w-full truncate text-center text-xs font-semibold {entry.isViewer
-                  ? 'text-accent'
-                  : ''}">
-                {entry.displayName}
-              </p>
-              <p class="timecode text-micro">
-                {m.gamification_podium_xp({ xp: formatNumber(entry.xp) })}
-              </p>
-              <div
-                class="border-accent/40 mt-1 flex w-full items-start justify-center rounded-t-md border border-b-0 pt-1 {step.place ===
-                0
-                  ? 'bg-accent/20'
-                  : 'bg-surface-2'} {step.height}">
-                <span class="timecode text-accent text-xs font-bold">
-                  {entry.rank}
-                </span>
-              </div>
-            {/if}
-          </li>
-        {/each}
-      </ol>
-      {#if viewer}
-        <p
-          class="border-border text-dim mt-2 shrink-0 border-t pt-2 text-center text-xs">
-          {m.gamification_podium_viewer({
-            rank: viewer.rank,
-            xp: formatNumber(viewer.xp),
-          })}
-        </p>
-      {/if}
-    </div>
   {:else}
-    <div class="v2:items-start flex h-full items-center">
+    <div class="flex h-full items-start">
       <EmptyState compact art="trophy">
         {m.gamification_podium_empty()}
       </EmptyState>

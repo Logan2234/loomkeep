@@ -56,10 +56,12 @@
   {#if report.category}
     <p class="font-semibold">{REPORT_CATEGORY_LABELS[report.category]}</p>
     {#if report.motif}
-      <p class="text-soft text-[15px]">{REPORT_MOTIF_LABELS[report.motif]}</p>
+      <p class="text-soft text-[0.9375rem]">
+        {REPORT_MOTIF_LABELS[report.motif]}
+      </p>
     {/if}
   {/if}
-  <p class="text-soft text-[15px] wrap-anywhere">
+  <p class="text-soft text-[0.9375rem] wrap-anywhere">
     {#if report.reporter}
       {m.admin_reports_reported_by()}
       <a

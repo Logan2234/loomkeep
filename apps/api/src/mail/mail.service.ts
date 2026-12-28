@@ -8,14 +8,12 @@ import { resolveCopyLocale } from "../common/copy-locale.util";
 import { configuredSupportAddress } from "../common/instance-defaults";
 import { primaryWebOrigin } from "../common/web-origin.util";
 import {
-  hasUiV2,
   instanceSetting,
   selfHostSetting,
 } from "../instance-settings/instance-settings.store";
 import { QuotaTrackerService } from "../quota/quota-tracker.service";
 import { mailGallery } from "./mail-gallery";
 import { MailLayout, type MailLayoutConfig } from "./mail-layout";
-import { MailLayoutV2 } from "./mail-layout-v2";
 import {
   MAIL_TEMPLATES,
   renderMail,
@@ -217,13 +215,11 @@ export class MailService {
     key: string,
     locale: string = "fr",
     overrides?: Record<string, string>,
-    /** Whose emails it should look like: the V2's on some accounts. */
-    viewer?: string,
   ): TemplateBody | null {
     if (!isTemplateKey(key)) return null;
     return renderMail(
       key,
-      viewer ? this.layoutFor({ email: viewer, locale }) : this.layout,
+      this.layout,
       resolveCopyLocale(locale),
       this.sampleParams(key, overrides),
     );
@@ -339,11 +335,9 @@ export class MailService {
     };
   }
 
-  /** The redesigned emails go to the accounts that have the V2. */
-  private layoutFor({ email, timezone }: MailRecipient): MailLayout {
-    return hasUiV2(email)
-      ? new MailLayoutV2(this.layoutConfig, timezone)
-      : this.layout;
+  /** Its dates read in the recipient's own time. */
+  private layoutFor({ timezone }: MailRecipient): MailLayout {
+    return new MailLayout(this.layoutConfig, timezone);
   }
 
   /** Whether the instance has a mailbox for visitors to write to, and a relay to reach it. */

@@ -17,7 +17,7 @@
   import type { Snippet } from "svelte";
   import { type DndEvent, dndzone } from "svelte-dnd-action";
 
-  // A list's works in the V2: numbered rows to reorder, or covers side by side.
+  // A list's works: numbered rows to reorder, or covers side by side.
   // Pointing at one shows what can be done with it; a phone holds a finger on it.
   let {
     items,

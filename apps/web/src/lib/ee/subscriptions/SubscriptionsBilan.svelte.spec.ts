@@ -5,7 +5,6 @@ import type {
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
-import { applyUiVersion } from "#lib/shell/ui-version.js";
 import BilanToggleHarness from "#lib/test/BilanToggleHarness.svelte";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -82,7 +81,6 @@ describe("SubscriptionsBilan", () => {
     } as unknown as UserDto;
   });
   afterEach(() => {
-    applyUiVersion(false);
     auth.user = null;
   });
 
@@ -101,26 +99,24 @@ describe("SubscriptionsBilan", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        joinMeta(
-          m.settings_streaming_bilan_hours({ hours: formatHours(22 * 60) }),
-          m.settings_streaming_bilan_per_hour({
-            price: formatMoney(61, "EUR", locale),
-          }),
-        ),
+        m.settings_streaming_bilan_hours_cost({
+          hours: formatHours(22 * 60),
+          price: formatMoney(61, "EUR", locale),
+        }),
       ),
     ).toBeTruthy();
 
     const [watched, asleep, others] = screen.getAllByRole("list");
     expect(within(watched).getByText("Netflix")).toBeTruthy();
     expect(
-      screen.getByText(m.settings_streaming_bilan_reconsider()),
+      screen.getByText(m.settings_streaming_bilan_reconsider_sentence()),
     ).toBeTruthy();
     expect(within(asleep).getByText("Disney Plus")).toBeTruthy();
 
     expect(within(others).getByText("Prime Video")).toBeTruthy();
     expect(
       within(others).getByText(
-        m.settings_streaming_bilan_other_titles({ count: 6 }),
+        m.settings_streaming_bilan_pile_many({ count: 6 }),
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/#1796/)).toBeNull();
@@ -289,8 +285,7 @@ describe("SubscriptionsBilan", () => {
     ).toBeTruthy();
   });
 
-  it("sets the figures apart and leaves out what repeats, in the new interface", async () => {
-    applyUiVersion(true);
+  it("sets the figures apart and leaves out what repeats", async () => {
     stubCatalog();
     server.use(
       http.get(apiUrl("/users/me/subscriptions"), () =>

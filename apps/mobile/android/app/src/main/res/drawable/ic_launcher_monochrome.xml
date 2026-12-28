@@ -5,46 +5,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- The 100-unit mark scaled into the 66dp circle every launcher mask keeps. -->
     <group
-        android:scaleX="0.56"
-        android:scaleY="0.56"
-        android:translateX="26"
-        android:translateY="26">
+        android:scaleX="0.48"
+        android:scaleY="0.48"
+        android:translateX="30"
+        android:translateY="30">
         <path
-            android:pathData="M16,12 L16,88"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:strokeWidth="14" />
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M21.875,6.25 h21.875 a9.375,9.375 0 0,1 9.375,9.375 v68.75 a9.375,9.375 0 0,1 -9.375,9.375 h-21.875 a9.375,9.375 0 0,1 -9.375,-9.375 v-68.75 a9.375,9.375 0 0,1 9.375,-9.375 Z" />
         <path
-            android:pathData="M36,12 L36,88"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:strokeWidth="14" />
-        <path
-            android:pathData="M56,12 L56,88"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:strokeWidth="14" />
-        <path
-            android:pathData="M76,12 L76,88"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:strokeWidth="14" />
-        <path
-            android:pathData="M8,30 L92,30"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:strokeWidth="14" />
-        <path
-            android:pathData="M36,23 L36,37"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:strokeWidth="14" />
-        <path
-            android:pathData="M76,23 L76,37"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:strokeWidth="14" />
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M68.75,62.5 h12.5 a7.8125,7.8125 0 0,1 7.8125,7.8125 v15.625 a7.8125,7.8125 0 0,1 -7.8125,7.8125 h-12.5 a7.8125,7.8125 0 0,1 -7.8125,-7.8125 v-15.625 a7.8125,7.8125 0 0,1 7.8125,-7.8125 Z" />
     </group>
 </vector>

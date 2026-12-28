@@ -49,7 +49,6 @@
   } from "#lib/chat/chat-markdown.js";
   import Icon from "#lib/ui/Icon.svelte";
   import ListCoverGrid from "#lib/lists/ListCoverGrid.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import {
     LIST_VISIBILITY_LABEL,
@@ -63,7 +62,6 @@
   } from "#lib/work/domain-availability.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import { socket } from "#lib/realtime/socket.js";
   import type { IconName } from "#lib/types/icon-name.js";
@@ -84,7 +82,6 @@
   import ChatListPicker from "./ChatListPicker.svelte";
   import ChatPickChip from "./ChatPickChip.svelte";
   import ChatPicker from "./ChatPicker.svelte";
-  import ChatPollBuilder from "./ChatPollBuilder.svelte";
   import ChatPollEditor from "./ChatPollEditor.svelte";
   import ChatQuote from "./ChatQuote.svelte";
   import ChatSagaPicker from "./ChatSagaPicker.svelte";
@@ -120,8 +117,6 @@
     /** On the page, where the thread has wider margins. */
     roomy?: boolean;
   } = $props();
-
-  const v2 = isUiV2();
 
   export function focus() {
     field?.focus();
@@ -177,9 +172,9 @@
   let pickRolling = $state(false);
   // `/poll`'s options while one is written; the question is the field's text.
   let pollOptions = $state<PollOptionDraft[] | null>(null);
-  // In the V2, written in the poll itself.
+  // Written in the poll itself.
   let pollQuestion = $state("");
-  // The V2 marks a hidden message beside the field rather than in its text.
+  // A hidden message is marked beside the field rather than in its text.
   let masked = $state(false);
   const attachedHref = $derived(
     attachment?.kind === "work" ? attachment.work.href : null,
@@ -195,7 +190,7 @@
     icon: IconName;
     label: string;
     hint: string;
-    /** What it does, in a few words: the V2 leads with it. */
+    /** What it does, in a few words: said first. */
     action: string;
     color: string;
     available: boolean;
@@ -280,8 +275,8 @@
     },
   ];
 
-  // The V2 offers first what is reached for most.
-  const V2_ORDER = [
+  // What is reached for most comes first.
+  const ORDER = [
     "reco",
     "where",
     "pick",
@@ -291,9 +286,9 @@
     "saga",
     "spoiler",
   ];
-  const OFFERED = v2
-    ? V2_ORDER.flatMap((id) => COMMANDS.find((c) => c.id === id) ?? [])
-    : COMMANDS;
+  const OFFERED = ORDER.flatMap(
+    (id) => COMMANDS.find((c) => c.id === id) ?? [],
+  );
 
   $effect(() => {
     const id = conversationId;
@@ -318,8 +313,8 @@
     }
     wasEditing = true;
     const stored = deserializeMentions(editing.text ?? "");
-    masked = v2 && editing.spoiler;
-    value = (editing.spoiler && !v2 ? "/spoiler " : "") + stored.text;
+    masked = editing.spoiler;
+    value = "" + stored.text;
     mentions = stored.mentions;
     void tick().then(() => {
       field?.focus();
@@ -409,7 +404,7 @@
 
   const sendable = $derived(
     pollOptions
-      ? pollReady(v2 ? pollQuestion : value, pollOptions)
+      ? pollReady(pollQuestion, pollOptions)
       : picking === null &&
           (attachment?.kind === "pick"
             ? attachment.work !== null && !pickRolling
@@ -538,7 +533,7 @@
       sendMut.mutate({
         replyTo: replying?.id,
         poll: {
-          question: (v2 ? pollQuestion : value).trim(),
+          question: pollQuestion.trim(),
           options: pollOptions
             .filter((option) => option.work || option.text.trim())
             .map((option) =>
@@ -643,20 +638,14 @@
       return;
     }
 
-    if (command.id === "spoiler" && v2) {
+    if (command.id === "spoiler") {
       masked = true;
       leaveCommand();
       focusEnd();
       return;
     }
 
-    if (command.id === "spoiler") {
-      const written = setAside;
-      setAside = "";
-      setValue(`/spoiler ${written}`);
-    } else {
-      setValue(`/${command.id} `);
-    }
+    setValue(`/${command.id} `);
     focusEnd();
   }
 
@@ -682,7 +671,7 @@
 
   /** `/spoiler ` typed or kept in a draft becomes the mark beside the field. */
   function readMask(): boolean {
-    const text = v2 ? /^\/spoiler\s([\s\S]*)$/.exec(value)?.[1] : undefined;
+    const text = /^\/spoiler\s([\s\S]*)$/.exec(value)?.[1];
     if (text === undefined) return false;
     masked = true;
     value = text;
@@ -824,8 +813,8 @@
 </script>
 
 <div
-  class="border-border v2:border-t-0 v2:pt-1.5 relative shrink-0 border-t px-3 pt-2.5 pb-3 {roomy
-    ? 'v2:px-7 v2:pb-5'
+  class="border-border relative shrink-0 border-t-0 px-3 pt-1.5 pb-3 {roomy
+    ? 'px-7 pb-5'
     : ''}">
   {#if editing}
     <div
@@ -876,10 +865,10 @@
   )}
     <div
       transition:scale={{ duration: reduced ? 0 : 150, start: 0.97 }}
-      class="mb-2 flex items-center gap-2.5 rounded-xl border px-2 py-1.5 text-sm
-        {linked ? 'border-border border-dashed' : 'border-accent bg-accent/10'}"
+      class="bg-surface-2 mb-2 flex items-center gap-2.5 rounded-xl border border-transparent px-2 py-1.5 text-sm
+        {linked ? ' border-dashed' : ' '}"
       style="transform-origin: bottom left;">
-      <span class="w-5.5 shrink-0 overflow-hidden rounded-sm">
+      <span class="w-8 shrink-0 overflow-hidden rounded-sm">
         {#if images.length > 1}
           <ListCoverGrid
             images={images.filter((src) => src !== null)}
@@ -888,16 +877,14 @@
           <Poster src={images[0] ?? null} {title} alt="" caption={false} />
         {/if}
       </span>
-      <span class="min-w-0 flex-1 truncate">
-        {#if linked}
-          <span
-            class="text-dim text-micro mr-1 font-mono font-bold tracking-wider uppercase">
-            {m.chat_link_preview()}
-          </span>
-        {/if}
-        <b class="font-semibold">{title}</b>
-        <span class="text-dim">· {detail}</span>
+
+      <span class="min-w-0 flex-1 leading-snug">
+        <b class="block truncate font-semibold">{title}</b>
+        <span class="text-dim block truncate">
+          {linked ? m.chat_link_card({ detail }) : detail}
+        </span>
       </span>
+
       <button
         type="button"
         class="btn-icon h-7 w-7"
@@ -968,7 +955,7 @@
       onreroll={() => draw(drawn.domain, drawn.shared)}
       onremove={() => (attachment = null)} />
   {/if}
-  {#if pollOptions && v2}
+  {#if pollOptions}
     <ChatPollEditor
       bind:question={pollQuestion}
       bind:options={pollOptions}
@@ -977,13 +964,6 @@
       oncancel={async () => {
         pollOptions = null;
         await tick();
-        field?.focus();
-      }} />
-  {:else if pollOptions}
-    <ChatPollBuilder
-      bind:options={pollOptions}
-      oncancel={() => {
-        pollOptions = null;
         field?.focus();
       }} />
   {/if}
@@ -999,10 +979,10 @@
   {/each}
 
   <div
-    class="flex items-end {v2 && pollOptions ? 'hidden' : ''} {v2
-      ? 'bg-surface-2 relative gap-1 rounded-2xl p-1.25'
-      : 'gap-2'}">
-    {#if v2 && !editing && !pollOptions}
+    class="flex items-end {pollOptions
+      ? 'hidden'
+      : ''} bg-surface-2 relative gap-1 rounded-2xl p-1.25">
+    {#if !editing && !pollOptions}
       <button
         type="button"
         class="btn-icon h-10.5 w-10.5 rounded-[10px]"
@@ -1022,7 +1002,7 @@
       <button
         type="button"
         transition:scale={{ duration: reduced ? 0 : 150, start: 0.9 }}
-        class="bg-btn/17 text-accent hover:bg-btn/25 mb-0.75 flex h-9 shrink-0 items-center gap-2 rounded-[10px] pr-2 pl-3 text-[14.5px] font-semibold transition-colors duration-150"
+        class="bg-btn/17 text-accent hover:bg-btn/25 mb-0.75 flex h-9 shrink-0 items-center gap-2 rounded-[10px] pr-2 pl-3 text-[0.90625rem] font-semibold transition-colors duration-150"
         aria-label={m.chat_hidden_remove()}
         title={m.chat_hidden_remove()}
         onclick={() => {
@@ -1035,7 +1015,7 @@
         <Icon name="x" class="h-3.5 w-3.5" />
       </button>
     {/if}
-    <div class="min-w-0 flex-1 {v2 ? 'px-1.5 py-2.25' : 'relative'}">
+    <div class="min-w-0 flex-1 px-1.5 py-2.25">
       {#if picking?.command === "reco"}
         <ChatWorkPicker
           bind:this={picker}
@@ -1092,11 +1072,11 @@
               <Icon name={DOMAINS[choice.domain].icon} class="h-4 w-4" />
             </span>
             <span class="min-w-0">
-              <span class="v2:text-base block text-sm font-semibold">
-                {v2 ? choice.label : `/pick ${choice.name}`}
+              <span class="block text-base font-semibold">
+                {choice.label}
               </span>
-              <span class="text-dim v2:text-soft v2:text-sm block text-xs">
-                {v2 ? choice.pile : `${choice.label} · ${choice.pile}`}
+              <span class="text-soft block text-sm">
+                {choice.pile}
               </span>
             </span>
           {/snippet}
@@ -1124,7 +1104,7 @@
             mentionAt = null;
           }} />
       {/if}
-      {#if commands.length > 0 && v2}
+      {#if commands.length > 0}
         <div
           transition:scale={{ duration: reduced ? 0 : 150, start: 0.97 }}
           class="bg-surface-2 @container absolute inset-x-0 bottom-full z-30 mb-3 rounded-[18px] p-2 shadow-[0_18px_50px_rgb(0_0_0/0.4)]"
@@ -1153,45 +1133,16 @@
                   <Icon name={command.icon} class="h-5 w-5" />
                 </span>
                 <span class="min-w-0">
-                  <b class="block truncate text-[15.5px] leading-5">
+                  <b class="block truncate text-[0.96875rem] leading-5">
                     {command.action}
                   </b>
-                  <span class="text-dim text-[13.5px]">{command.label}</span>
+                  <span class="text-dim text-[0.84375rem]">
+                    {command.label}
+                  </span>
                 </span>
               </button>
             {/each}
           </div>
-        </div>
-      {:else if commands.length > 0}
-        <div
-          transition:scale={{ duration: reduced ? 0 : 150, start: 0.97 }}
-          role="listbox"
-          aria-label={m.chat_commands()}
-          class="border-border bg-surface absolute inset-x-0 bottom-full z-30 mb-2 rounded-xl border p-1.5 shadow-xl"
-          style="transform-origin: bottom left;">
-          {#each commands as command (command.id)}
-            <button
-              type="button"
-              role="option"
-              aria-selected={highlighted === command.id}
-              aria-disabled={!command.available}
-              class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors duration-150
-                {highlighted === command.id ? 'bg-surface-2' : ''}
-                {command.available ? '' : 'cursor-default opacity-50'}"
-              onmousedown={(e) => e.preventDefault()}
-              onclick={() => pick(command)}>
-              <span
-                class="bg-surface-2 grid h-8 w-8 shrink-0 place-items-center rounded-lg">
-                <Icon name={command.icon} class="h-4 w-4" />
-              </span>
-              <span class="min-w-0">
-                <span class="flex items-center gap-1.5 text-sm font-semibold">
-                  {command.label}{#if command.isNew}<NewBadge />{/if}
-                </span>
-                <span class="text-dim block text-xs">{command.hint}</span>
-              </span>
-            </button>
-          {/each}
         </div>
       {/if}
 
@@ -1201,16 +1152,12 @@
         label={m.chat_message_label()}
         placeholder={pollOptions
           ? m.chat_poll_question()
-          : v2
-            ? attachment?.kind === "pick"
-              ? m.chat_pick_word()
-              : m.chat_write_to({ name: peerName })
-            : m.chat_composer_placeholder({ name: peerName })}
+          : attachment?.kind === "pick"
+            ? m.chat_pick_word()
+            : m.chat_write_to({ name: peerName })}
         {mentions}
         maxLength={MESSAGE_TEXT_MAX_LENGTH}
-        class="selection:bg-accent/30 block w-full {v2
-          ? 'text-base leading-normal'
-          : 'border-border focus-within:border-accent bg-bg rounded-[1.2rem] border px-3.5 py-2 text-sm leading-relaxed transition-colors duration-150'}
+        class="selection:bg-accent/30 block w-full text-base leading-normal
           {layout.compact ? 'text-base' : ''}"
         {oninput}
         onselect={placeSelectionBar}
@@ -1223,7 +1170,7 @@
     </div>
     <button
       type="button"
-      class="bg-btn text-btn-fg v2:h-10.5 v2:w-10.5 v2:rounded-[10px] v2:enabled:hover:scale-100 grid h-10 w-10 shrink-0 place-items-center rounded-full transition-[opacity,transform] duration-150 enabled:hover:scale-105 disabled:opacity-35 motion-reduce:transition-none"
+      class="bg-btn text-btn-fg grid h-10.5 w-10.5 shrink-0 place-items-center rounded-[10px] transition-[opacity,transform] duration-150 enabled:hover:scale-100 disabled:opacity-35 motion-reduce:transition-none"
       aria-label={m.common_send()}
       disabled={!sendable || sendMut.loading}
       onclick={send}>
@@ -1232,7 +1179,7 @@
   </div>
 
   {#if value.length > COUNTER_FROM}
-    <p class="text-warning text-micro v2:font-sans mt-1 text-right font-mono">
+    <p class="text-warning text-micro mt-1 text-right font-sans">
       {value.length} / {MESSAGE_TEXT_MAX_LENGTH}
     </p>
   {/if}
