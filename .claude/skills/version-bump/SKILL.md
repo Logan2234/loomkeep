@@ -48,8 +48,8 @@ Build a table, one row per change, and show it to Logan before editing anything:
 
 ## 3. Decide the bump
 
-Major if someone must act or loses something (a line under `### Breaking changes`), minor if a new
-module/significant capability shipped, patch for smaller fixes/polish. If it's ambiguous, ask Logan rather than guessing (this determines X.Y.**Z** vs
+Major when Logan calls it, minor if a new module/significant capability shipped, patch for smaller
+fixes/polish. A step for self-hosters shows under `### Breaking changes`, whatever the number. If it's ambiguous, ask Logan rather than guessing (this determines X.Y.**Z** vs
 X.**Y**.0).
 
 ## 4. Bump package.json in lockstep
