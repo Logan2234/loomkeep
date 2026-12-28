@@ -78,7 +78,7 @@
     "svelte": "^5.62.0",
     "svelte-check": "^4.8.2",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "catalog:",
     "workbox-precaching": "^7.4.1"
   }
