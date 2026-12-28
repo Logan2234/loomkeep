@@ -175,6 +175,8 @@ started is not reconstructed.
 - In a phone's browser, scanning a barcode or a profile's code opens the camera again,
   and says when you refused it. Profile codes also work without a built-in QR reader.
 - On a phone, the sheet a long press opens on a comment works again.
+- The Android app's lock screen can be read in the dark theme when the phone itself is in
+  light mode.
 - The installed app opened without a connection shows its reconnect screen, which
   retries on its own.
 - Removing two works in a row, then going back to the first, no longer shows it as
