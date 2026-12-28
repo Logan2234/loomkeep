@@ -14,342 +14,203 @@ started is not reconstructed.
 
 ## [Unreleased]
 
+## 2.0.0 — A new interface, music for everyone, and the end of the beta
+
 ### Breaking changes
 
+- An instance pinned to `IMAGE_TAG=1` stays on 1.17.0: set it to `2` to follow
+  this version, after the steps below.
+- The Android app needs Android 8.0: on Android 7, keep the version you have or
+  use Loomkeep in the browser.
 - Unleash is no longer used. Before upgrading, remove
   `docker/docker-compose.unleash.yml` from `COMPOSE_FILE`; then delete the
   `UNLEASH_*` and `PUBLIC_UNLEASH_*` variables and the `flags.` DNS record.
-  The `ui-v2` flag has no replacement: the new interface is everyone's. The
-  `unleash` database is no longer backed up offsite: drop it when you're done.
+  The `unleash` database is no longer backed up offsite: drop it when you're
+  done.
 - A start with pending migrations now dumps the database first, into the
   backups volume: keep room there. If the dump fails, the API stops before
   migrating; `PRE_MIGRATION_BACKUP=false` starts without it.
 - The scheduled jobs no longer ping Healthchecks.io: delete the
   `HEALTHCHECKS_*_URL` variables from `.env` and their checks, and set up email
-  or push so admins still hear about failures.
-  `HEALTHCHECKS_OFFSITE_BACKUP_URL` and `HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL`
-  stay.
-- `GET /api/public-stats/summary` and `HOMEPAGE_STATS_API_KEY` are removed:
-  a dashboard that read it should use the public API with a personal key.
+  or push so admins still hear about failures. Two stay:
+  `HEALTHCHECKS_OFFSITE_BACKUP_URL`, and the new
+  `HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL`.
 - A malformed `SMTP_FROM` is now refused instead of repaired, and no email
   leaves: check that yours is `noreply@example.com` or
   `Loomkeep <noreply@example.com>`, without quotes around the whole value.
+- `GET /api/public-stats/summary` and `HOMEPAGE_STATS_API_KEY` are removed:
+  a dashboard that read it should use the public API with a personal key.
+- Public API: in `GET /api/v1/profile/achievements`, the keys `marathon`,
+  `night_owl`, `early_bird`, `big_screen` and `halloween` now end in `_bronze`,
+  `_silver` or `_gold`. Update a script that looks for the old ones.
 - `GET /api/media/entries/{id}/episodes`, which the app stopped using, is
   removed: read `GET /api/media/{type}/{sourceId}` instead, which has the same
   seasons and watch counts. The `legacyIncomplete` field of readings and
   playthroughs, which nothing showed, is dropped with its columns.
-- The Android app needs Android 8.0: on Android 7, keep the version you have or
-  use Loomkeep in the browser.
 
-### Other changes
+### Added
 
-- Achievements are harder to complete: eleven of them gain a platinum tier
-  (2,000 movies, 10,000 hours played…), and Marathon, Night Owl, Early Bird,
-  Big Screen and Horror Night now have three tiers. A single achievement no
-  longer looks gold when it is easy. Nothing earned is taken back. In the public
-  API, those five keys now end in `_bronze`, `_silver` or `_gold`.
-- Medals on a profile shine like metal under the pointer, platinum ones like a
-  holographic card.
-- With a verified email address, you no longer write anonymously in the
-  feedback widget: your name and address come with your message.
-- Achievement medals are redrawn: an outline per tier, a colour per family, a
-  picture of its own for each achievement. On the profile they tilt under the
-  pointer again, and your free places offer achievements you already earned.
-- Administrators carry a badge on their profile and in chat ("Dev" on
-  loomkeep.app).
-- In English, the Ghost privacy mode is called by that name everywhere.
-- A review card in a conversation that someone other than its author passed on
-  now shows only to people who may see that review.
-- A new interface, for everyone: the posters give the light and the colour, one
-  colour, icon and name per domain, a quieter menu, redrawn pages, settings,
-  administration and emails.
-- Marking an episode as watched shows at once, without waiting for the server;
-  if saving fails, the tick is taken back and a message says why.
-- Episodes are written the same way across the app: "S1 E3" where room is
-  short, instead of three different forms.
-- Framing a profile photo: zoom buttons, and a line that says to drag it.
-- On a phone, a film's, a series' or a game's page shows its poster again, beside
-  the title: a tapped card flies to it, and it opens the pictures.
-- The picture shown when a link to Loomkeep is shared, and the ones offered
-  when installing it from the browser, show the new interface.
-- Film, series and game genres are in your language on the stats page and on a
-  work's page. On a phone, the viewing-hours charts fit the screen, and a tap on
-  the map of countries shows its figures.
-- The calendar names shows and episodes in your language when a translation
-  exists, as the rest of the app does.
-- One logo everywhere, the one the app already wears: browser tab, installed
-  app, Android icon, launch screen, notifications and widgets, docs and shared
-  links.
-- The keyboard's focus ring is no longer cut off on tabs, seasons, the legal
-  pages' menu and a list's filters.
-- On a phone, the alerts and messages button is larger, stays in sight while
-  scrolling, and shows a bubble instead of the bell when a message came in last.
-- When a catalog is down, the page of a game, a book, an album or a podcast
-  already known to the instance no longer says that it won't open above its own
-  content: one line says the catalog is unavailable.
-- `DELETE /api/books/reading-goal/{year}` removes a year's reading goal.
-- An import tells the titles the catalogue didn't answer for from the ones it
-  doesn't have, and offers to analyze again instead of matching them by hand.
-- Admin › Users › Invitations says when each invitation was last emailed.
-- In the administration, an account's page says how many reviews, comments,
-  follows, lists and reports it has before you open them, and names its devices
-  ("Chrome on Linux"). The newsletter page no longer filters by date.
-- The density setting, and the system's font size in the Android app, now reach
-  every text.
-- Quick links on the home can also lead to Messages, Notifications, your
-  sagas, imports, exports and the main settings; the calendar is offered to
-  whoever follows only games.
-- The administration keeps itself up to date: Jobs, Statistics, Reports and
-  Security no longer need a refresh button. Services has "Test again".
-- In Admin › Users, a click anywhere on a row opens the account.
-- Emails and notifications no longer say "we": they read right whoever hosts the
-  instance.
-- A disabled button, chip or tab no longer lights up under the pointer.
-- Changing tab on a phone no longer blinks, and a tooltip no longer moves when
-  clicked.
-- Figures in statistics and administration sit on their own tiles, with a
-  chevron on those that open a page. A service only unfolds when it has more to
-  say, and the home page's glow no longer spills over the announcement.
-- Scanning a book shows a frame to aim the barcode with, and a button to type
-  the ISBN instead.
-- A work, a list, a person or a studio that can't load says so in the middle of
-  its page, with another try and the way back.
-- The weekly MusicBrainz catalog import can ping Healthchecks.io
-  (`HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL`), to report a failed or missed run.
-- In the app, the announcement strip sits above the page only: it no longer
-  pushes the navigation down. It is also easier to read, and shorter on a phone.
-- Private notes and session notes understand Markdown: headings (`#` to
-  `###`), lists, quotes, separators, named links, bold… with a small toolbar,
-  shown formatted as you write, and emoji by their code (`:fire`). A long note
-  unfolds in place and its boxes (`- [ ]`) tick there.
-- A backslash writes a marker as it is, `\*`, in messages, comments and notes.
-- Your profile opens its lists at the first one, no longer at the end of the
-  strip.
-- In messages and comments, `2 * 3 * 4` no longer turns italic, and italics
-  are slanted once sent.
-- A podcast mentioned with `#` in a message or a comment links to its page,
-  instead of showing its raw code. On a phone, a podcast's cover follows into
-  its page like the other works'.
-- The longest and shortest titles of the statistics no longer write over each
-  other.
-- The activity feed and its notifications read more clearly: "watched 4 episodes
-  of The Bear", "loved that you finished Severance".
-- The welcome checklist and its achievement are now called "First steps".
-- Opening the starter deck again right after a visit deals new works, not the
-  ones just answered.
-- Podcasts, in early access: turn them on in Settings › Domains to search
-  shows, follow them with a status, a rating and notes, tick the episodes you
-  listen to, put them in lists and export them, and bring your subscriptions
-  from an OPML file (Pocket Casts, AntennaPod…). A show's bell puts its new
-  episodes in your release summary, and a home widget lists the shows with
-  episodes waiting. Self-hosting: they need a free Podcast Index key
+- Music, out of early access and free for every account. Albums have the four
+  statuses of games and books, a dated history of listens and relistens,
+  favourite tracks, credits per track and the Wikipedia introduction.
+- Artists have a page with their discography, albums, EPs, live albums and
+  singles, and your status on each. The music library gains an Artists view, and
+  the search finds artists by name.
+- Music in the rest of the app: albums to come in the calendar, its feed and the
+  Android widget, a bell for release day, stats that count every listen, a
+  streak and achievements that count albums, a tab in the starter deck, and a
+  disc's barcode to add it as owned. Premium: a Lidarr import list, and rankings
+  by listens.
+- Podcasts, in early access: turn them on in Settings › Domains to follow shows,
+  tick the episodes you listen to, rate, annotate, list and export them. A
+  show's bell puts its new episodes in your release summary, and a home widget
+  lists what's waiting. Self-hosting: they need a free Podcast Index key
   (`PODCASTINDEX_API_KEY`, `PODCASTINDEX_API_SECRET`), and stay hidden without
   it; `PODCASTS_DOMAIN_ENABLED=false` turns them off.
-- Import from TMDB: your ratings, watchlist and favorites, from its CSV
-  exports (Settings › Import).
-- An import holding a film and a series with the same TMDB number (Mirror and
-  Breaking Bad, both 1396) no longer writes one in place of the other.
-- From December 1st to January 1st, Loomkeep dresses up for Christmas: snow on
-  the loading screen, the home's posters and the public pages, a Santa hat on
-  the logo, a string of lights on the home and candy cane progress bars there.
-  Profile pictures get a hat on the 24th and 25th.
-- Admin › Communications › Banner has a "Work in progress" preset: a reassuring
-  note that brief interruptions may happen while you work on the instance.
-- A person's crew jobs (screenplay, production, original music…) are written in
-  the app's language instead of English, rare ones aside.
-- Opening a list no longer shows its page under the one being left for an
-  instant, nor does leaving a search or library with a selection.
-- The leaderboard shows everyone's real level: over a month or a year, it was
-  worked out from that period's XP alone.
-- The search and the pages of people, studios and franchises name their
-  browser tab.
+- Imports from TMDB (ratings, watchlist and favorites), ListenBrainz (by
+  username, or its export for a longer history) and OPML files for podcasts.
+- Private and session notes understand Markdown, with a small toolbar, boxes to
+  tick and emoji by their code (`:fire`). A backslash writes a marker as it is,
+  in messages and comments too.
+- A work's page shows your friends' average rating beside the catalogue's.
+- Achievements: eleven gain a platinum tier, and Marathon, Night Owl, Early
+  Bird, Big Screen and Horror Night have three. Medals are redrawn, one picture
+  each, and shine under the pointer. Nothing earned is taken back.
+- Administrators carry a badge on their profile and in chat.
 - The video library has an "Up to date" status: series seen in full and still
   airing were under none.
-- Exports and lists saved as a file download again in a browser: they were
-  handed to the Android app's share sheet.
-- Marking a film no longer seen, or an album no longer listened to, takes its
-  XP back at once instead of overnight.
-- The barcode and profile scanners tell a camera you refused from one that
-  doesn't work.
-- Scanning a profile's QR code works again in browsers without a built-in QR
-  reader: the page's security policy blocked the decoder.
-- Removing two works from the library in a row, then going back to the first
-  within the undo delay, no longer shows it as still tracked, nor deletes it
-  after it was added back.
-- Scanning the barcode of an HDCD now fills in the CD format.
-- The Docker images ship the licenses of the open-source packages they
-  carry: `THIRD_PARTY_NOTICES.txt` in the API image, and at
-  `/THIRD_PARTY_NOTICES.txt` on the web app, linked from the legal notice.
-- An email that fails for a temporary reason (connection, SMTP 4xx) is
-  retried twice. A sign-in or email-change code, a resent verification or an
-  administrator's reset link that still can't go out now shows an error
-  instead of a silent success; administrators get a push, at most hourly.
-- The newsletter goes out five at a time over reused connections, shows
-  what was sent and what failed in Admin › Newsletter, and stops after ten
-  failures in a row.
-- A link to a member whose username holds a `?`, a `#` or a `/` now opens
-  their profile.
-- A long series one episode short of its end (466 of 467) keeps its progress
-  bar, instead of passing for finished.
-- Artists' photos, which the browser was blocking, show up again. They load
-  from Wikimedia (`upload.wikimedia.org`).
-- A bulk action on everything a library's filters match runs 100 entries at
-  a time, with its progress and a Stop button.
-- Stopping the API (a redeploy, `docker compose down`) now waits up to two
-  minutes for a running import to finish, instead of cutting it mid-way;
-  new imports are refused meanwhile.
-- An account can start 10 import analyses a day, and an export over 2
-  million CSV cells is refused with a clear message.
-- Importing a large TV history writes each series' episodes in one go,
-  much faster than one episode at a time.
-- "Episode watched" events older than 2 years leave the activity feeds
-  (daily, 7:15 a.m.); the watches stay in the library.
-- Icons are redrawn as one set: same line weight, same corners. The library is
-  now a shelf, board games a playing piece.
-- A work's reviews load 20 at a time, with "Load more"; the average, the
-  spread and the sorts still count every review you may see.
-- Marking an episode or a film from the home now updates your level and streak
-  there straight away, instead of at the next visit.
-- Books whose Open Library subjects mark them as erotica are now hidden from
-  accounts without adult content, like 18+ films and games, and no game or
-  book flagged 18+ can be added by them from a search.
-- Security: the API refuses a signed-in write coming from another site,
-  including a sibling subdomain of the instance.
-- The installed app opened without a connection shows its reconnect screen,
-  which retries on its own, instead of the browser's error page.
-- loomkeep.app shows its maintenance page during a deploy instead of errors.
-- Lidarr (premium), next to Radarr and Sonarr: an import list with the
-  artists of your pile's albums to listen to, or of a list's albums.
-- Music imports from ListenBrainz, by username or with its export ZIP for
-  a longer history: the albums listened to in full come as listened, each
-  sitting a dated listen; the ones only started come unticked.
-- Settings › Import lists, among the sources on their way, TMDB, Serializd,
-  Last.fm, RateYourMusic, Discogs, ListenBrainz, Hardcover, Calibre and Libib,
-  like the landing page and the docs.
-- A work opened from a list, or from a stats card (longest and shortest
-  works), now lands on its page instead of a 404.
-- On a phone, the search's Music tab scans a CD's, vinyl's or cassette's
-  barcode: it opens the album and offers to add it as owned, in its format.
-- An album's tracks unfold to show their credits: producers, vocals,
-  musicians and engineers, each linked to the artist's page.
-- Albums still to come sit in the release calendar, its .ics feed and the
-  Android « Sorties » widget, and an album's bell tells you on release day
-  in your release summary. Listening to and rating one wait for its release.
-- An album page shows its artist's discography: their studio albums in
-  order, your status on each and how many you've listened to, with one tap to
-  add the next. It replaces the "Same artist" row. The music library gains an
-  Artists view: how far you are through each artist, and what comes next.
-- An artist's page and discography leave bootlegs out.
-- The search finds artists too, in the "People and studios" row: typing a
-  band's name opens its page.
-- Artists have a page: their albums, EPs, live albums, compilations and
-  singles with your status on each, their photo and their Wikipedia
-  introduction. An album's artists link to it.
-- A work's page shows your friends' average rating beside the catalogue's,
-  with how many ratings it rests on, when they left one you may read.
-- Music is out of early access, and free: every account can turn it on, and
-  its "Early access" badges and banner are gone.
-- An album's genres now come from Wikidata, and its MusicBrainz tags are no
-  longer shown: both were under a non-commercial licence. Albums Wikidata
-  gives no genre lose theirs at their next refresh.
-- Music searches and album pages read the local MusicBrainz catalog when the
-  instance has one: searches no longer wait on MusicBrainz, and an album page
-  asks it only for its track list. Albums added this way have no genres for
-  now.
-- Self-hosting: an optional weekly import keeps a local copy of the
-  MusicBrainz catalog (about 4 GB, left out of backups). Admin › Jobs & tasks
-  now lists the server's own cron tasks, this import and the offsite backup,
-  with their last run; a stalled import shows on the admin home.
-- A member's profile keeps their name and counts on one line: the follow and
-  message buttons sit below them. No Follow button on a Figurant's profile.
-- A starter card turned over on a computer keeps showing its description under
-  the mouse, instead of its cover in a mirror.
-- Star your favourite tracks on an album in your library, right on its track
-  list. Private, and kept in your data export.
-- An album page shows the introduction of its Wikipedia article, in your
-  language when there is one, with a link to the article and its licence; the
-  artist's other albums keep their place with a skeleton while they load.
-- Music stats count every listen: the listening time includes relistens, and
-  new charts show your listens per month and per year. Premium adds the most
-  relistened albums, the share of relistens, and ranks artists by listens.
-- Music is faster: a search or an album page seen in the last day opens at
-  once, and an album page no longer waits for its artist's other albums and
-  extra artwork, which load just after.
-- Albums get the same four statuses as books and games: **Listening** for an
-  album you're still discovering, **Dropped** for one that didn't take. The
-  Music library now opens on what's left to listen to, and the CSV import
-  takes `in_progress` and `dropped` for albums.
-- Album covers are square in the Music library, search results, the album
-  page's carousel and artwork, quick add and the home widgets, instead of
-  being cut to a poster's shape. The library gets a release type filter
-  (album, EP, single…), an artist under each title, and sorts by start and
-  release date; the music widget shows the albums you're listening to first.
-- Albums keep a dated history of listens: mark a first listen, then log each
-  relisten (worth half the XP) and remove one with an undo. The album page
-  follows the game page: status changes from the action bar's menu, with a
-  "Correct status" dialog, and the listens where the status switch was. Your
-  data export lists the relistens, and the public API's history shows them as
-  later listens.
-- On an album, game or book page, the "…" menu now has a single "Correct
-  status" entry opening the dialog with every other status. An album's first
-  listen can be deleted too: its oldest relisten takes its place.
-- Music search lists albums and EPs first and keeps singles behind a "Show
-  singles" button; a result that isn't an album wears its type (EP, Single…).
-- A dated album listen or relisten now counts as a day of activity for your
-  streak, and albums count toward "Worth the wait", "Full circle" and the
-  January 1st finish. New achievement: **On repeat**, the same album listened
-  to 3 times.
-- The starter deck gets a Music tab: the albums most listened to on
-  ListenBrainz, to answer listened, to listen or not listened, with the track
-  list on the back of each card.
-- In a library filtered on loans, "Select all" acts on the works shown only,
-  no longer on the whole library; a saved view and its widget keep that
-  filter too.
-- Sign-up works again on a self-hosted instance with no terms or privacy
-  policy.
-- A comment tagged as a spoiler no longer shows its text in the bell or a
+- `DELETE /api/books/reading-goal/{year}` removes a year's reading goal.
+- From December 1st to January 1st, Loomkeep dresses up for Christmas.
+- Administration: a "Work in progress" banner preset, the server's own cron tasks
+  with their last run in Jobs & tasks, when each invitation was last emailed, and
+  what an account wrote before you open it.
+- Self-hosting: an optional weekly import keeps a local copy of the MusicBrainz
+  catalog (about 4 GB, left out of backups), so that music searches no longer
+  wait on MusicBrainz.
+
+### Changed
+
+- A new interface, for everyone: the posters give the light and the colour, one
+  colour, icon and name per domain, a quieter menu, and every page redrawn,
+  settings, administration and emails included. Text is a step smaller on a
+  computer, and the density setting and Android's font size now reach all of it.
+- One logo everywhere: browser tab, installed app, Android icon, launch screen,
+  notifications, widgets, docs and shared links. The pictures shown for a shared
+  link and when installing from the browser show the new interface.
+- Loomkeep leaves beta: its badge and `PUBLIC_IS_BETA` are gone. The variable can
+  be deleted from `.env`.
+- Marking an episode as watched shows at once, without waiting for the server;
+  if saving fails, the tick is taken back and a message says why.
+- Film, series and game genres, a person's crew jobs, and the calendar's shows
+  and episodes are in your language when a translation exists. Episodes are
+  written the same way across the app: "S1 E3" where room is short.
+- Album covers are square, in the library, the search, the home and the album's
+  page. The music library filters by release type and sorts by start and release
+  date. A search puts albums and EPs first, singles behind a button.
+- Album genres come from Wikidata, and MusicBrainz tags are no longer shown: both
+  were under a non-commercial licence. Albums Wikidata gives no genre lose theirs
+  at their next refresh.
+- Music searches and album pages seen in the last day open at once.
+- An import tells the titles the catalogue didn't answer for from the ones it
+  doesn't have, and offers to analyze again. A large TV history is written much
+  faster.
+- An account can start 10 import analyses a day, and an export over 2 million CSV
+  cells is refused with a clear message.
+- When a catalogue is down, the page of a work the instance already knows says so
+  in one line, and "What you already know" offers to retry. A page that can't
+  load offers another try and the way back.
+- On a phone, the alerts and messages button is larger, stays in sight while
+  scrolling, and shows which of the two came in last.
+- The activity feed and its notifications read more clearly: "watched 4 episodes
+  of The Bear". "Episode watched" events older than 2 years leave the feeds; the
+  watches stay in the library.
+- A work's reviews load 20 at a time; the average, the spread and the sorts still
+  count every review you may see.
+- Scanning a book shows a frame to aim with, and a button to type the ISBN.
+  Framing a profile photo has zoom buttons.
+- Quick links on the home can lead to more pages, and the calendar is offered to
+  whoever follows only games.
+- The "…" menu of an album, a game or a book has a single "Correct status" entry.
+- The welcome checklist and its achievement are called "First steps", and the
+  starter deck deals new works when opened again right after a visit.
+- With a verified email address, the feedback widget sends your name and address
+  with your message instead of writing anonymously.
+- A hidden profile's pseudonym reads "Figurant #123456" in every language, and the
+  avatar drawn from it changes with it. In English, the Ghost privacy mode is
+  called by that name everywhere.
+- Emails and notifications no longer say "we": they read right whoever hosts the
+  instance.
+- The privacy policy of loomkeep.app covers Wikimedia, which serves artists'
+  photos.
+- An email that fails for a temporary reason is retried twice. A code or a reset
+  link that still can't go out shows an error instead of a silent success, and
+  administrators get a push.
+- The newsletter goes out five at a time, shows what was sent and what failed, and
+  stops after ten failures in a row.
+- The administration keeps itself up to date without a refresh button, a click
+  anywhere on a user's row opens the account, and devices are named ("Chrome on
+  Linux").
+- Stopping the API waits up to two minutes for a running import to finish;
+  loomkeep.app shows its maintenance page during a deploy.
+- The Docker images ship the licenses of the open-source packages they carry, in
+  `THIRD_PARTY_NOTICES.txt`.
+
+### Fixed
+
+- A work opened from a list or a stats card lands on its page instead of a 404.
+- An import holding a film and a series with the same TMDB number no longer writes
+  one in place of the other, and no longer marks as dropped a series you finished.
+- A game or a book imported as finished counts in your figures: a finished game
+  among your finished games, a book read several times once in the reading goal.
+  Games already imported stay as they are.
+- The statistics and the account export show a series under the status the library
+  gives it, and West of Greenwich they no longer name each month and day as the one
+  before. The viewing-hours charts fit a phone's screen, and a tap on the map of
+  countries shows its figures.
+- The leaderboard shows everyone's real level over a month or a year, and marking a
+  film or an album as not seen takes its XP back at once.
+- Ticking an episode, adding a title or finishing an import refreshes the home page,
+  the statistics, the streak and the lists at once.
+- Exports and lists saved as a file download again in a browser.
+- In a phone's browser, scanning a barcode or a profile's code opens the camera again,
+  and says when you refused it. Profile codes also work without a built-in QR reader.
+- On a phone, the sheet a long press opens on a comment works again.
+- The installed app opened without a connection shows its reconnect screen, which
+  retries on its own.
+- Removing two works in a row, then going back to the first, no longer shows it as
+  still tracked, nor deletes it after it was added back.
+- In a library filtered on loans, "Select all" acts on the works shown only. A bulk
+  action shows its progress and a Stop button.
+- A saved view's widget applies its loans, platforms, "free to read" and "on my
+  services" filters.
+- Marking several films as watched skips those not out yet instead of stopping
+  halfway. In a CSV import, a game or an album still to come goes on the pile.
+- A long series one episode short of its end keeps its progress bar.
+- Artists' photos, which the browser was blocking, show up again, and an artist's
+  discography leaves bootlegs out.
+- In messages and comments, `2 * 3 * 4` no longer turns italic, and citing a work right
+  after searching for it no longer fails.
+- Profiles open whatever the case of their address, or a `?`, a `#` or a `/` in the
+  username.
+- The sidebar's domains, and the word asked to restore a backup, are in your language.
+- Forms that could be refused without a word (email, username, review, list…) say so.
+- Sign-up works again on a self-hosted instance with no terms or privacy policy.
+- The search and the pages of people, studios and franchises name their browser tab,
+  and the keyboard's focus ring is no longer cut off.
+- During an account's scheduled deletion, the button that cancels it no longer hides
+  under the notification bell.
+
+### Security
+
+- The API refuses a signed-in write coming from another site, including a sibling
+  subdomain of the instance.
+- A review card passed on in a conversation shows only to people who may see that
+  review, and a comment tagged as a spoiler no longer shows its text in the bell or a
   push.
-- Forms that could be refused without a word (email, username, review,
-  list…) now say so.
-- Unsubscribing from the newsletter is no longer replayed when coming back
-  to the tab.
-- Marking several films as watched skips those not out yet instead of
-  stopping halfway. In a CSV import, a game or an album still to come goes on
-  the pile, without dates or rating.
-- Citing a work in a message right after searching for it no longer fails.
-- A profile's lists show whatever the case of its address, and a member or a
-  friend is found the same way.
-- The sidebar names the domains in your language from the first screen: they
-  could show in the browser's.
-- On a phone, the sheet a long press opens on a comment works: editing,
-  replying, reacting and the rest did nothing.
-- Restoring a backup asks for a word in your own language, no longer the
-  French one.
-- A hidden profile's pseudonym reads "Figurant #123456" in every language;
-  the avatar drawn from it changes with it.
-- The statistics and the account export show a series under the status the
-  library gives it: finished or in progress, it counted as "to watch". An
-  import no longer marks as dropped a series you finished.
-- A finished game added by a CSV or Steam import, or by the first picks,
-  counts among your finished games, and in your year when the import dates
-  it. Games already imported stay as they are.
-- A book imported with several readings dates the last one only: each of them
-  counted in that year's reading goal.
-- Ticking an episode, adding a title from a search or a message, or finishing
-  an import refreshes the home page, the statistics and the lists at once.
-- The reading goal follows a book you just finished.
-- The table of games and books says which ones are on hold, as the cards do.
-- The "saved view" widget applies the view's platforms, "free to read" and "on
-  my services" filters.
-- West of Greenwich, the statistics no longer name each month and day as the
-  one before.
-- During an account's scheduled deletion, the button that cancels it no longer
-  hides under the notification bell.
-- "What you already know" says when a catalog is down and offers to retry,
-  instead of loading forever.
-- In a phone's browser, scanning a book's or a disc's barcode, or a profile's
-  code, opens the camera again instead of failing at once.
-- Titles are drawn slightly narrower, with the font's display cut.
+- Books whose Open Library subjects mark them as erotica are hidden from accounts
+  without adult content, like 18+ films and games, and nothing flagged 18+ can be added
+  by them from a search.
+- Six transitive dependencies are forced to their patched releases.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

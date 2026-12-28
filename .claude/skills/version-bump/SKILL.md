@@ -48,7 +48,8 @@ Build a table, one row per change, and show it to Logan before editing anything:
 
 ## 3. Decide the bump
 
-Minor if a new module/significant capability shipped, patch for smaller fixes/polish. If it's ambiguous, ask Logan rather than guessing (this determines X.Y.**Z** vs
+Major if someone must act or loses something (a line under `### Breaking changes`), minor if a new
+module/significant capability shipped, patch for smaller fixes/polish. If it's ambiguous, ask Logan rather than guessing (this determines X.Y.**Z** vs
 X.**Y**.0).
 
 ## 4. Bump package.json in lockstep
@@ -92,9 +93,9 @@ Don't touch anything else in these files.
 
 ## 6. Quackback changelog entry (user-facing)
 
-- Fetch the permanent draft titled `Template — [BETA] Loomkeep X.Y.Z` (`search({ entity: "changelogs", status: "draft" })`,
+- Fetch the permanent draft titled `Template — Loomkeep X.Y.Z` (`search({ entity: "changelogs", status: "draft" })`,
   then `get_details`) to get the current structure/tone to reuse.
-- `create_changelog` (or duplicate + `update_changelog`) with title `[BETA] Loomkeep X.Y.Z`, body: a short,
+- `create_changelog` (or duplicate + `update_changelog`) with title `Loomkeep X.Y.Z`, body: a short,
   warm one-line summary of what this release is about (**not** the generic "Here's what's changing
   in this version." placeholder — write a real sentence specific to this release), then the
   `✨ New` / `🔧 Improvements` / `🐛 Fixes` sections (keep only the ones that apply), in plain user
