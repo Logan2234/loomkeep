@@ -24,6 +24,7 @@ describe("movie release reminders", () => {
           type: "MOVIE",
           status: "Released",
           title: "Future movie",
+          translations: [{ locale: "fr", title: "Film à venir" }],
           canonicalSource: "TMDB",
           externalIds: [{ source: "TMDB", externalId: "1" }],
           movieReleaseDates: dates,
@@ -69,6 +70,7 @@ describe("movie release reminders", () => {
         data: [
           expect.objectContaining({
             type: "NEW_MOVIE",
+            title: "Film à venir",
             url: "/app/media/movie/1",
             data: expect.objectContaining({
               region: "FR",

@@ -6,6 +6,10 @@ import {
 } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
+import {
+  LOCALIZED_TITLE_SELECT,
+  localizedTitle,
+} from "../media/media-title.queries";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import { itemHrefOrNull } from "../work/item-href.util";
@@ -66,6 +70,7 @@ export class OnThisDayService {
             where: { userId, watchedAt: within },
             select: {
               watchedAt: true,
+              user: { select: { locale: true } },
               episode: {
                 select: {
                   season: {
@@ -73,7 +78,7 @@ export class OnThisDayService {
                       mediaItem: {
                         select: {
                           id: true,
-                          title: true,
+                          ...LOCALIZED_TITLE_SELECT,
                           coverUrl: true,
                           type: true,
                           ...CANONICAL_EXTERNAL_ID_SELECT,
@@ -90,6 +95,7 @@ export class OnThisDayService {
             string,
             {
               item: (typeof watches)[number]["episode"]["season"]["mediaItem"];
+              locale: string;
               at: Date;
               count: number;
             }
@@ -102,11 +108,17 @@ export class OnThisDayService {
             if (seen) {
               seen.count++;
               if (at > seen.at) seen.at = at;
-            } else byShow.set(item.id, { item, at, count: 1 });
+            } else
+              byShow.set(item.id, {
+                item,
+                locale: watch.user.locale,
+                at,
+                count: 1,
+              });
           }
 
-          for (const { item, at, count } of byShow.values()) {
-            push(Domain.MEDIA, mediaWork(item), "watched", at, count);
+          for (const { item, locale, at, count } of byShow.values()) {
+            push(Domain.MEDIA, mediaWork(item, locale), "watched", at, count);
           }
 
           const movies = await this.prisma.mediaEntry.findMany({
@@ -124,9 +136,10 @@ export class OnThisDayService {
                 where: { finishedAt: within },
                 select: { finishedAt: true },
               },
+              user: { select: { locale: true } },
               mediaItem: {
                 select: {
-                  title: true,
+                  ...LOCALIZED_TITLE_SELECT,
                   coverUrl: true,
                   type: true,
                   ...CANONICAL_EXTERNAL_ID_SELECT,
@@ -139,7 +152,12 @@ export class OnThisDayService {
             const at = inWindow(movie.finishedAt)
               ? movie.finishedAt
               : movie.replays[0]!.finishedAt;
-            push(Domain.MEDIA, mediaWork(movie.mediaItem), "watched", at);
+            push(
+              Domain.MEDIA,
+              mediaWork(movie.mediaItem, movie.user.locale),
+              "watched",
+              at,
+            );
           }
         })(),
       );
@@ -308,15 +326,19 @@ export class OnThisDayService {
   }
 }
 
-function mediaWork(item: {
-  title: string;
-  coverUrl: string | null;
-  type: MediaType;
-  canonicalSource: string;
-  externalIds: { source: string; externalId: string }[];
-}) {
+function mediaWork(
+  item: {
+    title: string;
+    translations: { locale: string; title: string }[];
+    coverUrl: string | null;
+    type: MediaType;
+    canonicalSource: string;
+    externalIds: { source: string; externalId: string }[];
+  },
+  locale: string,
+) {
   return {
-    title: item.title,
+    title: localizedTitle(item, locale),
     imageUrl: item.coverUrl,
     href: itemHrefOrNull("MEDIA", item),
   };

@@ -25,11 +25,13 @@ describe("feed links with a trailing slash in WEB_ORIGIN", () => {
             id: "episode",
             number: 2,
             title: null,
+            translations: [],
             airDate: new Date(),
             season: {
               number: 1,
               mediaItem: {
                 title: "Show",
+                translations: [],
                 type: "SERIES",
                 canonicalSource: "TMDB",
                 externalIds: [{ source: "TMDB", externalId: "123" }],

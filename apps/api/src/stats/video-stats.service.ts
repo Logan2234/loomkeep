@@ -7,6 +7,10 @@ import { episodeRuntimeFor, runtimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import {
+  LOCALIZED_TITLE_SELECT,
+  localizedTitle,
+} from "../media/media-title.queries";
+import {
   materializedStatus,
   withEpisodeLeftToWatch,
 } from "../media/status.util";
@@ -47,10 +51,11 @@ export class VideoStatsService {
         where: { userId },
         select: {
           status: true,
+          user: { select: { locale: true } },
           mediaItem: {
             select: {
               id: true,
-              title: true,
+              ...LOCALIZED_TITLE_SELECT,
               type: true,
               runtimeMin: true,
               genres: true,
@@ -175,7 +180,7 @@ export class VideoStatsService {
           completedMovies: completedMovies.map((m) => ({
             mediaItemId: m.mediaItem.id,
             originCountries: m.mediaItem.originCountries,
-            title: m.mediaItem.title,
+            title: localizedTitle(m.mediaItem, m.user.locale),
             runtimeMin: m.mediaItem.runtimeMin,
             genres: m.mediaItem.genres,
             href: itemHref("MEDIA", m.mediaItem),
@@ -248,10 +253,11 @@ export class VideoStatsService {
         select: {
           status: true,
           watchedEpisodes: true,
+          user: { select: { locale: true } },
           mediaItem: {
             select: {
               id: true,
-              title: true,
+              ...LOCALIZED_TITLE_SELECT,
               coverUrl: true,
               type: true,
               status: true,
@@ -316,7 +322,11 @@ export class VideoStatsService {
       const lastTouched = lastWatchedMap.get(e.mediaItem.id);
       if (!lastTouched) continue;
       const staleness = classifyStaleness(lastTouched);
-      if (staleness) result.push({ mediaItem: e.mediaItem, staleness });
+
+      if (staleness) {
+        const title = localizedTitle(e.mediaItem, e.user.locale);
+        result.push({ mediaItem: { ...e.mediaItem, title }, staleness });
+      }
     }
 
     return result;

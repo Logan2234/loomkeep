@@ -50,6 +50,7 @@ const SERIES = {
   lastWatchedAt: daysAgo(36),
   mediaItem: {
     title: "Severance",
+    translations: [{ locale: "it", title: "Scissione" }],
     type: "SERIES",
     episodeCount: 10,
     canonicalSource: "TMDB",
@@ -86,7 +87,7 @@ describe("PausedReminderService.pausedWorks", () => {
   it("asks for 30 to 180 days without activity, in every domain", async () => {
     const { service, prisma } = make();
 
-    await service.pausedWorks("user-1", FIRST_MONDAY_9H_PARIS);
+    await service.pausedWorks("user-1", FIRST_MONDAY_9H_PARIS, "fr");
 
     const [[seriesQuery]] = (prisma.mediaEntry.findMany as Mock).mock.calls;
     const window = seriesQuery.where.lastWatchedAt;
@@ -99,7 +100,11 @@ describe("PausedReminderService.pausedWorks", () => {
   it("puts the work nearest its end first, with what came out since", async () => {
     const { service } = make({ series: [SERIES], books: [BOOK] });
 
-    const works = await service.pausedWorks("user-1", FIRST_MONDAY_9H_PARIS);
+    const works = await service.pausedWorks(
+      "user-1",
+      FIRST_MONDAY_9H_PARIS,
+      "fr",
+    );
 
     expect(works.map((w) => w.title)).toEqual(["Severance", "Dune"]);
     expect(works[0]).toMatchObject({
@@ -113,6 +118,20 @@ describe("PausedReminderService.pausedWorks", () => {
       pagesLeft: 300,
       releasedSince: 0,
     });
+  });
+});
+
+describe("PausedReminderService.pausedWorks, in another language", () => {
+  it("names a series as its member reads it", async () => {
+    const { service } = make({ series: [SERIES] });
+
+    const [work] = await service.pausedWorks(
+      "user-1",
+      FIRST_MONDAY_9H_PARIS,
+      "it",
+    );
+
+    expect(work.title).toBe("Scissione");
   });
 });
 

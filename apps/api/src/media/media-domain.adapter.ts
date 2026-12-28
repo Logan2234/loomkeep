@@ -13,6 +13,7 @@ import { csvDate } from "../work/entry-export.util";
 import { itemHref } from "../work/item-href.util";
 import { bucketizeEntryStatus } from "../work/status-bucket.util";
 import type { DataExportEntry, DataExportWatch } from "./media-export.types";
+import { LOCALIZED_TITLE_SELECT, localizedTitle } from "./media-title.queries";
 import { materializedStatus } from "./status.util";
 
 /** The media library, as the modules that read every domain see it. */
@@ -38,12 +39,13 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
         watchedEpisodes: true,
         favorite: true,
         ownershipStatus: true,
+        user: { select: { locale: true } },
         mediaItem: {
           select: {
             id: true,
             status: true,
             episodeCount: true,
-            title: true,
+            ...LOCALIZED_TITLE_SELECT,
             coverUrl: true,
             releaseDate: true,
             type: true,
@@ -59,7 +61,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       ownershipStatus: e.ownershipStatus,
       releaseDate: e.mediaItem.releaseDate,
       itemId: e.mediaItem.id,
-      title: e.mediaItem.title,
+      title: localizedTitle(e.mediaItem, e.user.locale),
       imageUrl: e.mediaItem.coverUrl,
       // The one domain whose route carries the item's type as well.
       href: itemHref("MEDIA", e.mediaItem),

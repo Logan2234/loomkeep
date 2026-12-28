@@ -14,6 +14,7 @@ import { sinceDaysAgo, utcDateKey } from "../../common/date.util";
 import { primaryWebOrigin } from "../../common/web-origin.util";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { CalendarService } from "../../library/calendar.service";
+import { localizedTitle } from "../../media/media-title.queries";
 import { TmdbProvider } from "../../media/providers/tmdb.provider";
 import { resolveWatchRegion } from "../../media/watch-region.util";
 import { notificationCopy } from "../../notifications/notification-copy";
@@ -120,8 +121,11 @@ export class CalendarFeedService {
       orderBy: { airDate: "desc" },
       take: RELEASES_MAX_ENTRIES,
       include: {
+        translations: true,
         season: {
-          include: { mediaItem: { include: { externalIds: true } } },
+          include: {
+            mediaItem: { include: { externalIds: true, translations: true } },
+          },
         },
       },
     });
@@ -135,7 +139,10 @@ export class CalendarFeedService {
 
       return {
         id: `urn:loomkeep:episode:${episode.id}`,
-        title: [`${item.title} — ${code}`, episode.title]
+        title: [
+          `${localizedTitle(item, user.locale)} — ${code}`,
+          localizedTitle(episode, user.locale),
+        ]
           .filter(Boolean)
           .join(" · "),
         link: `${webOrigin}${itemHref("MEDIA", item)}`,
@@ -173,7 +180,9 @@ export class CalendarFeedService {
         status: { not: "DROPPED" },
         mediaItem: { type: "MOVIE" },
       },
-      include: { mediaItem: { include: { externalIds: true } } },
+      include: {
+        mediaItem: { include: { externalIds: true, translations: true } },
+      },
     });
     const from = utcDateKey(since);
     const to = utcDateKey(now);
@@ -200,7 +209,7 @@ export class CalendarFeedService {
       return [
         {
           id: `urn:loomkeep:movie:${item.id}:${region}`,
-          title: `${item.title} — ${notificationCopy(user.locale).movieRelease(release.localType, region)}`,
+          title: `${localizedTitle(item, user.locale)} — ${notificationCopy(user.locale).movieRelease(release.localType, region)}`,
           link: `${webOrigin}${itemHref("MEDIA", item)}`,
           airDate: new Date(`${release.localDate}T00:00:00.000Z`),
         },

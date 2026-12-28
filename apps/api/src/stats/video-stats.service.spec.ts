@@ -33,9 +33,11 @@ describe("VideoStatsService in-progress staleness", () => {
   const SERIES = {
     status: "PLANNED",
     watchedEpisodes: 2,
+    user: { locale: "fr" },
     mediaItem: {
       id: "m1",
-      title: "Série",
+      title: "Series",
+      translations: [{ locale: "fr", title: "Série" }],
       coverUrl: null,
       type: "SERIES",
       status: "Ended",
@@ -88,6 +90,22 @@ describe("VideoStatsService in-progress staleness", () => {
     await run(service);
 
     expect(prisma.episodeWatch.findMany).not.toHaveBeenCalled();
+  });
+
+  it("names a paused series in the member's language", async () => {
+    const { service } = make(
+      [SERIES],
+      [
+        {
+          watchedAt: new Date(Date.now() - 60 * 86_400_000),
+          episode: { season: { mediaItemId: "m1" } },
+        },
+      ],
+    );
+
+    expect(await run(service)).toMatchObject([
+      { mediaItem: { title: "Série" } },
+    ]);
   });
 
   it("ignores movies, which have no episodes to be stale on", async () => {

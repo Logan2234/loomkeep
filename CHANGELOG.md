@@ -101,9 +101,11 @@ started is not reconstructed.
   be deleted from `.env`.
 - Marking an episode as watched shows at once, without waiting for the server;
   if saving fails, the tick is taken back and a message says why.
-- Film, series and game genres, a person's crew jobs, and the calendar's shows
-  and episodes are in your language when a translation exists. Episodes are
-  written the same way across the app: "S1 E3" where room is short.
+- Films, shows and episodes are named in your language, when a translation exists,
+  in the calendar, release alerts and emails, the paused series reminder, the
+  statistics, "On this day", the release feed and the Android widget of the latest
+  additions. So are film, series and game genres, and a person's crew jobs.
+- Episodes are written the same way across the app: "S1 E3" where room is short.
 - Album covers are square, in the library, the search, the home and the album's
   page. The music library filters by release type and sorts by start and release
   date. A search puts albums and EPs first, singles behind a button.
