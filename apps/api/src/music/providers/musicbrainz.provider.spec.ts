@@ -301,6 +301,16 @@ describe("MusicBrainzProvider", () => {
     ]);
   });
 
+  it("keeps a page's album id inside its own cover art path", async () => {
+    const fn = mockFetch({ images: [] });
+
+    await providerWith().extraCoverImages("../release/r1?x=1");
+
+    expect(fn.mock.calls[0][0]).toBe(
+      "https://coverartarchive.org/release-group/..%2Frelease%2Fr1%3Fx%3D1",
+    );
+  });
+
   it("numbers a multi-disc album's tracks on from one disc to the next", async () => {
     const disc = (titles: string[]) => ({
       tracks: titles.map((title, i) => ({ position: i + 1, title })),

@@ -419,7 +419,7 @@ export class MusicBrainzProvider {
     releaseGroupId: string,
   ): Promise<{ url: string; type: string }[] | null> {
     const response = await fetch(
-      `${COVER_ART_URL}/release-group/${releaseGroupId}`,
+      `${COVER_ART_URL}/release-group/${encodeURIComponent(releaseGroupId)}`,
       {
         headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
