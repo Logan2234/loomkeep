@@ -12,6 +12,7 @@
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { chat } from "#lib/chat/chat.svelte.js";
+  import StaffBadge from "#lib/profile/StaffBadge.svelte";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Drawer from "#lib/ui/Drawer.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -125,8 +126,13 @@
   </span>
   <span class="min-w-0 flex-1">
     <span class="flex items-baseline justify-between gap-2">
-      <span class="truncate font-semibold">
-        {conversationName(conversation)}
+      <span class="flex min-w-0 items-center gap-1.5">
+        <span class="truncate font-semibold">
+          {conversationName(conversation)}
+        </span>
+        {#if peer?.isAdmin}
+          <StaffBadge variant="icon" />
+        {/if}
       </span>
       <span
         class="flex shrink-0 items-center gap-1 font-sans text-sm {unread

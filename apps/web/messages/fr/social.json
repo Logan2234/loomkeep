@@ -593,5 +593,8 @@
   "report_anonymous": "La personne ne saura pas qui a signalé.",
   "profile_photo_drag": "Fais glisser la photo pour la cadrer.",
   "profile_photo_zoom_in": "Zoomer",
-  "profile_photo_zoom_out": "Dézoomer"
+  "profile_photo_zoom_out": "Dézoomer",
+  "staff_badge_dev": "Dev",
+  "staff_badge_dev_hint": "Développe Loomkeep",
+  "staff_badge_admin_hint": "Administrateur de cette instance"
 }

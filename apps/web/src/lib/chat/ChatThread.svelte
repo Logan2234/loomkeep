@@ -23,6 +23,7 @@
   import { chronological, seenMessageId } from "#lib/chat/chat-cache.js";
   import { chatPreview } from "#lib/chat/chat-markdown.js";
   import { chat } from "#lib/chat/chat.svelte.js";
+  import StaffBadge from "#lib/profile/StaffBadge.svelte";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -514,6 +515,9 @@
             aria-label={m.common_loading()}></span>
         {:else}
           <span class="truncate">{peerName}</span>
+          {#if peer?.isAdmin}
+            <StaffBadge />
+          {/if}
         {/if}
         {#if conversation?.muted}
           <Icon name="bell-off" class="text-dim h-3.5 w-3.5 shrink-0" />

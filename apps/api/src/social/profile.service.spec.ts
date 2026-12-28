@@ -85,6 +85,7 @@ describe("ProfileService.getProfile xp", () => {
     activityAudience?: VisibilityAudience;
     gamificationEnabled?: boolean;
     userScoreXp?: number | null;
+    role?: "USER" | "ADMIN";
   }) {
     const prisma = {
       user: {
@@ -94,6 +95,7 @@ describe("ProfileService.getProfile xp", () => {
           displayName: "Alice",
           bio: null,
           profileAccess: "PUBLIC",
+          role: opts.role ?? "USER",
           createdAt: new Date("2024-01-01"),
           avatarUpdatedAt: null,
           preferences: { hideProgression: opts.hideProgression ?? false },
@@ -159,6 +161,14 @@ describe("ProfileService.getProfile xp", () => {
 
     return new ProfileService(prisma, visibility, follow, config);
   }
+
+  it("says whether the profile belongs to an administrator", async () => {
+    const admin = makeFullProfile({ rel: relation({}), role: "ADMIN" });
+    const member = makeFullProfile({ rel: relation({}) });
+
+    expect((await admin.getProfile("target", "alice")).isAdmin).toBe(true);
+    expect((await member.getProfile("target", "alice")).isAdmin).toBe(false);
+  });
 
   it("returns 0 xp (not null) for a brand-new account with no UserScore row", async () => {
     const svc = makeFullProfile({

@@ -2,11 +2,13 @@
 // set before the app is built. The whole surface 404s without it (never 403 —
 // a self-host install must not advertise that the feature exists).
 process.env.SOCIAL_ENABLED = "true";
+process.env.CHAT_ENABLED = "true";
 
 import { ProfileAccess } from "@loomkeep/shared/enums";
 import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
+import { PrismaService } from "../src/prisma/prisma.service";
 import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
 
 /**
@@ -196,5 +198,29 @@ describe("Social (e2e)", () => {
       following: false,
       isFriend: false,
     });
+  });
+
+  it("marks an administrator on their profile and as a chat peer", async () => {
+    await app.get(PrismaService).user.update({
+      where: { username: username.carol },
+      data: { role: "ADMIN" },
+    });
+    const conversation = await request(http)
+      .post("/api/chat/conversations")
+      .set("Cookie", session.carol)
+      .send({ username: username.alice })
+      .expect(201);
+    const seenByAlice = await request(http)
+      .get(`/api/chat/conversations/${conversation.body.id}`)
+      .set("Cookie", session.alice)
+      .expect(200);
+    const profile = await request(http)
+      .get(`/api/social/users/${username.carol}`)
+      .set("Cookie", session.alice)
+      .expect(200);
+
+    expect(conversation.body.peer.isAdmin).toBe(false);
+    expect(seenByAlice.body.peer.isAdmin).toBe(true);
+    expect(profile.body.isAdmin).toBe(true);
   });
 });
