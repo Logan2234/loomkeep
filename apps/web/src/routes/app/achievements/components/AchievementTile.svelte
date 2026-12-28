@@ -5,7 +5,7 @@
   import { formatNumber } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import Tooltip from "#lib/ui/Tooltip.svelte";
-  import type { AchievementGroup } from "../achievements";
+  import type { AchievementGroup } from "#lib/gamification/achievement-groups.js";
   import {
     achievementDescription,
     achievementName,
@@ -67,6 +67,7 @@
       <Medal
         icon={groupIcon(group)}
         tier={group.reachedTier}
+        family={group.family}
         size={layout.compact ? 80 : 92}
         progress={group.next === null
           ? null

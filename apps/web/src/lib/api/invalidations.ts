@@ -147,7 +147,9 @@ export const invalidate = {
   activityReactions: () => of(keys.feed.all(), keys.profile.allActivity()),
 
   // Gamification
-  achievements: () => of(keys.gamification.achievements()),
+  /** An achievement put on the profile, or taken off it. */
+  achievements: (username: string) =>
+    of(keys.gamification.achievements(), keys.profile.detail(username)),
   /** What an activity earns: the XP, and the streak on the profile. */
   earnings: (username: string) =>
     of(keys.gamification.progression(), keys.profile.detail(username)),

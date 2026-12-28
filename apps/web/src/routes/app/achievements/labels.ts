@@ -4,6 +4,7 @@ import type { AchievementRarityDto } from "#lib/api/generated/contracts.js";
 // #lib/gamification/achievement-labels.ts, shared with anywhere else an AchievementDto
 // renders on its own — this file keeps only what depends on this route's
 // own concepts (AchievementGroup, family sections).
+import type { AchievementGroup } from "#lib/gamification/achievement-groups.js";
 import { entryIcon } from "#lib/gamification/achievement-labels.js";
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
@@ -12,7 +13,6 @@ import type {
   AchievementFamily,
   AchievementTier,
 } from "@loomkeep/shared/contracts";
-import type { AchievementGroup } from "./achievements";
 
 export {
   achievementDescription,

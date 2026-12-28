@@ -41,6 +41,9 @@ started is not reconstructed.
 
 ### Other changes
 
+- Achievement medals are redrawn: an outline per tier, a colour per family. On
+  the profile they tilt under the pointer again, and your free places offer
+  achievements you already earned.
 - In English, the Ghost privacy mode is called by that name everywhere.
 - A review card in a conversation that someone other than its author passed on
   now shows only to people who may see that review.
