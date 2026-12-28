@@ -18,6 +18,8 @@ for _ in $(seq 1 30); do
 done
 
 adb install -r "$APK"
+# A retry starts over: the last run may have left another instance or the lock.
+adb shell pm clear "$PACKAGE"
 adb logcat -c
 
 # A debug WebView listens on webview_devtools_remote_<pid> once it's up.
@@ -108,9 +110,8 @@ for _ in $(seq 1 15); do
 done
 sleep 1
 adb exec-out screencap > /tmp/lock-screen.raw
-# Before the checks: a retry of this script starts unlocked, on loomkeep.app.
+# Before the checks, for a retry of this script to set it again.
 adb shell locksettings clear --old 1234
-adb shell run-as "$PACKAGE" rm shared_prefs/app_lock.xml shared_prefs/appearance.xml shared_prefs/instance.xml
 if [ "$lock_shown" = false ]; then
   echo "The lock screen never showed, last window:" >&2
   echo "$window" >&2
