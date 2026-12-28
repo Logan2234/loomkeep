@@ -97,6 +97,7 @@
   "library_sort_finished": "Terminé récemment",
   "library_sort_started": "Commencé récemment",
   "library_add": "Ajouter à ma bibliothèque",
+  "library_added_toast": "Ajouté à ta bibliothèque",
   "library_status_dropped": "Abandonné",
   "library_status_dropped_description": "Tu as arrêté et ne comptes pas le reprendre.",
   "calendar_mute_series": "Couper les alertes de toute la série « {title} »",

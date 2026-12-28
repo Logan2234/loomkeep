@@ -18,6 +18,8 @@ started is not reconstructed.
 
 - The list of conversations shows when a friend is typing and whether your last
   message was seen, and offers each conversation's actions on hover.
+- On a phone, hold a poster in a page's similar titles, franchise or same-author
+  row to add the work to your library or a list, or share it.
 
 ### Fixed
 

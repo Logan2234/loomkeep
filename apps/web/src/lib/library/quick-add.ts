@@ -56,6 +56,8 @@ interface QuickAddView {
   entryId: string | null;
   /** The cached work id lists point at; null until the work is tracked. */
   itemId: string | null;
+  /** The same id, known too for a work stored but not tracked. */
+  targetId: string | null;
   status: string | null;
   /** Reading progress, for a book already on the shelf. */
   progress: string | null;
@@ -144,6 +146,7 @@ function mediaDomain(type: MediaType, id: string): QuickAddDomain {
         meta: presentParts(MEDIA_TYPE_LABEL[type], d.year),
         entryId: d.entry?.id ?? null,
         itemId: d.entry?.mediaItem.id ?? null,
+        targetId: d.entry?.mediaItem.id ?? d.commentTargetId,
         status: d.entry?.status ?? null,
         upcoming:
           d.movieRelease?.upcoming ||
@@ -185,6 +188,7 @@ function gameDomain(id: string): QuickAddDomain {
         meta: presentParts(m.common_game(), d.year, d.developers[0]),
         entryId: d.entry?.id ?? null,
         itemId: d.entry?.game.id ?? null,
+        targetId: d.entry?.game.id ?? d.commentTargetId,
         status: d.entry?.status ?? null,
         upcoming: d.upcoming,
         progress: null,
@@ -224,6 +228,7 @@ function bookDomain(id: string): QuickAddDomain {
         meta: presentParts(m.common_book(), d.year, d.authors[0]),
         entryId: d.entry?.id ?? null,
         itemId: d.entry?.book.id ?? null,
+        targetId: d.entry?.book.id ?? d.commentTargetId,
         status: d.entry?.status ?? null,
         progress:
           d.entry?.status === "READING" && pages
@@ -268,6 +273,7 @@ function musicDomain(id: string): QuickAddDomain {
         meta: presentParts(m.music_album(), d.year, d.artists[0]),
         entryId: d.entry?.id ?? null,
         itemId: d.entry?.album.id ?? null,
+        targetId: d.entry?.album.id ?? d.commentTargetId,
         status: d.entry?.status ?? null,
         progress: null,
       };
@@ -304,6 +310,7 @@ function podcastDomain(id: string): QuickAddDomain {
         meta: presentParts(m.podcast_kind(), d.author),
         entryId: d.entry?.id ?? null,
         itemId: d.entry?.podcast.id ?? null,
+        targetId: d.entry?.podcast.id ?? d.commentTargetId,
         status: d.entry?.status ?? null,
         progress: null,
       };

@@ -8,6 +8,9 @@ const items = [
     href: "/app/games/7346",
     cover: null,
     title: "Breath of the Wild",
+    kind: "GAME" as const,
+    year: 2017,
+    adult: false,
   },
 ];
 

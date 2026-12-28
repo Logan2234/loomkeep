@@ -97,6 +97,7 @@
   "library_sort_finished": "Recently finished",
   "library_sort_started": "Recently started",
   "library_add": "Add to my library",
+  "library_added_toast": "Added to your library",
   "library_status_dropped": "Dropped",
   "library_status_dropped_description": "You've stopped and don't plan to resume.",
   "calendar_mute_series": "Mute alerts for the whole series “{title}”",
