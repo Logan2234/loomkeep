@@ -6,9 +6,9 @@ import { activityDates } from "../../../work/activity-dates.queries";
 
 import type { AchievementCheckResult } from "../types";
 import { behaviourUser, checkHourWindow, knownWatchDates } from "./shared";
-export const checkNightOwl = checkHourWindow(2, 4);
+export const checkNightOwlTier = checkHourWindow(2, 4);
 
-export const checkEarlyBird = checkHourWindow(5, 7);
+export const checkEarlyBirdTier = checkHourWindow(5, 7);
 
 /**
  * Streak tiers read the profile's own activity days and `computeStreak`, so

@@ -8,14 +8,14 @@ import {
   checkWorthTheWait,
 } from "./checks/finishers";
 import {
-  checkBigScreen,
+  checkBigScreenTier,
   checkCinephileTier,
   checkContemporary,
   checkDecadesTier,
   checkEpisodeWatcherTier,
   checkFirstEpisode,
   checkGenresTier,
-  checkMarathon,
+  checkMarathonTier,
   checkOmnivore,
   checkPremiereSeance,
   checkWellRounded,
@@ -33,7 +33,7 @@ import {
 } from "./checks/profile";
 import {
   checkAnniversary,
-  checkHalloween,
+  checkHalloweenTier,
   checkNewYearFinish,
 } from "./checks/seasonal";
 import {
@@ -60,8 +60,8 @@ import {
   checkStandingOvation,
 } from "./checks/social";
 import {
-  checkEarlyBird,
-  checkNightOwl,
+  checkEarlyBirdTier,
+  checkNightOwlTier,
   checkStreakTier,
   checkWelcomeBack,
 } from "./checks/streaks";
@@ -97,6 +97,14 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     xpAward: 150,
     check: checkCinephileTier(500),
   },
+  cinephile_platinum: {
+    key: "cinephile_platinum",
+    family: "volume",
+    tierOf: "cinephile",
+    tier: "platinum",
+    xpAward: 400,
+    check: checkCinephileTier(2000),
+  },
 
   episode_watcher_bronze: {
     key: "episode_watcher_bronze",
@@ -122,6 +130,14 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     xpAward: 150,
     check: checkEpisodeWatcherTier(5000),
   },
+  episode_watcher_platinum: {
+    key: "episode_watcher_platinum",
+    family: "volume",
+    tierOf: "episode_watcher",
+    tier: "platinum",
+    xpAward: 400,
+    check: checkEpisodeWatcherTier(15000),
+  },
   series_finisher_bronze: {
     key: "series_finisher_bronze",
     family: "volume",
@@ -145,6 +161,14 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     tier: "gold",
     xpAward: 150,
     check: checkSeriesFinisherTier(150),
+  },
+  series_finisher_platinum: {
+    key: "series_finisher_platinum",
+    family: "volume",
+    tierOf: "series_finisher",
+    tier: "platinum",
+    xpAward: 400,
+    check: checkSeriesFinisherTier(300),
   },
   book_finisher_bronze: {
     key: "book_finisher_bronze",
@@ -170,6 +194,14 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     xpAward: 150,
     check: checkBookFinisherTier(150),
   },
+  book_finisher_platinum: {
+    key: "book_finisher_platinum",
+    family: "volume",
+    tierOf: "book_finisher",
+    tier: "platinum",
+    xpAward: 400,
+    check: checkBookFinisherTier(300),
+  },
   game_finisher_bronze: {
     key: "game_finisher_bronze",
     family: "volume",
@@ -193,6 +225,14 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     tier: "gold",
     xpAward: 150,
     check: checkGameFinisherTier(75),
+  },
+  game_finisher_platinum: {
+    key: "game_finisher_platinum",
+    family: "volume",
+    tierOf: "game_finisher",
+    tier: "platinum",
+    xpAward: 400,
+    check: checkGameFinisherTier(150),
   },
   pages_reader_bronze: {
     key: "pages_reader_bronze",
@@ -218,6 +258,14 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     xpAward: 150,
     check: checkPagesReaderTier(30000),
   },
+  pages_reader_platinum: {
+    key: "pages_reader_platinum",
+    family: "volume",
+    tierOf: "pages_reader",
+    tier: "platinum",
+    xpAward: 400,
+    check: checkPagesReaderTier(100000),
+  },
   hours_played_bronze: {
     key: "hours_played_bronze",
     family: "volume",
@@ -242,24 +290,86 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     xpAward: 150,
     check: checkHoursPlayedTier(2000),
   },
+  hours_played_platinum: {
+    key: "hours_played_platinum",
+    family: "volume",
+    tierOf: "hours_played",
+    tier: "platinum",
+    xpAward: 400,
+    check: checkHoursPlayedTier(10000),
+  },
 
-  marathon: {
-    key: "marathon",
+  marathon_bronze: {
+    key: "marathon_bronze",
     family: "ritual",
+    tierOf: "marathon",
+    tier: "bronze",
+    xpAward: 15,
+    check: checkMarathonTier(1),
+  },
+  marathon_silver: {
+    key: "marathon_silver",
+    family: "ritual",
+    tierOf: "marathon",
+    tier: "silver",
     xpAward: 50,
-    check: checkMarathon,
+    check: checkMarathonTier(5),
   },
-  night_owl: {
-    key: "night_owl",
+  marathon_gold: {
+    key: "marathon_gold",
     family: "ritual",
-    xpAward: 15,
-    check: checkNightOwl,
+    tierOf: "marathon",
+    tier: "gold",
+    xpAward: 150,
+    check: checkMarathonTier(25),
   },
-  early_bird: {
-    key: "early_bird",
+  night_owl_bronze: {
+    key: "night_owl_bronze",
     family: "ritual",
+    tierOf: "night_owl",
+    tier: "bronze",
     xpAward: 15,
-    check: checkEarlyBird,
+    check: checkNightOwlTier(1),
+  },
+  night_owl_silver: {
+    key: "night_owl_silver",
+    family: "ritual",
+    tierOf: "night_owl",
+    tier: "silver",
+    xpAward: 50,
+    check: checkNightOwlTier(5),
+  },
+  night_owl_gold: {
+    key: "night_owl_gold",
+    family: "ritual",
+    tierOf: "night_owl",
+    tier: "gold",
+    xpAward: 150,
+    check: checkNightOwlTier(25),
+  },
+  early_bird_bronze: {
+    key: "early_bird_bronze",
+    family: "ritual",
+    tierOf: "early_bird",
+    tier: "bronze",
+    xpAward: 15,
+    check: checkEarlyBirdTier(1),
+  },
+  early_bird_silver: {
+    key: "early_bird_silver",
+    family: "ritual",
+    tierOf: "early_bird",
+    tier: "silver",
+    xpAward: 50,
+    check: checkEarlyBirdTier(5),
+  },
+  early_bird_gold: {
+    key: "early_bird_gold",
+    family: "ritual",
+    tierOf: "early_bird",
+    tier: "gold",
+    xpAward: 150,
+    check: checkEarlyBirdTier(25),
   },
   streak_bronze: {
     key: "streak_bronze",
@@ -285,6 +395,14 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     xpAward: 150,
     check: checkStreakTier(365),
   },
+  streak_platinum: {
+    key: "streak_platinum",
+    family: "ritual",
+    tierOf: "streak",
+    tier: "platinum",
+    xpAward: 400,
+    check: checkStreakTier(1000),
+  },
 
   world_tour_bronze: {
     key: "world_tour_bronze",
@@ -309,6 +427,14 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     tier: "gold",
     xpAward: 150,
     check: checkWorldTourTier(30),
+  },
+  world_tour_platinum: {
+    key: "world_tour_platinum",
+    family: "exploration",
+    tierOf: "world_tour",
+    tier: "platinum",
+    xpAward: 400,
+    check: checkWorldTourTier(60),
   },
   decades_bronze: {
     key: "decades_bronze",
@@ -365,11 +491,29 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     check: checkOmnivore,
   },
 
-  big_screen: {
-    key: "big_screen",
+  big_screen_bronze: {
+    key: "big_screen_bronze",
     family: "completion",
-    xpAward: 100,
-    check: checkBigScreen,
+    tierOf: "big_screen",
+    tier: "bronze",
+    xpAward: 15,
+    check: checkBigScreenTier(5),
+  },
+  big_screen_silver: {
+    key: "big_screen_silver",
+    family: "completion",
+    tierOf: "big_screen",
+    tier: "silver",
+    xpAward: 50,
+    check: checkBigScreenTier(10),
+  },
+  big_screen_gold: {
+    key: "big_screen_gold",
+    family: "completion",
+    tierOf: "big_screen",
+    tier: "gold",
+    xpAward: 150,
+    check: checkBigScreenTier(25),
   },
   saga_finisher_bronze: {
     key: "saga_finisher_bronze",
@@ -395,6 +539,14 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     xpAward: 150,
     check: checkSagaFinisherTier(15),
   },
+  saga_finisher_platinum: {
+    key: "saga_finisher_platinum",
+    family: "completion",
+    tierOf: "saga_finisher",
+    tier: "platinum",
+    xpAward: 400,
+    check: checkSagaFinisherTier(50),
+  },
   worth_the_wait: {
     key: "worth_the_wait",
     family: "completion",
@@ -409,11 +561,29 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     check: checkWellRounded,
   },
 
-  halloween: {
-    key: "halloween",
+  halloween_bronze: {
+    key: "halloween_bronze",
     family: "seasonal",
+    tierOf: "halloween",
+    tier: "bronze",
     xpAward: 15,
-    check: checkHalloween,
+    check: checkHalloweenTier(1),
+  },
+  halloween_silver: {
+    key: "halloween_silver",
+    family: "seasonal",
+    tierOf: "halloween",
+    tier: "silver",
+    xpAward: 50,
+    check: checkHalloweenTier(5),
+  },
+  halloween_gold: {
+    key: "halloween_gold",
+    family: "seasonal",
+    tierOf: "halloween",
+    tier: "gold",
+    xpAward: 150,
+    check: checkHalloweenTier(31),
   },
   contemporary: {
     key: "contemporary",
@@ -584,6 +754,14 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     xpAward: 150,
     check: checkMemberSinceTier(365 * 5),
   },
+  member_since_platinum: {
+    key: "member_since_platinum",
+    family: "account",
+    tierOf: "member_since",
+    tier: "platinum",
+    xpAward: 400,
+    check: checkMemberSinceTier(365 * 10),
+  },
   fresh_start: {
     key: "fresh_start",
     family: "account",
@@ -603,7 +781,7 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
   premiere_seance: {
     key: "premiere_seance",
     family: "account",
-    xpAward: 50,
+    xpAward: 25,
     check: checkPremiereSeance,
   },
 
@@ -632,7 +810,7 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
   hidden_gem: {
     key: "hidden_gem",
     family: "exploration",
-    xpAward: 150,
+    xpAward: 15,
     secret: true,
     check: checkHiddenGem,
   },
@@ -702,14 +880,14 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
   icebreaker: {
     key: "icebreaker",
     family: "social",
-    xpAward: 150,
+    xpAward: 15,
     secret: true,
     check: checkIcebreaker,
   },
   first_take: {
     key: "first_take",
     family: "social",
-    xpAward: 150,
+    xpAward: 15,
     secret: true,
     check: checkFirstTake,
   },

@@ -4,7 +4,9 @@ import {
   closestGroups,
   equippableEntries,
   groupAchievements,
+  metalOf,
   sectionsByFamily,
+  splitUnlocks,
   summarize,
 } from "./achievement-groups";
 
@@ -75,12 +77,12 @@ describe("groupAchievements", () => {
     expect(group.xpEarned).toBe(200);
   });
 
-  it("treats an unlocked untiered achievement as gold, with no next tier", () => {
+  it("strikes an unlocked untiered achievement in the metal its XP is worth", () => {
     const [group] = groupAchievements([
-      entry({ key: "night_owl", family: "ritual", unlocked: true }),
+      entry({ key: "phoenix", unlocked: true, xpAward: 50 }),
     ]);
 
-    expect(group.reachedTier).toBe("gold");
+    expect(group.reachedTier).toBe("silver");
     expect(group.next).toBeNull();
   });
 
@@ -189,6 +191,41 @@ describe("equippableEntries", () => {
     expect(equippableEntries(groups).map((x) => x.key)).toEqual([
       "big",
       "small",
+    ]);
+  });
+});
+
+describe("metalOf", () => {
+  it("never makes an easy single achievement look like a gold", () => {
+    expect(metalOf({ tier: null, xpAward: 15 })).toBe("bronze");
+    expect(metalOf({ tier: null, xpAward: 50 })).toBe("silver");
+    expect(metalOf({ tier: "platinum", xpAward: 400 })).toBe("platinum");
+  });
+});
+
+describe("splitUnlocks", () => {
+  it("announces only the highest tier of each family", () => {
+    const tier = (name: "bronze" | "silver" | "gold") =>
+      entry({ key: `marathon_${name}`, tierOf: "marathon", tier: name });
+    const list = [
+      tier("silver"),
+      tier("gold"),
+      tier("bronze"),
+      entry({ key: "phoenix", tierOf: null, tier: null }),
+    ];
+    const { announced, silent } = splitUnlocks(
+      [...list.map(({ key }) => ({ key: key! })), { key: "unknown" }],
+      new Map(list.map((x) => [x.key!, x])),
+    );
+
+    expect(announced.map(({ key }) => key)).toEqual([
+      "marathon_gold",
+      "phoenix",
+    ]);
+    // Left pending, not marked as seen: this build can't name it yet.
+    expect(silent.map(({ key }) => key)).toEqual([
+      "marathon_silver",
+      "marathon_bronze",
     ]);
   });
 });

@@ -86,6 +86,7 @@ describe("ProfileService.getProfile xp", () => {
     gamificationEnabled?: boolean;
     userScoreXp?: number | null;
     role?: "USER" | "ADMIN";
+    equippedBadgeKeys?: string[];
   }) {
     const prisma = {
       user: {
@@ -99,10 +100,17 @@ describe("ProfileService.getProfile xp", () => {
           createdAt: new Date("2024-01-01"),
           avatarUpdatedAt: null,
           preferences: { hideProgression: opts.hideProgression ?? false },
-          equippedBadgeKeys: [],
+          equippedBadgeKeys: opts.equippedBadgeKeys ?? [],
         }),
       },
-      userAchievement: { findMany: vi.fn().mockResolvedValue([]) },
+      userAchievement: {
+        findMany: vi.fn().mockResolvedValue(
+          (opts.equippedBadgeKeys ?? []).map((key) => ({
+            key,
+            unlockedAt: new Date("2026-01-01"),
+          })),
+        ),
+      },
       follow: { count: vi.fn().mockResolvedValue(0) },
       review: { findMany: vi.fn().mockResolvedValue([]) },
       list: { findMany: vi.fn().mockResolvedValue([]) },
@@ -161,6 +169,18 @@ describe("ProfileService.getProfile xp", () => {
 
     return new ProfileService(prisma, visibility, follow, config);
   }
+
+  it("never shows a secret achievement, even one already equipped", async () => {
+    const svc = makeFullProfile({
+      rel: relation({}),
+      gamificationEnabled: true,
+      equippedBadgeKeys: ["hidden_gem", "omnivore"],
+    });
+
+    const { equippedBadges } = await svc.getProfile("viewer", "alice");
+
+    expect(equippedBadges.map(({ key }) => key)).toEqual(["omnivore"]);
+  });
 
   it("says whether the profile belongs to an administrator", async () => {
     const admin = makeFullProfile({ rel: relation({}), role: "ADMIN" });

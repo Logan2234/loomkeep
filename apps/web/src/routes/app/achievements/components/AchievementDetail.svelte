@@ -8,7 +8,10 @@
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { MAX_EQUIPPED_BADGES } from "@loomkeep/shared/contracts";
-  import type { AchievementGroup } from "#lib/gamification/achievement-groups.js";
+  import {
+    type AchievementGroup,
+    metalOf,
+  } from "#lib/gamification/achievement-groups.js";
   import {
     achievementDescription,
     achievementName,
@@ -72,7 +75,7 @@
       <li class="flex min-h-14 items-center gap-3">
         <Medal
           icon={entry.unlocked ? "check" : "lock"}
-          tier={entry.unlocked ? (entry.tier ?? "gold") : null}
+          tier={entry.unlocked ? metalOf(entry) : null}
           family={group.family}
           size={34} />
         <span class="min-w-0 flex-1">

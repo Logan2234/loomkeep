@@ -10,6 +10,7 @@
     closestGroups,
     equippableEntries,
     groupAchievements,
+    metalOf,
     sectionsByFamily,
     summarize,
   } from "#lib/gamification/achievement-groups.js";
@@ -92,7 +93,7 @@
             <span class="face face-bare">
               <Medal
                 icon={entryIcon(entry)}
-                tier={entry.tier ?? "gold"}
+                tier={metalOf(entry)}
                 family={entry.family}
                 size={72} />
             </span>
@@ -176,7 +177,8 @@
         <AchievementTile
           {group}
           highlighted={highlightKey !== null &&
-            group.entries.some((entry) => entry.key === highlightKey)}
+            (group.id === highlightKey ||
+              group.entries.some((entry) => entry.key === highlightKey))}
           onselect={() => (openId = group.id)} />
       {/each}
     </div>

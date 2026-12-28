@@ -26,6 +26,10 @@
   } from "#lib/ui/last-known.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { successFeedback } from "#lib/native/haptics.js";
+  import {
+    metalOf,
+    splitUnlocks,
+  } from "#lib/gamification/achievement-groups.js";
   import Medal from "#lib/gamification/Medal.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -101,20 +105,28 @@
     ),
   );
 
+  // Pending rows come back until the server knows: each is told once.
+  const markedSilently = new Set<string>();
+  function markSilently(id: string) {
+    if (markedSilently.has(id)) return;
+    markedSilently.add(id);
+    markAchievementDisplayed(id);
+  }
+
   $effect(() => {
     if (pending.length === 0 || byKey.size === 0) return;
+    const { announced, silent } = splitUnlocks(pending, byKey);
+    for (const row of silent) markSilently(row.id);
     queue.enqueue(
       // An unknown key means the catalogue and the unlock disagree — skip it
       // rather than show a bubble naming a raw registry key. It stays
       // pending, so it gets another chance next time.
-      pending
-        .filter((row) => byKey.has(row.key))
-        .map((row) => ({
-          kind: "achievement" as const,
-          id: row.id,
-          key: row.key,
-          xp: row.xpAwarded,
-        })),
+      announced.map((row) => ({
+        kind: "achievement" as const,
+        id: row.id,
+        key: row.key,
+        xp: row.xpAwarded,
+      })),
     );
   });
 
@@ -216,7 +228,7 @@
         {:else if entry}
           <Medal
             icon={entryIcon(entry)}
-            tier={entry.tier ?? "gold"}
+            tier={metalOf(entry)}
             family={entry.family}
             size={54} />
         {/if}

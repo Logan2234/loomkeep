@@ -180,7 +180,14 @@ export async function seedGamification(
     });
 
     const badges = await prisma.userAchievement.findMany({
-      where: { userId: user.id },
+      where: {
+        userId: user.id,
+        key: {
+          in: ACHIEVEMENT_LIST.filter(({ secret }) => !secret).map(
+            ({ key }) => key,
+          ),
+        },
+      },
       orderBy: { unlockedAt: "desc" },
       take: 3,
     });

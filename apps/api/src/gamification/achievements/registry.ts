@@ -2,14 +2,14 @@
 export type { AchievementCheckResult, AchievementDefinition } from "./types";
 /** @public Compatibility exports retained for the existing registry import path. */
 export {
-  checkBigScreen,
+  checkBigScreenTier,
   checkCinephileTier,
   checkContemporary,
   checkDecadesTier,
   checkEpisodeWatcherTier,
   checkFirstEpisode,
   checkGenresTier,
-  checkMarathon,
+  checkMarathonTier,
   checkOmnivore,
   checkPremiereSeance,
   checkWellRounded,
@@ -26,15 +26,15 @@ export {
 } from "./checks/finishers";
 /** @public Compatibility exports retained for the existing registry import path. */
 export {
-  checkEarlyBird,
-  checkNightOwl,
+  checkEarlyBirdTier,
+  checkNightOwlTier,
   checkStreakTier,
   checkWelcomeBack,
 } from "./checks/streaks";
 /** @public Compatibility exports retained for the existing registry import path. */
 export {
   checkAnniversary,
-  checkHalloween,
+  checkHalloweenTier,
   checkNewYearFinish,
 } from "./checks/seasonal";
 /** @public Compatibility exports retained for the existing registry import path. */

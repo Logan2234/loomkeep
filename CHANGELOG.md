@@ -41,6 +41,13 @@ started is not reconstructed.
 
 ### Other changes
 
+- Achievements are harder to complete: eleven of them gain a platinum tier
+  (2,000 movies, 10,000 hours played…), and Marathon, Night Owl, Early Bird,
+  Big Screen and Horror Night now have three tiers. A single achievement no
+  longer looks gold when it is easy. Nothing earned is taken back. In the public
+  API, those five keys now end in `_bronze`, `_silver` or `_gold`.
+- Medals on a profile shine like metal under the pointer, platinum ones like a
+  holographic card.
 - With a verified email address, you no longer write anonymously in the
   feedback widget: your name and address come with your message.
 - Achievement medals are redrawn: an outline per tier, a colour per family, a

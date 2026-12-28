@@ -21,6 +21,7 @@ const TIER_RANK: Record<AchievementTier, number> = {
   bronze: 0,
   silver: 1,
   gold: 2,
+  platinum: 3,
 };
 
 export interface AchievementGroup {
@@ -29,13 +30,12 @@ export interface AchievementGroup {
   family: AchievementFamily;
   /** A still-locked secret: only its family is known (the API masks the rest). */
   masked: boolean;
-  /** Bronze → gold for a tiered family, a single element otherwise. */
+  /** Bronze → gold or platinum for a tiered family, a single element otherwise. */
   entries: AchievementDto[];
   unlockedCount: number;
   /**
    * The tier actually reached, which is what the medallion ring shows — not
-   * the family's maximum. An untiered achievement that is unlocked counts as
-   * gold, so a single-tier card still reads as "earned" at a glance.
+   * the family's maximum.
    */
   reachedTier: AchievementTier | null;
   /** The next entry left to earn — what the rail, the XP figure and the note describe. */
@@ -67,6 +67,46 @@ function rank(entry: AchievementDto): number {
   return entry.tier ? TIER_RANK[entry.tier] : 0;
 }
 
+/**
+ * The metal a medal is struck in: its tier, or for a single achievement the
+ * tier its XP is worth, so an easy one never looks like a gold.
+ */
+export function metalOf({
+  tier,
+  xpAward,
+}: Pick<AchievementDto, "tier" | "xpAward">): AchievementTier {
+  if (tier) return tier;
+  const xp = xpAward ?? 0;
+  if (xp >= 150) return "gold";
+  return xp >= 50 ? "silver" : "bronze";
+}
+
+/**
+ * Splits what was just unlocked: of several tiers of one family, only the
+ * highest is worth announcing.
+ */
+export function splitUnlocks<T extends { key: string }>(
+  rows: T[],
+  byKey: Map<string, AchievementDto>,
+): { announced: T[]; silent: T[] } {
+  const highest = new Map<string, AchievementDto>();
+
+  for (const { key } of rows) {
+    const entry = byKey.get(key);
+    if (!entry) continue;
+    const family = entry.tierOf ?? key;
+    const best = highest.get(family);
+    if (!best || rank(entry) > rank(best)) highest.set(family, entry);
+  }
+
+  const kept = new Set([...highest.values()].map((entry) => entry.key));
+  const known = rows.filter(({ key }) => byKey.has(key));
+  return {
+    announced: known.filter(({ key }) => kept.has(key)),
+    silent: known.filter(({ key }) => !kept.has(key)),
+  };
+}
+
 function buildGroup(id: string, entries: AchievementDto[]): AchievementGroup {
   const ordered = [...entries].sort((a, b) => rank(a) - rank(b));
   const unlocked = ordered.filter((e) => e.unlocked);
@@ -78,7 +118,7 @@ function buildGroup(id: string, entries: AchievementDto[]): AchievementGroup {
     masked: ordered[0].key === null,
     entries: ordered,
     unlockedCount: unlocked.length,
-    reachedTier: highest ? (highest.tier ?? "gold") : null,
+    reachedTier: highest ? metalOf(highest) : null,
     next: ordered.find((e) => !e.unlocked) ?? null,
     xpEarned: unlocked.reduce((sum, e) => sum + (e.xpAward ?? 0), 0),
   };

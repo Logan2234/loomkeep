@@ -484,7 +484,7 @@ describe("AchievementService rarity snapshot", () => {
     });
     // Zero-holder keys get a row too, so all read against one denominator.
     expect(rows.data).toContainEqual({
-      key: "marathon",
+      key: "marathon_bronze",
       holders: 0,
       eligibleUsers: 120,
     });

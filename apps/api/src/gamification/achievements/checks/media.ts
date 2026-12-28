@@ -7,6 +7,7 @@ import type { PrismaService } from "../../../prisma/prisma.service";
 import { computeOnboardingDoneMap } from "../../onboarding/onboarding.util";
 import type { AchievementCheckResult } from "../types";
 import {
+  behaviourUser,
   checkCountTier,
   distinctDecades,
   distinctGenres,
@@ -48,33 +49,41 @@ export const checkEpisodeWatcherTier = (target: number) =>
     target,
   );
 
-/** "marathon": 10+ episodes watched on the same local calendar day. */
-export async function checkMarathon(
-  prisma: PrismaService,
-  userId: string,
-): Promise<AchievementCheckResult> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { timezone: true },
-  });
-  if (!user) return { unlocked: false };
+const MARATHON_EPISODES = 10;
+// A whole season ticked at once dates every episode of the same instant: that
+// is catching up on a list, not a day spent watching.
+const MARATHON_SPREAD_MS = 2 * 60 * 60 * 1000;
 
-  const watches = await prisma.episodeWatch.findMany({
-    where: { userId },
-    select: { watchedAt: true },
-  });
+/**
+ * "marathon" tiers: local calendar days with MARATHON_EPISODES episodes or
+ * more, ticked over MARATHON_SPREAD_MS at least.
+ */
+export const checkMarathonTier = (target: number) =>
+  checkCountTier(async (prisma, userId) => {
+    const user = await behaviourUser(prisma, userId);
+    if (!user) return 0;
 
-  const perDay = new Map<string, number>();
+    const watches = await prisma.episodeWatch.findMany({
+      where: { userId, watchedAt: { gte: user.createdAt } },
+      select: { watchedAt: true },
+    });
 
-  for (const watchedAt of knownWatchDates(watches)) {
-    const day = localDay(user.timezone, watchedAt);
-    if (!day) continue;
-    perDay.set(day, (perDay.get(day) ?? 0) + 1);
-  }
+    const perDay = new Map<string, number[]>();
 
-  const max = perDay.size === 0 ? 0 : Math.max(...perDay.values());
-  return { unlocked: max >= 10 };
-}
+    for (const watchedAt of knownWatchDates(watches)) {
+      const day = localDay(user.timezone, watchedAt);
+      if (!day) continue;
+      const times = perDay.get(day) ?? [];
+      times.push(watchedAt.getTime());
+      perDay.set(day, times);
+    }
+
+    return [...perDay.values()].filter(
+      (times) =>
+        times.length >= MARATHON_EPISODES &&
+        Math.max(...times) - Math.min(...times) >= MARATHON_SPREAD_MS,
+    ).length;
+  }, target);
 
 export function checkDecadesTier(target: number) {
   return async (
@@ -130,28 +139,25 @@ export async function checkOmnivore(
   return { unlocked: current === 4, progress: { current, target: 4 } };
 }
 
-/** "big_screen": 5+ series/anime, with 5+ real seasons (season 0 excluded), COMPLETED. */
-export async function checkBigScreen(
-  prisma: PrismaService,
-  userId: string,
-): Promise<AchievementCheckResult> {
-  const entries = await prisma.mediaEntry.findMany({
-    where: {
-      userId,
-      status: "COMPLETED",
-      mediaItem: { type: { in: ["SERIES", "ANIME"] } },
-    },
-    select: {
-      mediaItem: {
-        select: {
-          seasons: { where: { number: { gt: 0 } }, select: { id: true } },
+/** "big_screen" tiers: series/anime with 5+ real seasons (season 0 excluded), COMPLETED. */
+export const checkBigScreenTier = (target: number) =>
+  checkCountTier(async (prisma, userId) => {
+    const entries = await prisma.mediaEntry.findMany({
+      where: {
+        userId,
+        status: "COMPLETED",
+        mediaItem: { type: { in: ["SERIES", "ANIME"] } },
+      },
+      select: {
+        mediaItem: {
+          select: {
+            seasons: { where: { number: { gt: 0 } }, select: { id: true } },
+          },
         },
       },
-    },
-  });
-  const current = entries.filter((e) => e.mediaItem.seasons.length >= 5).length;
-  return { unlocked: current >= 5, progress: { current, target: 5 } };
-}
+    });
+    return entries.filter((e) => e.mediaItem.seasons.length >= 5).length;
+  }, target);
 
 /**
  * "well_rounded": 10+ finished titles in each of MEDIA/GAMES/BOOKS/MUSIC.
