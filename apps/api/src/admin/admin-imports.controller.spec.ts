@@ -208,3 +208,22 @@ it("does not expose details of an active import after its account disappears", a
     details: null,
   });
 });
+
+// A running commit's record already reads as a failure until it ends.
+it("leaves running imports out of the summary figures", async () => {
+  const { controller, prisma, imports } = makeController();
+  const count = vi.fn().mockResolvedValue(0);
+  const groupBy = vi.fn().mockResolvedValue([]);
+  Object.assign(prisma.importRun, { count, groupBy });
+  imports.listRunningImports.mockReturnValue([run("live")]);
+
+  await controller.getImportSummary();
+
+  const finished = { id: { notIn: ["live"] } };
+  expect(count).toHaveBeenCalledWith({
+    where: { ...finished, status: "FAILURE" },
+  });
+  expect(groupBy).toHaveBeenCalledWith(
+    expect.objectContaining({ where: finished }),
+  );
+});
