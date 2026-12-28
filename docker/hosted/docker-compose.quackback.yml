@@ -6,9 +6,9 @@
 #
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f hosted/docker-compose.quackback.yml up -d
 #
-# Upgrading Quackback: `cd ../quackback && git pull && docker compose
-# -f docker-compose.prod.yml up -d --build` in their own checkout — nothing
-# to touch here unless QUACKBACK_APP_PORT itself changes.
+# Upgrading Quackback happens in its own checkout, one pinned version at a time
+# (same README section) — nothing to touch here unless QUACKBACK_APP_PORT
+# itself changes.
 services:
   caddy:
     environment:
