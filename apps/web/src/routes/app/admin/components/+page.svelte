@@ -9,7 +9,7 @@
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import FieldError from "#lib/ui/FieldError.svelte";
   import Icon from "#lib/ui/Icon.svelte";
-  import AchievementMedallion from "#lib/gamification/AchievementMedallion.svelte";
+  import Medal from "#lib/gamification/Medal.svelte";
   import QrCode from "#lib/ui/QrCode.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import PasswordInput from "#lib/auth/PasswordInput.svelte";
@@ -229,11 +229,7 @@
     timer: true,
     mask: true,
     ghost: true,
-    footprint: true,
-    "shooting-star": true,
-    "circle-arrow": true,
     "arrow-right": true,
-    pumpkin: true,
     crown: true,
     key: true,
     copy: true,
@@ -378,7 +374,7 @@
     overlays:
       "Modal Drawer Dropdown DropdownSubmenu Tooltip Toast FocusOverlay Lightbox SidePanel stress",
     content:
-      "Avatar RelativeTime Poster PosterGrid PosterCard WorkTile SwipeDeck ProviderMark RatingSlider RatingWave AchievementMedallion QrCode Carousel",
+      "Avatar RelativeTime Poster PosterGrid PosterCard WorkTile SwipeDeck ProviderMark RatingSlider RatingWave Medal QrCode Carousel",
     statistics:
       "Figure StatFigure KpiStrip RankBars HistogramBars Columns LineChart StackedBar YearHeatmap CountryMap InsufficientDataNotice TrendChart",
   };
@@ -703,7 +699,7 @@
             m.admin_components_rating_detail(),
             ratings,
           )}
-          {@render specimen("AchievementMedallion", null, medallions)}
+          {@render specimen("Medal", null, medallions)}
           {@render specimen("QrCode", null, qrCode)}
           {@render specimen(
             "Carousel",
@@ -1092,12 +1088,16 @@
 
 {#snippet medallions()}
   <div class="flex flex-wrap items-center gap-4">
-    <AchievementMedallion icon="trophy" tier="gold" size="lg" />
-    <AchievementMedallion icon="flame" tier="gold" />
-    <AchievementMedallion icon="compass" tier="silver" />
-    <AchievementMedallion icon="book" tier="bronze" />
-    <AchievementMedallion icon="question" tier={null} />
-    <AchievementMedallion icon="star" tier="bronze" size="sm" />
+    <Medal icon="cinephile" tier="gold" family="volume" />
+    <Medal icon="streak" tier="silver" family="ritual" progress={40} />
+    <Medal icon="world_tour" tier="bronze" family="exploration" />
+    <Medal icon="well_rounded" tier="gold" family="completion" pinned />
+    <Medal icon="halloween" tier="gold" family="seasonal" />
+    <Medal icon="followers" tier="silver" family="social" />
+    <Medal icon="member_since" tier="bronze" family="account" />
+    <Medal icon="curious_cat" tier="gold" family="misc" />
+    <Medal icon="question" tier={null} family="misc" progress={0} />
+    <Medal icon="check" tier="bronze" family="social" size={34} />
   </div>
 {/snippet}
 

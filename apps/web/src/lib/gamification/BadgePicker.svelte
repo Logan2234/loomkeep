@@ -4,7 +4,7 @@
   import Medal from "#lib/gamification/Medal.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import Modal from "#lib/ui/Modal.svelte";
-  import { achievementName, entryIcon } from "../labels";
+  import { achievementName, entryIcon } from "./achievement-labels.js";
 
   // Fills a free place of the profile with an achievement already earned.
   let { entries, onclose }: { entries: AchievementDto[]; onclose: () => void } =
@@ -23,7 +23,11 @@
           toggle(entry);
           onclose();
         }}>
-        <Medal icon={entryIcon(entry)} tier={entry.tier ?? "gold"} size={60} />
+        <Medal
+          icon={entryIcon(entry)}
+          tier={entry.tier ?? "gold"}
+          family={entry.family}
+          size={60} />
         {achievementName(entry)}
       </button>
     {/each}

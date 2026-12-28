@@ -26,6 +26,7 @@
   } from "#lib/ui/last-known.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { successFeedback } from "#lib/native/haptics.js";
+  import Medal from "#lib/gamification/Medal.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { onRealtimeEvent } from "#lib/realtime/socket.js";
@@ -207,15 +208,18 @@
       <span class="unlock-shine" aria-hidden="true"></span>
 
       <span class="unlock-medal shrink-0">
-        <span
-          class="medal font-display grid h-13.5 w-13.5 place-items-center rounded-full text-[1.4rem] font-extrabold"
-          data-tier={entry?.tier ?? "gold"}>
-          {#if current.kind === "level"}
+        {#if current.kind === "level"}
+          <span
+            class="level font-display grid h-13.5 w-13.5 place-items-center rounded-full text-[1.4rem] font-extrabold">
             {current.level}
-          {:else if entry}
-            <Icon name={entryIcon(entry)} class="h-6.5 w-6.5" />
-          {/if}
-        </span>
+          </span>
+        {:else if entry}
+          <Medal
+            icon={entryIcon(entry)}
+            tier={entry.tier ?? "gold"}
+            family={entry.family}
+            size={54} />
+        {/if}
       </span>
 
       <span class="relative flex min-w-0 flex-1 flex-col">
@@ -261,7 +265,7 @@
       0 0 44px -10px color-mix(in srgb, var(--btn) 62%, transparent);
   }
 
-  .medal {
+  .level {
     color: #33230a;
     background: radial-gradient(
       circle at 34% 26%,
@@ -270,20 +274,6 @@
       #b77d16
     );
     box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
-  }
-
-  .medal[data-tier="silver"] {
-    color: #1d232b;
-    background: radial-gradient(circle at 34% 26%, #fff, #cbd3de 46%, #8c96a5);
-  }
-
-  .medal[data-tier="bronze"] {
-    background: radial-gradient(
-      circle at 34% 26%,
-      #f1be88,
-      #c98a4b 46%,
-      #8a4e1e
-    );
   }
 
   .unlock-bubble-animated:not(.unlock-bubble-v2) {

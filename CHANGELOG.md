@@ -41,6 +41,9 @@ started is not reconstructed.
 
 ### Other changes
 
+- Achievement medals are redrawn: an outline per tier, a colour per family, a
+  picture of its own for each achievement. On the profile they tilt under the
+  pointer again, and your free places offer achievements you already earned.
 - Administrators carry a badge on their profile and in chat ("Dev" on
   loomkeep.app).
 - In English, the Ghost privacy mode is called by that name everywhere.

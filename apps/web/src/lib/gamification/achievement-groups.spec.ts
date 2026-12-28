@@ -6,7 +6,7 @@ import {
   groupAchievements,
   sectionsByFamily,
   summarize,
-} from "./achievements";
+} from "./achievement-groups";
 
 function entry(over: Partial<AchievementDto> = {}): AchievementDto {
   return {
@@ -177,6 +177,18 @@ describe("equippableEntries", () => {
 
     expect(equippableEntries(groups).map((x) => x.key)).toEqual([
       "cinephile_silver",
+    ]);
+  });
+
+  it("puts the most rewarding first", () => {
+    const groups = groupAchievements([
+      entry({ key: "small", unlocked: true, xpAward: 15 }),
+      entry({ key: "big", unlocked: true, xpAward: 150 }),
+    ]);
+
+    expect(equippableEntries(groups).map((x) => x.key)).toEqual([
+      "big",
+      "small",
     ]);
   });
 });

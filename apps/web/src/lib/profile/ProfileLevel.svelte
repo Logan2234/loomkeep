@@ -1,11 +1,20 @@
 <script lang="ts">
   import type { SocialProfileDto } from "#lib/api/generated/contracts.js";
+  import { getAchievements } from "#lib/api/gamification.js";
+  import { keys } from "#lib/api/keys.js";
+  import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { tilt } from "#lib/actions/tilt.js";
   import { auth } from "#lib/auth/auth.svelte.js";
+  import {
+    equippableEntries,
+    groupAchievements,
+  } from "#lib/gamification/achievement-groups.js";
   import {
     achievementDescription,
     achievementName,
     entryIcon,
   } from "#lib/gamification/achievement-labels.js";
+  import BadgePicker from "#lib/gamification/BadgePicker.svelte";
   import Medal from "#lib/gamification/Medal.svelte";
   import StreakBadge from "#lib/gamification/StreakBadge.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -14,10 +23,12 @@
   import { formatNumber } from "#lib/ui/format.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
+  import { MAX_EQUIPPED_BADGES } from "@loomkeep/shared/contracts";
   import { levelProgress } from "@loomkeep/shared/rules";
 
   // The level: how far the next one is, the streak, the medals put
-  // forward, and on one's own profile the way to the pages behind them.
+  // forward, and on one's own profile the places left for others and the way
+  // to the pages behind them.
   let {
     profile,
     xp,
@@ -43,12 +54,37 @@
     ),
   );
   const isSelf = $derived(!!profile.relationship?.isSelf);
+
+  const free = $derived(
+    selfManage
+      ? Math.max(0, MAX_EQUIPPED_BADGES - profile.equippedBadges.length)
+      : 0,
+  );
+  const achievementsQuery = createApiQuery(() => ({
+    key: keys.gamification.achievements(),
+    fetch: getAchievements,
+    enabled: free > 0,
+  }));
+  const candidates = $derived(
+    equippableEntries(groupAchievements(achievementsQuery.data ?? [])),
+  );
+  /** A place nothing earned could fill isn't shown. */
+  const suggested = $derived(candidates.slice(0, free));
+  const waiting = $derived(free > 0 && achievementsQuery.loading);
+  const hasMedals = $derived(
+    profile.equippedBadges.length > 0 || suggested.length > 0 || waiting,
+  );
+  const medalSize = $derived(layout.compact ? 64 : 80);
+
+  let picking = $state(false);
 </script>
 
 {#snippet link(icon: "trophy" | "stats" | "crown", label: string)}
   <Icon name={icon} class="h-4.5 w-4.5" />
   {label}
-  <Icon name="chevron-right" class="text-dim ml-auto h-4 w-4 max-md:hidden" />
+  <Icon
+    name="chevron-right"
+    class="chevron text-dim ml-auto h-4 w-4 max-md:hidden" />
 {/snippet}
 
 <section
@@ -86,28 +122,71 @@
     {/each}
   </div>
 
-  {#if profile.equippedBadges.length > 0 || selfManage}
+  {#if hasMedals || selfManage}
     <div
-      class="mt-6 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-      <ul class="flex justify-around gap-2 md:justify-start md:gap-5">
-        {#each profile.equippedBadges as badge (badge.key)}
-          <li>
-            <Tooltip text={achievementDescription(badge)} placement="bottom">
-              <span
-                class="flex w-24 flex-col items-center gap-2 text-center text-sm leading-tight font-semibold md:w-32 md:text-base">
-                <Medal
-                  icon={entryIcon(badge)}
-                  tier={badge.tier ?? "gold"}
-                  size={layout.compact ? 64 : 76} />
-                {achievementName(badge)}
-              </span>
-            </Tooltip>
-          </li>
-        {/each}
-      </ul>
+      class="{hasMedals
+        ? 'mt-6'
+        : 'mt-4'} flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+      {#if hasMedals}
+        <ul class="flex justify-around gap-2 md:justify-start md:gap-5">
+          {#each profile.equippedBadges as badge (badge.key)}
+            <li>
+              <Tooltip text={achievementDescription(badge)} placement="bottom">
+                <span class="place font-semibold">
+                  <span class="grid" use:tilt={{ maxDeg: 18, scale: 1.08 }}>
+                    <Medal
+                      icon={entryIcon(badge)}
+                      tier={badge.tier ?? "gold"}
+                      family={badge.family}
+                      size={medalSize} />
+                  </span>
+                  {achievementName(badge)}
+                </span>
+              </Tooltip>
+            </li>
+          {/each}
+          {#if waiting}
+            {#each { length: free } as _, i (i)}
+              <li class="place" aria-hidden="true">
+                <span
+                  class="skeleton rounded-full"
+                  style:width={`${medalSize}px`}
+                  style:height={`${medalSize}px`}></span>
+              </li>
+            {/each}
+          {/if}
+          {#each suggested as entry (entry.key)}
+            <li>
+              <button
+                type="button"
+                class="place free text-dim"
+                aria-label={m.gamification_showcase_pick()}
+                aria-haspopup="dialog"
+                onclick={() => (picking = true)}>
+                <span class="relative grid">
+                  <span class="ghost grid">
+                    <Medal
+                      icon={entryIcon(entry)}
+                      tier={entry.tier ?? "gold"}
+                      family={entry.family}
+                      size={medalSize} />
+                  </span>
+                  <span
+                    class="add bg-surface-2 text-fg ring-surface absolute -right-0.5 -bottom-0.5 grid h-6.5 w-6.5 place-items-center rounded-full ring-3">
+                    <Icon name="plus" class="h-3.5 w-3.5" />
+                  </span>
+                </span>
+                {m.gamification_showcase_free()}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
       {#if selfManage}
         <nav
-          class="text-soft -mx-2 flex shrink-0 justify-between text-[0.9375rem] font-semibold md:w-44 md:flex-col"
+          class="text-soft -mx-2 flex shrink-0 justify-between text-[0.9375rem] font-semibold {hasMedals
+            ? 'md:w-44 md:flex-col'
+            : 'in-line md:justify-start md:gap-2'}"
           aria-label={m.common_level()}>
           <a href="/app/achievements" class="way">
             {@render link("trophy", m.gamification_page_title())}
@@ -126,7 +205,82 @@
   {/if}
 </section>
 
+{#if picking}
+  <BadgePicker entries={candidates} onclose={() => (picking = false)} />
+{/if}
+
 <style>
+  .place {
+    display: flex;
+    width: 6rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--text-sm);
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  @media (min-width: 768px) {
+    .place {
+      width: 8rem;
+      font-size: 1rem;
+    }
+  }
+
+  .free {
+    transition:
+      color 150ms ease-out,
+      scale 150ms ease-out;
+  }
+
+  .free:active {
+    scale: 0.96;
+  }
+
+  .ghost {
+    opacity: 0.32;
+    filter: saturate(0.35);
+    transition:
+      opacity 200ms ease-out,
+      filter 200ms ease-out,
+      scale 240ms var(--ease-pop);
+  }
+
+  .add {
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out;
+  }
+
+  .in-line :global(.chevron) {
+    display: none;
+  }
+
+  @media (hover: hover) {
+    .free:hover {
+      color: var(--fg);
+    }
+
+    .free:hover .ghost {
+      opacity: 0.8;
+      filter: none;
+      scale: 1.06;
+    }
+
+    .free:hover .add {
+      background: var(--btn);
+      color: var(--btn-fg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ghost,
+    .free {
+      transition: none;
+    }
+  }
+
   .way {
     display: flex;
     align-items: center;

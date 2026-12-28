@@ -1,8 +1,8 @@
 import type { AchievementDto } from "#lib/api/generated/contracts.js";
+import { groupAchievements } from "#lib/gamification/achievement-groups.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatNumber } from "#lib/ui/format.js";
 import { describe, expect, it } from "vitest";
-import { groupAchievements } from "./achievements";
 import { contextNote, rarityLabel } from "./labels";
 
 function entry(over: Partial<AchievementDto> = {}): AchievementDto {

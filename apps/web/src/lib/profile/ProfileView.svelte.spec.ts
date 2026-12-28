@@ -1,4 +1,5 @@
 import type {
+  AchievementDto,
   MyListDto,
   SocialProfileDto,
   UserDto,
@@ -8,7 +9,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen, within } from "@testing-library/svelte";
+import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -97,8 +98,9 @@ const EVENT = {
   },
 };
 
-function serve(isSelf: boolean) {
+function serve(isSelf: boolean, achievements: AchievementDto[] = []) {
   server.use(
+    http.get(apiUrl("/achievements"), () => HttpResponse.json(achievements)),
     http.get(apiUrl("/ee/status"), () => HttpResponse.json({ locked: false })),
     http.get(apiUrl("/social/users/lea"), () =>
       HttpResponse.json(profile(isSelf)),
@@ -201,6 +203,42 @@ describe("ProfileView", () => {
     expect(screen.queryByText("lea@example.com")).toBe(null);
   });
 
+  it("fills a free place with an achievement earned", async () => {
+    const marathon: AchievementDto = {
+      ...profile(true).equippedBadges[0],
+      key: "marathon",
+      family: "ritual",
+      tierOf: null,
+      tier: null,
+      equipped: false,
+    };
+    const equipped: string[] = [];
+    serve(true, [marathon]);
+    server.use(
+      http.post(apiUrl("/achievements/:key/equip"), ({ params }) => {
+        equipped.push(String(params.key));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(ProfileView, { username: "lea" });
+
+    // Two places are free, but only one achievement could go there.
+    await user.click(
+      await screen.findByRole("button", {
+        name: m.gamification_showcase_pick(),
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: new RegExp(m.gamification_marathon_name()),
+      }),
+    );
+
+    await waitFor(() => expect(equipped).toEqual(["marathon"]));
+  });
+
   it("keeps someone else's profile to what they show", async () => {
     auth.user = { ...auth.user!, username: "sam" };
     serve(false);
@@ -208,6 +246,11 @@ describe("ProfileView", () => {
 
     const level = await screen.findByRole("region", { name: m.common_level() });
     expect(within(level).queryByRole("link")).toBe(null);
+    expect(
+      within(level).queryByRole("button", {
+        name: m.gamification_showcase_pick(),
+      }),
+    ).toBe(null);
     expect(screen.queryByRole("button", { name: m.common_create() })).toBe(
       null,
     );

@@ -492,7 +492,7 @@ export const WINDOWS: Record<string, WindowExample[]> = {
       },
     },
     {
-      path: `${APP}achievements/components/BadgePicker.svelte`,
+      path: `${LIB}gamification/BadgePicker.svelte`,
       props: {
         entries: [
           achievement("first_episode", null, true),
