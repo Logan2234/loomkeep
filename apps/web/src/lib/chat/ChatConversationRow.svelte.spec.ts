@@ -1,4 +1,5 @@
 import type { ConversationDto } from "#lib/api/generated/contracts.js";
+import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
@@ -59,6 +60,7 @@ beforeEach(() => {
 
 afterEach(() => {
   layout.compact = true;
+  chat.reset();
 });
 
 async function longPress() {
@@ -162,5 +164,67 @@ describe("ChatConversationRow", () => {
     await user.click(screen.getByRole("button", { name: m.common_delete() }));
 
     await waitFor(() => expect(calls).toEqual(["hide"]));
+  });
+
+  it("offers the same actions from the hover menu on desktop", async () => {
+    layout.compact = false;
+    const user = userEvent.setup();
+    const onselect = renderRow();
+
+    await user.click(
+      screen.getByRole("button", { name: m.common_more_actions() }),
+    );
+    await user.click(
+      screen.getByRole("menuitem", {
+        name: m.chat_conversation_delete_ellipsis(),
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: m.common_delete() }));
+
+    await waitFor(() => expect(calls).toEqual(["hide"]));
+    expect(onselect).not.toHaveBeenCalled();
+  });
+
+  it("says the friend is typing in place of the last line", () => {
+    chat.markTyping("cv1");
+    renderRow({ ...CONVERSATION, peerOnline: true });
+
+    expect(screen.getByText(m.chat_typing_preview())).toBeTruthy();
+  });
+
+  it("keeps typing hidden along with presence", () => {
+    chat.markTyping("cv1");
+    renderRow({ ...CONVERSATION, peerOnline: null });
+
+    expect(screen.queryByText(m.chat_typing_preview())).toBe(null);
+  });
+
+  const MINE = {
+    id: "m1",
+    mine: true,
+    deleted: false,
+    text: "Salut",
+    works: [],
+    createdAt: "2026-10-09T21:00:00.000Z",
+  } as unknown as ConversationDto["lastMessage"];
+
+  it.each([
+    ["2026-10-09T21:05:00.000Z", m.chat_receipt_seen()],
+    ["2026-10-09T20:55:00.000Z", m.chat_receipt_sent()],
+  ])("marks my last message from a read at %s", (peerLastReadAt, label) => {
+    renderRow({ ...CONVERSATION, lastMessage: MINE, peerLastReadAt });
+
+    expect(screen.getByRole("img", { name: label })).toBeTruthy();
+  });
+
+  it("marks nothing when read receipts are hidden", () => {
+    renderRow({ ...CONVERSATION, lastMessage: MINE, peerLastReadAt: null });
+
+    expect(screen.queryByRole("img", { name: m.chat_receipt_sent() })).toBe(
+      null,
+    );
+    expect(screen.queryByRole("img", { name: m.chat_receipt_seen() })).toBe(
+      null,
+    );
   });
 });
