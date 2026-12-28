@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Smoke test of the debug APK on an emulator (ci.yml): the shell starts,
 # the remote page gets the Capacitor bridge and every plugin, the icon's
-# shortcuts are published, an App Link reaches the web, and nothing crashes.
+# shortcuts are published, an App Link reaches the web, the lock screen is
+# readable in the dark theme, and nothing crashes.
 set -euo pipefail
 
 PACKAGE=app.loomkeep.debug
@@ -73,6 +74,30 @@ adb shell am force-stop "$PACKAGE"
 adb forward --remove tcp:9222
 launch
 node "$HERE/smoke-check.mjs" "docs.loomkeep.app"
+
+# The app lock's screen follows the theme chosen in Loomkeep, not the
+# system's: dark here, on a system in light mode. BACK closes the PIN prompt
+# that covers it.
+adb shell cmd uimode night no
+adb shell locksettings set-pin 1234
+printf '<map><boolean name="enabled" value="true" /></map>' > /tmp/app_lock.xml
+printf '<map><boolean name="dark" value="true" /><boolean name="followsSystem" value="false" /></map>' > /tmp/appearance.xml
+adb shell am force-stop "$PACKAGE"
+for file in app_lock appearance; do
+  adb push "/tmp/$file.xml" "/data/local/tmp/$file.xml"
+  adb shell chmod 644 "/data/local/tmp/$file.xml"
+  adb shell run-as "$PACKAGE" cp "/data/local/tmp/$file.xml" "shared_prefs/$file.xml"
+done
+adb forward --remove tcp:9222
+launch
+sleep 5
+adb shell input keyevent KEYCODE_BACK
+sleep 3
+adb exec-out screencap > /tmp/lock-screen.raw
+# Before the check: a retry of this script must start from an unlocked app.
+adb shell locksettings clear --old 1234
+adb shell run-as "$PACKAGE" rm shared_prefs/app_lock.xml shared_prefs/appearance.xml
+node "$HERE/smoke-lock.mjs" < /tmp/lock-screen.raw
 
 if adb logcat -d | grep -q "FATAL EXCEPTION"; then
   adb logcat -d | grep -A 40 "FATAL EXCEPTION" >&2
