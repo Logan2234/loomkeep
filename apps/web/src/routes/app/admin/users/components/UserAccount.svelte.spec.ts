@@ -42,7 +42,7 @@ const DETAIL: AdminUserDetailDto = {
     deletionReason: null,
     xp: 0,
     invitation: { label: "Famille", createdByName: "Logan" },
-    libraryCounts: { media: 3, games: 0, books: 2, music: 0 },
+    libraryCounts: { media: 3, games: 0, books: 2, music: 0, podcasts: 0 },
     enabledDomains: ["MEDIA", "BOOKS"],
     secondFactors: ["TOTP"],
     onboarded: false,

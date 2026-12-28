@@ -31,7 +31,7 @@ const ROW: AdminUserDto = {
   deletionReason: null,
   xp: 0,
   invitation: null,
-  libraryCounts: { media: 3, games: 1, books: 0, music: 0 },
+  libraryCounts: { media: 3, games: 1, books: 0, music: 0, podcasts: 0 },
   enabledDomains: ["MEDIA"],
   secondFactors: ["WEBAUTHN"],
   onboarded: false,
