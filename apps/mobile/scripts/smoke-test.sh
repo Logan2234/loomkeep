@@ -76,8 +76,7 @@ launch
 node "$HERE/smoke-check.mjs" "docs.loomkeep.app"
 
 # The app lock's screen follows the theme chosen in Loomkeep, not the
-# system's: dark here, on a system in light mode. BACK closes the PIN prompt
-# that covers it.
+# system's: dark here, on a system in light mode.
 adb shell cmd uimode night no
 adb shell locksettings set-pin 1234
 printf '<map><boolean name="enabled" value="true" /></map>' > /tmp/app_lock.xml
@@ -90,13 +89,33 @@ for file in app_lock appearance; do
 done
 adb forward --remove tcp:9222
 launch
-sleep 5
-adb shell input keyevent KEYCODE_BACK
-sleep 3
+# The PIN prompt covers the lock screen: BACK closes its keyboard, then the
+# prompt.
+prompt_seen=false
+lock_shown=false
+for _ in $(seq 1 15); do
+  sleep 2
+  adb shell rm -f /data/local/tmp/window.xml
+  adb shell uiautomator dump /data/local/tmp/window.xml || true
+  window=$(adb shell cat /data/local/tmp/window.xml) || window=""
+  if grep -q "Unlock Loomkeep" <<< "$window"; then
+    prompt_seen=true
+    adb shell input keyevent KEYCODE_BACK
+  elif [ "$prompt_seen" = true ] && grep -q "Loomkeep is locked" <<< "$window"; then
+    lock_shown=true
+    break
+  fi
+done
+sleep 1
 adb exec-out screencap > /tmp/lock-screen.raw
-# Before the check: a retry of this script must start from an unlocked app.
+# Before the checks: a retry of this script starts unlocked, on loomkeep.app.
 adb shell locksettings clear --old 1234
-adb shell run-as "$PACKAGE" rm shared_prefs/app_lock.xml shared_prefs/appearance.xml
+adb shell run-as "$PACKAGE" rm shared_prefs/app_lock.xml shared_prefs/appearance.xml shared_prefs/instance.xml
+if [ "$lock_shown" = false ]; then
+  echo "The lock screen never showed, last window:" >&2
+  echo "$window" >&2
+  exit 1
+fi
 node "$HERE/smoke-lock.mjs" < /tmp/lock-screen.raw
 
 if adb logcat -d | grep -q "FATAL EXCEPTION"; then
