@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AchievementDto } from "#lib/api/generated/contracts.js";
   import { createEquip } from "#lib/gamification/equip.svelte.js";
+  import { metalOf } from "./achievement-groups.js";
   import Medal from "#lib/gamification/Medal.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import Modal from "#lib/ui/Modal.svelte";
@@ -25,7 +26,7 @@
         }}>
         <Medal
           icon={entryIcon(entry)}
-          tier={entry.tier ?? "gold"}
+          tier={metalOf(entry)}
           family={entry.family}
           size={60} />
         {achievementName(entry)}

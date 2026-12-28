@@ -18,7 +18,7 @@ export type AchievementFamily =
  * Explicit tier of one entry of a tiered family. Never derived by parsing a
  * key's suffix — the registry declares it.
  */
-export type AchievementTier = "bronze" | "silver" | "gold";
+export type AchievementTier = "bronze" | "silver" | "gold" | "platinum";
 
 /**
  * How many badges a showcase can hold at once. Shared so the API's

@@ -1,6 +1,6 @@
 import { XpReason } from "@loomkeep/shared/enums";
 
-import { localParts } from "../../../common/local-day.util";
+import { localDay, localParts } from "../../../common/local-day.util";
 
 import type { PrismaService } from "../../../prisma/prisma.service";
 
@@ -149,7 +149,7 @@ export async function movieWatchTimestamps(
 }
 
 /**
- * The behaviour achievements (night_owl, early_bird, halloween,
+ * The behaviour achievements (marathon, night_owl, early_bird, halloween,
  * new_year_finish, welcome_back, worth_the_wait) only read activity dated
  * after the account was created: an imported history tells of habits kept
  * elsewhere, and would unlock them all the day it lands.
@@ -161,29 +161,32 @@ export async function behaviourUser(prisma: PrismaService, userId: string) {
   });
 }
 
-/** Shared core of night_owl/early_bird — a watch whose local hour falls in [startHour, endHour). */
+/** Shared core of night_owl/early_bird: local days with a watch whose hour falls in [startHour, endHour). */
 export function checkHourWindow(startHour: number, endHour: number) {
-  return async (
-    prisma: PrismaService,
-    userId: string,
-  ): Promise<AchievementCheckResult> => {
-    const user = await behaviourUser(prisma, userId);
-    if (!user) return { unlocked: false };
+  return (target: number) =>
+    checkCountTier(async (prisma, userId) => {
+      const user = await behaviourUser(prisma, userId);
+      if (!user) return 0;
 
-    const [episodeWatches, movieDates] = await Promise.all([
-      prisma.episodeWatch.findMany({
-        where: { userId, watchedAt: { gte: user.createdAt } },
-        select: { watchedAt: true },
-      }),
-      movieWatchTimestamps(prisma, userId, {}, user.createdAt),
-    ]);
-    const dates = [...knownWatchDates(episodeWatches), ...movieDates];
-    const unlocked = dates.some((d) => {
-      const parts = localParts(user.timezone, d);
-      return parts !== null && parts.hour >= startHour && parts.hour < endHour;
-    });
-    return { unlocked };
-  };
+      const [episodeWatches, movieDates] = await Promise.all([
+        prisma.episodeWatch.findMany({
+          where: { userId, watchedAt: { gte: user.createdAt } },
+          select: { watchedAt: true },
+        }),
+        movieWatchTimestamps(prisma, userId, {}, user.createdAt),
+      ]);
+      const inWindow = [
+        ...knownWatchDates(episodeWatches),
+        ...movieDates,
+      ].filter((date) => {
+        const parts = localParts(user.timezone, date);
+        return (
+          parts !== null && parts.hour >= startHour && parts.hour < endHour
+        );
+      });
+      return new Set(inWindow.map((date) => localDay(user.timezone, date)))
+        .size;
+    }, target);
 }
 
 /** Distinct release decades across every domain the user has tracked (any status). */

@@ -202,9 +202,9 @@ export class ProfileService {
    * Projects the target's equipped keys into full `AchievementResponseDto`s for
    * the profile showcase. A key with no matching `UserAchievement` row (the
    * unlock was somehow reversed, or the registry entry no longer exists) is
-   * dropped rather than shown half-populated — equipping already guarantees
-   * "unlocked and not secret" at write time, this is just re-deriving the
-   * display shape, not re-validating the business rule.
+   * dropped rather than shown half-populated. So is a secret one: `equip()`
+   * refuses it, but an entry made secret after it was equipped would give
+   * itself away to every visitor.
    */
   private async fetchEquippedBadges(
     userId: string,
@@ -221,7 +221,7 @@ export class ProfileService {
     return keys.flatMap((key): AchievementResponseDto[] => {
       const definition = ACHIEVEMENTS[key];
       const unlockedAt = unlockedAtByKey.get(key);
-      if (!definition || !unlockedAt) return [];
+      if (!definition || definition.secret || !unlockedAt) return [];
 
       return [
         {

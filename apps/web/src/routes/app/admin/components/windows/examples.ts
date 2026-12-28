@@ -496,7 +496,7 @@ export const WINDOWS: Record<string, WindowExample[]> = {
       props: {
         entries: [
           achievement("first_episode", null, true),
-          achievement("night_owl", null, true),
+          achievement("night_owl_bronze", "bronze", true),
         ],
       },
     },

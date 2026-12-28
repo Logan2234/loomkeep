@@ -38,6 +38,7 @@
   --color-tier-bronze: var(--tier-bronze);
   --color-tier-silver: var(--tier-silver);
   --color-tier-gold: var(--tier-gold);
+  --color-tier-platinum: var(--tier-platinum);
 
   --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
   --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
@@ -92,6 +93,7 @@
   --tier-bronze: #8a5423;
   --tier-silver: #68707c;
   --tier-gold: #8a5f0a;
+  --tier-platinum: #7a5fc0;
   color-scheme: light;
   --surface-2-hover: #dfdbd3;
   --hover: #efece6;
@@ -132,6 +134,7 @@
   --tier-bronze: #b87333;
   --tier-silver: #a8b0bd;
   --tier-gold: #f5b841;
+  --tier-platinum: #cbb8ff;
   color-scheme: dark;
   --surface-2-hover: #30343f;
   --hover: #1a1c23;

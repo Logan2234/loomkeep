@@ -8,6 +8,7 @@
   import {
     equippableEntries,
     groupAchievements,
+    metalOf,
   } from "#lib/gamification/achievement-groups.js";
   import {
     achievementDescription,
@@ -136,7 +137,7 @@
                   <span class="grid" use:tilt={{ maxDeg: 18, scale: 1.08 }}>
                     <Medal
                       icon={entryIcon(badge)}
-                      tier={badge.tier ?? "gold"}
+                      tier={metalOf(badge)}
                       family={badge.family}
                       size={medalSize} />
                   </span>
@@ -167,7 +168,7 @@
                   <span class="ghost grid">
                     <Medal
                       icon={entryIcon(entry)}
-                      tier={entry.tier ?? "gold"}
+                      tier={metalOf(entry)}
                       family={entry.family}
                       size={medalSize} />
                   </span>

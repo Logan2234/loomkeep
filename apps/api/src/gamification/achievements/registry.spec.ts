@@ -5,7 +5,7 @@ import {
   ACHIEVEMENTS,
   checkAnniversary,
   checkBedsideBook,
-  checkBigScreen,
+  checkBigScreenTier,
   checkChatterboxTier,
   checkCinephileTier,
   checkComfortGame,
@@ -16,7 +16,7 @@ import {
   checkCuriousCat,
   checkDecadesTier,
   checkDoubleLife,
-  checkEarlyBird,
+  checkEarlyBirdTier,
   checkEpisodeWatcherTier,
   checkFirstComment,
   checkFirstEpisode,
@@ -28,15 +28,15 @@ import {
   checkFullInventory,
   checkGenresTier,
   checkGuiltyPleasure,
-  checkHalloween,
+  checkHalloweenTier,
   checkHasFriends,
   checkHiddenGem,
   checkIcebreaker,
   checkLockedDown,
-  checkMarathon,
+  checkMarathonTier,
   checkMemberSinceTier,
   checkNewYearFinish,
-  checkNightOwl,
+  checkNightOwlTier,
   checkNoFavorites,
   checkOmnivore,
   checkOneSided,
@@ -109,9 +109,12 @@ describe("checkCinephileTier", () => {
 
 describe("ACHIEVEMENTS catalogue shape", () => {
   it("every entry's xpAward is on the scale", () => {
-    // 15/50/150 by tier, plus a few singles set between two steps by hand.
+    // 15/50/150/400 by tier. A single stays under gold, which a metal shown
+    // from its XP would otherwise give to an easy one.
     for (const def of ACHIEVEMENT_LIST) {
-      expect([15, 25, 50, 100, 150]).toContain(def.xpAward);
+      expect(def.tier ? [15, 50, 150, 400] : [15, 25, 50]).toContain(
+        def.xpAward,
+      );
     }
   });
 
@@ -121,7 +124,7 @@ describe("ACHIEVEMENTS catalogue shape", () => {
     }
   });
 
-  it("every tiered family has exactly 3 keys (bronze/silver/gold)", () => {
+  it("every tiered family goes from bronze to gold, some up to platinum", () => {
     const byTier = new Map<string, string[]>();
 
     for (const def of ACHIEVEMENT_LIST) {
@@ -132,8 +135,9 @@ describe("ACHIEVEMENTS catalogue shape", () => {
     }
 
     for (const [tierOf, keys] of byTier) {
-      expect(keys.sort()).toEqual(
-        [`${tierOf}_bronze`, `${tierOf}_gold`, `${tierOf}_silver`].sort(),
+      const tiers = ["bronze", "silver", "gold", "platinum"];
+      expect(keys).toEqual(
+        tiers.slice(0, Math.max(3, keys.length)).map((t) => `${tierOf}_${t}`),
       );
     }
   });
@@ -200,61 +204,72 @@ describe("checkEpisodeWatcherTier (representative of the volume-tier family)", (
   });
 });
 
-describe("checkMarathon", () => {
-  it("unlocks once 10+ episodes share the same local calendar day", async () => {
-    const prisma = {
-      user: { findUnique: vi.fn().mockResolvedValue({ timezone: "UTC" }) },
-      episodeWatch: {
-        findMany: vi.fn().mockResolvedValue(
-          Array.from({ length: 10 }, (_, i) => ({
-            watchedAt: new Date(
-              `2026-01-01T${String(i).padStart(2, "0")}:00:00Z`,
-            ),
-          })),
-        ),
-      },
-    } as unknown as PrismaService;
+describe("checkMarathonTier", () => {
+  const HOUR_MS = 60 * 60 * 1000;
+  const check = (target: number, watchedAt: Date[]) =>
+    checkMarathonTier(target)(
+      {
+        user: { findUnique: vi.fn().mockResolvedValue(SIGNED_UP) },
+        episodeWatch: {
+          findMany: vi
+            .fn()
+            .mockResolvedValue(watchedAt.map((date) => ({ watchedAt: date }))),
+        },
+      } as unknown as PrismaService,
+      "user-1",
+    );
+  /** Ten episodes from `start` on, `stepMs` apart. */
+  const ten = (start: string, stepMs: number) =>
+    Array.from(
+      { length: 10 },
+      (_, i) => new Date(new Date(start).getTime() + i * stepMs),
+    );
 
-    await expect(checkMarathon(prisma, "user-1")).resolves.toEqual({
+  it("counts the days with 10 episodes", async () => {
+    const days = [
+      ...ten("2026-01-01T08:00:00Z", HOUR_MS),
+      ...ten("2026-01-05T08:00:00Z", HOUR_MS),
+    ];
+    await expect(check(1, days)).resolves.toEqual({
       unlocked: true,
+      progress: { current: 2, target: 1 },
     });
+    await expect(check(5, days)).resolves.toMatchObject({ unlocked: false });
   });
 
-  it("stays locked when 10 episodes are spread across different days", async () => {
-    const prisma = {
-      user: { findUnique: vi.fn().mockResolvedValue({ timezone: "UTC" }) },
-      episodeWatch: {
-        findMany: vi.fn().mockResolvedValue(
-          Array.from({ length: 10 }, (_, i) => ({
-            watchedAt: new Date(
-              `2026-01-${String(i + 1).padStart(2, "0")}T00:00:00Z`,
-            ),
-          })),
-        ),
-      },
-    } as unknown as PrismaService;
+  it("ignores a season ticked at once", async () => {
+    await expect(
+      check(1, ten("2026-01-01T08:00:00Z", 0)),
+    ).resolves.toMatchObject({ unlocked: false });
+  });
 
-    await expect(checkMarathon(prisma, "user-1")).resolves.toEqual({
-      unlocked: false,
-    });
+  it("ignores 10 episodes spread across different days", async () => {
+    await expect(
+      check(1, ten("2026-01-01T08:00:00Z", 24 * HOUR_MS)),
+    ).resolves.toMatchObject({ unlocked: false });
   });
 });
 
 describe("checkNightOwl / checkEarlyBird (hour-window family)", () => {
-  it("unlocks off an episode watched inside the 2h-4h window, local time", async () => {
+  it("counts the nights with a watch inside the 2h-4h window, local time", async () => {
     const prisma = {
       user: { findUnique: vi.fn().mockResolvedValue({ timezone: "UTC" }) },
       episodeWatch: {
         findMany: vi
           .fn()
-          .mockResolvedValue([{ watchedAt: new Date("2026-01-01T03:00:00Z") }]),
+          .mockResolvedValue([
+            { watchedAt: new Date("2026-01-01T02:10:00Z") },
+            { watchedAt: new Date("2026-01-01T03:00:00Z") },
+            { watchedAt: new Date("2026-01-02T03:00:00Z") },
+          ]),
       },
       mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       movieReplay: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
-    await expect(checkNightOwl(prisma, "user-1")).resolves.toEqual({
+    await expect(checkNightOwlTier(1)(prisma, "user-1")).resolves.toEqual({
       unlocked: true,
+      progress: { current: 2, target: 1 },
     });
   });
 
@@ -270,8 +285,9 @@ describe("checkNightOwl / checkEarlyBird (hour-window family)", () => {
       movieReplay: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
-    await expect(checkEarlyBird(prisma, "user-1")).resolves.toEqual({
+    await expect(checkEarlyBirdTier(1)(prisma, "user-1")).resolves.toEqual({
       unlocked: false,
+      progress: { current: 0, target: 1 },
     });
   });
 });
@@ -290,7 +306,7 @@ describe("behaviour achievements", () => {
       movieReplay: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
-    await checkNightOwl(prisma, "user-1");
+    await checkNightOwlTier(1)(prisma, "user-1");
 
     expect(prisma.episodeWatch.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -435,7 +451,7 @@ describe("checkOmnivore", () => {
   });
 });
 
-describe("checkBigScreen", () => {
+describe("checkBigScreenTier", () => {
   it("counts completed series/anime with 5+ real seasons", async () => {
     const bigSeries = { mediaItem: { seasons: Array(5).fill({ id: "s" }) } };
     const smallSeries = { mediaItem: { seasons: Array(2).fill({ id: "s" }) } };
@@ -447,7 +463,7 @@ describe("checkBigScreen", () => {
       },
     } as unknown as PrismaService;
 
-    await expect(checkBigScreen(prisma, "user-1")).resolves.toEqual({
+    await expect(checkBigScreenTier(5)(prisma, "user-1")).resolves.toEqual({
       unlocked: true,
       progress: { current: 5, target: 5 },
     });
@@ -470,21 +486,27 @@ describe("checkWellRounded", () => {
   });
 });
 
-describe("checkHalloween", () => {
-  it("unlocks off a horror episode/movie watched in October", async () => {
+describe("checkHalloweenTier", () => {
+  it("keeps the best October, never adding two of them up", async () => {
     const prisma = {
       user: { findUnique: vi.fn().mockResolvedValue(SIGNED_UP) },
       episodeWatch: {
         findMany: vi
           .fn()
-          .mockResolvedValue([{ watchedAt: new Date("2026-10-15T00:00:00Z") }]),
+          .mockResolvedValue([
+            { watchedAt: new Date("2025-10-15T00:00:00Z") },
+            { watchedAt: new Date("2026-10-15T00:00:00Z") },
+            { watchedAt: new Date("2026-10-16T00:00:00Z") },
+            { watchedAt: new Date("2026-11-01T00:00:00Z") },
+          ]),
       },
       mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       movieReplay: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
-    await expect(checkHalloween(prisma, "user-1")).resolves.toEqual({
-      unlocked: true,
+    await expect(checkHalloweenTier(5)(prisma, "user-1")).resolves.toEqual({
+      unlocked: false,
+      progress: { current: 2, target: 5 },
     });
   });
 });

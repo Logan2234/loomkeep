@@ -5,41 +5,52 @@ import type { PrismaService } from "../../../prisma/prisma.service";
 import type { AchievementCheckResult } from "../types";
 import {
   behaviourUser,
+  checkCountTier,
   HORROR_GENRES,
   knownWatchDates,
   movieWatchTimestamps,
 } from "./shared";
 
-/** "halloween": a horror movie/episode watched in October (UTC month, like decadeOf/computeDecadeHistogram elsewhere). */
-export async function checkHalloween(
-  prisma: PrismaService,
-  userId: string,
-): Promise<AchievementCheckResult> {
-  const user = await behaviourUser(prisma, userId);
-  if (!user) return { unlocked: false };
+const OCTOBER = 9;
 
-  const [horrorEpisodeWatches, horrorMovieDates] = await Promise.all([
-    prisma.episodeWatch.findMany({
-      where: {
-        userId,
-        watchedAt: { gte: user.createdAt },
-        episode: {
-          season: { mediaItem: { genres: { hasSome: HORROR_GENRES } } },
+/** "halloween" tiers: the most horror movies/episodes watched in one October (UTC month, like decadeOf/computeDecadeHistogram elsewhere). */
+export const checkHalloweenTier = (target: number) =>
+  checkCountTier(async (prisma, userId) => {
+    const user = await behaviourUser(prisma, userId);
+    if (!user) return 0;
+
+    const [horrorEpisodeWatches, horrorMovieDates] = await Promise.all([
+      prisma.episodeWatch.findMany({
+        where: {
+          userId,
+          watchedAt: { gte: user.createdAt },
+          episode: {
+            season: { mediaItem: { genres: { hasSome: HORROR_GENRES } } },
+          },
         },
-      },
-      select: { watchedAt: true },
-    }),
-    movieWatchTimestamps(
-      prisma,
-      userId,
-      { genres: { hasSome: HORROR_GENRES } },
-      user.createdAt,
-    ),
-  ]);
-  const all = [...knownWatchDates(horrorEpisodeWatches), ...horrorMovieDates];
-  const unlocked = all.some((d) => d.getUTCMonth() === 9); // October
-  return { unlocked };
-}
+        select: { watchedAt: true },
+      }),
+      movieWatchTimestamps(
+        prisma,
+        userId,
+        { genres: { hasSome: HORROR_GENRES } },
+        user.createdAt,
+      ),
+    ]);
+
+    const perYear = new Map<number, number>();
+
+    for (const date of [
+      ...knownWatchDates(horrorEpisodeWatches),
+      ...horrorMovieDates,
+    ]) {
+      if (date.getUTCMonth() !== OCTOBER) continue;
+      const year = date.getUTCFullYear();
+      perYear.set(year, (perYear.get(year) ?? 0) + 1);
+    }
+
+    return Math.max(0, ...perYear.values());
+  }, target);
 
 /** "new_year_finish" (secret): a work finished on January 1st, local time. */
 export async function checkNewYearFinish(

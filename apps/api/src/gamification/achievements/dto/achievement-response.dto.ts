@@ -54,7 +54,10 @@ export class AchievementResponseDto {
   @ApiProperty({ type: String, nullable: true })
   tierOf!: string | null;
 
-  @ApiProperty({ enum: ["bronze", "silver", "gold"], nullable: true })
+  @ApiProperty({
+    enum: ["bronze", "silver", "gold", "platinum"],
+    nullable: true,
+  })
   tier!: AchievementTier | null;
 
   @ApiProperty({ type: Number, nullable: true })

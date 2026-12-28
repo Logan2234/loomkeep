@@ -42,6 +42,13 @@
 
   const id = $props.id();
   const outline = $derived(medalOutline(tier, 48));
+  // The same outline for the HTML layers of light, the box being 100 wide.
+  const clip = $derived(
+    `polygon(${outline
+      .slice(1, -1)
+      .replaceAll("L", ",")
+      .replace(/([\d.]+) ([\d.]+)/g, "$1% $2%")})`,
+  );
   const radius = $derived(size / 2 - RING / 2);
   const length = $derived(2 * Math.PI * radius);
 </script>
@@ -83,11 +90,20 @@
     <svg class="block h-full w-full" viewBox="0 0 100 100" aria-hidden="true">
       <defs>
         <linearGradient id="{id}-rim" x1="0.15" y1="0" x2="0.85" y2="1">
-          <stop offset="0" stop-color="var(--shine)" />
-          <stop offset="0.38" stop-color="var(--metal)" />
-          <stop offset="0.62" stop-color="var(--deep)" />
-          <stop offset="0.8" stop-color="var(--metal)" />
-          <stop offset="1" stop-color="var(--shade)" />
+          {#if tier === "platinum"}
+            <stop offset="0" stop-color="#fff" />
+            <stop offset="0.2" stop-color="#ffb8e8" />
+            <stop offset="0.42" stop-color="#b8eaff" />
+            <stop offset="0.62" stop-color="#c9ffb8" />
+            <stop offset="0.8" stop-color="#fff0b8" />
+            <stop offset="1" stop-color="#a9a2e0" />
+          {:else}
+            <stop offset="0" stop-color="var(--shine)" />
+            <stop offset="0.38" stop-color="var(--metal)" />
+            <stop offset="0.62" stop-color="var(--deep)" />
+            <stop offset="0.8" stop-color="var(--metal)" />
+            <stop offset="1" stop-color="var(--shade)" />
+          {/if}
         </linearGradient>
         <linearGradient id="{id}-bevel" x1="0.85" y1="1" x2="0.15" y2="0">
           <stop offset="0" stop-color="var(--shine)" />
@@ -98,12 +114,6 @@
           <stop offset="0" stop-color="var(--enamel)" />
           <stop offset="1" stop-color="var(--enamel-deep)" />
         </radialGradient>
-        <linearGradient id="{id}-glint" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0.3" stop-color="#fff" stop-opacity="0" />
-          <stop offset="0.5" stop-color="#fff" stop-opacity="0.3" />
-          <stop offset="0.7" stop-color="#fff" stop-opacity="0" />
-        </linearGradient>
-        <clipPath id="{id}-outline"><path d={outline} /></clipPath>
       </defs>
       {#if tier}
         <path d={outline} transform="translate(0 2)" opacity="0.2" />
@@ -129,15 +139,6 @@
           d="M18 42a33 33 0 0 1 64 0c-14-9-50-9-64 0Z"
           fill="#fff"
           opacity="0.12" />
-        <g clip-path="url(#{id}-outline)">
-          <rect
-            class="glint"
-            x="-50"
-            y="-50"
-            width="200"
-            height="200"
-            fill="url(#{id}-glint)" />
-        </g>
       {/if}
     </svg>
     {#if isAchievementGlyph(icon)}
@@ -146,6 +147,14 @@
         class="glyph absolute inset-[26%] h-[48%] w-[48%]" />
     {:else}
       <Icon name={icon} class="glyph absolute inset-[28.5%] h-[43%] w-[43%]" />
+    {/if}
+    {#if tier}
+      <span class="light" style:clip-path={clip} aria-hidden="true">
+        {#if tier === "platinum"}<span class="foil"></span>{/if}
+        <span class="sheen"></span>
+        <span class="spot"></span>
+        {#if tier === "platinum"}<span class="sparks"></span>{/if}
+      </span>
     {/if}
   </span>
   {#if pinned}
@@ -158,11 +167,20 @@
 
 <style>
   .disc {
+    /* The light blends with the medal, not with the page behind. */
+    isolation: isolate;
     color: var(--shine);
   }
 
   .disc:not(.blank) :global(.glyph) {
     filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.55));
+  }
+
+  .platinum {
+    --shine: #f4f7fc;
+    --metal: #c4cfe0;
+    --deep: #a5b2ca;
+    --shade: #6f7c96;
   }
 
   .gold {
@@ -245,14 +263,87 @@
     --enamel-deep: #191b22;
   }
 
-  /* Lit by `use:tilt` on the medal or around it. */
-  .glint {
+  /* What the light does while `use:tilt`, on the medal or around it, says
+     where the pointer is. */
+  .light {
+    --x: calc(50% + var(--tilt-x, 0) * 100%);
+    --y: calc(50% + var(--tilt-y, 0) * 100%);
+    --turn: calc((var(--tilt-x, 0) + var(--tilt-y, 0)) * 150deg);
+
+    position: absolute;
+    inset: 0;
     opacity: var(--tilt-on, 0);
-    transform: translate(
-      calc(var(--tilt-x, 0) * 70px),
-      calc(var(--tilt-y, 0) * 70px)
-    );
     transition: opacity 250ms ease-out;
+    pointer-events: none;
+  }
+
+  .light,
+  .light > span {
+    mix-blend-mode: hard-light;
+  }
+
+  .light > span {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Brushed metal: two glints that run around the rim as it turns. */
+  .sheen {
+    background: conic-gradient(
+      from var(--turn),
+      transparent 4%,
+      rgb(255 255 255 / 0.85) 12%,
+      transparent 21%,
+      rgb(0 0 0 / 0.28) 34%,
+      transparent 46%,
+      rgb(255 255 255 / 0.75) 60%,
+      transparent 70%,
+      rgb(0 0 0 / 0.28) 86%,
+      transparent
+    );
+    mask: radial-gradient(circle closest-side, transparent 76%, #000 78%);
+  }
+
+  /* The enamel is glass: a small bright spot in a soft halo. */
+  .spot {
+    background:
+      radial-gradient(
+        circle at var(--x) var(--y),
+        rgb(255 255 255 / 0.55),
+        transparent 13%
+      ),
+      radial-gradient(
+        circle at var(--x) var(--y),
+        rgb(255 255 255 / 0.32),
+        transparent 48%
+      );
+  }
+
+  .foil {
+    background: repeating-linear-gradient(
+      115deg,
+      #ff7ac8 0%,
+      #ffd76a 7%,
+      #7dffa0 14%,
+      #62d3ff 21%,
+      #b48bff 28%,
+      #ff7ac8 35%
+    );
+    background-position: calc(50% + var(--tilt-x, 0) * 90%)
+      calc(50% + var(--tilt-y, 0) * 90%);
+    background-size: 240% 240%;
+    opacity: 0.5;
+  }
+
+  /* Glitter caught by the light, only around the pointer. */
+  .sparks {
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='white'%3E%3Cpath id='s' d='M22 24q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7M70 14q1 5 6 6-5 1-6 6-1-5-6-6 5-1 6-6M80 52q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8M28 66q1 5 6 6-5 1-6 6-1-5-6-6 5-1 6-6M56 76q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7M48 8q.6 3 4 4-3.4 1-4 4-.6-3-4-4 3.4-1 4-4M12 48q.6 3 4 4-3.4 1-4 4-.6-3-4-4 3.4-1 4-4'/%3E%3C/svg%3E");
+    mask: radial-gradient(
+      circle at var(--x) var(--y),
+      #000 12%,
+      transparent 46%
+    );
+    mix-blend-mode: normal;
   }
 
   .done {

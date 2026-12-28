@@ -1088,6 +1088,7 @@
 
 {#snippet medallions()}
   <div class="flex flex-wrap items-center gap-4">
+    <Medal icon="episode_watcher" tier="platinum" family="volume" />
     <Medal icon="cinephile" tier="gold" family="volume" />
     <Medal icon="streak" tier="silver" family="ritual" progress={40} />
     <Medal icon="world_tour" tier="bronze" family="exploration" />
