@@ -144,9 +144,8 @@ final class AppLock {
     }
 
     private void showOverlay() {
-        Context themed = ShellAppearance.themed(activity);
-        int fg = themed.getColor(R.color.widget_fg);
-        int accent = themed.getColor(R.color.widget_accent);
+        int fg = activity.getColor(R.color.widget_fg);
+        int accent = activity.getColor(R.color.widget_accent);
 
         LinearLayout screen = new LinearLayout(activity);
         screen.setOrientation(LinearLayout.VERTICAL);
@@ -202,7 +201,7 @@ final class AppLock {
         TextView hint = text(R.string.app_lock_touch, 16, fg, Typeface.NORMAL);
         hint.setPadding(0, dp(28), 0, 0);
         center.addView(hint);
-        TextView methods = text(R.string.app_lock_methods, 14, themed.getColor(R.color.widget_dim), Typeface.NORMAL);
+        TextView methods = text(R.string.app_lock_methods, 14, activity.getColor(R.color.widget_dim), Typeface.NORMAL);
         methods.setPadding(0, dp(6), 0, 0);
         center.addView(methods);
 

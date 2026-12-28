@@ -48,17 +48,6 @@ final class ShellAppearance {
         return context.getColor(isDark(context) ? R.color.seance_dark : R.color.seance_paper);
     }
 
-    /**
-     * Resolves resources in the app's theme. The activity's own can stay in
-     * the system's: the night mode set at launch doesn't always reach them.
-     */
-    static Context themed(Context context) {
-        Configuration configuration = new Configuration(context.getResources().getConfiguration());
-        int night = isDark(context) ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO;
-        configuration.uiMode = (configuration.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | night;
-        return context.createConfigurationContext(configuration);
-    }
-
     private static SharedPreferences preferences(Context context) {
         return context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
     }
