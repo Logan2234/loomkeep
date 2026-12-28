@@ -29,6 +29,10 @@ import { forEachIsolated } from "../jobs/for-each-isolated";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
+import {
+  LOCALIZED_TITLE_SELECT,
+  localizedTitle,
+} from "../media/media-title.queries";
 import { markSagaMemberNotified } from "../media/saga-member.writer";
 import { resolveWatchRegion } from "../media/watch-region.util";
 import { PrismaService } from "../prisma/prisma.service";
@@ -154,7 +158,7 @@ export class ReleaseScanService {
       select: {
         id: true,
         number: true,
-        title: true,
+        ...LOCALIZED_TITLE_SELECT,
         episodeType: true,
         airDate: true,
         season: {
@@ -163,7 +167,7 @@ export class ReleaseScanService {
             mediaItemId: true,
             mediaItem: {
               select: {
-                title: true,
+                ...LOCALIZED_TITLE_SELECT,
                 type: true,
                 ...CANONICAL_EXTERNAL_ID_SELECT,
               },
@@ -187,7 +191,12 @@ export class ReleaseScanService {
         status: { not: "DROPPED" },
         user: releaseAudience(Domain.MEDIA),
       },
-      select: { userId: true, mediaItemId: true, createdAt: true },
+      select: {
+        userId: true,
+        mediaItemId: true,
+        createdAt: true,
+        user: { select: { locale: true } },
+      },
     });
 
     if (entries.length === 0) {
@@ -228,9 +237,9 @@ export class ReleaseScanService {
           airDate: e.airDate!,
           seasonNumber: e.season.number,
           episodeNumber: e.number,
-          episodeTitle: e.title,
+          episodeTitle: localizedTitle(e, entry.user.locale),
           seasonFinale: e.episodeType === "finale",
-          mediaTitle: e.season.mediaItem.title,
+          mediaTitle: localizedTitle(e.season.mediaItem, entry.user.locale),
           mediaType: e.season.mediaItem.type as MediaType,
           sourceId: canonicalExternalId(
             e.season.mediaItem,
@@ -284,7 +293,7 @@ export class ReleaseScanService {
   private async scanSagaSequels(): Promise<number> {
     const announced = await this.prisma.sagaMember.findMany({
       where: { announcedAt: { not: null }, notifiedAt: null },
-      include: { saga: { select: { title: true } } },
+      include: { saga: { select: { title: true, translations: true } } },
     });
     let created = 0;
 
@@ -318,7 +327,11 @@ export class ReleaseScanService {
             select: SEQUEL_RECIPIENT,
           });
       created += await this.announceSequel(
-        { ...work, sagaTitle: work.saga.title },
+        {
+          ...work,
+          sagaTitle: work.saga.title,
+          translations: work.saga.translations,
+        },
         recipients.map((r) => r.user),
         workPath({ domain: "MEDIA", type: work.type, sourceId: work.sourceId }),
         (copy) => ({
@@ -397,6 +410,12 @@ export class ReleaseScanService {
       sagaKey: string;
       sourceId: string;
       sagaTitle: string;
+      /** A film saga's: IGDB's series have none. */
+      translations?: {
+        locale: string;
+        title: string;
+        memberTitles: Prisma.JsonValue;
+      }[];
       coverUrl?: string | null;
     },
     recipients: {
@@ -413,15 +432,22 @@ export class ReleaseScanService {
     let created = 0;
 
     for (const user of recipients) {
+      const translation = work.translations?.find(
+        (t) => t.locale === user.locale,
+      );
+      const titles = translation?.memberTitles as
+        Record<string, string> | undefined;
+      const title = titles?.[work.sourceId] ?? work.title;
+      const sagaTitle = translation?.title ?? work.sagaTitle;
       const isNew = await this.notifications.create({
         userId: user.id,
         type: NotificationType.SAGA_SEQUEL_ANNOUNCED,
-        title: work.title,
+        title,
         pushPoster: work.coverUrl,
-        body: notificationCopy(user.locale).sagaSequel(work.sagaTitle),
+        body: notificationCopy(user.locale).sagaSequel(sagaTitle),
         url,
         dedupeKey: `saga-sequel:${work.sagaKey}:${work.sourceId}`,
-        data: { sagaKey: work.sagaKey, sagaTitle: work.sagaTitle },
+        data: { sagaKey: work.sagaKey, sagaTitle },
         pushActions: (copy) => [plan(copy)],
       });
       // Already announced to this user: a scan that failed before recording
@@ -441,8 +467,8 @@ export class ReleaseScanService {
           await this.mail.send(
             "sagaSequel",
             user,
-            work.title,
-            work.sagaTitle,
+            title,
+            sagaTitle,
             url,
             work.coverUrl ?? null,
           );
@@ -476,7 +502,7 @@ export class ReleaseScanService {
         movieReleaseReminderAt: true,
         mediaItem: {
           select: {
-            title: true,
+            ...LOCALIZED_TITLE_SELECT,
             type: true,
             status: true,
             movieReleaseDates: true,
@@ -521,7 +547,7 @@ export class ReleaseScanService {
           {
             userId: entry.userId,
             type: NotificationType.NEW_MOVIE,
-            title: entry.mediaItem.title,
+            title: localizedTitle(entry.mediaItem, entry.user.locale),
             body,
             url: itemHref("MEDIA", entry.mediaItem),
             dedupeKey: releaseKey("movie", entry.mediaItemId),

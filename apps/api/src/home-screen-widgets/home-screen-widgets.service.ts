@@ -13,6 +13,7 @@ import type { CalendarEntryResponseDto } from "../library/dto/calendar-entry-res
 import type { LibraryEntryResponseDto } from "../media/dto/library-entry-response.dto";
 import { MediaBrowseService } from "../media/media-browse.service";
 import { MediaEpisodesService } from "../media/media-episodes.service";
+import { localizedTitle } from "../media/media-title.queries";
 import { PrismaService } from "../prisma/prisma.service";
 import { SessionTimerService } from "../session-timer/session-timer.service";
 import {
@@ -139,7 +140,7 @@ export class HomeScreenWidgetsService {
         : [],
       parts.has("timer") ? this.chrono(userId, enabled) : null,
       parts.has("progression") ? this.progression(userId) : null,
-      parts.has("added") ? this.added(userId, enabled) : [],
+      parts.has("added") ? this.added(userId, enabled, lang) : [],
     ]);
     return {
       enabledDomains: [...enabled],
@@ -357,6 +358,7 @@ export class HomeScreenWidgetsService {
   private async added(
     userId: string,
     enabled: ReadonlySet<string>,
+    lang = "en",
   ): Promise<HomeScreenWidgetAddedDto[]> {
     const latest = {
       orderBy: { createdAt: "desc" as const },
@@ -367,7 +369,9 @@ export class HomeScreenWidgetsService {
         ? this.prisma.mediaEntry.findMany({
             where: { userId },
             ...latest,
-            include: { mediaItem: ENTRY_ITEM },
+            include: {
+              mediaItem: { include: { externalIds: true, translations: true } },
+            },
           })
         : [],
       enabled.has(Domain.GAMES)
@@ -396,7 +400,7 @@ export class HomeScreenWidgetsService {
     return [
       ...media.map((entry) => ({
         kind: entry.mediaItem.type,
-        title: entry.mediaItem.title,
+        title: localizedTitle(entry.mediaItem, lang),
         coverUrl: entry.mediaItem.coverUrl,
         path: mediaPath({
           type: entry.mediaItem.type,

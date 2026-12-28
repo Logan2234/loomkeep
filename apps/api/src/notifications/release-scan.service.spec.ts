@@ -22,17 +22,26 @@ describe("ReleaseScanService.scanAll", () => {
   const AIRED = new Date();
   const TRACKED_SINCE = new Date(AIRED.getTime() - 30 * 86_400_000);
 
+  const tracking = (userId: string, locale = "en") => ({
+    userId,
+    mediaItemId: "m1",
+    createdAt: TRACKED_SINCE,
+    user: { locale },
+  });
+
   function episodeRow(over: Record<string, unknown> = {}) {
     return {
       id: "ep1",
       number: 5,
       title: "Le dénouement",
+      translations: [],
       airDate: AIRED,
       season: {
         number: 2,
         mediaItemId: "m1",
         mediaItem: {
           title: "Une série",
+          translations: [],
           type: "SERIES",
           canonicalSource: "TMDB",
           externalIds: [{ source: "TMDB", externalId: "42" }],
@@ -64,13 +73,7 @@ describe("ReleaseScanService.scanAll", () => {
               Promise.resolve(
                 args.where.movieReleaseReminderAt
                   ? []
-                  : (over.entries ?? [
-                      {
-                        userId: "u1",
-                        mediaItemId: "m1",
-                        createdAt: TRACKED_SINCE,
-                      },
-                    ]),
+                  : (over.entries ?? [tracking("u1")]),
               ),
           ),
       },
@@ -136,10 +139,7 @@ describe("ReleaseScanService.scanAll", () => {
 
   it("creates one row per tracking user in a single write", async () => {
     const { service, prisma } = makeService({
-      entries: [
-        { userId: "u1", mediaItemId: "m1", createdAt: TRACKED_SINCE },
-        { userId: "u2", mediaItemId: "m1", createdAt: TRACKED_SINCE },
-      ],
+      entries: [tracking("u1"), tracking("u2")],
     });
 
     const created = await service.scanAll();
@@ -154,6 +154,30 @@ describe("ReleaseScanService.scanAll", () => {
       body: "S02E05 · Le dénouement",
       dedupeKey: "episode:ep1",
     });
+  });
+
+  it("names the show and the episode in each member's language", async () => {
+    const episode = episodeRow({
+      title: "Sweet Vitriol",
+      translations: [{ locale: "it", title: "Dolce vetriolo" }],
+    });
+    episode.season.mediaItem = {
+      ...episode.season.mediaItem,
+      title: "Severance",
+      translations: [{ locale: "it", title: "Scissione" }],
+    } as never;
+    const { service, prisma } = makeService({
+      episodes: [episode],
+      entries: [tracking("u1", "it"), tracking("u2", "fr")],
+    });
+
+    await service.scanAll();
+
+    const rows = (prisma.notification.createMany as Mock).mock.calls[0][0].data;
+    expect(rows).toMatchObject([
+      { title: "Scissione", body: "S02E05 · Dolce vetriolo" },
+      { title: "Severance", body: "S02E05 · Sweet Vitriol" },
+    ]);
   });
 
   it.each([
@@ -179,10 +203,7 @@ describe("ReleaseScanService.scanAll", () => {
     // Dedup is per (user, episode): one user having seen it must not suppress
     // the row for everyone else tracking the same show.
     const { service, prisma } = makeService({
-      entries: [
-        { userId: "u1", mediaItemId: "m1", createdAt: TRACKED_SINCE },
-        { userId: "u2", mediaItemId: "m1", createdAt: TRACKED_SINCE },
-      ],
+      entries: [tracking("u1"), tracking("u2")],
       existing: [{ userId: "u1", dedupeKey: "episode:ep1" }],
     });
 
@@ -200,6 +221,7 @@ describe("ReleaseScanService.scanAll", () => {
           userId: "u1",
           mediaItemId: "m1",
           createdAt: new Date(Date.now() + 1000),
+          user: { locale: "en" },
         },
       ],
     });
@@ -216,12 +238,14 @@ describe("ReleaseScanService.scan", () => {
     id: "ep1",
     number: 5,
     title: "The One With The Finale",
+    translations: [],
     airDate: new Date(),
     season: {
       number: 2,
       mediaItemId: "m1",
       mediaItem: {
         title: "Severance",
+        translations: [],
         type: "SERIES",
         canonicalSource: "TMDB",
         externalIds: [{ source: "TMDB", externalId: "42" }],
@@ -240,7 +264,14 @@ describe("ReleaseScanService.scan", () => {
           Promise.resolve(
             args.where.movieReleaseReminderAt
               ? []
-              : [{ userId: "u1", mediaItemId: "m1", createdAt: new Date(0) }],
+              : [
+                  {
+                    userId: "u1",
+                    mediaItemId: "m1",
+                    createdAt: new Date(0),
+                    user: { locale: "en" },
+                  },
+                ],
           ),
         ),
       },

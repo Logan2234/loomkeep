@@ -16,13 +16,15 @@ describe("OnThisDayService.onThisDay", () => {
   const show = (id: string, title: string) => ({
     id,
     title,
+    translations: [{ locale: "it", title: `${title} (it)` }],
     coverUrl: null,
     type: "SERIES",
     canonicalSource: "TMDB",
     externalIds: [{ source: "TMDB", externalId: id }],
   });
-  const watch = (item: ReturnType<typeof show>, at: string) => ({
+  const watch = (item: ReturnType<typeof show>, at: string, locale = "en") => ({
     watchedAt: new Date(at),
+    user: { locale },
     episode: { season: { mediaItem: item } },
   });
 
@@ -52,6 +54,36 @@ describe("OnThisDayService.onThisDay", () => {
         date: "2025-09-25T21:00:00.000Z",
         count: 2,
       },
+    ]);
+  });
+
+  it("names a series and a film in the member's language", async () => {
+    const film = { ...show("438631", "Dune"), type: "MOVIE" };
+    const service = makeService(["MEDIA"], {
+      episodeWatch: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            watch(show("95396", "Severance"), "2025-09-24T20:00:00Z", "it"),
+          ]),
+      },
+      mediaEntry: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            finishedAt: new Date("2025-09-26T20:00:00Z"),
+            replays: [],
+            user: { locale: "it" },
+            mediaItem: film,
+          },
+        ]),
+      },
+    });
+
+    const entries = await service.onThisDay("user-1", "2026-09-25");
+
+    expect(entries.map((entry) => entry.title).sort()).toEqual([
+      "Dune (it)",
+      "Severance (it)",
     ]);
   });
 

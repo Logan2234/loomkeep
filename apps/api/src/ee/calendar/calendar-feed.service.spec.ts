@@ -173,11 +173,13 @@ describe("CalendarFeedService.getReleasesFeed", () => {
         id: "ep-1",
         number: 5,
         title: "Cold Harbor",
+        translations: [{ locale: "fr", title: "Port froid" }],
         airDate: new Date("2026-09-20T00:00:00Z"),
         season: {
           number: 2,
           mediaItem: {
             title: "Severance",
+            translations: [{ locale: "fr", title: "Dissociation" }],
             type: "SERIES",
             canonicalSource: "TMDB",
             externalIds: [{ source: "TMDB", externalId: "95396" }],
@@ -213,11 +215,13 @@ describe("CalendarFeedService.getReleasesFeed", () => {
         id: "ep-1",
         number: 5,
         title: null,
+        translations: [],
         airDate: new Date("2026-09-10T00:00:00Z"),
         season: {
           number: 2,
           mediaItem: {
             title: "Severance",
+            translations: [{ locale: "fr", title: "Dissociation" }],
             type: "SERIES",
             canonicalSource: "TMDB",
             externalIds: [{ source: "TMDB", externalId: "95396" }],
@@ -231,6 +235,7 @@ describe("CalendarFeedService.getReleasesFeed", () => {
         mediaItem: {
           id: "m1",
           title: "Dune",
+          translations: [{ locale: "fr", title: "Dune : Première partie" }],
           type: "MOVIE",
           status: "Released",
           canonicalSource: "TMDB",
@@ -243,6 +248,7 @@ describe("CalendarFeedService.getReleasesFeed", () => {
         mediaItem: {
           id: "m2",
           title: "Avengers: Doomsday",
+          translations: [],
           type: "MOVIE",
           status: "Post Production",
           canonicalSource: "TMDB",
@@ -276,11 +282,14 @@ describe("CalendarFeedService.getReleasesFeed", () => {
       },
       {
         id: "urn:loomkeep:movie:m1:FR",
-        title: "Dune — Sortie au cinéma · FR",
+        title: "Dune : Première partie — Sortie au cinéma · FR",
         link: "https://loomkeep.app/app/media/movie/438631",
         airDate: new Date("2026-09-15T00:00:00Z"),
       },
-      expect.objectContaining({ id: "urn:loomkeep:episode:ep-1" }),
+      expect.objectContaining({
+        id: "urn:loomkeep:episode:ep-1",
+        title: "Dissociation — S02E05",
+      }),
     ]);
   });
 

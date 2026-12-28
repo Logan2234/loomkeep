@@ -14,6 +14,10 @@ import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
 import type { PausedReminderItem } from "../mail/mail.types";
 import {
+  LOCALIZED_TITLE_SELECT,
+  localizedTitle,
+} from "../media/media-title.queries";
+import {
   materializedStatus,
   withEpisodeLeftToWatch,
 } from "../media/status.util";
@@ -127,7 +131,7 @@ export class PausedReminderService {
     const { succeeded } = await forEachIsolated(
       due,
       async (user) => {
-        const works = await this.pausedWorks(user.id, now);
+        const works = await this.pausedWorks(user.id, now, user.locale);
         if (works.length === 0) return false;
 
         const prefs = readAlertPrefs(user.preferences?.alertPrefs ?? {});
@@ -173,7 +177,11 @@ export class PausedReminderService {
   }
 
   /** Every paused work, nearest its end first; only the first ones get their aired episodes counted. */
-  async pausedWorks(userId: string, now: Date): Promise<PausedWork[]> {
+  async pausedWorks(
+    userId: string,
+    now: Date,
+    locale: string,
+  ): Promise<PausedWork[]> {
     const pausedBefore = new Date(now.getTime() - DORMANT_AFTER_DAYS * DAY_MS);
     const ghostBefore = new Date(now.getTime() - GHOST_AFTER_DAYS * DAY_MS);
     const pausedSessions = {
@@ -202,7 +210,7 @@ export class PausedReminderService {
           lastWatchedAt: true,
           mediaItem: {
             select: {
-              title: true,
+              ...LOCALIZED_TITLE_SELECT,
               coverUrl: true,
               type: true,
               status: true,
@@ -266,7 +274,7 @@ export class PausedReminderService {
 
     const works: (PausedWork & { mediaItemId?: string; since: Date })[] = [
       ...series.map((entry) => ({
-        title: entry.mediaItem.title,
+        title: localizedTitle(entry.mediaItem, locale),
         url: itemHref("MEDIA", entry.mediaItem),
         coverUrl: entry.mediaItem.coverUrl,
         episodesLeft: Math.max(
