@@ -43,6 +43,8 @@ class AuthState {
     // Messages is state of its own, outside the query cache: left as it was,
     // the next account opened on the previous one's conversation and drafts.
     chat.reset();
+    // The feedback widget keeps the identity it was given until told otherwise.
+    globalThis.window?.Quackback?.("logout");
   }
 
   /**

@@ -2,12 +2,20 @@ import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { onboardingReplay } from "#lib/onboarding/onboarding-replay.svelte.js";
 import { layout } from "#lib/shell/layout.svelte.js";
+import { apiUrl, server } from "#lib/test/msw.js";
+import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
-import { render } from "@testing-library/svelte";
+import { render, waitFor } from "@testing-library/svelte";
+import { http, HttpResponse } from "msw";
 import { createRawSnippet, flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SidePanel from "../ui/SidePanel.svelte";
 import WidgetIdentify from "./WidgetIdentify.svelte";
+
+const instance = vi.hoisted(() => ({ hosted: false }));
+vi.mock("#lib/shell/hosted.js", () => ({
+  isHostedInstance: () => instance.hosted,
+}));
 
 vi.mock("$app/env/public", () => ({
   PUBLIC_QUACKBACK_URL: "https://feedback.example.com/",
@@ -26,6 +34,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  instance.hosted = false;
   delete window.Quackback;
   layout.compact = true;
   auth.user = null;
@@ -34,7 +43,7 @@ afterEach(() => {
 
 describe("WidgetIdentify", () => {
   it("hides the feedback launcher while a side panel covers its corner", () => {
-    render(WidgetIdentify);
+    renderWithQuery(WidgetIdentify, {});
     expect(lastCommand()).toBe("showLauncher");
 
     const panel = render(SidePanel, {
@@ -54,7 +63,7 @@ describe("WidgetIdentify", () => {
     const append = vi
       .spyOn(document.head, "appendChild")
       .mockImplementation((node) => node);
-    render(WidgetIdentify);
+    renderWithQuery(WidgetIdentify, {});
 
     const script = append.mock.calls[0]?.[0] as HTMLScriptElement;
     expect(script.src).toBe("https://feedback.example.com/api/widget/sdk.js");
@@ -67,14 +76,14 @@ describe("WidgetIdentify", () => {
       onboardedAt: "2026-11-01T00:00:00.000Z",
       feedbackWidget: false,
     } as UserDto;
-    render(WidgetIdentify);
+    renderWithQuery(WidgetIdentify, {});
 
     expect(quackback).not.toHaveBeenCalled();
   });
 
   it("hides the feedback launcher while the welcome tour covers the screen", () => {
     auth.user = { id: "u1", onboardedAt: null } as UserDto;
-    render(WidgetIdentify);
+    renderWithQuery(WidgetIdentify, {});
     expect(lastCommand()).toBe("hideLauncher");
 
     auth.user = {
@@ -90,7 +99,7 @@ describe("WidgetIdentify", () => {
   });
 
   it("hides the feedback launcher while a toast shares its corner", () => {
-    render(WidgetIdentify);
+    renderWithQuery(WidgetIdentify, {});
     expect(lastCommand()).toBe("showLauncher");
 
     const id = toast.show("Saved");
@@ -100,5 +109,52 @@ describe("WidgetIdentify", () => {
     toast.dismiss(id);
     flushSync();
     expect(lastCommand()).toBe("showLauncher");
+  });
+
+  it("identifies the administrator of loomkeep.app to the feedback board", async () => {
+    server.use(
+      http.get(apiUrl("/users/me/widget-token"), () =>
+        HttpResponse.json({ ssoToken: "signed" }),
+      ),
+    );
+    instance.hosted = true;
+    auth.user = { ...auth.user!, role: "ADMIN" };
+    renderWithQuery(WidgetIdentify, {});
+
+    await waitFor(() =>
+      expect(quackback).toHaveBeenCalledWith("identify", {
+        ssoToken: "signed",
+      }),
+    );
+  });
+
+  it.each([
+    { role: "USER" as const, hosted: true },
+    { role: "ADMIN" as const, hosted: false },
+  ])(
+    "leaves the widget anonymous ($role, hosted: $hosted)",
+    async ({ role, hosted }) => {
+      const asked = vi.fn();
+      server.use(
+        http.get(apiUrl("/users/me/widget-token"), () => {
+          asked();
+          return HttpResponse.json({ ssoToken: "signed" });
+        }),
+      );
+      instance.hosted = hosted;
+      auth.user = { ...auth.user!, role };
+      renderWithQuery(WidgetIdentify, {});
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(asked).not.toHaveBeenCalled();
+    },
+  );
+
+  it("forgets the identity on the board when signing out", () => {
+    renderWithQuery(WidgetIdentify, {});
+
+    auth.clear();
+
+    expect(quackback).toHaveBeenCalledWith("logout");
   });
 });

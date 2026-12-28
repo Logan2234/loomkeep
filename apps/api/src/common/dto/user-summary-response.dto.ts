@@ -22,6 +22,12 @@ export class UserSummaryResponseDto {
   anonymized?: boolean;
 
   /**
+   * An administrator of this instance, for the badge next to their name. Only
+   * set on a conversation's peer.
+   */
+  isAdmin?: boolean;
+
+  /**
    * Total XP, for the small level pastille shown next to a pseudo (reviews,
    * comments, profile). Only populated where the caller actually computes
    * it; the level itself is derived client-side via `levelProgress()`. Never

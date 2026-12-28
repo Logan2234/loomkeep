@@ -593,5 +593,8 @@
   "report_anonymous": "The person won't know who reported.",
   "profile_photo_drag": "Drag the photo to frame it.",
   "profile_photo_zoom_in": "Zoom in",
-  "profile_photo_zoom_out": "Zoom out"
+  "profile_photo_zoom_out": "Zoom out",
+  "staff_badge_dev": "Dev",
+  "staff_badge_dev_hint": "Develops Loomkeep",
+  "staff_badge_admin_hint": "Administrator of this instance"
 }
