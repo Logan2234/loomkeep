@@ -1,5 +1,5 @@
 import type { AchievementDto } from "#lib/api/generated/contracts.js";
-// The API returns one row per key; the screen groups tiers into one card.
+// The API returns one row per key; the screens group tiers into one card.
 import type {
   AchievementFamily,
   AchievementTier,
@@ -154,13 +154,18 @@ export function closestGroups(groups: AchievementGroup[]): AchievementGroup[] {
     .slice(0, CLOSEST_SHOWN);
 }
 
-/** What can go on the profile: the best tier of each family, secrets aside. */
+/**
+ * What can go on the profile: the best tier of each family, secrets aside, the
+ * most rewarding first.
+ */
 export function equippableEntries(
   groups: AchievementGroup[],
 ): AchievementDto[] {
-  return groups.flatMap((group) => {
-    if (group.entries.some((entry) => entry.equipped)) return [];
-    const best = group.entries.filter((e) => e.unlocked && !e.secret).at(-1);
-    return best ? [best] : [];
-  });
+  return groups
+    .flatMap((group) => {
+      if (group.entries.some((entry) => entry.equipped)) return [];
+      const best = group.entries.filter((e) => e.unlocked && !e.secret).at(-1);
+      return best ? [best] : [];
+    })
+    .sort((a, b) => (b.xpAward ?? 0) - (a.xpAward ?? 0));
 }

@@ -468,10 +468,15 @@ nothing out of season. Screens never name a season.
 
 **Achievements, leaderboard, reviews, lists**:
 
-- Achievements: a medal (`Medal`) in the metal reached, its ring the way to the
-  next tier; a blank when nothing is earned. The goal shows on hover, the tiers,
+- Achievements: a medal (`Medal`) whose metal and outline are the tier's (round,
+  scalloped, sun) and whose enamel is its family's, eight hues used nowhere
+  else. Its picture is its own (`AchievementGlyph`), never a menu icon and
+  never shared by two achievements. Its ring is the way to the next tier; a blank when nothing is earned. The goal shows on hover, the tiers,
   rarity and pin once opened. On top, the badges worn on the profile with their
   free places, then the three nearest to being earned.
+- On the profile, a medal tilts towards the pointer and catches the light
+  (`tilt`). One's own free places show, faded, the best achievements that could
+  go there; with none earned, the links take the row.
 - Leaderboard: a podium, then rows whose bar compares the XP to the leader's.
   The level is the account's, whatever the period.
 - Reviews: one column, the rating large. The bars above count each rating, and

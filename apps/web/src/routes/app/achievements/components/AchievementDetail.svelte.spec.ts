@@ -1,8 +1,8 @@
 import type { AchievementDto } from "#lib/api/generated/contracts.js";
+import type { AchievementGroup } from "#lib/gamification/achievement-groups.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
-import type { AchievementGroup } from "../achievements";
 import { rarityLabel } from "../labels";
 import AchievementDetail from "./AchievementDetail.svelte";
 

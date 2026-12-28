@@ -12,7 +12,7 @@
     groupAchievements,
     sectionsByFamily,
     summarize,
-  } from "../achievements";
+  } from "#lib/gamification/achievement-groups.js";
   import {
     achievementDescription,
     achievementName,
@@ -22,7 +22,7 @@
   } from "../labels";
   import AchievementDetail from "./AchievementDetail.svelte";
   import AchievementTile from "./AchievementTile.svelte";
-  import BadgePicker from "./BadgePicker.svelte";
+  import BadgePicker from "#lib/gamification/BadgePicker.svelte";
 
   let {
     list,
@@ -93,6 +93,7 @@
               <Medal
                 icon={entryIcon(entry)}
                 tier={entry.tier ?? "gold"}
+                family={entry.family}
                 size={72} />
             </span>
             {achievementName(entry)}
@@ -135,6 +136,7 @@
           <Medal
             icon={groupIcon(group)}
             tier={null}
+            family={group.family}
             size={60}
             progress={(progress.current / progress.target) * 100} />
           <span class="min-w-0">
