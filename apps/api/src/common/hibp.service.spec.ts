@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { vi } from "vitest";
 import { HibpService } from "./hibp.service";
 
@@ -6,11 +5,10 @@ import { HibpService } from "./hibp.service";
 // plain assignment + manual restore is more reliable.
 const originalFetch = global.fetch;
 
-function sha1(password: string): { prefix: string; suffix: string } {
-  // Mirrors the HIBP range API's own SHA-1 k-anonymity lookup key, not a credential hash.
-  const hash = createHash("sha1").update(password).digest("hex").toUpperCase();
-  return { prefix: hash.slice(0, 5), suffix: hash.slice(5) };
-}
+// What the range API lists after the 5-char prefix of each input's SHA-1:
+// "password123" for the first, "a-safe-password" for the second.
+const PWNED_SUFFIX = "C6008F9CAB4083784CBD1874F76618D2A97";
+const PADDED_SUFFIX = "719E4F78500F3FDF1582E9CF531D970754C";
 
 function mockRangeResponse(body: string, status = 200): void {
   global.fetch = vi.fn(() =>
@@ -31,14 +29,14 @@ describe("HibpService", () => {
   });
 
   it("returns true when the suffix is present with a positive count", async () => {
-    const { suffix } = sha1("password123");
-    mockRangeResponse(`${suffix}:5\nAAAA0000000000000000000000000000000:0`);
+    mockRangeResponse(
+      `${PWNED_SUFFIX}:5\nAAAA0000000000000000000000000000000:0`,
+    );
 
     await expect(service.isPasswordPwned("password123")).resolves.toBe(true);
   });
 
   it("returns false when the suffix is absent", async () => {
-    sha1("a-safe-password");
     mockRangeResponse("AAAA0000000000000000000000000000000:0");
 
     await expect(service.isPasswordPwned("a-safe-password")).resolves.toBe(
@@ -47,8 +45,7 @@ describe("HibpService", () => {
   });
 
   it("returns false for a padding entry (count 0)", async () => {
-    const { suffix } = sha1("a-safe-password");
-    mockRangeResponse(`${suffix}:0`);
+    mockRangeResponse(`${PADDED_SUFFIX}:0`);
 
     await expect(service.isPasswordPwned("a-safe-password")).resolves.toBe(
       false,

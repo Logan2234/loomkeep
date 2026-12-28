@@ -380,10 +380,13 @@ export class TmdbProvider {
     sourceId: string,
     lang?: string,
   ): Promise<ProviderMediaDetails> {
-    const movie = await this.get<TmdbMovieDetails>(`/movie/${sourceId}`, {
-      append_to_response: "external_ids,release_dates,watch/providers",
-      language: regionalLocale(lang),
-    });
+    const movie = await this.get<TmdbMovieDetails>(
+      `/movie/${encodeURIComponent(sourceId)}`,
+      {
+        append_to_response: "external_ids,release_dates,watch/providers",
+        language: regionalLocale(lang),
+      },
+    );
 
     return toMovieDetails(movie);
   }
@@ -392,10 +395,13 @@ export class TmdbProvider {
     sourceId: string,
     lang?: string,
   ): Promise<ProviderMediaDetails> {
-    const tv = await this.get<TmdbTvDetails>(`/tv/${sourceId}`, {
-      append_to_response: "external_ids,watch/providers",
-      language: regionalLocale(lang),
-    });
+    const tv = await this.get<TmdbTvDetails>(
+      `/tv/${encodeURIComponent(sourceId)}`,
+      {
+        append_to_response: "external_ids,watch/providers",
+        language: regionalLocale(lang),
+      },
+    );
 
     // Episode lists live on per-season endpoints. Same language as the show
     // itself, so a translation fetch also brings episode titles/synopses.
@@ -409,7 +415,7 @@ export class TmdbProvider {
       async (season): Promise<ProviderSeason | Error> => {
         try {
           const detail = await this.get<TmdbSeasonDetails>(
-            `/tv/${sourceId}/season/${season.season_number}`,
+            `/tv/${encodeURIComponent(sourceId)}/season/${season.season_number}`,
             { language: regionalLocale(lang) },
           );
           return toTvSeason(season, detail);
@@ -503,13 +509,16 @@ export class TmdbProvider {
     // Movie and TV certifications live under different append keys.
     const certificationAppend =
       type === MediaType.MOVIE ? "release_dates" : "content_ratings";
-    const data = await this.get<TmdbExtras>(`/${path}/${sourceId}`, {
-      append_to_response: `credits,recommendations,watch/providers,external_ids,images,videos,${certificationAppend}`,
-      // TMDB's /images endpoint defaults to the request's language, filtering
-      // out most backdrops; an empty language keeps the full (unfiltered) set.
-      include_image_language: "null",
-      language: regionalLocale(lang),
-    });
+    const data = await this.get<TmdbExtras>(
+      `/${path}/${encodeURIComponent(sourceId)}`,
+      {
+        append_to_response: `credits,recommendations,watch/providers,external_ids,images,videos,${certificationAppend}`,
+        // TMDB's /images endpoint defaults to the request's language, filtering
+        // out most backdrops; an empty language keeps the full (unfiltered) set.
+        include_image_language: "null",
+        language: regionalLocale(lang),
+      },
+    );
 
     // IMDb / Rotten Tomatoes / Metacritic from OMDb (via the IMDb id).
     const omdbRatings = await this.omdb.getRatings(
