@@ -454,7 +454,12 @@ export class ConversationService {
           preferencesOf(peer.user.preferences).chatShowPresence;
         return {
           id: m.conversationId,
-          peer: peer ? toUserSummaryDto(peer.user) : null,
+          peer: peer
+            ? {
+                ...toUserSummaryDto(peer.user),
+                isAdmin: peer.user.role === Role.ADMIN,
+              }
+            : null,
           readOnly: await this.readOnlyReason(viewer.id, peer?.userId ?? null),
           peerOnline: presenceShared
             ? await this.events.isOnline(peer.userId)

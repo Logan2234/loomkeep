@@ -358,7 +358,7 @@ export const exportForGoodreads = (withReviews: boolean) =>
     timeoutMs: LONG_REQUEST_TIMEOUT_MS,
   });
 
-const _getWidgetToken = (): Promise<WidgetTokenDto> =>
+export const getWidgetToken = (): Promise<WidgetTokenDto> =>
   typedRequest("/users/me/widget-token");
 
 export const getAccountDataOverview = (): Promise<AccountDataOverviewDto> =>

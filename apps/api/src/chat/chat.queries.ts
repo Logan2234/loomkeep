@@ -3,6 +3,7 @@ import { USER_SUMMARY_SELECT } from "../users/user.queries";
 
 export const PEER_SELECT = {
   ...USER_SUMMARY_SELECT,
+  role: true,
   preferences: {
     select: { chatShowPresence: true, chatShowReadReceipts: true },
   },

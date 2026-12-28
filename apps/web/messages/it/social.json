@@ -593,5 +593,8 @@
   "report_anonymous": "La persona non saprà chi ha segnalato.",
   "profile_photo_drag": "Trascina la foto per inquadrarla.",
   "profile_photo_zoom_in": "Ingrandisci",
-  "profile_photo_zoom_out": "Riduci"
+  "profile_photo_zoom_out": "Riduci",
+  "staff_badge_dev": "Dev",
+  "staff_badge_dev_hint": "Sviluppa Loomkeep",
+  "staff_badge_admin_hint": "Amministratore di questa istanza"
 }

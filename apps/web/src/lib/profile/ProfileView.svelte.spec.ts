@@ -23,6 +23,7 @@ const profile = (isSelf: boolean) =>
     avatarUrl: null,
     bio: null,
     profileAccess: "PUBLIC",
+    isAdmin: false,
     createdAt: "2025-03-04T10:00:00Z",
     followerCount: 3,
     followingCount: 4,

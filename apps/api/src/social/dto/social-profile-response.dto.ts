@@ -12,6 +12,8 @@ export class SocialProfileResponseDto {
   avatarUrl!: string | null;
   bio!: string | null;
   profileAccess!: ProfileAccess;
+  /** An administrator of this instance, for the badge next to their name. */
+  isAdmin!: boolean;
   createdAt!: string;
   followerCount!: number;
   followingCount!: number;
