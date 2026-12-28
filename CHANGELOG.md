@@ -20,8 +20,8 @@ started is not reconstructed.
 
 - An instance pinned to `IMAGE_TAG=1` stays on 1.17.0: set it to `2` to follow
   this version, after the steps below.
-- The Android app needs Android 8.0: on Android 7, keep the version you have or
-  use Loomkeep in the browser.
+- The Android app needs Android 8.0, the oldest version Capacitor 9 supports: on
+  Android 7, keep the version you have or use Loomkeep in the browser.
 - Unleash is no longer used. Before upgrading, remove
   `docker/docker-compose.unleash.yml` from `COMPOSE_FILE`; then delete the
   `UNLEASH_*` and `PUBLIC_UNLEASH_*` variables and the `flags.` DNS record.
@@ -86,7 +86,8 @@ started is not reconstructed.
   what an account wrote before you open it.
 - Self-hosting: an optional weekly import keeps a local copy of the MusicBrainz
   catalog (about 4 GB, left out of backups), so that music searches no longer
-  wait on MusicBrainz.
+  wait on MusicBrainz, which answers one request a second:
+  [how to set it up](https://docs.loomkeep.app/self-hosting/catalogues/#local-musicbrainz-catalog).
 
 ### Changed
 
