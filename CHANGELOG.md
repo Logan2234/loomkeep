@@ -21,6 +21,8 @@ started is not reconstructed.
 
 ### Fixed
 
+- Search: adding selected results to a list no longer adds them to your library
+  too, as from a work's own page.
 - Podcasts now appear in the admin's domain filter, account libraries and
   catalogue statistics.
 - A domain the instance doesn't offer no longer shows in the calendar, the

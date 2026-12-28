@@ -202,4 +202,28 @@ describe("AddToListModal, a work the instance doesn't hold yet", () => {
     });
     expect(added).not.toHaveBeenCalled();
   });
+
+  it("lists it even when nobody asks for its id", async () => {
+    const works = vi.fn();
+    server.use(
+      http.post(apiUrl("/lists/:id/works"), ({ params }) => {
+        works(params.id);
+        return HttpResponse.json(
+          { id: "item-new", targetId: "movie-1" },
+          { status: 201 },
+        );
+      }),
+    );
+    renderWithQuery(AddToListModal, {
+      targetType: "MEDIA",
+      targetId: null,
+      href: "/app/media/movie/438631",
+      onClose: vi.fn(),
+    });
+
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Films de Noël" }),
+    );
+    await waitFor(() => expect(works).toHaveBeenCalledWith("noel"));
+  });
 });

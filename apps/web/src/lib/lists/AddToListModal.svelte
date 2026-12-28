@@ -99,7 +99,9 @@
     if (targetId !== null) {
       await addListItem(listId, targetType, targetId);
     } else if (href) {
-      onListed?.((await addWorkToList(listId, href)).targetId);
+      // Awaited on its own: inside `onListed?.(…)`, no listener means no call.
+      const item = await addWorkToList(listId, href);
+      onListed?.(item.targetId);
     }
   }
 

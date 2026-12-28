@@ -59,7 +59,7 @@
   const listMut = createApiMutation(() => ({
     mutate: (list: { id: string; title: string }) =>
       addWorksToList(list.id, [...selection.works]),
-    invalidates: invalidate.searchResults(),
+    invalidates: invalidate.allLists(),
     onSuccess: (outcome, list) => {
       report(
         outcome,
