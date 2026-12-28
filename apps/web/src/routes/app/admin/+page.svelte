@@ -1,6 +1,5 @@
 <script lang="ts">
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
-  import * as env from "$app/env/public";
   import { adminAttentionData } from "#lib/admin/admin-attention.js";
   import {
     getAdminBackupFiles,
@@ -11,7 +10,6 @@
   import { getAdminSurvey } from "#lib/api/admin.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import BetaBadge from "#lib/premium/BetaBadge.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
@@ -322,7 +320,6 @@
           <span class="opacity-60">({appConfig.gitSha})</span>
         {/if}
       </a>
-      {#if env.PUBLIC_IS_BETA === "true"}<BetaBadge />{/if}
     </p>
   </div>
 </div>

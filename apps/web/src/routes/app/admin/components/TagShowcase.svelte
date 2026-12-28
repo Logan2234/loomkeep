@@ -1,5 +1,4 @@
 <script lang="ts">
-  import BetaBadge from "#lib/premium/BetaBadge.svelte";
   import EarlyAccessBadge from "#lib/premium/EarlyAccessBadge.svelte";
   import NewBadge from "#lib/premium/NewBadge.svelte";
   import PremiumLockBadge from "#lib/premium/PremiumLockBadge.svelte";
@@ -16,7 +15,6 @@
     <button type="button" class="chip">{m.admin_components_chip_idle()}</button>
     <button type="button" class="chip chip-on">{m.common_active()}</button>
     <NewBadge />
-    <BetaBadge />
     <EarlyAccessBadge />
     <span class="bg-surface-2 relative h-9 w-9 rounded-lg">
       <PremiumLockBadge />

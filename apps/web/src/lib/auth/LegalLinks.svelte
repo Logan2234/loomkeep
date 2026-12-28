@@ -1,12 +1,10 @@
 <script lang="ts">
-  import * as env from "$app/env/public";
   import { signalVersionLinkClicked } from "#lib/api/client.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { legalLinks } from "#lib/shell/legal-links.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import { GITHUB_REPO_URL } from "../constants/external-links";
-  import BetaBadge from "../premium/BetaBadge.svelte";
 
   // Alignment lives in the default rather than in the base classes: Tailwind
   // resolves conflicting utilities by stylesheet order, not by the order they
@@ -55,7 +53,6 @@
           <span>({appConfig.gitSha})</span>
         {/if}
       </a>
-      {#if env.PUBLIC_IS_BETA === "true"}<BetaBadge />{/if}
     </p>
   {/if}
 </footer>

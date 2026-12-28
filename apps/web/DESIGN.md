@@ -554,7 +554,7 @@ floating window and the phone's sheet:
 - "Seen at" takes the place of the time. Days and the unread line are plain
   words.
 
-**Tags** (`TAG`: `Pill`, `NewBadge`, `EarlyAccessBadge`, `BetaBadge`): one
+**Tags** (`TAG`: `Pill`, `NewBadge`, `EarlyAccessBadge`): one
 shape wherever a word qualifies what it sits beside, a feature or a state. 13px,
 in lower case, on a tint of its own colour, never outlined.
 
