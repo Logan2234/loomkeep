@@ -269,6 +269,7 @@ export const ErrorCode = {
   UserAdultContentRequiresBirthDate: "user.adult_content_requires_birth_date",
   UserEmailAlreadyCurrent: "user.email_already_current",
   UserEmailAlreadyExists: "user.email_already_exists",
+  UserEmailNotVerified: "user.email_not_verified",
   UserEmailChangeCodeInvalid: "user.email_change_code_invalid",
   UserPasswordSameAsCurrent: "user.password_same_as_current",
   UserUsernameTaken: "user.username_taken",

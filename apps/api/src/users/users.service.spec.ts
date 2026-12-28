@@ -1136,3 +1136,62 @@ describe("UsersService.exportData", () => {
     await expect(service.exportData("u1", 1000)).resolves.toEqual({ user: {} });
   });
 });
+
+describe("UsersService.getWidgetToken", () => {
+  function serviceFor(user: {
+    email: string;
+    emailVerified: boolean;
+  }): UsersService {
+    const prisma = {
+      user: {
+        findUniqueOrThrow: vi
+          .fn()
+          .mockResolvedValue({ displayName: "Léa", ...user }),
+      },
+    };
+    const config = { getOrThrow: () => "widget-secret" };
+    const unused = {} as never;
+    return new UsersService(
+      prisma as unknown as PrismaService,
+      unused,
+      unused,
+      unused,
+      unused,
+      config as unknown as ConfigService,
+      unused,
+      unused,
+      unused,
+      unused,
+      unused,
+      unused,
+      unused,
+    );
+  }
+
+  it("signs the account's current address", async () => {
+    const service = serviceFor({
+      email: "lea@example.com",
+      emailVerified: true,
+    });
+
+    const { ssoToken } = await service.getWidgetToken("user-1");
+
+    const [, body] = ssoToken.split(".");
+    expect(JSON.parse(Buffer.from(body, "base64url").toString())).toMatchObject(
+      { sub: "user-1", email: "lea@example.com", name: "Léa" },
+    );
+  });
+
+  // Quackback trusts the address: signing an unproven one would let anyone
+  // register with someone else's and act as them on the board.
+  it("refuses to vouch for an address never proven", async () => {
+    const service = serviceFor({
+      email: "someone@example.com",
+      emailVerified: false,
+    });
+
+    await expect(service.getWidgetToken("user-1")).rejects.toMatchObject({
+      code: ErrorCode.UserEmailNotVerified,
+    });
+  });
+});

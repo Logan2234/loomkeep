@@ -8,10 +8,8 @@
   // rather than unconditionally in app.html so an anonymous visitor to the
   // landing page never pulls in a third-party iframe.
   //
-  // "identify" tells Quackback who is writing, through a token the API signs.
-  // Only tried on loomkeep.app's own administrator for now: Quackback mails a
-  // "new sign-in from a new device" alert that each identify seemed to trigger,
-  // so the count has to be checked before doing it for everyone.
+  // "identify" tells Quackback who is writing, through a token the API signs —
+  // for a proven address only, so anyone else stays anonymous there.
   import { browser } from "$app/env";
   import { untrack } from "svelte";
   import { getWidgetToken } from "#lib/api/auth.js";
@@ -22,12 +20,11 @@
     feedbackBoardUrl,
     feedbackLauncherWanted,
   } from "#lib/shell/corner-launchers.svelte.js";
-  import { isHostedInstance } from "#lib/shell/hosted.js";
 
   const wanted = $derived(feedbackLauncherWanted());
-  const identified = $derived(auth.isAdmin && isHostedInstance());
+  const identified = $derived(!!auth.user?.emailVerified);
 
-  // Silent on failure: the widget then stays anonymous, as for everyone else.
+  // Silent on failure: the widget then just stays anonymous.
   const identifyMut = createApiMutation(() => ({
     mutate: getWidgetToken,
     onSuccess: ({ ssoToken }) => window.Quackback?.("identify", { ssoToken }),

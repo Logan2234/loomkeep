@@ -100,7 +100,7 @@ export class UsersController {
   getWidgetToken(
     @CurrentUser() payload: JwtPayload,
   ): Promise<WidgetTokenResponseDto> {
-    return this.users.getWidgetToken(payload.sub, payload.email);
+    return this.users.getWidgetToken(payload.sub);
   }
 
   /**

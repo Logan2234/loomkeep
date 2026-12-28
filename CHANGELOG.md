@@ -41,6 +41,8 @@ started is not reconstructed.
 
 ### Other changes
 
+- With a verified email address, you no longer write anonymously in the
+  feedback widget: your name and address come with your message.
 - Administrators carry a badge on their profile and in chat ("Dev" on
   loomkeep.app).
 - In English, the Ghost privacy mode is called by that name everywhere.

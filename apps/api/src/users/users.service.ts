@@ -134,19 +134,25 @@ export class UsersService {
    * instead of asking the visitor to type in their own email. Re-signed on
    * every call rather than cached, since it always expires quickly anyway.
    */
-  async getWidgetToken(
-    userId: string,
-    email: string,
-  ): Promise<WidgetTokenResponseDto> {
+  async getWidgetToken(userId: string): Promise<WidgetTokenResponseDto> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { displayName: true },
+      select: { displayName: true, email: true, emailVerified: true },
     });
+
+    // Quackback takes the address on our word, and attaches whoever holds the
+    // token to the account already using it there.
+    if (!user.emailVerified) {
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        ErrorCode.UserEmailNotVerified,
+      );
+    }
 
     const ssoToken = signFeedbackSsoToken(
       {
         sub: userId,
-        email,
+        email: user.email,
         name: user.displayName,
         exp: Math.floor(Date.now() / 1000) + 300,
       },
