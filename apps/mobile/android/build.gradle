@@ -8,9 +8,10 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.13.0'
+        classpath 'com.android.tools.build:gradle:9.4.1'
         classpath 'com.google.gms:google-services:4.6.0'
         // Kotlin and its Compose compiler, for the home-screen widgets (Glance, MOB-20).
+        // The Android plugin brings its own Kotlin: this raises it to the Compose compiler's version.
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion"
         classpath "org.jetbrains.kotlin:compose-compiler-gradle-plugin:$kotlinVersion"
 

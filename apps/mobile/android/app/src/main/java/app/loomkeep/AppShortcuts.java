@@ -3,7 +3,6 @@ package app.loomkeep;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Build;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
@@ -35,9 +34,7 @@ final class AppShortcuts {
      * checks before routing them.
      */
     static void publish(Context context, String serverUrl) {
-        // The icons are adaptive icons, which Android 7.1 (the only release
-        // before 8 with shortcuts) can't draw.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || serverUrl == null) return;
+        if (serverUrl == null) return;
 
         Uri instance = Uri.parse(serverUrl);
         int max = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context);

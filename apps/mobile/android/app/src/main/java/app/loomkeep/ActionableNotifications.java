@@ -8,7 +8,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.service.notification.StatusBarNotification;
 import androidx.core.app.NotificationCompat;
@@ -232,7 +231,6 @@ final class ActionableNotifications {
      * one rather than being dropped, as Android does for one that doesn't exist.
      */
     private static String channel(Context context, String requested) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return requested;
         NotificationChannels.ensure(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (requested != null && manager.getNotificationChannel(requested) != null) return requested;

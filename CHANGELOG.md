@@ -38,6 +38,8 @@ started is not reconstructed.
   removed: read `GET /api/media/{type}/{sourceId}` instead, which has the same
   seasons and watch counts. The `legacyIncomplete` field of readings and
   playthroughs, which nothing showed, is dropped with its columns.
+- The Android app needs Android 8.0: on Android 7, keep the version you have or
+  use Loomkeep in the browser.
 
 ### Other changes
 

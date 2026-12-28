@@ -1,6 +1,12 @@
 apply plugin: 'com.android.application'
-apply plugin: 'org.jetbrains.kotlin.android'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def androidxWebkitVersion = rootProject.ext.androidxWebkitVersion
+def glanceVersion = rootProject.ext.glanceVersion
+def firebaseMessagingVersion = rootProject.ext.firebaseMessagingVersion
 
 // Follows the lockstep version bumped across every workspace package.json.
 def mobilePackage = new groovy.json.JsonSlurper().parse(file('../../package.json'))
@@ -38,7 +44,7 @@ android {
     }
     sourceSets {
         main {
-            if (hasFirebase) java.srcDirs += 'src/push/java'
+            if (hasFirebase) java.srcDir 'src/push/java'
         }
     }
     signingConfigs {
@@ -81,7 +87,7 @@ android {
                 signingConfig signingConfigs.release
             }
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
@@ -90,12 +96,6 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
-    }
-}
-
-repositories {
-    flatDir{
-        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
     }
 }
 
@@ -109,7 +109,6 @@ dependencies {
     implementation "androidx.webkit:webkit:$androidxWebkitVersion"
     implementation "androidx.glance:glance-appwidget:$glanceVersion"
     implementation project(':capacitor-android')
-    implementation project(':capacitor-cordova-android-plugins')
     // Already in the APK through the push plugin, at the same version:
     // declared for ShellMessagingService (MOB-17).
     if (hasFirebase) {
