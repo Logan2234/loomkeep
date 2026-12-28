@@ -47,7 +47,7 @@
     "@capacitor/share": "^8.0.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.4",
+    "@codemirror/view": "^6.44.5",
     "@fontsource-variable/bricolage-grotesque": "^6.0.0",
     "@fontsource-variable/hanken-grotesk": "^6.0.0",
     "@fontsource/space-mono": "^6.0.0",
