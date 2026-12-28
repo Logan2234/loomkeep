@@ -23,6 +23,8 @@ started is not reconstructed.
 
 - Podcasts now appear in the admin's domain filter, account libraries and
   catalogue statistics.
+- A domain the instance doesn't offer no longer shows in the calendar, the
+  privacy settings, the export list or the admin's domain lists.
 - An import still running no longer shows as failed on the admin's account page
   and import figures.
 

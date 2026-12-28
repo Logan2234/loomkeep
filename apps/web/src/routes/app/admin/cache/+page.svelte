@@ -1,10 +1,9 @@
 <script lang="ts">
+  import { isDomainOffered } from "#lib/work/domain-availability.js";
   import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { AdminCacheItemDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
-
-  import { typedEntries } from "#lib/ui/object.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -29,7 +28,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import Tabs from "#lib/ui/Tabs.svelte";
-  import { DOMAINS } from "#lib/constants/domains.js";
+  import { DOMAIN_IDS, DOMAINS } from "#lib/constants/domains.js";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
   import {
     formatDateTime,
@@ -50,15 +49,14 @@
   ];
 
   const domainIcon = (d: Domain): IconName => DOMAINS[d]?.icon ?? "tv";
-  const domainTabs = typedEntries(DOMAINS).map(([value, domain]) => ({
-    value: value,
-    label: domain.comingSoon
-      ? `${domain.label} · ${m.common_coming_soon()}`
-      : domain.label,
-    disabled: domain.comingSoon,
-  }));
+  const offeredDomains = $derived(DOMAIN_IDS.filter(isDomainOffered));
+  const domainTabs = $derived(
+    offeredDomains.map((value) => ({ value, label: DOMAINS[value].label })),
+  );
 
-  const filters = $derived(parseCacheFilters(page.url.searchParams));
+  const filters = $derived(
+    parseCacheFilters(page.url.searchParams, offeredDomains),
+  );
   const activeDomain = $derived(filters.domain);
   const sort = $derived(filters.sort);
   const orphansOnly = $derived(filters.orphansOnly);

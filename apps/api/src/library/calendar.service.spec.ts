@@ -1,5 +1,12 @@
 import { vi } from "vitest";
+import type { DomainGateService } from "../users/domain-gate.service";
 import { CalendarService } from "./calendar.service";
+
+/** The domains open to the user, once crossed with the instance's. */
+const gate = (domains = ["MEDIA", "GAMES", "MUSIC"]) =>
+  ({
+    getEnabledDomains: vi.fn().mockResolvedValue(domains),
+  }) as unknown as DomainGateService;
 
 describe("local movie release calendar", () => {
   afterEach(() => vi.useRealTimers());
@@ -37,7 +44,7 @@ describe("local movie release calendar", () => {
           .mockResolvedValue({ preferences: { watchRegion: "FR" } }),
       },
     };
-    const service = new CalendarService(prisma as never);
+    const service = new CalendarService(prisma as never, gate());
     expect(await service.getCalendar("u1")).toEqual([
       expect.objectContaining({
         entryId: "e1",
@@ -84,7 +91,7 @@ describe("local movie release calendar", () => {
           .mockResolvedValue({ timezone: "UTC", preferences: null }),
       },
     };
-    const service = new CalendarService(prisma as never);
+    const service = new CalendarService(prisma as never, gate());
 
     expect(await service.getCalendar("u1")).toEqual([
       expect.objectContaining({
@@ -103,7 +110,6 @@ describe("local movie release calendar", () => {
     expect(gameEntryFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          user: { enabledDomains: { has: "GAMES" } },
           gameItem: expect.objectContaining({
             releaseDatePrecision: { in: ["DAY", "MONTH"] },
           }),
@@ -141,7 +147,7 @@ describe("local movie release calendar", () => {
           .mockResolvedValue({ timezone: "UTC", preferences: null }),
       },
     };
-    const service = new CalendarService(prisma as never);
+    const service = new CalendarService(prisma as never, gate());
 
     expect(await service.getCalendar("u1")).toEqual([
       expect.objectContaining({
@@ -163,7 +169,6 @@ describe("local movie release calendar", () => {
     expect(musicEntryFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          user: { enabledDomains: { has: "MUSIC" } },
           musicItem: expect.objectContaining({
             releaseDatePrecision: { in: ["DAY", "MONTH"] },
           }),
@@ -197,7 +202,7 @@ describe("local movie release calendar", () => {
         },
       };
 
-      await new CalendarService(prisma as never).getCalendar("u1");
+      await new CalendarService(prisma as never, gate()).getCalendar("u1");
 
       const [[query]] = episodeFindMany.mock.calls;
       expect(query.where.airDate).toEqual({
@@ -246,6 +251,7 @@ describe("local movie release calendar", () => {
 
     const [standard, finale] = await new CalendarService(
       prisma as never,
+      gate(),
     ).getCalendar("u1");
 
     expect(standard.seasonFinale).toBeUndefined();
@@ -295,6 +301,7 @@ describe("local movie release calendar", () => {
 
     const [first, second] = await new CalendarService(
       prisma as never,
+      gate(),
     ).getCalendar("u1");
 
     expect(findMany.mock.calls[0][0].include.translations.where).toEqual({
@@ -320,9 +327,31 @@ describe("local movie release calendar", () => {
         findUniqueOrThrow: vi.fn().mockResolvedValue({ preferences: null }),
       },
     };
-    const service = new CalendarService(prisma as never);
+    const service = new CalendarService(prisma as never, gate());
 
     await expect(service.getCalendar("u1")).resolves.toEqual([]);
     expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing of a domain closed to the user", async () => {
+    const prisma = {
+      episode: { findMany: vi.fn() },
+      $queryRaw: vi.fn(),
+      mediaEntry: { findMany: vi.fn() },
+      gameEntry: { findMany: vi.fn() },
+      musicEntry: { findMany: vi.fn() },
+      user: {
+        findUniqueOrThrow: vi
+          .fn()
+          .mockResolvedValue({ timezone: "UTC", preferences: null }),
+      },
+    };
+    const service = new CalendarService(prisma as never, gate([]));
+
+    expect(await service.getCalendar("u1")).toEqual([]);
+    expect(prisma.episode.findMany).not.toHaveBeenCalled();
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    expect(prisma.gameEntry.findMany).not.toHaveBeenCalled();
+    expect(prisma.musicEntry.findMany).not.toHaveBeenCalled();
   });
 });

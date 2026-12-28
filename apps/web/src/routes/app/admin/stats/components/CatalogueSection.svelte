@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isDomainOffered } from "#lib/work/domain-availability.js";
   // "Catalogue & cache": what the on-demand cache holds, how fresh it is and
   // how much of it is actually shared between accounts.
   import StatsCard from "./StatsCard.svelte";
@@ -52,7 +53,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each stats.byDomain as row (row.domain)}
+          {#each stats.byDomain.filter( (d) => isDomainOffered(d.domain) ) as row (row.domain)}
             <tr class="border-border border-b last:border-0">
               <td class="px-2 py-2">
                 <span

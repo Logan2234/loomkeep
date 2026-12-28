@@ -4,11 +4,13 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { chat } from "#lib/chat/chat.svelte.js";
+import { DOMAINS } from "#lib/constants/domains.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { Domain } from "@loomkeep/shared/enums";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -461,5 +463,16 @@ describe("Admin account page", () => {
       call: "DELETE",
       body: { reasonText: "Spam", legalBasis: "TOS_BREACH", tosClause: "" },
     });
+  });
+
+  it("lists only the domains the instance offers", async () => {
+    const all = appConfig.domains;
+    appConfig.domains = [Domain.MEDIA];
+    visit("/app/admin/users/u1?tab=preferences");
+    renderWithQuery(UserAccount, { detail: DETAIL });
+
+    expect(await screen.findByText(DOMAINS.MEDIA.label)).toBeTruthy();
+    expect(screen.queryByText(DOMAINS.BOOKS.label)).toBe(null);
+    appConfig.domains = all;
   });
 });

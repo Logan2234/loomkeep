@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isDomainOffered } from "#lib/work/domain-availability.js";
   import { CADENCE_LABELS } from "#lib/constants/cadence-labels.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import type { AdminUserDetailDto } from "#lib/api/generated/contracts.js";
@@ -38,7 +39,7 @@
     {@render panelTitle(m.common_domains())}
 
     <ul class="divide-border divide-y">
-      {#each DOMAIN_IDS.filter((d) => !DOMAINS[d].comingSoon) as domain (domain)}
+      {#each DOMAIN_IDS.filter(isDomainOffered) as domain (domain)}
         {@const on = user.enabledDomains.includes(domain)}
         <li
           class="flex min-h-11.5 items-center gap-3 text-[0.95rem] {on

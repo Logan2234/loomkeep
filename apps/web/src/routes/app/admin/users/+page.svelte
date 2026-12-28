@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isDomainOffered } from "#lib/work/domain-availability.js";
   import DateField from "#lib/ui/DateField.svelte";
   import type { SortOrder } from "@loomkeep/shared/contracts";
   import Pill from "#lib/ui/Pill.svelte";
@@ -231,6 +232,9 @@
     { domain: Domain.MUSIC, count: "music" },
     { domain: Domain.PODCASTS, count: "podcasts" },
   ] as const;
+  const offeredDomainKeys = $derived(
+    DOMAIN_KEYS.filter(({ domain }) => isDomainOffered(domain)),
+  );
   const libraryTotal = (u: AdminUserDto) =>
     DOMAIN_KEYS.reduce((sum, d) => sum + u.libraryCounts[d.count], 0);
 
@@ -262,13 +266,13 @@
     { value: "onboarding", label: m.admin_users_onboarding_filter() },
     { value: "inactive", label: m.admin_users_inactive_filter() },
   ];
-  const DOMAIN_OPTIONS = [
+  const DOMAIN_OPTIONS = $derived([
     { value: "", label: m.common_all() },
-    ...DOMAIN_KEYS.map(({ domain }) => ({
+    ...offeredDomainKeys.map(({ domain }) => ({
       value: domain,
       label: DOMAINS[domain].label,
     })),
-  ];
+  ]);
   const DATE_FIELDS = [
     { key: "createdFrom", label: m.admin_users_created_from() },
     { key: "createdTo", label: m.admin_users_created_to() },
@@ -676,7 +680,7 @@
                       <span
                         class="bg-surface-2 mt-0 flex h-1.5 w-18 gap-0.5 overflow-hidden rounded-full"
                         aria-hidden="true">
-                        {#each DOMAIN_KEYS as d (d.domain)}
+                        {#each offeredDomainKeys as d (d.domain)}
                           {#if u.libraryCounts[d.count]}
                             <span
                               style:flex-grow={u.libraryCounts[d.count]}

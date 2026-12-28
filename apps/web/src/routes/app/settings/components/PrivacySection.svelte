@@ -3,7 +3,10 @@
     VisibilitySettingItem,
     VisibilitySettingsDto,
   } from "#lib/api/generated/contracts.js";
-  import { orderedDomains } from "#lib/work/domain-availability.js";
+  import {
+    isDomainEnabled,
+    orderedDomains,
+  } from "#lib/work/domain-availability.js";
 
   import { page } from "$app/state";
   import SettingsLinkRow from "./SettingsLinkRow.svelte";
@@ -195,13 +198,11 @@
 
   let isPrivate = $derived(settings?.profileAccess !== ProfileAccess.PUBLIC);
 
-  // Only domains the user actually kept visible (see enabledDomains on
-  // UserDto) — otherwise a disabled/never-enabled domain (e.g. Livres off,
-  // or the early-access ones on a free account) would still show a row here
-  // even though it's absent everywhere else in the app.
+  // Only domains open to this user, so none shows a row here while it's
+  // absent everywhere else in the app.
   const visibleDomainEntries = $derived(
     orderedDomains(auth.user?.domainOrder)
-      .filter((id) => auth.user?.enabledDomains.includes(id))
+      .filter(isDomainEnabled)
       .map((id): [Domain, (typeof DOMAINS)[Domain]] => [id, DOMAINS[id]]),
   );
   const visibleDomainIds = $derived(visibleDomainEntries.map(([id]) => id));

@@ -3,13 +3,21 @@ import { Domain } from "@loomkeep/shared/enums";
 import { describe, expect, it } from "vitest";
 import { parseCacheFilters } from "./cache-filters";
 
+const OFFERED = [Domain.MEDIA, Domain.GAMES, Domain.BOOKS];
+
 describe("parseCacheFilters", () => {
+  it("falls back to the first domain the instance offers", () => {
+    const params = new URLSearchParams("domain=MEDIA");
+
+    expect(parseCacheFilters(params, [Domain.BOOKS]).domain).toBe(Domain.BOOKS);
+  });
+
   it("restores all stable cache filters from a URL", () => {
     const params = new URLSearchParams(
       "domain=BOOKS&sort=title&orphans=1&q=Dune",
     );
 
-    expect(parseCacheFilters(params)).toEqual({
+    expect(parseCacheFilters(params, OFFERED)).toEqual({
       domain: Domain.BOOKS,
       sort: "title",
       orphansOnly: true,
@@ -22,7 +30,7 @@ describe("parseCacheFilters", () => {
       "domain=BOARDGAMES&sort=unknown&orphans=false",
     );
 
-    expect(parseCacheFilters(params)).toEqual({
+    expect(parseCacheFilters(params, OFFERED)).toEqual({
       domain: Domain.MEDIA,
       sort: "stale",
       orphansOnly: false,
@@ -45,7 +53,7 @@ describe("parseCacheFilters", () => {
     );
 
     expect(next.searchParams.get("source")).toBe("dashboard");
-    expect(parseCacheFilters(next.searchParams)).toEqual({
+    expect(parseCacheFilters(next.searchParams, OFFERED)).toEqual({
       domain: Domain.GAMES,
       sort: "recent",
       orphansOnly: true,

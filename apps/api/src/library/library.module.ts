@@ -4,6 +4,7 @@ import { GamesModule } from "../games/games.module";
 import { MediaModule } from "../media/media.module";
 import { MusicModule } from "../music/music.module";
 import { PodcastsModule } from "../podcasts/podcasts.module";
+import { UserGatesModule } from "../users/user-gates.module";
 import { CalendarService } from "./calendar.service";
 import { DomainRegistry } from "./domain-registry";
 import { LibraryController } from "./library.controller";
@@ -16,7 +17,14 @@ import { LibraryService } from "./library.service";
  * podcasts/.
  */
 @Module({
-  imports: [MediaModule, GamesModule, BooksModule, MusicModule, PodcastsModule],
+  imports: [
+    UserGatesModule,
+    MediaModule,
+    GamesModule,
+    BooksModule,
+    MusicModule,
+    PodcastsModule,
+  ],
   controllers: [LibraryController],
   providers: [LibraryService, CalendarService, DomainRegistry],
   exports: [CalendarService, DomainRegistry],
