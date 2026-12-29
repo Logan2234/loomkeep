@@ -67,7 +67,7 @@ export class HomeScreenWidgetsController {
     return this.widgets.feed(userId, parts(include), lang, acceptLanguage);
   }
 
-  /** The ✓ on « À suivre »: answers with the feed as it now stands. */
+  /** The ✓ on « En cours »: answers with the feed as it now stands. */
   @Public()
   @Throttle(HOME_SCREEN_WIDGET_THROTTLE)
   @Post("watch-next")

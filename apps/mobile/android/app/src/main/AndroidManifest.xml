@@ -64,17 +64,6 @@
         <!-- Home-screen widgets (MOB-20). -->
         <receiver
             android:name=".widgets.ToWatchWidgetReceiver"
-            android:label="@string/widget_to_watch_name"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_to_watch" />
-        </receiver>
-        <receiver
-            android:name=".widgets.InProgressWidgetReceiver"
             android:label="@string/widget_in_progress_name"
             android:exported="true">
             <intent-filter>
@@ -82,7 +71,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_in_progress" />
+                android:resource="@xml/widget_to_watch" />
         </receiver>
         <receiver
             android:name=".widgets.ReleasesWidgetReceiver"

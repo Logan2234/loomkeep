@@ -73,10 +73,9 @@ const ENTRY_ITEM = { include: { externalIds: true } } as const;
 
 /**
  * What the Android app's home-screen widgets (MOB-20) read and do, outside
- * the WebView: « À suivre » and its button that marks the next episode
- * watched, « En cours » for games, books and podcasts, « Sorties »,
- * « Chrono » and its session timer, « Série et niveau », and the latest
- * additions under « Recherche ».
+ * the WebView: « En cours » (shows, with a button that marks the next episode
+ * watched, games, books or podcasts), « Sorties », « Chrono » and its session
+ * timer, « Série et niveau », and the latest additions under « Recherche ».
  */
 @Injectable()
 export class HomeScreenWidgetsService {

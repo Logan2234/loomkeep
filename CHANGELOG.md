@@ -27,8 +27,9 @@ started is not reconstructed.
   streak, and have five achievements. "Night Owl" and "Early Bird" count them too.
 - « Omnivore » and « Well-Rounded » now ask for every domain the instance offers,
   podcasts included. Those already earned stay.
-- Android app: an « In progress » home-screen widget shows the games, books or
-  podcasts you have under way; you pick which when you place it.
+- Android app: the « To watch » home-screen widget becomes « In progress » and can
+  show your games, books or podcasts instead of your shows; you pick which when
+  you place it. Those already placed keep your shows.
 - The starter deck deals podcasts, from those trending in your language.
 - Public API: podcasts are in the library and the history, where a listen is a
   `PODCAST_EPISODE_LISTENED` event. `GET /api/v1/stats/summary` counts them too, with

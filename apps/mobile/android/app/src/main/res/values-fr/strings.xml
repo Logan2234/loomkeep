@@ -7,7 +7,6 @@
     <string name="shortcut_settings">Paramètres</string>
     <string name="notification_action_failed">Échec : ouvre Loomkeep pour réessayer depuis l\'app.</string>
     <string name="widget_to_watch_name">À suivre</string>
-    <string name="widget_to_watch_description">Tes séries en cours, avec un bouton pour cocher l\'épisode suivant</string>
     <string name="widget_releases_name">Sorties</string>
     <string name="widget_releases_description">Ce qui sort aujourd\'hui parmi ce que tu suis, sinon les prochaines sorties</string>
     <string name="widget_releases_today">Sorties du jour</string>
@@ -68,7 +67,7 @@
     <string name="widget_releases_off">Seuls les séries, films, jeux et albums ont des sorties : active-les dans tes réglages</string>
     <string name="widget_chrono_off">Les sessions concernent les jeux et les livres : active-les dans tes réglages</string>
     <string name="widget_in_progress_name">En cours</string>
-    <string name="widget_in_progress_description">Tes jeux, tes livres ou tes podcasts en cours</string>
+    <string name="widget_in_progress_description">Tes séries, jeux, livres ou podcasts en cours, avec un bouton pour cocher l\'épisode suivant d\'une série</string>
     <string name="widget_in_progress_games">Jeux en cours</string>
     <string name="widget_in_progress_books">Lectures en cours</string>
     <string name="widget_in_progress_podcasts">À écouter</string>
@@ -77,6 +76,7 @@
     <string name="widget_in_progress_podcasts_empty">Aucun épisode en attente</string>
     <string name="widget_in_progress_off">Active ce domaine dans tes réglages pour utiliser ce widget</string>
     <string name="widget_domain_title">Que montrer ?</string>
+    <string name="widget_shows">Séries</string>
     <string name="widget_podcasts">Podcasts</string>
     <string name="widget_page">p. %d</string>
     <string name="widget_page_of">Page %1$d sur %2$d</string>

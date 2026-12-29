@@ -3,37 +3,31 @@ package app.loomkeep.widgets
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
-import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.provideContent
-import androidx.glance.currentState
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
-import androidx.glance.state.GlanceStateDefinition
-import androidx.glance.state.PreferencesGlanceStateDefinition
 import app.loomkeep.R
 
-/** The domain an « En cours » widget shows, chosen in WidgetStyleActivity when it is placed. */
+/**
+ * The domain an « En cours » widget shows, chosen in WidgetStyleActivity when
+ * it is placed. Unset on those placed when it only had shows.
+ */
 val DOMAIN_KEY = stringPreferencesKey("domain")
 
-/** What « En cours » can show; shows have « À suivre ». */
 enum class InProgressDomain(
     @param:StringRes val label: Int,
     @param:StringRes val title: Int,
     @param:StringRes val empty: Int,
+    @param:StringRes val off: Int = R.string.widget_in_progress_off,
 ) {
+    MEDIA(R.string.widget_shows, R.string.widget_to_watch_name, R.string.widget_to_watch_empty, R.string.widget_media_off),
     GAMES(R.string.widget_search_games, R.string.widget_in_progress_games, R.string.widget_in_progress_games_empty),
     BOOKS(R.string.widget_search_books, R.string.widget_in_progress_books, R.string.widget_in_progress_books_empty),
     PODCASTS(R.string.widget_podcasts, R.string.widget_in_progress_podcasts, R.string.widget_in_progress_podcasts_empty),
@@ -44,50 +38,6 @@ enum class InProgressDomain(
         fun offered(feed: WidgetFeed?): List<InProgressDomain> =
             entries.filterNot { feed?.allOff(it.name) == true }.ifEmpty { entries }
     }
-}
-
-/** « En cours » (MOB-20): the games, the books or the podcasts under way. */
-class InProgressWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Exact
-    override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        WidgetRepository.ensure(context)
-
-        provideContent {
-            val snapshot by WidgetRepository.snapshot.collectAsState()
-            val style = currentState(STYLE_KEY) ?: STYLE_POSTERS
-            val data = snapshot?.data ?: WidgetData.SignedOut
-            val feed = (data as? WidgetData.Ready)?.feed
-            val chosen = currentState(DOMAIN_KEY)
-            val domain = InProgressDomain.entries.find { it.name == chosen } ?: InProgressDomain.offered(feed).first()
-            val works = feed?.inProgress.orEmpty().filter { it.domain == domain.name }
-            val cells = currentCells()
-
-            WidgetFrame(style, edgeToEdge = style == STYLE_POSTERS && cells.single && works.isNotEmpty()) {
-                when {
-                    data == WidgetData.SignedOut -> WidgetMessage(R.string.widget_signed_out, style)
-                    data == WidgetData.Offline -> WidgetMessage(R.string.widget_offline, style)
-                    feed?.allOff(domain.name) == true -> WidgetMessage(R.string.widget_in_progress_off, style)
-                    works.isEmpty() -> WidgetMessage(domain.empty, style)
-                    style == STYLE_LIST -> WorkTickets(domain.title, works, snapshot?.posters.orEmpty(), cells)
-                    else -> WorkBands(domain.title, works, snapshot?.posters.orEmpty(), cells)
-                }
-            }
-        }
-    }
-
-    override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        provideContent {
-            WidgetFrame(STYLE_POSTERS, edgeToEdge = false) {
-                WorkBands(R.string.widget_in_progress_name, WidgetSamples.inProgress, emptyMap(), currentCells())
-            }
-        }
-    }
-}
-
-class InProgressWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = InProgressWidget()
 }
 
 private val WidgetWork.percent: Int?
@@ -110,7 +60,7 @@ private fun WidgetWork.detail(context: Context): String = when (domain) {
 private fun Map<String, Poster>.of(work: WidgetWork) = work.coverUrl?.let { this[it] }
 
 @Composable
-private fun WorkBands(@StringRes title: Int, works: List<WidgetWork>, posters: Map<String, Poster>, cells: Cells) {
+internal fun WorkBands(@StringRes title: Int, works: List<WidgetWork>, posters: Map<String, Poster>, cells: Cells) {
     val context = LocalContext.current
     val (cols, rows) = posterGrid(cells)
 
@@ -148,7 +98,7 @@ private fun WorkBand(work: WidgetWork, posters: Map<String, Poster>, modifier: G
 }
 
 @Composable
-private fun WorkTickets(@StringRes title: Int, works: List<WidgetWork>, posters: Map<String, Poster>, cells: Cells) {
+internal fun WorkTickets(@StringRes title: Int, works: List<WidgetWork>, posters: Map<String, Poster>, cells: Cells) {
     val context = LocalContext.current
 
     if (cells.single) {

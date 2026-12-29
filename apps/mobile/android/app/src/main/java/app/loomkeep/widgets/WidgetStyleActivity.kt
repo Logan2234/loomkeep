@@ -36,7 +36,7 @@ class WidgetStyleActivity : AppCompatActivity() {
             val glanceId = GlanceAppWidgetManager(this@WidgetStyleActivity).getGlanceIdBy(appWidgetId)
             val current = getAppWidgetState(this@WidgetStyleActivity, PreferencesGlanceStateDefinition, glanceId)
 
-            if (widgetOf(appWidgetId) is InProgressWidget) {
+            if (widgetOf(appWidgetId) is ToWatchWidget) {
                 askDomain(current) { domain -> askStyle(current) { style -> save(appWidgetId, style, domain) } }
             } else {
                 askStyle(current) { style -> save(appWidgetId, style, null) }
@@ -49,7 +49,7 @@ class WidgetStyleActivity : AppCompatActivity() {
         ask(
             R.string.widget_domain_title,
             domains.map { getString(it.label) },
-            domains.indexOfFirst { it.name == current[DOMAIN_KEY] },
+            domains.indexOfFirst { it.name == (current[DOMAIN_KEY] ?: InProgressDomain.MEDIA.name) },
         ) { chosen(domains[it].name) }
     }
 

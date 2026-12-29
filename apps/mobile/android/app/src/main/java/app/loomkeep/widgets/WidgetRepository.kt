@@ -68,7 +68,7 @@ object WidgetRepository {
         publish(context, load(context, force))
     }
 
-    /** The ✓ on « À suivre »: checked at once, then redrawn from the API's answer. */
+    /** The ✓ on « En cours »: checked at once, then redrawn from the API's answer. */
     suspend fun watchNext(context: Context, entryId: String, episodeId: String) {
         state.update { it?.copy(checking = entryId) }
         val parts = HomeScreenWidgets.parts(context)

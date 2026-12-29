@@ -10,7 +10,7 @@ export interface HomeScreenWidgetTokenDto {
   token: string;
 }
 
-/** A show in progress, for the « À suivre » widget. */
+/** A show in progress, for « En cours ». */
 export interface HomeScreenWidgetShowDto {
   entryId: string;
   title: string;
