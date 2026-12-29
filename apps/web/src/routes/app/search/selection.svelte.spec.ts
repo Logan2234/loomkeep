@@ -149,12 +149,13 @@ describe("Search page selection", () => {
     expect(screen.getByRole("toolbar")).toBeTruthy();
   });
 
-  it("adds the picks to a list, through the library, counting one already there as done", async () => {
+  it("adds the picks to a list without tracking them, counting one already there as done", async () => {
     auth.user = {
       id: "user-1",
       enabledDomains: ["GAMES"],
     } as unknown as typeof auth.user;
     const listed: string[] = [];
+    const tracked = vi.fn();
     server.use(
       http.get(apiUrl("/games/search"), () =>
         HttpResponse.json({
@@ -172,21 +173,21 @@ describe("Search page selection", () => {
       http.get(apiUrl("/games"), () =>
         HttpResponse.json({ items: [], page: 1, limit: 50, hasMore: false }),
       ),
-      http.put(apiUrl("/games"), async ({ request }) => {
-        const { sourceId } = (await request.json()) as { sourceId: string };
-        return HttpResponse.json({ id: "e", game: { id: `item-${sourceId}` } });
+      http.put(apiUrl("/games"), () => {
+        tracked();
+        return HttpResponse.json({ id: "e", game: { id: "item" } });
       }),
       http.get(apiUrl("/lists/editable"), () =>
         HttpResponse.json([{ id: "list-1", title: "Coop" }]),
       ),
-      http.post(apiUrl("/lists/list-1/items"), async ({ request }) => {
-        const { targetId } = (await request.json()) as { targetId: string };
-        if (targetId === "item-1021")
+      http.post(apiUrl("/lists/list-1/works"), async ({ request }) => {
+        const { work } = (await request.json()) as { work: string };
+        if (work === "/app/games/1021")
           return HttpResponse.json(
             { code: ErrorCode.ListItemAlreadyExists, message: "Already" },
             { status: 409 },
           );
-        listed.push(targetId);
+        listed.push(work);
         return HttpResponse.json({});
       }),
       http.get(apiUrl("/*"), () => HttpResponse.json([])),
@@ -213,6 +214,7 @@ describe("Search page selection", () => {
         m.search_selection_listed_many({ count: 2, list: "Coop" }),
       ),
     );
-    expect(listed).toEqual(["item-1020"]);
+    expect(listed).toEqual(["/app/games/1020"]);
+    expect(tracked).not.toHaveBeenCalled();
   });
 });
