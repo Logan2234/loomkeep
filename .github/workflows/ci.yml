@@ -650,7 +650,8 @@ jobs:
           echo "$RELEASE_KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
           echo "LOOMKEEP_RELEASE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
       # The bundle is what Google Play takes (MOB-10), signed with the same
-      # key so the Play and GitHub builds can update each other.
+      # key, there only an upload key: Play signs again with its own, so its
+      # app and the APK can't update each other.
       - name: Build the release APK and Play bundle
         working-directory: apps/mobile/android
         env:
