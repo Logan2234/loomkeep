@@ -75,11 +75,9 @@ export interface HomeScreenWidgetProgressionDto {
   activeDays: string[];
 }
 
-export type HomeScreenWidgetInProgressDomain = "GAMES" | "BOOKS" | "PODCASTS";
-
 /** A game being played, a book being read or a show with episodes waiting, for « En cours ». */
 export interface HomeScreenWidgetInProgressDto {
-  domain: HomeScreenWidgetInProgressDomain;
+  domain: "GAMES" | "BOOKS" | "PODCASTS";
   title: string;
   coverUrl: string | null;
   path: string;
