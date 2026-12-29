@@ -33,7 +33,7 @@ export class ApiV1WorkResponseDto {
   title!: string;
 
   /**
-   * Book authors or album artists; empty for video and games.
+   * Book authors, album artists or who makes a podcast; empty for video and games.
    * @example []
    */
   creators!: string[];
@@ -45,8 +45,8 @@ export class ApiV1WorkResponseDto {
   coverUrl!: string | null;
 
   /**
-   * The catalogue the work comes from: TMDB, IGDB, OPEN_LIBRARY or
-   * MUSICBRAINZ.
+   * The catalogue the work comes from: TMDB, IGDB, OPEN_LIBRARY,
+   * MUSICBRAINZ or PODCAST_INDEX.
    * @example "TMDB"
    */
   source!: string;

@@ -4,16 +4,18 @@ export class ApiV1HistoryEpisodeResponseDto implements NonNullable<
   ApiV1HistoryEventResponseDto["episode"]
 > {
   /**
-   * Season number; 0 holds the specials.
+   * Season number; 0 holds the specials. Null for a podcast that doesn't
+   * number them.
    * @example 2
    */
-  seasonNumber!: number;
+  seasonNumber!: number | null;
 
   /**
-   * Episode number within the season.
+   * Episode number within the season. Null for a podcast that doesn't number
+   * them.
    * @example 4
    */
-  episodeNumber!: number;
+  episodeNumber!: number | null;
 
   /**
    * The episode's title; null when the catalogue has none.

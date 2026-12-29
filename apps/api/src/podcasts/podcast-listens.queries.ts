@@ -65,6 +65,38 @@ export function podcastListensByMonth(
   `;
 }
 
+export interface EpisodeProgress {
+  heard: number;
+  /** Null when the catalogue doesn't have every episode of the show. */
+  total: number | null;
+}
+
+/** How many episodes of each show the member heard, trailers aside. */
+export async function episodeProgress(
+  prisma: PrismaService,
+  userId: string,
+  podcastItemIds: string[],
+): Promise<Map<string, EpisodeProgress>> {
+  if (podcastItemIds.length === 0) return new Map();
+  const rows = await prisma.$queryRaw<(EpisodeProgress & { itemId: string })[]>`
+    SELECT item."id" AS "itemId",
+           COUNT(DISTINCT listen."episodeId")::int AS "heard",
+           CASE WHEN item."hasOlderEpisodes" THEN NULL
+                ELSE COUNT(DISTINCT episode."id")::int
+           END AS "total"
+    FROM "PodcastItem" item
+    JOIN "PodcastEpisode" episode
+      ON episode."podcastItemId" = item."id" AND episode."type" <> 'TRAILER'
+    LEFT JOIN "PodcastListen" listen
+      ON listen."episodeId" = episode."id" AND listen."userId" = ${userId}
+    WHERE item."id" IN (${Prisma.join(podcastItemIds)})
+    GROUP BY item."id"
+  `;
+  return new Map(
+    rows.map(({ itemId, heard, total }) => [itemId, { heard, total }]),
+  );
+}
+
 /** How many different episodes of one show the member heard, at most. */
 export async function mostEpisodesOfOneShow(
   prisma: PrismaService,

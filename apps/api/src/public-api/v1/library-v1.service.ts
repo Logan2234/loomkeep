@@ -7,6 +7,7 @@ import {
   EntryStatus,
   GameStatus,
   MusicStatus,
+  PodcastStatus,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -18,6 +19,9 @@ import { GameBrowseService } from "../../games/game-browse.service";
 import { CalendarService } from "../../library/calendar.service";
 import { MediaBrowseService } from "../../media/media-browse.service";
 import { MusicBrowseService } from "../../music/music-browse.service";
+import type { PodcastEntryResponseDto } from "../../podcasts/dto/podcast-entry-response.dto";
+import { PodcastLibraryService } from "../../podcasts/podcast-library.service";
+import { episodeProgress } from "../../podcasts/podcast-listens.queries";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainGateService } from "../../users/domain-gate.service";
 import type { ListEntriesFilters } from "../../work/entry-lifecycle.util";
@@ -26,6 +30,7 @@ import {
   bucketizeEntryStatus,
   bucketizeGameStatus,
   bucketizeMusicStatus,
+  bucketizePodcastStatus,
 } from "../../work/status-bucket.util";
 import {
   API_V1_DOMAINS,
@@ -40,6 +45,7 @@ import {
   fromGameEntry,
   fromMediaEntry,
   fromMusicEntry,
+  fromPodcastEntry,
   mediaWork,
 } from "./v1.mapper";
 import { WorkTitlesService } from "./work-titles.service";
@@ -76,6 +82,10 @@ const NATIVE_STATUSES: {
     statuses: Object.values(MusicStatus),
     phase: (s) => bucketizeMusicStatus(s as MusicStatus),
   },
+  PODCASTS: {
+    statuses: Object.values(PodcastStatus),
+    phase: (s) => bucketizePodcastStatus(s as PodcastStatus),
+  },
 };
 
 @Injectable()
@@ -90,6 +100,7 @@ export class LibraryV1Service {
     private readonly gameBrowse: GameBrowseService,
     private readonly bookBrowse: BookBrowseService,
     private readonly musicBrowse: MusicBrowseService,
+    private readonly podcastLibrary: PodcastLibraryService,
     private readonly titles: WorkTitlesService,
     private readonly calendarService: CalendarService,
   ) {
@@ -178,11 +189,12 @@ export class LibraryV1Service {
   /** Which domain a library entry id belongs to; 404 when it isn't the caller's. */
   async entryDomain(userId: string, id: string): Promise<ApiV1Domain> {
     const where = { id, userId };
-    const [media, game, book, album] = await Promise.all([
+    const [media, game, book, album, podcast] = await Promise.all([
       this.prisma.mediaEntry.findFirst({ where, select: { id: true } }),
       this.prisma.gameEntry.findFirst({ where, select: { id: true } }),
       this.prisma.bookEntry.findFirst({ where, select: { id: true } }),
       this.prisma.musicEntry.findFirst({ where, select: { id: true } }),
+      this.prisma.podcastEntry.findFirst({ where, select: { id: true } }),
     ]);
     const domain: ApiV1Domain | null = media
       ? "MEDIA"
@@ -192,7 +204,9 @@ export class LibraryV1Service {
           ? "BOOKS"
           : album
             ? "MUSIC"
-            : null;
+            : podcast
+              ? "PODCASTS"
+              : null;
 
     if (!domain || !(await this.enabledDomains(userId)).includes(domain)) {
       throw new AppException(
@@ -229,6 +243,13 @@ export class LibraryV1Service {
           await this.musicBrowse.getEntry(userId, id),
           this.webOrigin,
         );
+
+      case "PODCASTS": {
+        const [entry] = await this.podcastEntries(userId, [
+          await this.podcastLibrary.getEntry(userId, id),
+        ]);
+        return entry;
+      }
     }
   }
 
@@ -307,7 +328,29 @@ export class LibraryV1Service {
           await this.musicBrowse.listEntries(userId, filters),
           fromMusicEntry,
         );
+
+      case "PODCASTS": {
+        const page = await this.podcastLibrary.listEntries(userId, filters);
+        return {
+          ...page,
+          items: await this.podcastEntries(userId, page.items),
+        };
+      }
     }
+  }
+
+  private async podcastEntries(
+    userId: string,
+    entries: PodcastEntryResponseDto[],
+  ): Promise<ApiV1LibraryEntryResponseDto[]> {
+    const progress = await episodeProgress(
+      this.prisma,
+      userId,
+      entries.map((entry) => entry.podcast.id),
+    );
+    return entries.map((entry) =>
+      fromPodcastEntry(entry, progress.get(entry.podcast.id), this.webOrigin),
+    );
   }
 }
 

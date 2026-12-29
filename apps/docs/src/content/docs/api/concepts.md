@@ -5,24 +5,25 @@ description: Works, library entries, statuses, phases, history and cycles, as th
 
 ## Domains
 
-Loomkeep tracks four domains: `MEDIA` (films, series and anime), `GAMES`,
-`BOOKS` and `MUSIC` (albums). Each account turns on the ones it uses; the
+Loomkeep tracks five domains: `MEDIA` (films, series and anime), `GAMES`,
+`BOOKS`, `MUSIC` (albums) and `PODCASTS`, in early access. Each account turns on the ones it uses; the
 API only returns the enabled ones, and asking for a disabled one with
 `?domain=` is a `403` (`user.domain_disabled`).
 
 ## Works and entries
 
 A **work** is a title from a catalogue: a film, a series, a game, a book, an
-album. Its `id` is Loomkeep's own and the same for every account; `source`
-and `sourceId` say which catalogue it comes from (TMDB, IGDB, Open Library
-or MusicBrainz) and its id there, so you can match it elsewhere.
+album, a podcast. Its `id` is Loomkeep's own and the same for every account; `source`
+and `sourceId` say which catalogue it comes from (TMDB, IGDB, Open Library,
+MusicBrainz or Podcast Index) and its id there, so you can match it elsewhere.
 
 A **library entry** is your relation to a work: its status, rating, notes,
 dates and progress. `GET /v1/library` lists entries, each carrying its work.
 Entry ids are what `GET /v1/library/{id}` and the history take.
 
-`progress` counts episodes for series and anime, pages for books and
-playtime minutes for games; films and albums have none.
+`progress` counts episodes for series, anime and podcasts (trailers aside),
+pages for books and playtime minutes for games; films and albums have none. A
+podcast's `total` is null when the catalogue lacks its oldest episodes.
 
 ## Statuses and phases
 
@@ -30,12 +31,12 @@ Each domain has its own statuses (`WATCHING`, `PLAYING`, `TO_READ`,
 `LISTENED`…). An entry keeps that `status` and adds a `phase`, the same
 across domains, which is also what `?phase=` filters on:
 
-| Phase         | Video                     | Games       | Books     | Music       |
-| ------------- | ------------------------- | ----------- | --------- | ----------- |
-| `PLANNED`     | `PLANNED`                 | `BACKLOG`   | `TO_READ` | `TO_LISTEN` |
-| `IN_PROGRESS` | `WATCHING`                | `PLAYING`   | `READING` | `LISTENING` |
-| `DONE`        | `COMPLETED`, `UP_TO_DATE` | `COMPLETED` | `READ`    | `LISTENED`  |
-| `DROPPED`     | `DROPPED`                 | `DROPPED`   | `DROPPED` | `DROPPED`   |
+| Phase         | Video                     | Games       | Books     | Music, podcasts |
+| ------------- | ------------------------- | ----------- | --------- | --------------- |
+| `PLANNED`     | `PLANNED`                 | `BACKLOG`   | `TO_READ` | `TO_LISTEN`     |
+| `IN_PROGRESS` | `WATCHING`                | `PLAYING`   | `READING` | `LISTENING`     |
+| `DONE`        | `COMPLETED`, `UP_TO_DATE` | `COMPLETED` | `READ`    | `LISTENED`      |
+| `DROPPED`     | `DROPPED`                 | `DROPPED`   | `DROPPED` | `DROPPED`       |
 
 Video statuses follow from what you have watched; only `DROPPED` is set by
 hand. `UP_TO_DATE` is a series or anime you have caught up with while it is
@@ -44,7 +45,8 @@ still airing.
 ## History and cycles
 
 `GET /v1/history` lists what happened, newest first: episodes and films seen,
-game and reading sessions, games, books and albums finished. `from` and `to`
+podcast episodes listened to, game and reading sessions, games, books and
+albums finished. `from` and `to`
 narrow it to a window: `to=2026-09-30` includes that whole day.
 
 Watching a film again, replaying a game or rereading a book starts a new

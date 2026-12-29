@@ -10,7 +10,7 @@ export class StarterCardResponseDto {
   @ApiProperty({ enum: Object.values(StarterCardKind) })
   kind!: StarterCardKindType;
 
-  /** Its id in its catalogue (TMDB, IGDB, Open Library). */
+  /** Its id in its catalogue (TMDB, IGDB, Open Library…). */
   sourceId!: string;
 
   title!: string;
@@ -19,6 +19,6 @@ export class StarterCardResponseDto {
 
   coverUrl!: string | null;
 
-  /** A book's first author, else null. */
+  /** A book's first author, an album's artist or who makes a podcast, else null. */
   creator!: string | null;
 }

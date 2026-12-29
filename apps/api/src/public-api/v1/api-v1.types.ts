@@ -5,15 +5,13 @@ import { Domain } from "@loomkeep/shared/enums";
 // a contract with scripts Loomkeep doesn't control: internal DTOs can change
 // freely, these only grow (new optional fields) until a /v2.
 
-/**
- * The domains whose works and history are served. The account's stats also
- * count podcasts, which have no route of their own yet.
- */
+/** The domains whose works and history are served. */
 export const API_V1_DOMAINS = [
   Domain.MEDIA,
   Domain.GAMES,
   Domain.BOOKS,
   Domain.MUSIC,
+  Domain.PODCASTS,
 ] as const;
 export type ApiV1Domain = (typeof API_V1_DOMAINS)[number];
 
@@ -39,5 +37,6 @@ export const API_V1_HISTORY_EVENT_TYPES = [
   "BOOK_SESSION",
   "BOOK_FINISHED",
   "ALBUM_LISTENED",
+  "PODCAST_EPISODE_LISTENED",
 ] as const;
 export type ApiV1HistoryEventType = (typeof API_V1_HISTORY_EVENT_TYPES)[number];

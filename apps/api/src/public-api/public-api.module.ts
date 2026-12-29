@@ -9,6 +9,7 @@ import { ListsModule } from "../lists/lists.module";
 import { MediaModule } from "../media/media.module";
 import { MusicModule } from "../music/music.module";
 import { NotificationsModule } from "../notifications/notifications.module";
+import { PodcastsModule } from "../podcasts/podcasts.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { StatsModule } from "../stats/stats.module";
 import { UserGatesModule } from "../users/user-gates.module";
@@ -49,6 +50,7 @@ import { WorkTitlesService } from "./v1/work-titles.service";
     GamesModule,
     BooksModule,
     MusicModule,
+    PodcastsModule,
     LibraryModule,
     ListsModule,
     StatsModule,

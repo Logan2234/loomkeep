@@ -26,7 +26,7 @@ export class StarterCardBody {
 }
 
 /**
- * The user's answer to a card: seen (finished), to watch, or not seen (never
+ * The user's answer to a card: seen (finished, or followed for a podcast), to watch, or not seen (never
  * dealt again).
  */
 export class StarterAnswerBody extends StarterCardBody {

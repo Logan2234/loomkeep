@@ -6,6 +6,8 @@ import {
   Domain,
   GameSource,
   MusicSource,
+  PodcastSource,
+  PodcastStatus,
   StarterCardKind,
   type MediaType,
 } from "@loomkeep/shared/enums";
@@ -24,6 +26,8 @@ import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { MusicEntryImportWriter } from "../music/music-entry-import.writer";
 import { MusicItemService } from "../music/music-item.service";
 import { ListenBrainzProvider } from "../music/providers/listenbrainz.provider";
+import { PodcastEntryImportWriter } from "../podcasts/podcast-entry-import.writer";
+import { PodcastItemService } from "../podcasts/podcast-item.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AgeGateService } from "../users/age-gate.service";
 import { DomainGateService } from "../users/domain-gate.service";
@@ -38,6 +42,8 @@ const STARTER_LOT_SIZE = 10;
 /** How far down a catalogue's ranking a lot may look for unanswered works. */
 const MAX_PAGES = 10;
 const PAGE_SIZE = 50;
+/** Smaller: each podcast of a page costs its own call. */
+const PODCAST_PAGE_SIZE = 20;
 /**
  * A video lot deals two films, two series and an anime in turn: anime have
  * their own pile so the most-voted series don't drown them, or the reverse.
@@ -57,6 +63,7 @@ const DOMAIN_OF: Record<StarterCardKind, StarterDomain> = {
   GAME: Domain.GAMES,
   BOOK: Domain.BOOKS,
   ALBUM: Domain.MUSIC,
+  PODCAST: Domain.PODCASTS,
 };
 
 const keyOf = (card: { kind: string; sourceId: string }) =>
@@ -74,6 +81,7 @@ export class StarterService {
   private readonly gameWriter: GameEntryImportWriter;
   private readonly bookWriter: BookEntryImportWriter;
   private readonly musicWriter: MusicEntryImportWriter;
+  private readonly podcastWriter: PodcastEntryImportWriter;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -85,6 +93,7 @@ export class StarterService {
     private readonly gameItems: GameItemService,
     private readonly bookItems: BookItemService,
     private readonly musicItems: MusicItemService,
+    private readonly podcastItems: PodcastItemService,
     private readonly domains: DomainGateService,
     private readonly ageGate: AgeGateService,
     private readonly events: EventsGateway,
@@ -93,6 +102,7 @@ export class StarterService {
     this.gameWriter = new GameEntryImportWriter(prisma);
     this.bookWriter = new BookEntryImportWriter(prisma);
     this.musicWriter = new MusicEntryImportWriter(prisma);
+    this.podcastWriter = new PodcastEntryImportWriter(prisma);
   }
 
   /** The next lot of a domain: works the user neither tracks nor skipped. */
@@ -124,7 +134,7 @@ export class StarterService {
 
   /** A page of a domain's ranking of best-known works, as cards. */
   private rankingPage(
-    domain: typeof Domain.GAMES | typeof Domain.BOOKS | typeof Domain.MUSIC,
+    domain: Exclude<StarterDomain, typeof Domain.MEDIA>,
     lang?: string,
   ): (n: number) => Promise<StarterCardResponseDto[]> {
     switch (domain) {
@@ -163,6 +173,18 @@ export class StarterService {
             year: null,
             coverUrl: album.coverUrl,
             creator: album.artist,
+          }));
+      case Domain.PODCASTS:
+        return async (n) =>
+          (
+            await this.podcastItems.trending(lang ?? "en", n, PODCAST_PAGE_SIZE)
+          ).map((show) => ({
+            kind: StarterCardKind.PODCAST,
+            sourceId: show.sourceId,
+            title: show.title,
+            year: null,
+            coverUrl: show.coverUrl,
+            creator: show.author,
           }));
     }
   }
@@ -213,6 +235,9 @@ export class StarterService {
       case StarterCardKind.ALBUM:
         await this.answerAlbum(userId, body.sourceId, seen, favorite);
         break;
+      case StarterCardKind.PODCAST:
+        await this.answerPodcast(userId, body.sourceId, seen, favorite);
+        break;
     }
 
     // "Add a title" and "mark one complete" are onboarding steps.
@@ -258,6 +283,16 @@ export class StarterService {
         },
       });
       if (ref) await this.musicWriter.removeTitle(userId, ref.musicItemId);
+    } else if (card.kind === StarterCardKind.PODCAST) {
+      const ref = await this.prisma.podcastExternalId.findUnique({
+        where: {
+          source_externalId: {
+            source: PodcastSource.PODCAST_INDEX,
+            externalId: card.sourceId,
+          },
+        },
+      });
+      if (ref) await this.podcastWriter.removeTitle(userId, ref.podcastItemId);
     } else {
       const ref = await this.prisma.mediaExternalId.findUnique({
         where: {
@@ -366,6 +401,17 @@ export class StarterService {
           StarterCardKind.ALBUM,
           await this.prisma.musicExternalId.findMany({
             where: { source: MusicSource.MUSICBRAINZ, musicItem: { entries } },
+            select,
+          }),
+        );
+      case Domain.PODCASTS:
+        return cards(
+          StarterCardKind.PODCAST,
+          await this.prisma.podcastExternalId.findMany({
+            where: {
+              source: PodcastSource.PODCAST_INDEX,
+              podcastItem: { entries },
+            },
             select,
           }),
         );
@@ -506,6 +552,25 @@ export class StarterService {
       finishedAt: null,
       favorite,
     });
+  }
+
+  // "Seen" follows the show rather than marking it over: most never end.
+  private async answerPodcast(
+    userId: string,
+    sourceId: string,
+    seen: boolean,
+    favorite: boolean,
+  ): Promise<void> {
+    const item = await this.podcastItems.upsertFromSource(
+      PodcastSource.PODCAST_INDEX,
+      sourceId,
+    );
+    await this.podcastWriter.addShow(
+      userId,
+      item.id,
+      seen ? PodcastStatus.LISTENING : PodcastStatus.TO_LISTEN,
+      favorite,
+    );
   }
 
   private async assertAgeAllowed(userId: string, isAdult: boolean) {

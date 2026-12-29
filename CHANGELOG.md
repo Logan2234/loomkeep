@@ -27,8 +27,10 @@ started is not reconstructed.
   streak, and have five achievements. "Night Owl" and "Early Bird" count them too.
 - « Omnivore » and « Well-Rounded » now ask for every domain the instance offers,
   podcasts included. Those already earned stay.
-- Public API: `GET /api/v1/stats` counts podcasts, with their episodes and
-  listening time.
+- The starter deck deals podcasts, from those trending in your language.
+- Public API: podcasts are in the library and the history, where a listen is a
+  `PODCAST_EPISODE_LISTENED` event. `GET /api/v1/stats/summary` counts them too, with
+  their episodes and listening time.
 
 ### Fixed
 

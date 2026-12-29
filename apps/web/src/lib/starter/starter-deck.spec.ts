@@ -46,6 +46,20 @@ describe("music in the starter deck", () => {
   });
 });
 
+describe("podcasts in the starter deck", () => {
+  it("deals shows to follow, after music", () => {
+    expect(starterActions("PODCASTS").map((action) => action.label)).toEqual([
+      m.starter_seen_podcasts(),
+      m.starter_want_podcasts(),
+      m.starter_skip_podcasts(),
+    ]);
+    expect(kindLabel("PODCAST")).toBe(m.podcast_kind());
+    expect(nextDomain("MUSIC", ["MEDIA", "MUSIC", "PODCASTS"])).toBe(
+      "PODCASTS",
+    );
+  });
+});
+
 describe("dominant", () => {
   const pixels = (...rgb: [number, number, number][]) =>
     new Uint8ClampedArray(rgb.flatMap(([r, g, b]) => [r, g, b, 255]));

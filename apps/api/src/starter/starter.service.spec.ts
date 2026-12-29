@@ -11,6 +11,7 @@ function make(options: {
   books?: Summary[];
   albums?: Summary[];
   trackedAlbums?: string[];
+  podcasts?: Summary[];
   skips?: { kind: string; sourceId: string }[];
 }) {
   const page = (items: Summary[] = []) =>
@@ -57,6 +58,11 @@ function make(options: {
       findUnique: vi.fn().mockResolvedValue({ musicItemId: "a1" }),
     },
     musicEntry: { upsert: vi.fn(), deleteMany: vi.fn() },
+    podcastExternalId: {
+      findMany: vi.fn().mockResolvedValue([]),
+      findUnique: vi.fn().mockResolvedValue({ podcastItemId: "p1" }),
+    },
+    podcastEntry: { upsert: vi.fn(), deleteMany: vi.fn() },
   };
   const tmdb = {
     mostVotedPage: vi.fn(async (kind: string, n: number) => {
@@ -107,6 +113,18 @@ function make(options: {
     } as never,
     {
       upsertFromSource: vi.fn().mockResolvedValue({ id: "a1" }),
+    } as never,
+    {
+      upsertFromSource: vi.fn().mockResolvedValue({ id: "p1" }),
+      trending: vi.fn(async (_lang: string, page: number) =>
+        page === 0
+          ? (options.podcasts ?? []).map((show) => ({
+              ...show,
+              author: "Studio",
+              coverUrl: null,
+            }))
+          : [],
+      ),
     } as never,
     { assertEnabled: vi.fn() } as never,
     { allowsAdultContent: vi.fn(), assertAdultAllowed: vi.fn() } as never,
@@ -269,6 +287,46 @@ describe("StarterService", () => {
       },
       expect.objectContaining({ sourceId: "rg2" }),
     ]);
+  });
+
+  it("deals the trending podcasts but those skipped, by who makes them", async () => {
+    const { service } = make({
+      podcasts: works("p", "PODCAST", 2),
+      skips: [{ kind: "PODCAST", sourceId: "p0" }],
+    });
+
+    const { cards } = await service.deck("me", "PODCASTS", "fr");
+
+    expect(cards).toEqual([
+      expect.objectContaining({
+        kind: "PODCAST",
+        sourceId: "p1",
+        creator: "Studio",
+      }),
+    ]);
+  });
+
+  it("follows a podcast answered seen from now on, and takes it back", async () => {
+    const { service, prisma } = make({});
+    const card = { kind: "PODCAST", sourceId: "guid" } as const;
+
+    await service.answer("me", { ...card, answer: "SEEN", favorite: true });
+    await service.answer("me", { ...card, answer: "WANT" });
+    await service.undo("me", card);
+
+    expect(
+      prisma.podcastEntry.upsert.mock.calls.map(([args]) => args.create),
+    ).toEqual([
+      expect.objectContaining({
+        status: "LISTENING",
+        favorite: true,
+        startedAt: expect.any(Date),
+      }),
+      expect.objectContaining({ status: "TO_LISTEN", startedAt: null }),
+    ]);
+    expect(prisma.podcastEntry.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "me", podcastItemId: "p1" },
+    });
   });
 
   it("adds a listened album as a favourite, with no listen date", async () => {

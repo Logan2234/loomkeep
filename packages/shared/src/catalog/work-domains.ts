@@ -11,11 +11,12 @@ export const WORK_DOMAINS = [
 ] as const;
 export type WorkDomain = (typeof WORK_DOMAINS)[number];
 
-/** The domains the starter deck deals from: PODCASTS has no ranking to draw. */
+/** The domains the starter deck deals from. */
 export const STARTER_DOMAINS = [
   "MEDIA",
   "GAMES",
   "BOOKS",
   "MUSIC",
+  "PODCASTS",
 ] as const satisfies WorkDomain[];
 export type StarterDomain = (typeof STARTER_DOMAINS)[number];

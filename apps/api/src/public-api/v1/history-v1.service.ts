@@ -10,7 +10,13 @@ import { type ApiV1Domain, type ApiV1HistoryEventType } from "./api-v1.types";
 import type { ApiV1HistoryEventResponseDto } from "./dto/api-v1-history-event-response.dto";
 import type { ApiV1WorkResponseDto } from "./dto/api-v1-work-response.dto";
 import { LibraryV1Service, webOriginOf } from "./library-v1.service";
-import { albumWork, bookWork, gameWork, mediaWork } from "./v1.mapper";
+import {
+  albumWork,
+  bookWork,
+  gameWork,
+  mediaWork,
+  podcastWork,
+} from "./v1.mapper";
 import { WorkTitlesService } from "./work-titles.service";
 
 export interface HistoryV1Query {
@@ -90,9 +96,21 @@ const MUSIC_ITEM = {
   },
 } satisfies Prisma.MusicItemDefaultArgs;
 
+const PODCAST_ITEM = {
+  select: {
+    id: true,
+    title: true,
+    author: true,
+    coverUrl: true,
+    canonicalSource: true,
+    externalIds: EXTERNAL_IDS,
+  },
+} satisfies Prisma.PodcastItemDefaultArgs;
+
 /**
  * The account's consumption history: episodes and films seen, game and
- * reading sessions, finished playthroughs, readings and albums. Each kind
+ * reading sessions, finished playthroughs, readings, albums and podcast
+ * episodes. Each kind
  * lives in its own table, so a window is read from every one of them and
  * merged — the same approach as the cross-domain library list.
  */
@@ -113,6 +131,7 @@ export class HistoryV1Service {
       GAMES: [this.gameSessions(), this.playthroughs()],
       BOOKS: [this.readingSessions(), this.readings()],
       MUSIC: [this.albums(), this.albumRelistens()],
+      PODCASTS: [this.podcastListens()],
     };
   }
 
@@ -597,6 +616,76 @@ export class HistoryV1Service {
             durationMinutes: album.runtimeMin,
           });
         });
+      },
+    };
+  }
+
+  /** Every listen, relistens included. */
+  private podcastListens(): HistorySource {
+    const where = (scope: Scope): Prisma.PodcastListenWhereInput => ({
+      userId: scope.userId,
+      listenedAt: datedIn(scope),
+      episode: {
+        podcastItem: {
+          entries: { some: { userId: scope.userId, id: scope.entryId } },
+        },
+      },
+    });
+
+    return {
+      count: (scope) =>
+        this.prisma.podcastListen.count({ where: where(scope) }),
+      find: async (scope, take) => {
+        const listens = await this.prisma.podcastListen.findMany({
+          where: where(scope),
+          orderBy: [
+            { listenedAt: { sort: "desc", nulls: "last" } },
+            { id: "desc" },
+          ],
+          take,
+          select: {
+            id: true,
+            listenedAt: true,
+            episode: {
+              select: {
+                season: true,
+                number: true,
+                title: true,
+                durationSec: true,
+                podcastItem: {
+                  select: {
+                    ...PODCAST_ITEM.select,
+                    entries: {
+                      where: { userId: scope.userId },
+                      select: { id: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        });
+
+        return listens.map(({ id, listenedAt, episode }) =>
+          this.event("PODCAST_EPISODE_LISTENED", {
+            id,
+            date: listenedAt,
+            entryId: episode.podcastItem.entries[0].id,
+            work: podcastWork(
+              withSourceId(episode.podcastItem),
+              this.webOrigin,
+            ),
+            episode: {
+              seasonNumber: episode.season,
+              episodeNumber: episode.number,
+              title: episode.title,
+            },
+            durationMinutes:
+              episode.durationSec === null
+                ? null
+                : Math.round(episode.durationSec / 60),
+          }),
+        );
       },
     };
   }

@@ -8,12 +8,16 @@ import type { LibraryEntryResponseDto } from "../../media/dto/library-entry-resp
 import type { MediaItemResponseDto } from "../../media/dto/media-item-response.dto";
 import type { MusicEntryResponseDto } from "../../music/dto/music-entry-response.dto";
 import type { MusicItemResponseDto } from "../../music/dto/music-item-response.dto";
+import type { PodcastEntryResponseDto } from "../../podcasts/dto/podcast-entry-response.dto";
+import type { PodcastItemResponseDto } from "../../podcasts/dto/podcast-item-response.dto";
+import type { EpisodeProgress } from "../../podcasts/podcast-listens.queries";
 import type { ReviewTargetSummaryResponseDto } from "../../reviews/dto/review-target-summary-response.dto";
 import {
   bucketizeBookStatus,
   bucketizeEntryStatus,
   bucketizeGameStatus,
   bucketizeMusicStatus,
+  bucketizePodcastStatus,
 } from "../../work/status-bucket.util";
 import type { ApiV1LibraryEntryResponseDto } from "./dto/api-v1-library-entry-response.dto";
 import type { ApiV1TargetResponseDto } from "./dto/api-v1-target-response.dto";
@@ -125,6 +129,32 @@ export function albumWork(
   };
 }
 
+export function podcastWork(
+  podcast: Pick<
+    PodcastItemResponseDto,
+    "id" | "title" | "author" | "coverUrl" | "sourceId"
+  > & {
+    /** Any catalogue: the v1 work's `source` is a plain string. */
+    canonicalSource: string;
+  },
+  webOrigin: string,
+): ApiV1WorkResponseDto {
+  return {
+    id: podcast.id,
+    domain: "PODCASTS",
+    type: null,
+    title: podcast.title,
+    creators: podcast.author ? [podcast.author] : [],
+    coverUrl: podcast.coverUrl,
+    source: podcast.canonicalSource,
+    sourceId: podcast.sourceId,
+    url: webUrl(
+      webOrigin,
+      workPath({ domain: "PODCASTS", sourceId: podcast.sourceId }),
+    ),
+  };
+}
+
 /** A list item's or a review's target, from the summary the web app gets. */
 export function toTarget(
   type: WorkTargetType,
@@ -206,6 +236,25 @@ export function fromMusicEntry(
     phase: bucketizeMusicStatus(entry.status),
     progress: null,
     work: albumWork(entry.album, webOrigin),
+  };
+}
+
+export function fromPodcastEntry(
+  entry: PodcastEntryResponseDto,
+  progress: EpisodeProgress | undefined,
+  webOrigin: string,
+): ApiV1LibraryEntryResponseDto {
+  return {
+    ...common(entry),
+    domain: "PODCASTS",
+    status: entry.status,
+    phase: bucketizePodcastStatus(entry.status),
+    progress: {
+      current: progress?.heard ?? 0,
+      total: progress?.total ?? null,
+      unit: "episodes",
+    },
+    work: podcastWork(entry.podcast, webOrigin),
   };
 }
 
