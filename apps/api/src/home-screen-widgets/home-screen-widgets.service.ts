@@ -14,6 +14,7 @@ import type { LibraryEntryResponseDto } from "../media/dto/library-entry-respons
 import { MediaBrowseService } from "../media/media-browse.service";
 import { MediaEpisodesService } from "../media/media-episodes.service";
 import { localizedTitle } from "../media/media-title.queries";
+import { PodcastLibraryService } from "../podcasts/podcast-library.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { SessionTimerService } from "../session-timer/session-timer.service";
 import {
@@ -27,6 +28,7 @@ import { itemHref } from "../work/item-href.util";
 import {
   type HomeScreenWidgetAddedDto,
   type HomeScreenWidgetFeedDto,
+  type HomeScreenWidgetInProgressDto,
   type HomeScreenWidgetPart,
   type HomeScreenWidgetProgressionDto,
   type HomeScreenWidgetReleaseDto,
@@ -72,8 +74,9 @@ const ENTRY_ITEM = { include: { externalIds: true } } as const;
 /**
  * What the Android app's home-screen widgets (MOB-20) read and do, outside
  * the WebView: « À suivre » and its button that marks the next episode
- * watched, « Sorties », « Chrono » and its session timer, « Série et
- * niveau », and the latest additions under « Recherche ».
+ * watched, « En cours » for games, books and podcasts, « Sorties »,
+ * « Chrono » and its session timer, « Série et niveau », and the latest
+ * additions under « Recherche ».
  */
 @Injectable()
 export class HomeScreenWidgetsService {
@@ -85,6 +88,7 @@ export class HomeScreenWidgetsService {
     private readonly timers: SessionTimerService,
     private readonly xp: XpService,
     private readonly calendar: CalendarService,
+    private readonly podcasts: PodcastLibraryService,
   ) {}
 
   token(userId: string, sessionId: string | undefined): { token: string } {
@@ -122,26 +126,28 @@ export class HomeScreenWidgetsService {
     acceptLanguage?: string,
   ): Promise<HomeScreenWidgetFeedDto> {
     const enabled = new Set(await this.domains.getEnabledDomains(userId));
-    const [toWatch, releases, chrono, progression, added] = await Promise.all([
-      parts.has("toWatch") && enabled.has(Domain.MEDIA)
-        ? this.toWatch(userId, lang)
-        : [],
-      parts.has("releases")
-        ? this.calendar.getCalendar(userId, acceptLanguage).then((calendar) =>
-            calendar
-              .filter((entry) =>
-                entry.album
-                  ? parts.has("albumReleases") && enabled.has(Domain.MUSIC)
-                  : enabled.has(entry.game ? Domain.GAMES : Domain.MEDIA),
-              )
-              .slice(0, FEED_LENGTH)
-              .map(toRelease),
-          )
-        : [],
-      parts.has("timer") ? this.chrono(userId, enabled) : null,
-      parts.has("progression") ? this.progression(userId) : null,
-      parts.has("added") ? this.added(userId, enabled, lang) : [],
-    ]);
+    const [toWatch, releases, chrono, progression, added, inProgress] =
+      await Promise.all([
+        parts.has("toWatch") && enabled.has(Domain.MEDIA)
+          ? this.toWatch(userId, lang)
+          : [],
+        parts.has("releases")
+          ? this.calendar.getCalendar(userId, acceptLanguage).then((calendar) =>
+              calendar
+                .filter((entry) =>
+                  entry.album
+                    ? parts.has("albumReleases") && enabled.has(Domain.MUSIC)
+                    : enabled.has(entry.game ? Domain.GAMES : Domain.MEDIA),
+                )
+                .slice(0, FEED_LENGTH)
+                .map(toRelease),
+            )
+          : [],
+        parts.has("timer") ? this.chrono(userId, enabled) : null,
+        parts.has("progression") ? this.progression(userId) : null,
+        parts.has("added") ? this.added(userId, enabled, lang) : [],
+        parts.has("inProgress") ? this.inProgress(userId, enabled) : [],
+      ]);
     return {
       enabledDomains: [...enabled],
       toWatch,
@@ -151,6 +157,7 @@ export class HomeScreenWidgetsService {
       weekMinutes: chrono?.weekMinutes ?? 0,
       progression,
       added,
+      inProgress,
     };
   }
 
@@ -352,6 +359,63 @@ export class HomeScreenWidgetsService {
       today: localDayOrUtc(timezone, now),
       activeDays,
     };
+  }
+
+  /** Up to a widget's worth of each domain. */
+  private async inProgress(
+    userId: string,
+    enabled: ReadonlySet<string>,
+  ): Promise<HomeScreenWidgetInProgressDto[]> {
+    const latest = {
+      orderBy: { updatedAt: "desc" as const },
+      take: FEED_LENGTH,
+    };
+    const [games, books, podcasts] = await Promise.all([
+      enabled.has(Domain.GAMES)
+        ? this.prisma.gameEntry.findMany({
+            where: { userId, status: "PLAYING" },
+            ...latest,
+            include: { gameItem: ENTRY_ITEM },
+          })
+        : [],
+      enabled.has(Domain.BOOKS)
+        ? this.prisma.bookEntry.findMany({
+            where: { userId, status: "READING" },
+            ...latest,
+            include: { bookItem: ENTRY_ITEM },
+          })
+        : [],
+      enabled.has(Domain.PODCASTS) ? this.podcasts.listToListen(userId) : [],
+    ]);
+
+    return [
+      ...games.map((entry) => ({
+        domain: "GAMES" as const,
+        ...gameWork(entry.gameItem),
+        count: entry.playtimeMinutes,
+        pageCount: null,
+        latestEpisodeTitle: null,
+      })),
+      ...books.map((entry) => ({
+        domain: "BOOKS" as const,
+        ...bookWork(entry.bookItem),
+        count: entry.currentPage,
+        pageCount: entry.referencePageCount ?? entry.bookItem.pageCount,
+        latestEpisodeTitle: null,
+      })),
+      ...podcasts.slice(0, FEED_LENGTH).map((entry) => ({
+        domain: "PODCASTS" as const,
+        title: entry.podcast.title,
+        coverUrl: entry.podcast.coverUrl,
+        path: workPath({
+          domain: "PODCASTS",
+          sourceId: entry.podcast.sourceId,
+        }),
+        count: entry.episodesToListen,
+        pageCount: null,
+        latestEpisodeTitle: entry.latestEpisodeTitle,
+      })),
+    ];
   }
 
   /** The latest works added to the library, every domain together. */

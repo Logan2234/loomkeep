@@ -75,6 +75,22 @@ export interface HomeScreenWidgetProgressionDto {
   activeDays: string[];
 }
 
+export type HomeScreenWidgetInProgressDomain = "GAMES" | "BOOKS" | "PODCASTS";
+
+/** A game being played, a book being read or a show with episodes waiting, for « En cours ». */
+export interface HomeScreenWidgetInProgressDto {
+  domain: HomeScreenWidgetInProgressDomain;
+  title: string;
+  coverUrl: string | null;
+  path: string;
+  /** Minutes played, current page, or episodes waiting. */
+  count: number;
+  /** A book's length in pages, when known. */
+  pageCount: number | null;
+  /** A podcast's latest episode waiting. */
+  latestEpisodeTitle: string | null;
+}
+
 /** Something just added to the library, for « Recherche ». */
 export interface HomeScreenWidgetAddedDto {
   kind: "SERIES" | "MOVIE" | "ANIME" | "GAME" | "BOOK" | "ALBUM";
@@ -92,6 +108,7 @@ export const HOME_SCREEN_WIDGET_PARTS = [
   "timer",
   "progression",
   "added",
+  "inProgress",
   // Not a widget's own part: « Sorties » asks for it beside "releases" once
   // it can draw an album. An older APK would show one as an episode.
   "albumReleases",
@@ -114,6 +131,8 @@ export interface HomeScreenWidgetFeedDto {
   progression: HomeScreenWidgetProgressionDto | null;
   /** Most recent first, across every domain. */
   added: HomeScreenWidgetAddedDto[];
+  /** Every domain's own, the last touched first: the widget shows the one it was set to. */
+  inProgress: HomeScreenWidgetInProgressDto[];
 }
 
 /** Starts the session timer from « Chrono ». */

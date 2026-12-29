@@ -36,6 +36,7 @@ function releasesFor(
     {} as never,
     {} as never,
     { getCalendar: vi.fn().mockResolvedValue([album]) } as never,
+    {} as never,
   );
   return service.feed("u1", new Set(parts)).then((feed) => feed.releases);
 }

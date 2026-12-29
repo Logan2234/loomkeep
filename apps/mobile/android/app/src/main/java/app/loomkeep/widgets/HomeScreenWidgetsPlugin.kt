@@ -21,6 +21,7 @@ object HomeScreenWidgets {
      */
     private val PARTS = mapOf(
         ToWatchWidget::class.java to listOf("toWatch"),
+        InProgressWidget::class.java to listOf("inProgress"),
         ReleasesWidget::class.java to listOf("releases", "albumReleases"),
         ChronoWidget::class.java to listOf("timer"),
         StreakWidget::class.java to listOf("progression"),
@@ -35,6 +36,7 @@ object HomeScreenWidgets {
 
     suspend fun updateAll(context: Context) {
         ToWatchWidget().updateAll(context)
+        InProgressWidget().updateAll(context)
         ReleasesWidget().updateAll(context)
         ChronoWidget().updateAll(context)
         StreakWidget().updateAll(context)
@@ -42,6 +44,7 @@ object HomeScreenWidgets {
     }
 
     fun forReceiver(receiverClass: String): GlanceAppWidget = when (receiverClass) {
+        InProgressWidgetReceiver::class.java.name -> InProgressWidget()
         ReleasesWidgetReceiver::class.java.name -> ReleasesWidget()
         ChronoWidgetReceiver::class.java.name -> ChronoWidget()
         StreakWidgetReceiver::class.java.name -> StreakWidget()

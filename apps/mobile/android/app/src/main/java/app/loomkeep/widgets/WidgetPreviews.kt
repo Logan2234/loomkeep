@@ -19,6 +19,15 @@ object WidgetSamples {
         WidgetShow("sample-6", "Andor", null, "/app", "", 2, 9, 8, 12),
     )
 
+    val inProgress = listOf(
+        WidgetWork("GAMES", "Hades II", null, "/app", 750),
+        WidgetWork("BOOKS", "Dune", null, "/app", 212, pageCount = 600),
+        WidgetWork("PODCASTS", "Radiolab", null, "/app", 3),
+        WidgetWork("GAMES", "Balatro", null, "/app", 1230),
+        WidgetWork("BOOKS", "La Horde du Contrevent", null, "/app", 540, pageCount = 700),
+        WidgetWork("PODCASTS", "Transfert", null, "/app", 1),
+    )
+
     fun chrono(): WidgetFeed {
         val hoursAgo = { hours: Int -> System.currentTimeMillis() - hours * 3_600_000L }
         return WidgetFeed(
@@ -91,6 +100,7 @@ object WidgetPreviews {
         val manager = GlanceAppWidgetManager(context)
         val results = listOf(
             manager.setWidgetPreviews(ToWatchWidgetReceiver::class),
+            manager.setWidgetPreviews(InProgressWidgetReceiver::class),
             manager.setWidgetPreviews(ReleasesWidgetReceiver::class),
             manager.setWidgetPreviews(ChronoWidgetReceiver::class),
             manager.setWidgetPreviews(StreakWidgetReceiver::class),

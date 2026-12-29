@@ -3,6 +3,7 @@ import { NextEpisodeResponseDto } from "../../media/dto/next-episode-response.dt
 import type {
   HomeScreenWidgetAddedDto,
   HomeScreenWidgetFeedDto,
+  HomeScreenWidgetInProgressDto,
   HomeScreenWidgetProgressionDto,
   HomeScreenWidgetReleaseDto,
   HomeScreenWidgetSessionDto,
@@ -75,6 +76,16 @@ export class HomeScreenWidgetAddedResponseDto implements HomeScreenWidgetAddedDt
   addedAt!: string;
 }
 
+export class HomeScreenWidgetInProgressResponseDto implements HomeScreenWidgetInProgressDto {
+  domain!: "GAMES" | "BOOKS" | "PODCASTS";
+  title!: string;
+  coverUrl!: string | null;
+  path!: string;
+  count!: number;
+  pageCount!: number | null;
+  latestEpisodeTitle!: string | null;
+}
+
 export class HomeScreenWidgetFeedResponseDto implements HomeScreenWidgetFeedDto {
   enabledDomains!: string[];
   toWatch!: HomeScreenWidgetShowResponseDto[];
@@ -84,4 +95,5 @@ export class HomeScreenWidgetFeedResponseDto implements HomeScreenWidgetFeedDto 
   weekMinutes!: number;
   progression!: HomeScreenWidgetProgressionResponseDto | null;
   added!: HomeScreenWidgetAddedResponseDto[];
+  inProgress!: HomeScreenWidgetInProgressResponseDto[];
 }

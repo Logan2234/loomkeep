@@ -70,6 +70,18 @@ data class WidgetProgression(
 /** Something just added to the library, for « Recherche ». */
 data class WidgetAdded(val kind: String, val title: String, val coverUrl: String?, val path: String)
 
+/** A game, a book or a podcast under way, for « En cours ». */
+data class WidgetWork(
+    val domain: String,
+    val title: String,
+    val coverUrl: String?,
+    val path: String,
+    /** Minutes played, current page, or episodes waiting. */
+    val count: Int,
+    val pageCount: Int? = null,
+    val latestEpisodeTitle: String? = null,
+)
+
 // Every part but the first two is optional: an instance older than the app
 // doesn't send them, and a part no placed widget reads comes back empty.
 data class WidgetFeed(
@@ -80,6 +92,7 @@ data class WidgetFeed(
     val weekMinutes: Int = 0,
     val progression: WidgetProgression? = null,
     val added: List<WidgetAdded> = emptyList(),
+    val inProgress: List<WidgetWork> = emptyList(),
     /** Null from an instance older than the app, which doesn't say. */
     val enabledDomains: Set<String>? = null,
 ) {
@@ -160,6 +173,17 @@ data class WidgetFeed(
                         title = added.getString("title"),
                         coverUrl = added.optStringOrNull("coverUrl"),
                         path = added.getString("path"),
+                    )
+                },
+                inProgress = root.optJSONArray("inProgress")?.objects().orEmpty().map { work ->
+                    WidgetWork(
+                        domain = work.getString("domain"),
+                        title = work.getString("title"),
+                        coverUrl = work.optStringOrNull("coverUrl"),
+                        path = work.getString("path"),
+                        count = work.getInt("count"),
+                        pageCount = work.optIntOrNull("pageCount"),
+                        latestEpisodeTitle = work.optStringOrNull("latestEpisodeTitle"),
                     )
                 },
             )

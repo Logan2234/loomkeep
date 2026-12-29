@@ -103,7 +103,8 @@ object WidgetRepository {
                     feed.releases.map(WidgetRelease::coverUrl) +
                     feed.timer?.coverUrl +
                     feed.sessions.map(WidgetSession::coverUrl) +
-                    feed.added.map(WidgetAdded::coverUrl),
+                    feed.added.map(WidgetAdded::coverUrl) +
+                    feed.inProgress.map(WidgetWork::coverUrl),
             )
         } else {
             emptyMap()
