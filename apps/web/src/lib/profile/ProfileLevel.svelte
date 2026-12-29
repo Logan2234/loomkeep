@@ -83,13 +83,11 @@
 {#snippet link(icon: "trophy" | "stats" | "crown", label: string)}
   <Icon name={icon} class="h-4.5 w-4.5" />
   {label}
-  <Icon
-    name="chevron-right"
-    class="chevron text-dim ml-auto h-4 w-4 max-md:hidden" />
+  <Icon name="chevron-right" class="chevron text-dim ml-auto h-4 w-4" />
 {/snippet}
 
 <section
-  class="bg-surface rounded-[20px] px-5 py-5.5 md:px-7.5 md:py-6.5"
+  class="bg-surface @container rounded-[20px] px-5 py-5.5 md:px-7.5 md:py-6.5"
   aria-label={m.common_level()}>
   <div class="flex flex-wrap items-baseline gap-x-4.5 gap-y-1">
     <h2
@@ -127,11 +125,12 @@
     <div
       class="{hasMedals
         ? 'mt-6'
-        : 'mt-4'} flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+        : 'mt-4'} flex flex-col gap-5 @min-[36rem]:flex-row @min-[36rem]:items-center @min-[36rem]:justify-between">
       {#if hasMedals}
-        <ul class="flex justify-around gap-2 md:justify-start md:gap-5">
+        <ul
+          class="flex min-w-0 flex-1 justify-around gap-2 md:gap-5 @min-[36rem]:justify-start">
           {#each profile.equippedBadges as badge (badge.key)}
-            <li>
+            <li class="slot">
               <Tooltip text={achievementDescription(badge)} placement="bottom">
                 <span class="place font-semibold">
                   <span class="grid" use:tilt={{ maxDeg: 18, scale: 1.08 }}>
@@ -148,7 +147,7 @@
           {/each}
           {#if waiting}
             {#each { length: free } as _, i (i)}
-              <li class="place" aria-hidden="true">
+              <li class="slot place" aria-hidden="true">
                 <span
                   class="skeleton rounded-full"
                   style:width={`${medalSize}px`}
@@ -157,7 +156,7 @@
             {/each}
           {/if}
           {#each suggested as entry (entry.key)}
-            <li>
+            <li class="slot">
               <button
                 type="button"
                 class="place free text-dim"
@@ -185,9 +184,9 @@
       {/if}
       {#if selfManage}
         <nav
-          class="text-soft -mx-2 flex shrink-0 justify-between text-[0.9375rem] font-semibold {hasMedals
-            ? 'md:w-44 md:flex-col'
-            : 'in-line md:justify-start md:gap-2'}"
+          class="text-soft -mx-2 flex shrink-0 flex-col text-[0.9375rem] font-semibold {hasMedals
+            ? '@min-[36rem]:w-44'
+            : 'in-line md:flex-row md:gap-2'}"
           aria-label={m.common_level()}>
           <a href="/app/achievements" class="way">
             {@render link("trophy", m.gamification_page_title())}
@@ -211,21 +210,36 @@
 {/if}
 
 <style>
+  .slot {
+    flex: 1;
+    min-width: 0;
+    max-width: 6rem;
+  }
+
   .place {
     display: flex;
-    width: 6rem;
+    width: 100%;
     flex-direction: column;
     align-items: center;
     gap: 0.5rem;
     font-size: var(--text-sm);
     line-height: 1.25;
     text-align: center;
+    hyphens: auto;
+    overflow-wrap: anywhere;
   }
 
   @media (min-width: 768px) {
+    .slot {
+      max-width: 8rem;
+    }
+
     .place {
-      width: 8rem;
       font-size: 1rem;
+    }
+
+    .in-line :global(.chevron) {
+      display: none;
     }
   }
 
@@ -252,10 +266,6 @@
     transition:
       background-color 150ms ease-out,
       color 150ms ease-out;
-  }
-
-  .in-line :global(.chevron) {
-    display: none;
   }
 
   @media (hover: hover) {
