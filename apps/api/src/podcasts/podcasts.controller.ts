@@ -192,6 +192,24 @@ export class PodcastsController {
     return this.episodes.listenThrough(user.sub, episodeId);
   }
 
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Put("episodes/:episodeId/favorite")
+  async addFavoriteEpisode(
+    @CurrentUser() user: JwtPayload,
+    @Param("episodeId") episodeId: string,
+  ): Promise<void> {
+    await this.episodes.setFavorite(user.sub, episodeId, true);
+  }
+
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete("episodes/:episodeId/favorite")
+  async removeFavoriteEpisode(
+    @CurrentUser() user: JwtPayload,
+    @Param("episodeId") episodeId: string,
+  ): Promise<void> {
+    await this.episodes.setFavorite(user.sub, episodeId, false);
+  }
+
   @Get(":source/:sourceId/episodes")
   @ApiOkResponse({ type: PodcastEpisodesResponseDto })
   listEpisodes(
@@ -208,6 +226,7 @@ export class PodcastsController {
         page: parsePageQuery(query.page, query.limit, DEFAULT_PAGE_SIZE),
         order: query.order ?? "desc",
         unheard: query.unheard === "true",
+        favorite: query.favorite === "true",
       },
     );
   }

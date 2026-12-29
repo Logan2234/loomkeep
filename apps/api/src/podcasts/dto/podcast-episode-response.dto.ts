@@ -24,6 +24,9 @@ export class PodcastEpisodeResponseDto {
   /** How many times the current user listened to it. */
   listenCount!: number;
 
+  /** Starred by the current user, in a show they track. */
+  favorite!: boolean;
+
   /** Their last listen (ISO); null when never, or when its date isn't known. */
   lastListenedAt!: string | null;
 }

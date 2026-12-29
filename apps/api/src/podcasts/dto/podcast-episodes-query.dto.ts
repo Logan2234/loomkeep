@@ -19,4 +19,9 @@ export class PodcastEpisodesQueryDto {
   @IsOptional()
   @IsIn(["true", "false"])
   unheard?: "true" | "false";
+
+  /** `true`: only the ones the current user starred. */
+  @IsOptional()
+  @IsIn(["true", "false"])
+  favorite?: "true" | "false";
 }

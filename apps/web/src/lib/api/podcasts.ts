@@ -72,16 +72,31 @@ const EPISODES_PER_PAGE = 20;
 export const listPodcastEpisodes = (
   source: string,
   sourceId: string,
-  filters: { order: "asc" | "desc"; unheard: boolean; page: number },
+  filters: {
+    order: "asc" | "desc";
+    unheard: boolean;
+    favorite: boolean;
+    page: number;
+  },
 ) =>
   typedRequest("/podcasts/{source}/{sourceId}/episodes", {
     params: { source: source.toLowerCase(), sourceId },
     query: {
       order: filters.order,
       unheard: filters.unheard ? "true" : undefined,
+      favorite: filters.favorite ? "true" : undefined,
       page: String(filters.page),
       limit: String(EPISODES_PER_PAGE),
     },
+  });
+
+export const setPodcastFavoriteEpisode = (
+  episodeId: string,
+  favorite: boolean,
+) =>
+  typedRequest("/podcasts/episodes/{episodeId}/favorite", {
+    method: favorite ? "PUT" : "DELETE",
+    params: { episodeId },
   });
 
 export const batchEpisodeListens = (body: EpisodeListensBatchDto) =>

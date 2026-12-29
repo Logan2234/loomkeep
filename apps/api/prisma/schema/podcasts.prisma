@@ -85,6 +85,7 @@ model PodcastEpisode {
 
   podcastItem PodcastItem     @relation(fields: [podcastItemId], references: [id], onDelete: Cascade)
   listens     PodcastListen[]
+  favorites   PodcastFavoriteEpisode[]
 
   @@unique([podcastItemId, guid])
   @@index([podcastItemId, publishedAt])
@@ -103,6 +104,20 @@ model PodcastListen {
   episode PodcastEpisode @relation(fields: [episodeId], references: [id], onDelete: Restrict)
 
   @@index([userId, episodeId])
+  @@index([episodeId])
+}
+
+// An episode starred in a show of the library, as MusicFavoriteTrack: private.
+model PodcastFavoriteEpisode {
+  podcastEntryId String
+  episodeId      String
+  createdAt      DateTime @default(now())
+
+  podcastEntry PodcastEntry   @relation(fields: [podcastEntryId], references: [id], onDelete: Cascade)
+  // Keeps its episode from being deleted, like a listen.
+  episode      PodcastEpisode @relation(fields: [episodeId], references: [id], onDelete: Restrict)
+
+  @@id([podcastEntryId, episodeId])
   @@index([episodeId])
 }
 
@@ -126,6 +141,7 @@ model PodcastEntry {
   // Keeps its work from being deleted: a cache purge never takes a library
   // with it (docs/adr/0003-data-model.md).
   podcastItem PodcastItem @relation(fields: [podcastItemId], references: [id], onDelete: Restrict)
+  favoriteEpisodes PodcastFavoriteEpisode[]
 
   @@unique([userId, podcastItemId])
   // "Who tracks this work" (see MediaEntry).

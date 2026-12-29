@@ -2,22 +2,26 @@ import type { Prisma } from "@prisma/client";
 import type { PodcastEpisodeResponseDto } from "./dto/podcast-episode-response.dto";
 import type { ProviderPodcastEpisode } from "./providers/podcast-provider.types";
 
-/** A member's own listens of an episode, the latest first. */
-export const listensOf = (userId: string) =>
+/** What a member did with an episode: their listens, the latest first, and their star. */
+export const activityOf = (userId: string) =>
   ({
     listens: {
       where: { userId },
       orderBy: { listenedAt: { sort: "desc", nulls: "last" } },
       select: { listenedAt: true },
     },
+    favorites: {
+      where: { podcastEntry: { userId } },
+      select: { episodeId: true },
+    },
   }) satisfies Prisma.PodcastEpisodeInclude;
 
-export type EpisodeWithListens = Prisma.PodcastEpisodeGetPayload<{
-  include: ReturnType<typeof listensOf>;
+export type EpisodeWithActivity = Prisma.PodcastEpisodeGetPayload<{
+  include: ReturnType<typeof activityOf>;
 }>;
 
 export function toEpisodeDto(
-  episode: EpisodeWithListens,
+  episode: EpisodeWithActivity,
 ): PodcastEpisodeResponseDto {
   return {
     id: episode.id,
@@ -30,6 +34,7 @@ export function toEpisodeDto(
     overview: episode.overview,
     url: episode.url,
     listenCount: episode.listens.length,
+    favorite: episode.favorites.length > 0,
     lastListenedAt: episode.listens[0]?.listenedAt?.toISOString() ?? null,
   };
 }
@@ -45,6 +50,7 @@ export function toPreviewEpisodeDto({
     id: guid,
     publishedAt: publishedAt.toISOString(),
     listenCount: 0,
+    favorite: false,
     lastListenedAt: null,
   };
 }

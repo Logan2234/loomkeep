@@ -73,6 +73,12 @@ export class DataExportPodcastEntryResponseDto implements DataExportPodcastEntry
   favorite!: boolean;
 
   /**
+   * Titles of the episodes starred in the show.
+   * @example ["The Wubi Effect"]
+   */
+  favoriteEpisodes!: string[];
+
+  /**
    * When it was started.
    * @example "2026-08-02T20:15:00.000Z"
    */

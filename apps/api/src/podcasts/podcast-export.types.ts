@@ -15,6 +15,7 @@ export interface DataExportPodcastEntry {
   rating: number | null;
   notes: string | null;
   favorite: boolean;
+  favoriteEpisodes: string[];
   startedAt: string | null;
   finishedAt: string | null;
   createdAt: string;
