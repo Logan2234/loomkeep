@@ -47,7 +47,7 @@ started is not reconstructed.
 - An import still running no longer shows as failed on the admin's account page
   and import figures.
 - On a small phone, the profile's medals, links and library title no longer run
-  off the screen or over each other; nor do the links on a tablet.
+  off the screen or over each other; nor do its links and library on a tablet.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 
