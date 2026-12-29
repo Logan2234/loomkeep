@@ -3,7 +3,7 @@
   import { formatRating } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import Modal from "#lib/ui/Modal.svelte";
-  import LiftTile from "#lib/work/LiftTile.svelte";
+  import CoverTile from "#lib/work/CoverTile.svelte";
 
   let {
     title,
@@ -48,7 +48,7 @@
   {:else if loading}
     <div class="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-5">
       {#each { length: 5 } as _, i (i)}
-        <div class="skeleton aspect-2/3 rounded-[11px]"></div>
+        <div class="skeleton aspect-2/3 rounded-xl"></div>
       {/each}
     </div>
   {:else if works.length === 0}
@@ -65,7 +65,7 @@
               </span>
             {/if}
           {/snippet}
-          <LiftTile
+          <CoverTile
             href={work.href}
             title={work.title}
             imageUrl={work.imageUrl}

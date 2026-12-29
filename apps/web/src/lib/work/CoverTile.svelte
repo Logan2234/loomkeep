@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import CoverFrame from "./CoverFrame.svelte";
   import Poster from "./Poster.svelte";
 
-  // A poster of a modal's grid, which rises under the pointer when it leads
-  // somewhere.
+  // A cover of a modal's grid, which lights up and comes closer under the
+  // pointer when it leads somewhere.
   let {
     href,
     title,
@@ -17,7 +18,7 @@
     title: string;
     imageUrl: string | null;
     square?: boolean;
-    /** Positioned over the poster, and rising with it. */
+    /** Positioned over the cover, without moving with it. */
     overlay?: Snippet;
     /** Under the title. */
     meta?: Snippet;
@@ -27,16 +28,11 @@
 <svelte:element
   this={href ? "a" : "div"}
   {href}
-  class={["block", href && "group"]}>
-  <span
-    class="relative block transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none">
-    <Poster
-      src={imageUrl}
-      {title}
-      alt=""
-      caption={false}
-      {square}
-      class="rounded-[11px]" />
+  class={["isolate block", href && "group"]}>
+  <span class="relative block">
+    <CoverFrame src={imageUrl} class="rounded-xl">
+      <Poster src={imageUrl} {title} alt="" caption={false} {square} />
+    </CoverFrame>
     {@render overlay?.()}
   </span>
   <span class="mt-1.5 line-clamp-2 text-sm leading-tight font-semibold">

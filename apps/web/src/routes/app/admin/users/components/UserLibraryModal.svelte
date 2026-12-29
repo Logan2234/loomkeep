@@ -5,7 +5,7 @@
   import Banner from "#lib/ui/Banner.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
-  import LiftTile from "#lib/work/LiftTile.svelte";
+  import CoverTile from "#lib/work/CoverTile.svelte";
   import {
     BOOK_STATUS_LABELS,
     GAME_STATUS_LABELS,
@@ -73,7 +73,7 @@
       class="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-5"
       aria-label={m.common_loading()}>
       {#each { length: 5 } as _, i (i)}
-        <div class="skeleton aspect-2/3 rounded-[11px]"></div>
+        <div class="skeleton aspect-2/3 rounded-xl"></div>
       {/each}
     </div>
   {:else if query.error}
@@ -101,7 +101,7 @@
               })}
             </span>
           {/snippet}
-          <LiftTile
+          <CoverTile
             href={entry.href}
             title={entry.title}
             imageUrl={entry.imageUrl}

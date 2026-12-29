@@ -42,8 +42,10 @@ started is not reconstructed.
 
 ### Changed
 
-- Admin: an account's library opens as a grid of posters, which rise on hover,
-  and the links of its account page underline smoothly.
+- Admin: an account's library opens as a grid of posters, and the links of its
+  account page underline smoothly.
+- The posters of the statistics lists glow and come closer on hover, like
+  everywhere else.
 
 ### Fixed
 

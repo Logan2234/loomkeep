@@ -41,7 +41,7 @@ describe("posterOfLink", () => {
     expect(posterOfLink(root.querySelector("a")!)?.id).toBe("p");
   });
 
-  it("finds a poster beside the link, the way PosterCard lays them out", () => {
+  it("finds a poster beside the link, the way WorkTile lays them out", () => {
     const root = html(
       `<div><a href="/x"></a><div data-work-poster id="p"></div></div>`,
     );
