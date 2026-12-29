@@ -1,6 +1,6 @@
 import { m } from "#lib/paraglide/messages.js";
 
-// TMDB's and IGDB's genres, by the English name the catalogue stores. IGDB has
+// TMDB's and IGDB's genres and Apple's podcast categories, by the English name the catalogue stores. IGDB has
 // no other language, and TMDB leaves some in English whatever the language.
 const LABELS: Record<string, () => string> = {
   Action: m.work_genre_action,
@@ -44,6 +44,21 @@ const LABELS: Record<string, () => string> = {
   Indie: m.work_genre_indie,
   "Visual Novel": m.work_genre_visual_novel,
   "Card & Board Game": m.work_genre_card_board,
+  Arts: m.work_genre_arts,
+  Business: m.work_genre_business,
+  Education: m.work_genre_education,
+  Fiction: m.work_genre_fiction,
+  Government: m.work_genre_government,
+  "Health & Fitness": m.work_genre_health_fitness,
+  "Kids & Family": m.work_genre_kids_family,
+  Leisure: m.work_genre_leisure,
+  "Religion & Spirituality": m.work_genre_religion,
+  Science: m.work_genre_science,
+  "Society & Culture": m.work_genre_society_culture,
+  Sports: m.work_genre_sports,
+  Technology: m.work_genre_technology,
+  "True Crime": m.work_genre_true_crime,
+  "TV & Film": m.work_genre_tv_film,
 };
 
 /** A genre in the reader's language, or as the source names it. */

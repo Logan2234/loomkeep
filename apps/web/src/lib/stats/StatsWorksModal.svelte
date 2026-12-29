@@ -64,7 +64,7 @@
                 title={work.title}
                 alt=""
                 caption={false}
-                square={work.domain === "MUSIC"}
+                square={work.domain === "MUSIC" || work.domain === "PODCASTS"}
                 class="rounded-[11px] transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
               {#if work.rating !== null}
                 <span

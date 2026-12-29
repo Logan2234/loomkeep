@@ -1,8 +1,16 @@
-import type { StatsDomain, StatsWindow } from "@loomkeep/shared/contracts";
+import type {
+  StatsDomain,
+  StatsWindow,
+  WatchStaleness,
+} from "@loomkeep/shared/contracts";
 import type { ActivityDayResponseDto } from "./dto/activity-day-response.dto";
 import type { BookStatsResponseDto } from "./dto/book-stats-response.dto";
 import type { GameStatsResponseDto } from "./dto/game-stats-response.dto";
 import type { MusicStatsResponseDto } from "./dto/music-stats-response.dto";
+import type {
+  PodcastStatsResponseDto,
+  PodcastTemporalResponseDto,
+} from "./dto/podcast-stats-response.dto";
 import type { SocialStatsResponseDto } from "./dto/social-stats-response.dto";
 import type { StatsOverviewResponseDto } from "./dto/stats-overview-response.dto";
 import type { VideoStatsResponseDto } from "./dto/video-stats-response.dto";
@@ -46,6 +54,11 @@ export type BookAdvanced = Pick<
 export type MusicAdvanced = Pick<
   MusicStatsResponseDto,
   "topArtists" | "releaseTypeSplit" | "mostRelistened" | "relistenShare"
+>;
+
+export type PodcastAdvanced = Pick<
+  PodcastStatsResponseDto,
+  "topGenres" | "topAuthors" | "releaseListening" | "pausedCount" | "ghostCount"
 >;
 
 /** What the core already loaded, so ee/ doesn't query it a second time. */
@@ -118,6 +131,14 @@ export interface AdvancedStatsSource {
   games(userId: string, input: GameInput): Promise<GameAdvanced | null>;
   books(input: BookInput): BookAdvanced | null;
   music(input: MusicInput): MusicAdvanced | null;
+  podcasts(
+    userId: string,
+    dormant: WatchStaleness[],
+  ): Promise<PodcastAdvanced | null>;
+  podcastTemporal(
+    userId: string,
+    period: StatsWindow,
+  ): Promise<PodcastTemporalResponseDto | null>;
   videoTemporal(
     userId: string,
     period: StatsWindow,
@@ -171,10 +192,24 @@ export const EMPTY_MUSIC_ADVANCED: MusicAdvanced = {
   relistenShare: 0,
 };
 
+export const EMPTY_PODCAST_ADVANCED: PodcastAdvanced = {
+  topGenres: [],
+  topAuthors: [],
+  releaseListening: null,
+  pausedCount: 0,
+  ghostCount: 0,
+};
+
+export function emptyPodcastTemporal(): PodcastTemporalResponseDto {
+  return {
+    byWeekday: computeWeekdayCounts([], "UTC"),
+    byHour: computeHourCounts([], "UTC"),
+  };
+}
+
 export function emptyVideoTemporal(): VideoTemporalResponseDto {
   return {
-    byWeekday: computeWeekdayCounts([]),
-    byHour: computeHourCounts([]),
+    ...emptyPodcastTemporal(),
     monthlyMinutes: [],
     yearlyMinutes: [],
     mostActiveYear: null,

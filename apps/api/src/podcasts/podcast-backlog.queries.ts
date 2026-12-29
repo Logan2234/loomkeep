@@ -45,6 +45,29 @@ export async function episodesToListen(
   );
 }
 
+/**
+ * The shows with episodes waiting, and when the member last listened to each:
+ * null when no listen of theirs has a date.
+ */
+export function lastListensOfWaitingShows(
+  prisma: PrismaService,
+  userId: string,
+): Promise<{ itemId: string; lastListenedAt: Date | null }[]> {
+  return prisma.$queryRaw`
+    SELECT waiting."itemId", MAX(listen."listenedAt") AS "lastListenedAt"
+    FROM (
+      SELECT DISTINCT entry."podcastItemId" AS "itemId"
+      ${WAITING_EPISODES}
+      AND entry."userId" = ${userId}
+    ) waiting
+    LEFT JOIN "PodcastEpisode" episode
+      ON episode."podcastItemId" = waiting."itemId"
+    LEFT JOIN "PodcastListen" listen
+      ON listen."episodeId" = episode."id" AND listen."userId" = ${userId}
+    GROUP BY waiting."itemId"
+  `;
+}
+
 interface WaitingShow extends Row {
   latestTitle: string;
   latestDurationSec: number | null;

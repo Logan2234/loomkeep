@@ -118,6 +118,12 @@ describe("Podcast statistics (e2e)", () => {
         { title: "Radiolab", durationMin: 240, episodes: 4 },
         { title: "Untimed", durationMin: 0, episodes: 1 },
       ],
+      topGenres: [],
+      topAuthors: [],
+      // Three episodes only have all their listens dated.
+      releaseListening: null,
+      pausedCount: 0,
+      ghostCount: 2,
     });
   });
 
@@ -173,5 +179,85 @@ describe("Podcast statistics (e2e)", () => {
         },
       ],
     });
+  });
+
+  it("ranks genres and studios, and tells how soon and since when one listens", async () => {
+    const DAY = 86_400_000;
+    const ago = (days: number) => new Date(Date.now() - days * DAY);
+    await prisma.user.update({
+      where: { id: userId },
+      data: { timezone: "Asia/Tokyo" },
+    });
+    await prisma.podcastItem.create({
+      data: {
+        canonicalSource: "PODCAST_INDEX",
+        title: "Fresh",
+        author: "WNYC",
+        genres: ["Society", "Culture", "Personal"],
+        externalIds: {
+          create: { source: "PODCAST_INDEX", externalId: "stats-fresh" },
+        },
+        entries: {
+          create: { userId, status: "LISTENING", startedAt: ago(100) },
+        },
+        episodes: {
+          create: [
+            // Heard one, two, three, ten and twenty days after its release.
+            ...[1, 2, 3, 10, 20].map((delay, i) => ({
+              guid: `${delay}`,
+              title: `After ${delay}`,
+              publishedAt: ago(90 - i),
+              durationSec: HOUR_SEC,
+              listens: { create: { userId, listenedAt: ago(90 - i - delay) } },
+            })),
+            // From before the show was followed, a trailer, and one waiting.
+            {
+              guid: "old",
+              title: "Old",
+              publishedAt: ago(400),
+              durationSec: HOUR_SEC,
+              listens: { create: { userId, listenedAt: ago(80) } },
+            },
+            {
+              guid: "trailer",
+              title: "Trailer",
+              type: "TRAILER" as const,
+              publishedAt: ago(90),
+              listens: { create: { userId, listenedAt: ago(80) } },
+            },
+            { guid: "new", title: "New", publishedAt: ago(1) },
+          ],
+        },
+      },
+    });
+
+    const stats = await get("podcasts");
+    expect(stats.topGenres).toEqual([
+      { label: "Society & Culture", durationMin: 360, episodes: 7 },
+    ]);
+    expect(stats.topAuthors).toEqual([
+      { label: "WNYC", durationMin: 360, episodes: 7 },
+    ]);
+    // With the three episodes above, heard months later: half within 15 days.
+    expect(stats.releaseListening.medianHours).toBeCloseTo(15 * 24, 1);
+    expect(stats.releaseListening.withinWeekShare).toBe(3 / 8);
+    expect(stats).toMatchObject({ pausedCount: 1, ghostCount: 2 });
+
+    expect(await get("podcasts/shows?kind=PAUSED")).toEqual([
+      expect.objectContaining({
+        domain: "PODCASTS",
+        title: "Fresh",
+        href: "/app/podcasts/stats-fresh",
+      }),
+    ]);
+    expect(
+      (await get("podcasts/shows?kind=GHOST")).map(
+        (show: { title: string }) => show.title,
+      ),
+    ).toEqual(["Radiolab", "Untimed"]);
+
+    // 23:59 in UTC is 8:59 the next day in Tokyo.
+    const { byHour } = await get("podcasts/temporal");
+    expect(byHour[8].count).toBeGreaterThanOrEqual(1);
   });
 });

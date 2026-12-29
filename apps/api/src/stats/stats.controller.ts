@@ -23,7 +23,10 @@ import { ActivityDayResponseDto } from "./dto/activity-day-response.dto";
 import { BookStatsResponseDto } from "./dto/book-stats-response.dto";
 import { GameStatsResponseDto } from "./dto/game-stats-response.dto";
 import { MusicStatsResponseDto } from "./dto/music-stats-response.dto";
-import { PodcastStatsResponseDto } from "./dto/podcast-stats-response.dto";
+import {
+  PodcastStatsResponseDto,
+  PodcastTemporalResponseDto,
+} from "./dto/podcast-stats-response.dto";
 import { SocialStatsResponseDto } from "./dto/social-stats-response.dto";
 import { StatsOverviewResponseDto } from "./dto/stats-overview-response.dto";
 import { StatsWorkResponseDto } from "./dto/stats-work-response.dto";
@@ -182,7 +185,39 @@ export class StatsController {
     @CurrentUser() user: JwtPayload,
   ): Promise<PodcastStatsResponseDto> {
     await this.domainGate.assertEnabled(user.sub, Domain.PODCASTS);
-    return this.statsService.getPodcastStats(user.sub);
+    const premium = await this.entitlements.isEffectivelyPremium(user.sub);
+    return this.statsService.getPodcastStats(user.sub, premium);
+  }
+
+  @Get("podcasts/shows")
+  @ApiOkResponse({ type: StatsWorkResponseDto, isArray: true })
+  async getDormantShows(
+    @CurrentUser() user: JwtPayload,
+    @Query("kind") kindParam: string,
+  ): Promise<StatsWorkResponseDto[]> {
+    await this.domainGate.assertEnabled(user.sub, Domain.PODCASTS);
+    const kind = parseEnumParam(
+      kindParam,
+      WATCH_STALENESS,
+      "show kind",
+    ) as WatchStaleness;
+    return this.statsService.getDormantShows(user.sub, kind);
+  }
+
+  @Get("podcasts/temporal")
+  @ApiOkResponse({ type: PodcastTemporalResponseDto })
+  async getPodcastTemporal(
+    @CurrentUser() user: JwtPayload,
+    @Query("period") periodParam = "ALL",
+  ): Promise<PodcastTemporalResponseDto> {
+    await this.domainGate.assertEnabled(user.sub, Domain.PODCASTS);
+    const period = parseEnumParam(
+      periodParam,
+      STATS_WINDOWS,
+      "stats window",
+    ) as StatsWindow;
+    const premium = await this.entitlements.isEffectivelyPremium(user.sub);
+    return this.statsService.getPodcastTemporal(user.sub, period, premium);
   }
 
   @Get("social")

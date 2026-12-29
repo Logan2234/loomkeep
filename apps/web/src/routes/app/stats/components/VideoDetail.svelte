@@ -22,19 +22,18 @@
   import { genreRanking } from "#lib/work/genre-label.js";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import {
-    formatDate,
     formatHours,
     formatMonth,
     formatNumber,
     formatRuntime,
     hoursParts,
   } from "#lib/ui/format.js";
-  import { STATS_WINDOWS } from "@loomkeep/shared/contracts";
   import type { StatsWindow, WatchStaleness } from "@loomkeep/shared/contracts";
   import type { MediaType } from "@loomkeep/shared/enums";
   import type { Snippet } from "svelte";
   import ActivityYear from "./ActivityYear.svelte";
   import Extremes from "./Extremes.svelte";
+  import WhenBlock from "./WhenBlock.svelte";
 
   // What is said of one's films, series and anime.
   let {
@@ -63,29 +62,6 @@
   }));
   const temporal = $derived(temporalQuery.data);
 
-  const PERIODS: Record<StatsWindow, () => string> = {
-    ALL: m.search_tab_all,
-    YEAR: m.common_year,
-    MONTH: m.common_month,
-    WEEK: m.common_week,
-  };
-
-  // Monday first; the API's days start on Sunday.
-  const weekdays = $derived(
-    [1, 2, 3, 4, 5, 6, 0].map((weekday) => ({
-      label: formatDate(new Date(Date.UTC(2026, 7, 30 + weekday)), {
-        weekday: "short",
-        timeZone: "UTC",
-      }),
-      value: temporal?.byWeekday.find((w) => w.weekday === weekday)?.count ?? 0,
-    })),
-  );
-  const hours = $derived(
-    (temporal?.byHour ?? []).map((h) => ({
-      label: m.stats_clock_hour({ hour: h.hour }),
-      value: h.count,
-    })),
-  );
   const months = $derived(
     (temporal?.monthlyMinutes ?? []).map((month) => ({
       label: formatMonth(month.month),
@@ -172,31 +148,7 @@
   {/if}
 
   {#if temporal}
-    <section>
-      <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h2 class="text-xl font-bold">{m.stats_when_you_watch()}</h2>
-        <SegmentedControl
-          class="md:ml-auto"
-          label={m.stats_when_you_watch()}
-          options={STATS_WINDOWS.map((value) => ({
-            value,
-            label: PERIODS[value](),
-          }))}
-          value={period}
-          onChange={(next) => (period = next)} />
-      </div>
-      <div class="grid gap-x-10 gap-y-6 md:grid-cols-[2fr_5fr]">
-        <Columns
-          points={weekdays}
-          label={m.stats_video_weekday()}
-          height={110} />
-        <Columns
-          points={hours}
-          label={m.stats_video_hour()}
-          labelEvery={3}
-          height={110} />
-      </div>
-    </section>
+    <WhenBlock title={m.stats_when_you_watch()} times={temporal} bind:period />
 
     <SideBlock
       title={m.stats_hours_per_month()}

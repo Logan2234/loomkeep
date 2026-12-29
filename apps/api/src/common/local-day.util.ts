@@ -32,6 +32,33 @@ export function localParts(
   }
 }
 
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/**
+ * Reads the local hour and weekday (0=Sunday) of many dates, UTC's for an
+ * invalid zone. One formatter for all of them: building it is what costs.
+ */
+export function localClock(
+  timezone: string,
+): (date: Date) => { hour: number; weekday: number } {
+  const zone = localParts(timezone, new Date()) ? timezone : "UTC";
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    hour: "numeric",
+    hourCycle: "h23",
+    weekday: "short",
+  });
+
+  return (date) => {
+    const parts = format.formatToParts(date);
+    const part = (type: string) => parts.find((p) => p.type === type)!.value;
+    return {
+      hour: Number(part("hour")),
+      weekday: WEEKDAYS.indexOf(part("weekday")),
+    };
+  };
+}
+
 /**
  * Local calendar day ("YYYY-MM-DD") in `timezone`, or null if it's not a
  * valid IANA zone. Used to key daily caps/quotas (see `XpService.award`) by

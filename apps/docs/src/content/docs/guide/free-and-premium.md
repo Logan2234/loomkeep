@@ -48,6 +48,8 @@ The stats page stays free. Premium adds, for each domain:
 - **Books**: longest and shortest book, authors read most, and how many
   authors.
 - **Music**: most listened artists, and albums versus singles and EPs.
+- **Podcasts**: when you listen, favourite genres, studios and authors, how soon
+  you hear an episode after its release, and shows paused or dormant.
 - **Social**, when the instance has it: your reviews, comments, reactions
   and followers over time, and how your ratings compare with everyone
   else's.
