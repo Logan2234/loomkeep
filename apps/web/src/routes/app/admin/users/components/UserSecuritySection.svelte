@@ -63,7 +63,7 @@
 {#snippet revokeAll()}
   <button
     type="button"
-    class="text-danger hover:underline"
+    class="text-danger underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current"
     onclick={() => (showRevokeAllConfirm = true)}>
     {m.admin_user_log_out_all()}
   </button>
