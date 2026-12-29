@@ -3,8 +3,11 @@ package app.loomkeep.widgets
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.datastore.preferences.core.Preferences
+import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -15,9 +18,9 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * A widget's settings (long press › settings, Android 12+): posters or list.
- * Before Android 12 it also opens when the widget is placed, since those
- * releases can't skip it.
+ * A widget's settings (long press › settings, Android 12+): posters or list,
+ * after the domain for « En cours ». That one also opens when it is placed;
+ * so do the others before Android 12, since those releases can't skip it.
  */
 class WidgetStyleActivity : AppCompatActivity() {
     private val scope = MainScope()
@@ -29,30 +32,59 @@ class WidgetStyleActivity : AppCompatActivity() {
         val appWidgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return finish()
 
-        val styles = arrayOf(STYLE_POSTERS, STYLE_LIST)
         scope.launch {
             val glanceId = GlanceAppWidgetManager(this@WidgetStyleActivity).getGlanceIdBy(appWidgetId)
-            val current = getAppWidgetState(this@WidgetStyleActivity, PreferencesGlanceStateDefinition, glanceId)[STYLE_KEY]
+            val current = getAppWidgetState(this@WidgetStyleActivity, PreferencesGlanceStateDefinition, glanceId)
 
-            AlertDialog.Builder(this@WidgetStyleActivity)
-                .setTitle(R.string.widget_style_title)
-                .setSingleChoiceItems(
-                    arrayOf(getString(R.string.widget_style_posters), getString(R.string.widget_style_list)),
-                    styles.indexOf(current ?: STYLE_POSTERS),
-                ) { dialog, which ->
-                    dialog.dismiss()
-                    choose(appWidgetId, styles[which])
-                }
-                .setOnCancelListener { finish() }
-                .show()
+            if (widgetOf(appWidgetId) is ToWatchWidget) {
+                askDomain(current) { domain -> askStyle(current) { style -> save(appWidgetId, style, domain) } }
+            } else {
+                askStyle(current) { style -> save(appWidgetId, style, null) }
+            }
         }
     }
 
-    private fun choose(appWidgetId: Int, style: String) = scope.launch {
+    private fun askDomain(current: Preferences, chosen: (String) -> Unit) {
+        val domains = InProgressDomain.offered(WidgetStore.feed(this))
+        ask(
+            R.string.widget_domain_title,
+            domains.map { getString(it.label) },
+            domains.indexOfFirst { it.name == (current[DOMAIN_KEY] ?: InProgressDomain.MEDIA.name) },
+        ) { chosen(domains[it].name) }
+    }
+
+    private fun askStyle(current: Preferences, chosen: (String) -> Unit) {
+        val styles = listOf(STYLE_POSTERS, STYLE_LIST)
+        ask(
+            R.string.widget_style_title,
+            listOf(getString(R.string.widget_style_posters), getString(R.string.widget_style_list)),
+            styles.indexOf(current[STYLE_KEY] ?: STYLE_POSTERS),
+        ) { chosen(styles[it]) }
+    }
+
+    private fun ask(@StringRes title: Int, choices: List<String>, current: Int, chosen: (Int) -> Unit) {
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setSingleChoiceItems(choices.toTypedArray(), current) { dialog, which ->
+                dialog.dismiss()
+                chosen(which)
+            }
+            .setOnCancelListener { finish() }
+            .show()
+    }
+
+    private fun widgetOf(appWidgetId: Int): GlanceAppWidget {
+        val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider
+        return HomeScreenWidgets.forReceiver(provider?.className.orEmpty())
+    }
+
+    private fun save(appWidgetId: Int, style: String, domain: String?) = scope.launch {
         val glanceId = GlanceAppWidgetManager(this@WidgetStyleActivity).getGlanceIdBy(appWidgetId)
-        updateAppWidgetState(this@WidgetStyleActivity, glanceId) { it[STYLE_KEY] = style }
-        val provider = AppWidgetManager.getInstance(this@WidgetStyleActivity).getAppWidgetInfo(appWidgetId)?.provider
-        HomeScreenWidgets.forReceiver(provider?.className.orEmpty()).update(this@WidgetStyleActivity, glanceId)
+        updateAppWidgetState(this@WidgetStyleActivity, glanceId) {
+            it[STYLE_KEY] = style
+            if (domain != null) it[DOMAIN_KEY] = domain
+        }
+        widgetOf(appWidgetId).update(this@WidgetStyleActivity, glanceId)
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
         finish()
     }

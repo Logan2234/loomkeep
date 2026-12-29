@@ -42,6 +42,7 @@ const REVIEW_TARGETS: Record<ApiV1Domain, WorkTargetType[]> = {
   GAMES: ["GAME"],
   BOOKS: ["BOOK"],
   MUSIC: ["MUSIC"],
+  PODCASTS: ["PODCAST"],
 };
 
 @PublicApi("Lists", "lists")

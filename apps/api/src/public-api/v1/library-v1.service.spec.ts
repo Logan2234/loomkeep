@@ -17,6 +17,13 @@ describe("statusesFor", () => {
     ]);
   });
 
+  it("finds a podcast by its phase", () => {
+    expect(statusesFor("PODCASTS", ["IN_PROGRESS", "DONE"])).toEqual([
+      "LISTENING",
+      "LISTENED",
+    ]);
+  });
+
   it("applies no filter without phases", () => {
     expect(statusesFor("GAMES", undefined)).toBeUndefined();
   });

@@ -29,11 +29,20 @@ export const MAX_EPISODES = 1000;
  */
 const SHOW_MEDIA = new Set(["podcast", "video"]);
 
+/** What the feeds of a language call it: the index matches the tag as written. */
+const FEED_LANGUAGES: Record<string, string> = {
+  en: "en,en-us,en-gb,en-au,en-ca",
+  fr: "fr,fr-fr,fr-ca,fr-be,fr-ch",
+  it: "it,it-it",
+};
+
 /** The largest value of a Postgres integer. */
 const MAX_INT = 2_147_483_647;
 
 /** A feed as Podcast Index sends it: only what is read here. */
 interface PodcastIndexFeed {
+  /** The index's own id for the feed: a show that moves gets another. */
+  id?: number;
   podcastGuid?: string | null;
   title?: string | null;
   /** The feed's address, and the one it had before moving. */
@@ -79,7 +88,8 @@ interface PodcastIndexEpisode {
  * Podcasts, from the Podcast Index API. Free, with a key and secret per
  * instance (PODCASTINDEX_API_KEY, PODCASTINDEX_API_SECRET). Its terms allow
  * storing what it returns, but not proxying it nor crawling it: only a
- * member's search and the shows members track are asked for.
+ * member's search, the shows members track and the starter deck's trending
+ * ones are asked for.
  */
 @Injectable()
 export class PodcastIndexProvider {
@@ -122,8 +132,7 @@ export class PodcastIndexProvider {
     const shows = new Map<string, ProviderPodcastFeeds>();
 
     for (const feed of feeds ?? []) {
-      if (feed.dead || (feed.medium && !SHOW_MEDIA.has(feed.medium))) continue;
-      const summary = toSummary(feed);
+      const summary = isLiveShow(feed) ? toSummary(feed) : null;
       if (!summary) continue;
 
       // The index can hold one show under two feeds.
@@ -137,6 +146,36 @@ export class PodcastIndexProvider {
     }
 
     return [...shows.values()];
+  }
+
+  /**
+   * The feeds trending in a language, best first, by the index's own id: the
+   * ranking doesn't give the show's guid ({@link getShowOfFeed} does).
+   */
+  async trendingFeedIds(lang: string, max: number): Promise<number[]> {
+    const { feeds } = await this.get<{ feeds?: PodcastIndexFeed[] }>(
+      "/podcasts/trending",
+      {
+        max: String(max),
+        lang: FEED_LANGUAGES[lang] ?? lang,
+        // The deck is dealt to every account, minors included.
+        notcat: "Sexuality",
+      },
+    );
+    return (feeds ?? []).flatMap((feed) => feed.id ?? []);
+  }
+
+  /** The show a feed carries, or null when it is dead or no podcast. */
+  async getShowOfFeed(
+    feedId: number,
+  ): Promise<PodcastSummaryResponseDto | null> {
+    const { feed } = await this.get<{ feed?: PodcastIndexFeed | [] }>(
+      "/podcasts/byfeedid",
+      { id: String(feedId) },
+    );
+    return feed && !Array.isArray(feed) && isLiveShow(feed)
+      ? toSummary(feed)
+      : null;
   }
 
   async getDetails(guid: string): Promise<ProviderPodcastDetails> {
@@ -220,6 +259,9 @@ export function podcastIndexAuthHeaders(
       .digest("hex"),
   };
 }
+
+const isLiveShow = (feed: PodcastIndexFeed) =>
+  !feed.dead && (!feed.medium || SHOW_MEDIA.has(feed.medium));
 
 function toSummary(feed: PodcastIndexFeed): PodcastSummaryResponseDto | null {
   const title = feed.title?.trim();

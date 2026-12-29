@@ -82,10 +82,13 @@ const ENUM_DESCRIPTIONS: Record<string, string> = {
   BOOK_SESSION: "A reading session logged.",
   BOOK_FINISHED: "A reading finished.",
   ALBUM_LISTENED: "An album listened to, first listen or relisten.",
+  PODCAST_EPISODE_LISTENED:
+    "A podcast episode listened to, first listen or relisten.",
   MEDIA: "Films, series and anime.",
   GAMES: "Video games.",
   BOOKS: "Books.",
   MUSIC: "Albums.",
+  PODCASTS: "Podcasts.",
   "auth.missing_access_token": "No `Authorization: Bearer` header at all.",
   "auth.invalid_api_key": "The key is malformed, unknown, expired or revoked.",
   "auth.api_key_forbidden": "The key wasn't granted this resource.",

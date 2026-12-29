@@ -11,7 +11,6 @@
     <string name="notification_action_failed">Couldn\'t do it: open Loomkeep to try there.</string>
     <!-- Home-screen widgets (MOB-20). -->
     <string name="widget_to_watch_name">To watch</string>
-    <string name="widget_to_watch_description">Your shows in progress, and a button to check off the next episode</string>
     <string name="widget_releases_name">Releases</string>
     <string name="widget_releases_description">What comes out today among what you follow, else what\'s next</string>
     <string name="widget_releases_today">Out today</string>
@@ -71,6 +70,21 @@
     <string name="widget_media_off">Turn on shows and films in your settings to use this widget</string>
     <string name="widget_releases_off">Only shows, films, games and albums have releases: turn one on in your settings</string>
     <string name="widget_chrono_off">Sessions are for games and books: turn one on in your settings</string>
+    <string name="widget_in_progress_name">In progress</string>
+    <string name="widget_in_progress_description">Your shows, games, books or podcasts under way; check off a show\'s next episode</string>
+    <string name="widget_in_progress_games">Playing</string>
+    <string name="widget_in_progress_books">Reading</string>
+    <string name="widget_in_progress_podcasts">To listen to</string>
+    <string name="widget_in_progress_games_empty">No game in progress</string>
+    <string name="widget_in_progress_books_empty">No book in progress</string>
+    <string name="widget_in_progress_podcasts_empty">No episode waiting</string>
+    <string name="widget_in_progress_off">Turn this domain on in your settings to use this widget</string>
+    <string name="widget_domain_title">What to show</string>
+    <string name="widget_shows">Shows</string>
+    <string name="widget_podcasts">Podcasts</string>
+    <string name="widget_page">p. %d</string>
+    <string name="widget_page_of">Page %1$d of %2$d</string>
+    <string name="widget_episodes_short">%d ep.</string>
     <string name="instance_link_title">Switch instance?</string>
     <string name="instance_link_message">This link opens %1$s, another Loomkeep instance. Only continue if you trust it.</string>
     <string name="instance_link_confirm">Switch</string>

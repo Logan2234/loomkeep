@@ -1,4 +1,8 @@
+// Read when the app boots: podcasts are off without their catalogue key.
+process.env.PODCASTINDEX_API_KEY = "key";
+process.env.PODCASTINDEX_API_SECRET = "secret";
 import { INestApplication } from "@nestjs/common";
+import type { Domain } from "@prisma/client";
 import request from "supertest";
 import { App } from "supertest/types";
 import { API_KEY_SCOPES } from "../src/api-keys/api-key.constants";
@@ -332,6 +336,86 @@ describe("Public API v1 (e2e)", () => {
     expect(byAccount.body.work.title).toBe("Premier Contact");
     expect(forced.body.work.title).toBe("Arrival");
     await get("/api/v1/library?lang=de").expect(400);
+  });
+
+  it("serves podcasts in the library and the history", async () => {
+    const { id: userId } = (
+      await request(http).get("/api/users/me").set("Cookie", session)
+    ).body as { id: string };
+    await prisma.podcastItem.deleteMany({ where: { id: "api-show" } });
+    await prisma.podcastItem.create({
+      data: {
+        id: "api-show",
+        canonicalSource: "PODCAST_INDEX",
+        title: "Radiolab",
+        author: "WNYC Studios",
+        externalIds: {
+          create: { source: "PODCAST_INDEX", externalId: "api-show" },
+        },
+        entries: { create: { id: "api-entry", userId, status: "LISTENING" } },
+        episodes: {
+          create: (["FULL", "FULL", "TRAILER"] as const).map((type, i) => ({
+            id: `api-episode-${i}`,
+            guid: `${i}`,
+            title: `Episode ${i}`,
+            type,
+            publishedAt: new Date(Date.UTC(2026, 0, 1 + i)),
+            durationSec: 1810,
+          })),
+        },
+      },
+    });
+    await prisma.podcastListen.createMany({
+      data: [
+        { listenedAt: new Date("2026-09-15T08:00:00Z") },
+        { listenedAt: null },
+      ].map((listen) => ({ ...listen, userId, episodeId: "api-episode-0" })),
+    });
+    const domains = (enabledDomains: Domain[]) =>
+      prisma.user.update({ where: { id: userId }, data: { enabledDomains } });
+    await domains(["PODCASTS"]);
+
+    const entry = {
+      id: "api-entry",
+      domain: "PODCASTS",
+      phase: "IN_PROGRESS",
+      progress: { current: 1, total: 2, unit: "episodes" },
+      work: { title: "Radiolab", creators: ["WNYC Studios"] },
+    };
+    const list = await get("/api/v1/library?phase=IN_PROGRESS").expect(200);
+    expect(list.body.items).toEqual([
+      expect.objectContaining({
+        ...entry,
+        work: expect.objectContaining(entry.work),
+      }),
+    ]);
+    const one = await get("/api/v1/library/api-entry").expect(200);
+    expect(one.body).toMatchObject(entry);
+
+    const history = await get("/api/v1/history?domain=PODCASTS").expect(200);
+    expect(history.body.total).toBe(1);
+    expect(history.body.items[0]).toMatchObject({
+      type: "PODCAST_EPISODE_LISTENED",
+      date: "2026-09-15T08:00:00.000Z",
+      entryId: "api-entry",
+      episode: { seasonNumber: null, episodeNumber: null, title: "Episode 0" },
+      durationMinutes: 30,
+    });
+    const own = await get("/api/v1/library/api-entry/history").expect(200);
+    expect(own.body.items.map((e: { date: string | null }) => e.date)).toEqual([
+      "2026-09-15T08:00:00.000Z",
+      null,
+    ]);
+
+    await prisma.podcastItem.update({
+      where: { id: "api-show" },
+      data: { hasOlderEpisodes: true },
+    });
+    const partial = await get("/api/v1/library/api-entry").expect(200);
+    expect(partial.body.progress).toMatchObject({ current: 1, total: null });
+
+    await domains(["MEDIA", "GAMES", "BOOKS", "MUSIC"]);
+    await get("/api/v1/library/api-entry").expect(404);
   });
 
   it("exports once an hour, then says when to come back", async () => {

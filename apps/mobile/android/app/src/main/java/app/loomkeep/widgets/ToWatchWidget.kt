@@ -28,7 +28,11 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import app.loomkeep.R
 import java.util.Locale
 
-/** « À suivre » (MOB-20): the shows in progress, and a ✓ to check off the next episode. */
+/**
+ * « En cours » (MOB-20): the shows under way, with a ✓ to check off the next
+ * episode, or the games, books or podcasts. It began with shows only: the
+ * widgets already placed are tied to this class and its receiver by name.
+ */
 class ToWatchWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
@@ -40,17 +44,25 @@ class ToWatchWidget : GlanceAppWidget() {
             val snapshot by WidgetRepository.snapshot.collectAsState()
             val style = currentState(STYLE_KEY) ?: STYLE_POSTERS
             val data = snapshot?.data ?: WidgetData.SignedOut
-            val shows = (data as? WidgetData.Ready)?.feed?.toWatch.orEmpty()
+            val feed = (data as? WidgetData.Ready)?.feed
+            val chosen = currentState(DOMAIN_KEY)
+            val domain = InProgressDomain.entries.find { it.name == chosen } ?: InProgressDomain.MEDIA
+            val shows = feed?.toWatch.orEmpty()
+            val works = feed?.inProgress.orEmpty().filter { it.domain == domain.name }
+            val empty = if (domain == InProgressDomain.MEDIA) shows.isEmpty() else works.isEmpty()
+            val posters = snapshot?.posters.orEmpty()
             val cells = currentCells()
 
-            WidgetFrame(style, edgeToEdge = style == STYLE_POSTERS && cells.single && shows.isNotEmpty()) {
+            WidgetFrame(style, edgeToEdge = style == STYLE_POSTERS && cells.single && !empty) {
                 when {
                     data == WidgetData.SignedOut -> WidgetMessage(R.string.widget_signed_out, style)
                     data == WidgetData.Offline -> WidgetMessage(R.string.widget_offline, style)
-                    (data as? WidgetData.Ready)?.feed?.allOff("MEDIA") == true -> WidgetMessage(R.string.widget_media_off, style)
-                    shows.isEmpty() -> WidgetMessage(R.string.widget_to_watch_empty, style)
-                    style == STYLE_LIST -> ShowTickets(shows, snapshot?.posters.orEmpty(), snapshot?.checking, cells)
-                    else -> ShowBands(shows, snapshot?.posters.orEmpty(), snapshot?.checking, cells)
+                    feed?.allOff(domain.name) == true -> WidgetMessage(domain.off, style)
+                    empty -> WidgetMessage(domain.empty, style)
+                    domain != InProgressDomain.MEDIA && style == STYLE_LIST -> WorkTickets(domain.title, works, posters, cells)
+                    domain != InProgressDomain.MEDIA -> WorkBands(domain.title, works, posters, cells)
+                    style == STYLE_LIST -> ShowTickets(shows, posters, snapshot?.checking, cells)
+                    else -> ShowBands(shows, posters, snapshot?.checking, cells)
                 }
             }
         }
@@ -69,7 +81,7 @@ class ToWatchWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = ToWatchWidget()
 }
 
-/** The ✓: marks the episode the widget showed, then redraws both widgets from the API's answer. */
+/** The ✓: marks the episode the widget showed, then redraws the widgets from the API's answer. */
 class WatchNextAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val entryId = parameters[ENTRY_ID] ?: return

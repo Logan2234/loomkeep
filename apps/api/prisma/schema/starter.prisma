@@ -5,6 +5,7 @@ enum StarterCardKind {
   GAME
   BOOK
   ALBUM
+  PODCAST
 }
 
 // A card of the starter deck (UX-09) the user swiped "not seen": never dealt

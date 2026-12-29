@@ -1,5 +1,8 @@
 // Read at module init: XP is only credited with it.
 process.env.GAMIFICATION_ENABLED = "true";
+// Also read then: podcasts are off without their catalogue key.
+process.env.PODCASTINDEX_API_KEY = "key";
+process.env.PODCASTINDEX_API_SECRET = "secret";
 
 import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { INestApplication } from "@nestjs/common";
@@ -140,6 +143,45 @@ describe("Starter deck (e2e)", () => {
       .set("Cookie", cookie)
       .expect(200);
     expect(deck.body.lotsFinished).toBe(2);
+  });
+
+  it("follows a podcast answered seen, takes it back, and keeps a skip", async () => {
+    await prisma.podcastItem.deleteMany({ where: { id: "deck-show" } });
+    await prisma.podcastItem.create({
+      data: {
+        id: "deck-show",
+        canonicalSource: "PODCAST_INDEX",
+        title: "Radiolab",
+        externalIds: {
+          create: { source: "PODCAST_INDEX", externalId: "deck-show" },
+        },
+      },
+    });
+    await prisma.user.update({
+      where: { id: userId },
+      data: { enabledDomains: ["MEDIA", "PODCASTS"] },
+    });
+
+    await answer("deck-show", "SEEN", "PODCAST");
+    expect(
+      await prisma.podcastEntry.findMany({
+        where: { userId },
+        select: { status: true },
+      }),
+    ).toEqual([{ status: "LISTENING" }]);
+    expect(await prisma.xpEntry.count({ where: { userId } })).toBe(0);
+
+    await request(http)
+      .post("/api/starter/answers/undo")
+      .set("Cookie", cookie)
+      .send({ kind: "PODCAST", sourceId: "deck-show" })
+      .expect(204);
+    expect(await prisma.podcastEntry.count({ where: { userId } })).toBe(0);
+
+    await answer("deck-show", "SKIP", "PODCAST");
+    expect(
+      await prisma.starterSkip.count({ where: { userId, kind: "PODCAST" } }),
+    ).toBe(1);
   });
 
   it("refuses a domain the user turned off", async () => {

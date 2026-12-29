@@ -28,6 +28,7 @@ describe("HomeScreenWidgetsService · latest additions", () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
 
     const feed = await service.feed("u1", new Set(["added"] as const), "fr");

@@ -37,7 +37,7 @@ export class ApiV1HistoryEventResponseDto {
   /** The work involved. */
   work!: ApiV1WorkResponseDto;
 
-  /** The episode, for EPISODE_WATCHED; null otherwise. */
+  /** The episode, for EPISODE_WATCHED and PODCAST_EPISODE_LISTENED; null otherwise. */
   @ApiProperty({ type: ApiV1HistoryEpisodeResponseDto, nullable: true })
   episode!: ApiV1HistoryEpisodeResponseDto | null;
 

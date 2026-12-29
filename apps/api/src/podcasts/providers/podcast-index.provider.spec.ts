@@ -63,6 +63,30 @@ describe("PodcastIndexProvider", () => {
     });
   });
 
+  it("ranks the feeds trending in a language, regional tags included", async () => {
+    const { provider, fetchMock } = setup({ feeds: [{ id: 7 }, { id: 3 }] });
+
+    await expect(provider.trendingFeedIds("fr", 200)).resolves.toEqual([7, 3]);
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(url.pathname).toBe("/api/1.0/podcasts/trending");
+    expect(url.searchParams.get("max")).toBe("200");
+    expect(url.searchParams.get("lang")?.split(",")).toEqual(
+      expect.arrayContaining(["fr", "fr-fr", "fr-ca"]),
+    );
+  });
+
+  it.each([
+    ["a live show", FEED, FEED.podcastGuid],
+    ["a dead feed", { ...FEED, dead: 1 }, undefined],
+    ["a music feed", { ...FEED, medium: "music" }, undefined],
+    ["an unknown feed", [], undefined],
+  ])("reads the show of %s", async (_case, feed, sourceId) => {
+    const { provider } = setup({ feed });
+
+    expect((await provider.getShowOfFeed(7))?.sourceId).toBe(sourceId);
+  });
+
   it("lists shows only: no dead feed, other medium, nameless feed or double", async () => {
     const { provider } = setup({
       feeds: [

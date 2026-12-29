@@ -4,6 +4,7 @@ import { EventsModule } from "../events/events.module";
 import { GamesModule } from "../games/games.module";
 import { MediaModule } from "../media/media.module";
 import { MusicModule } from "../music/music.module";
+import { PodcastsModule } from "../podcasts/podcasts.module";
 import { UserGatesModule } from "../users/user-gates.module";
 import { StarterController } from "./starter.controller";
 import { StarterService } from "./starter.service";
@@ -14,6 +15,7 @@ import { StarterService } from "./starter.service";
     GamesModule,
     BooksModule,
     MusicModule,
+    PodcastsModule,
     UserGatesModule,
     EventsModule,
   ],

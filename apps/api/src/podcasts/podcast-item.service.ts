@@ -48,6 +48,9 @@ const EPISODES_RECENT_MS = 30 * DAY_MS;
 /** Enough to tell what an untracked show is like. */
 const PREVIEW_EPISODES = 20;
 
+/** How many shows the starter deck can deal in one language. */
+const MAX_TRENDING = 200;
+
 const LIVE_CACHE_TTL_MS = DAY_MS;
 const LIVE_CACHE_MAX_ENTRIES = 500;
 
@@ -68,6 +71,15 @@ export class PodcastItemService {
     LIVE_CACHE_TTL_MS,
     LIVE_CACHE_MAX_ENTRIES,
   );
+
+  private readonly rankings = new ExpiringCache<number[]>(
+    LIVE_CACHE_TTL_MS,
+    LIVE_CACHE_MAX_ENTRIES,
+  );
+
+  private readonly trendingPages = new ExpiringCache<
+    PodcastSummaryResponseDto[]
+  >(LIVE_CACHE_TTL_MS, LIVE_CACHE_MAX_ENTRIES);
 
   constructor(
     private readonly prisma: PrismaService,
@@ -131,6 +143,40 @@ export class PodcastItemService {
     const results = await this.podcastIndex.search(query);
     this.searches.set(key, results);
     return results;
+  }
+
+  /**
+   * A page of the shows trending in a language, for the starter deck. Each
+   * takes a call of its own, hence pages kept a day for everyone; one that
+   * fails is left out, unless they all do.
+   */
+  trending(
+    lang: string,
+    page: number,
+    pageSize: number,
+  ): Promise<PodcastSummaryResponseDto[]> {
+    return this.trendingPages.getOrLoad(
+      `${lang}:${page}:${pageSize}`,
+      async () => {
+        const ranking = await this.rankings.getOrLoad(lang, () =>
+          this.podcastIndex.trendingFeedIds(lang, MAX_TRENDING),
+        );
+        const shows = await Promise.allSettled(
+          ranking
+            .slice(page * pageSize, (page + 1) * pageSize)
+            .map((feedId) => this.podcastIndex.getShowOfFeed(feedId)),
+        );
+        const failed = shows.find((show) => show.status === "rejected");
+
+        if (failed && shows.every((show) => show.status === "rejected")) {
+          throw failed.reason;
+        }
+
+        return shows.flatMap((show) =>
+          show.status === "fulfilled" && show.value ? [show.value] : [],
+        );
+      },
+    );
   }
 
   /** Live details, or from memory: nothing is persisted. */

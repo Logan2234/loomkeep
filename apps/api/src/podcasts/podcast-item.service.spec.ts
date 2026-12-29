@@ -49,6 +49,7 @@ function makeService(
     ref?: unknown;
     getDetails?: Mock;
     search?: Mock;
+    getShowOfFeed?: Mock;
     staleItems?: { id: string }[];
     getEpisodes?: Mock;
     storedEpisodes?: unknown[];
@@ -89,6 +90,8 @@ function makeService(
       getDetails,
       getEpisodes,
       search: overrides.search,
+      trendingFeedIds: vi.fn().mockResolvedValue([1, 2, 3]),
+      getShowOfFeed: overrides.getShowOfFeed,
     } as unknown as PodcastIndexProvider,
     {
       record: vi.fn((_key: string, fn: () => Promise<unknown>) => fn()),
@@ -119,6 +122,33 @@ describe("PodcastItemService.search", () => {
       details.summary,
     ]);
     expect(search).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("PodcastItemService.trending", () => {
+  it("leaves out a show that fails, and reads each page once a day", async () => {
+    const getShowOfFeed = vi.fn(async (id: number) => {
+      if (id === 1) throw new Error("gone");
+      return { ...details.summary, sourceId: `guid-${id}` };
+    });
+    const { service } = makeService({ getShowOfFeed });
+
+    const page = await service.trending("fr", 0, 2);
+    await service.trending("fr", 0, 2);
+
+    expect(page.map((show) => show.sourceId)).toEqual(["guid-2"]);
+    expect(getShowOfFeed).toHaveBeenCalledTimes(2);
+    await expect(service.trending("fr", 1, 2)).resolves.toHaveLength(1);
+    await expect(service.trending("fr", 2, 2)).resolves.toEqual([]);
+  });
+
+  it("lets an outage through, and asks again after it", async () => {
+    const getShowOfFeed = vi.fn().mockRejectedValue(new Error("down"));
+    const { service } = makeService({ getShowOfFeed });
+
+    await expect(service.trending("en", 0, 2)).rejects.toThrow("down");
+    getShowOfFeed.mockResolvedValue(details.summary);
+    await expect(service.trending("en", 0, 2)).resolves.toHaveLength(2);
   });
 });
 

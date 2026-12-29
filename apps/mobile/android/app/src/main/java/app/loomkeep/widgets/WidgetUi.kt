@@ -275,7 +275,7 @@ fun BandTile(
             Column(
                 modifier = GlanceModifier
                     .fillMaxWidth()
-                    .padding(start = if (big) 12.dp else 8.dp, end = if (big) 56.dp else 8.dp, top = 6.dp, bottom = 7.dp),
+                    .padding(start = if (big) 12.dp else 8.dp, end = if (!big) 8.dp else if (action != null) 56.dp else 12.dp, top = 6.dp, bottom = 7.dp),
             ) {
                 Text(title, style = sans(if (big) 16.sp else 13.sp, WidgetColors.white, FontWeight.Bold), maxLines = 1)
                 if (metaContent != null) {

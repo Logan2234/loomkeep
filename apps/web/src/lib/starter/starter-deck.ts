@@ -30,6 +30,11 @@ const WORDS: Record<
     want: m.starter_want_music,
     skip: m.starter_skip_music,
   },
+  PODCASTS: {
+    seen: m.starter_seen_podcasts,
+    want: m.starter_want_podcasts,
+    skip: m.starter_skip_podcasts,
+  },
 };
 
 /** A domain's three throws: seen to the right, to watch up, not seen left. */
@@ -87,6 +92,11 @@ const TALLY: Record<StarterDomain, Record<StarterAnswer, () => string>> = {
     WANT: m.starter_tally_want_music,
     SKIP: m.starter_tally_skip_music,
   },
+  PODCASTS: {
+    SEEN: m.starter_tally_seen_podcasts,
+    WANT: m.starter_tally_want_podcasts,
+    SKIP: m.starter_tally_skip_podcasts,
+  },
 };
 
 /** The word under a count of the lot's recap: "seen", "to play"… */
@@ -99,6 +109,7 @@ const MOVE_TO: Record<StarterDomain, () => string> = {
   GAMES: m.starter_move_to_games,
   BOOKS: m.starter_move_to_books,
   MUSIC: m.starter_move_to_music,
+  PODCASTS: m.starter_move_to_podcasts,
 };
 
 /**
@@ -125,9 +136,10 @@ const KIND: Record<StarterCardKind, () => string> = {
   GAME: m.common_game,
   BOOK: m.common_book,
   ALBUM: m.music_album,
+  PODCAST: m.podcast_kind,
 };
 
-/** The pill on a card: film, series, anime, game, book or album. */
+/** The pill on a card: film, series, anime, game, book, album or podcast. */
 export function kindLabel(kind: StarterCardKind): string {
   return KIND[kind]();
 }
@@ -189,6 +201,12 @@ const RANK: Record<StarterDomain, Record<StarterTier, () => string>> = {
     silver: m.starter_rank_music_silver,
     gold: m.starter_rank_music_gold,
     platinum: m.starter_rank_music_platinum,
+  },
+  PODCASTS: {
+    bronze: m.starter_rank_podcasts_bronze,
+    silver: m.starter_rank_podcasts_silver,
+    gold: m.starter_rank_podcasts_gold,
+    platinum: m.starter_rank_podcasts_platinum,
   },
 };
 

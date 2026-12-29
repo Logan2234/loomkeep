@@ -3,6 +3,7 @@
   import { getMediaDetail } from "#lib/api/catalog.js";
   import { getGameDetail } from "#lib/api/games.js";
   import { getMusicDetail } from "#lib/api/music.js";
+  import { getPodcastDetail } from "#lib/api/podcasts.js";
   import type { StarterCardDto } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -44,8 +45,13 @@
     fetch: () => getMusicDetail("musicbrainz", work.sourceId),
     enabled: work.kind === "ALBUM",
   }));
+  const podcast = createApiQuery(() => ({
+    key: keys.podcasts.detail("podcast_index", work.sourceId),
+    fetch: () => getPodcastDetail("podcast_index", work.sourceId),
+    enabled: work.kind === "PODCAST",
+  }));
   const isMedia = $derived(
-    work.kind !== "GAME" && work.kind !== "BOOK" && work.kind !== "ALBUM",
+    work.kind === "MOVIE" || work.kind === "SERIES" || work.kind === "ANIME",
   );
   const media = createApiQuery(() => ({
     key: keys.media.detail(work.kind, work.sourceId),
@@ -60,7 +66,9 @@
         ? book
         : work.kind === "ALBUM"
           ? album
-          : media,
+          : work.kind === "PODCAST"
+            ? podcast
+            : media,
   );
   const back = $derived.by(() => {
     if (game.data && work.kind === "GAME") {
@@ -87,6 +95,13 @@
         extra: album.data.tracks.length
           ? m.starter_tracks({ count: album.data.tracks.length })
           : null,
+      };
+    }
+    if (podcast.data && work.kind === "PODCAST") {
+      return {
+        overview: podcast.data.overview,
+        genres: podcast.data.genres,
+        extra: null,
       };
     }
     if (media.data && isMedia) {

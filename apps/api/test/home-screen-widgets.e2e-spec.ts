@@ -1,5 +1,8 @@
 // Read at module init: « Série et niveau » is null without it.
 process.env.GAMIFICATION_ENABLED = "true";
+// And podcasts are off without their catalogue key.
+process.env.PODCASTINDEX_API_KEY = "key";
+process.env.PODCASTINDEX_API_SECRET = "secret";
 
 import { INestApplication } from "@nestjs/common";
 import request from "supertest";
@@ -170,6 +173,7 @@ describe("Home-screen widgets (e2e)", () => {
         sessions: [],
         progression: null,
         added: [],
+        inProgress: [],
       }),
     );
   });
@@ -228,6 +232,86 @@ describe("Home-screen widgets (e2e)", () => {
       "Widget Game",
       "Widget Show",
     ]);
+  });
+
+  it("reads what is in progress in each domain for « En cours »", async () => {
+    await prisma.podcastItem.deleteMany({ where: { id: "widget-podcast" } });
+    await prisma.bookItem.deleteMany({
+      where: { externalIds: { some: { externalId: "widget-book" } } },
+    });
+    await prisma.bookEntry.create({
+      data: {
+        user: { connect: { id: userId } },
+        status: "READING",
+        currentPage: 120,
+        bookItem: {
+          create: {
+            canonicalSource: "OPEN_LIBRARY",
+            title: "Widget Book",
+            pageCount: 600,
+            externalIds: {
+              create: { source: "OPEN_LIBRARY", externalId: "widget-book" },
+            },
+          },
+        },
+      },
+    });
+    await prisma.podcastItem.create({
+      data: {
+        id: "widget-podcast",
+        canonicalSource: "PODCAST_INDEX",
+        title: "Widget Podcast",
+        externalIds: {
+          create: { source: "PODCAST_INDEX", externalId: "widget-podcast" },
+        },
+        entries: {
+          create: {
+            userId,
+            status: "LISTENING",
+            startedAt: new Date(Date.now() - 10 * DAY),
+          },
+        },
+        episodes: {
+          create: [1, 2, 30].map((daysAgo) => ({
+            guid: `${daysAgo}`,
+            title: `${daysAgo} days ago`,
+            publishedAt: new Date(Date.now() - daysAgo * DAY),
+          })),
+        },
+      },
+    });
+    await prisma.user.update({
+      where: { id: userId },
+      data: { enabledDomains: ["GAMES", "BOOKS", "PODCASTS"] },
+    });
+
+    const { body } = await feed(token, "inProgress").expect(200);
+
+    expect(body.inProgress).toEqual([
+      expect.objectContaining({ domain: "GAMES", title: "Widget Game" }),
+      expect.objectContaining({
+        domain: "BOOKS",
+        title: "Widget Book",
+        count: 120,
+        pageCount: 600,
+      }),
+      expect.objectContaining({
+        domain: "PODCASTS",
+        title: "Widget Podcast",
+        path: "/app/podcasts/widget-podcast",
+        count: 2,
+        latestEpisodeTitle: "1 days ago",
+      }),
+    ]);
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { enabledDomains: ["MEDIA", "GAMES"] },
+    });
+    const off = await feed(token, "inProgress").expect(200);
+    expect(
+      off.body.inProgress.map((work: { domain: string }) => work.domain),
+    ).toEqual(["GAMES"]);
   });
 
   it("leaves out the releases of a domain that's off, and says which are on", async () => {

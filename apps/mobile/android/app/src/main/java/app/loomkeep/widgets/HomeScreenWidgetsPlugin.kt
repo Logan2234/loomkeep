@@ -20,7 +20,7 @@ object HomeScreenWidgets {
      * for albums apart: an instance only sends them to an app that draws them.
      */
     private val PARTS = mapOf(
-        ToWatchWidget::class.java to listOf("toWatch"),
+        ToWatchWidget::class.java to listOf("toWatch", "inProgress"),
         ReleasesWidget::class.java to listOf("releases", "albumReleases"),
         ChronoWidget::class.java to listOf("timer"),
         StreakWidget::class.java to listOf("progression"),

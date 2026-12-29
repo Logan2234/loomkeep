@@ -76,7 +76,7 @@ export class ApiV1LibraryEntryResponseDto {
   addedAt!: string;
 
   /**
-   * Episodes for series and anime, pages for books, playtime for games; null
+   * Episodes for series, anime and podcasts, pages for books, playtime for games; null
    * otherwise.
    */
   @ApiProperty({ type: ApiV1ProgressResponseDto, nullable: true })
