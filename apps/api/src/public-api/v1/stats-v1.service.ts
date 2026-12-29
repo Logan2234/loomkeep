@@ -34,7 +34,7 @@ export class StatsV1Service {
         has("BOOKS") ? this.stats.getBookStats(userId, FREE_TIER) : null,
         has("BOOKS") ? this.goals.getReadingGoal(userId, year) : null,
         has("MUSIC") ? this.stats.getMusicStats(userId, FREE_TIER) : null,
-        has("PODCASTS") ? this.stats.getPodcastStats(userId) : null,
+        has("PODCASTS") ? this.stats.getPodcastStats(userId, FREE_TIER) : null,
       ]);
 
     return {

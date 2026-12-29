@@ -43,6 +43,12 @@ export const getMusicStats = () => typedRequest("/stats/music");
 
 export const getPodcastStats = () => typedRequest("/stats/podcasts");
 
+export const getDormantPodcasts = (kind: WatchStaleness) =>
+  typedRequest("/stats/podcasts/shows", { query: { kind } });
+
+export const getPodcastTemporal = (period: StatsWindow) =>
+  typedRequest("/stats/podcasts/temporal", { query: { period } });
+
 export const getVideoTemporal = (period: StatsWindow = "ALL") =>
   typedRequest("/stats/video/temporal", { query: { period } });
 

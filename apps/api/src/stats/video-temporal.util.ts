@@ -1,5 +1,6 @@
 import type { StatsWindow } from "@loomkeep/shared/contracts";
 import { DAY_MS, utcDateKey } from "../common/date.util";
+import { localClock } from "../common/local-day.util";
 import type { ActivityDayResponseDto } from "./dto/activity-day-response.dto";
 import type { MonthCountResponseDto } from "./dto/social-stats-response.dto";
 import type {
@@ -67,19 +68,25 @@ export function computeHeatmap(
   return result;
 }
 
-/** 7 zero-filled buckets, Sunday=0 (UTC). */
+/** 7 zero-filled buckets, Sunday=0, in the member's time zone. */
 export function computeWeekdayCounts(
-  watchedAt: Date[],
+  dates: Date[],
+  timezone: string,
 ): WeekdayCountResponseDto[] {
+  const clock = localClock(timezone);
   const counts = new Array<number>(7).fill(0);
-  for (const d of watchedAt) counts[d.getUTCDay()]++;
+  for (const d of dates) counts[clock(d).weekday]++;
   return counts.map((count, weekday) => ({ weekday, count }));
 }
 
-/** 24 zero-filled buckets (UTC hour). */
-export function computeHourCounts(watchedAt: Date[]): HourCountResponseDto[] {
+/** 24 zero-filled buckets, in the member's time zone. */
+export function computeHourCounts(
+  dates: Date[],
+  timezone: string,
+): HourCountResponseDto[] {
+  const clock = localClock(timezone);
   const counts = new Array<number>(24).fill(0);
-  for (const d of watchedAt) counts[d.getUTCHours()]++;
+  for (const d of dates) counts[clock(d).hour]++;
   return counts.map((count, hour) => ({ hour, count }));
 }
 

@@ -36,9 +36,14 @@ started is not reconstructed.
   their episodes and listening time.
 - Statistics: the calendar of your year, until now for shows only, comes to every
   domain's tab. The overall one counts all your domains, and films count too.
+- Podcasts have their advanced statistics: when you listen, genres, studios and
+  authors, how soon you hear an episode after its release, and the shows you left
+  aside.
 
 ### Fixed
 
+- Statistics: « When do you watch? » counts your own hours and days, no longer
+  those of UTC.
 - Search: adding selected results to a list no longer adds them to your library
   too, as from a work's own page.
 - Podcasts now appear in the admin's domain filter, account libraries and

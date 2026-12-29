@@ -146,7 +146,10 @@ describe("AdvancedStatsService", () => {
     // every row the account ever recorded and then filtering it is what made
     // this the heaviest page in the app.
     const findMany = vi.fn().mockResolvedValue([]);
-    const { service } = makeService({ episodeWatch: { findMany } });
+    const { service } = makeService({
+      episodeWatch: { findMany },
+      user: { findUnique: vi.fn().mockResolvedValue(null) },
+    });
 
     await service.videoTemporal("user-1", "ALL");
 

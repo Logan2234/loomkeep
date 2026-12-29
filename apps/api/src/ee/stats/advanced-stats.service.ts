@@ -1,8 +1,16 @@
-import type { StatsDomain, StatsWindow } from "@loomkeep/shared/contracts";
+import type {
+  StatsDomain,
+  StatsWindow,
+  WatchStaleness,
+} from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { episodeRuntimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { DAY_MS } from "../../common/date.util";
+import {
+  listenedShows,
+  releaseListening,
+} from "../../podcasts/podcast-listens.queries";
 import { PrismaService } from "../../prisma/prisma.service";
 import { RatingService } from "../../reviews/rating.service";
 import { AdvancedStatsHolder } from "../../stats/advanced-stats.holder";
@@ -16,10 +24,12 @@ import type {
   MusicInput,
   OverviewAdvanced,
   OverviewInput,
+  PodcastAdvanced,
   VideoAdvanced,
   VideoInput,
 } from "../../stats/advanced-stats.source";
 import type { ActivityDayResponseDto } from "../../stats/dto/activity-day-response.dto";
+import type { PodcastTemporalResponseDto } from "../../stats/dto/podcast-stats-response.dto";
 import type { SocialStatsResponseDto } from "../../stats/dto/social-stats-response.dto";
 import type { VideoTemporalResponseDto } from "../../stats/dto/video-temporal-response.dto";
 import { computeRatingDistribution } from "../../stats/rating-distribution.util";
@@ -35,6 +45,7 @@ import {
   mostActiveYear,
   windowStart,
 } from "../../stats/video-temporal.util";
+import { timezoneOf } from "../../users/user.queries";
 import { calendarDates } from "../../work/activity-dates.queries";
 import { LicenseService } from "../licensing/license.service";
 import {
@@ -43,6 +54,7 @@ import {
   toRankedList,
 } from "./aggregates.util";
 import { computeCountries } from "./countries.util";
+import { mainCategories, rankListens } from "./podcast-ranking.util";
 import { computePossessionBreakdown } from "./possession.util";
 import { computeAverageRatingByGroup } from "./rating-by-group.util";
 import {
@@ -53,6 +65,9 @@ import {
 } from "./social-stats.util";
 
 const YEAR_DAYS = 365;
+
+/** Under this many new episodes heard, how soon says nothing yet. */
+const MIN_RELEASES = 5;
 
 /**
  * The advanced statistics (rankings, comparisons, timelines). StatsService
@@ -282,6 +297,60 @@ export class AdvancedStatsService implements AdvancedStatsSource {
     };
   }
 
+  async podcasts(
+    userId: string,
+    dormant: WatchStaleness[],
+  ): Promise<PodcastAdvanced | null> {
+    if (!this.license.isActive()) return null;
+
+    const [shows, releases] = await Promise.all([
+      listenedShows(this.prisma, userId),
+      releaseListening(this.prisma, userId),
+    ]);
+
+    return {
+      topGenres: rankListens(shows, (show) => mainCategories(show.genres)),
+      topAuthors: rankListens(shows, (show) =>
+        show.author ? [show.author] : [],
+      ),
+      releaseListening:
+        releases.medianHours !== null && releases.episodes >= MIN_RELEASES
+          ? {
+              medianHours: releases.medianHours,
+              withinWeekShare: releases.withinWeek / releases.episodes,
+            }
+          : null,
+      pausedCount: dormant.filter((kind) => kind === "PAUSED").length,
+      ghostCount: dormant.filter((kind) => kind === "GHOST").length,
+    };
+  }
+
+  async podcastTemporal(
+    userId: string,
+    period: StatsWindow,
+  ): Promise<PodcastTemporalResponseDto | null> {
+    if (!this.license.isActive()) return null;
+
+    const [listens, timezone] = await Promise.all([
+      this.prisma.podcastListen.findMany({
+        where: {
+          userId,
+          listenedAt: {
+            not: null,
+            gte: windowStart(period, new Date()) ?? undefined,
+          },
+        },
+        select: { listenedAt: true },
+      }),
+      timezoneOf(this.prisma, userId),
+    ]);
+    const dates = listens.flatMap((listen) => listen.listenedAt ?? []);
+    return {
+      byWeekday: computeWeekdayCounts(dates, timezone),
+      byHour: computeHourCounts(dates, timezone),
+    };
+  }
+
   // The monthly/yearly bars span their natural range; only the
   // weekday and hourly curves respect `period`.
 
@@ -335,10 +404,17 @@ export class AdvancedStatsService implements AdvancedStatsSource {
       ),
     }));
     const yearlyMinutes = computeYearlyMinutes(datedMinutes);
+    const timezone = await timezoneOf(this.prisma, userId);
 
     return {
-      byWeekday: computeWeekdayCounts(inWindow.map((w) => w.watchedAt)),
-      byHour: computeHourCounts(inWindow.map((w) => w.watchedAt)),
+      byWeekday: computeWeekdayCounts(
+        inWindow.map((w) => w.watchedAt),
+        timezone,
+      ),
+      byHour: computeHourCounts(
+        inWindow.map((w) => w.watchedAt),
+        timezone,
+      ),
       monthlyMinutes: computeMonthlyMinutes(datedMinutes, 12, now),
       yearlyMinutes,
       mostActiveYear: mostActiveYear(yearlyMinutes),

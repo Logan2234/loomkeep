@@ -180,7 +180,31 @@ it("counts a podcast's listens, and says when some have no length", async () => 
           { title: "Radiolab", durationMin: 1500, episodes: 36 },
           { title: "Untimed", durationMin: 0, episodes: 4 },
         ],
+        topGenres: [
+          { label: "Society & Culture", durationMin: 1500, episodes: 36 },
+        ],
+        topAuthors: [{ label: "WNYC", durationMin: 1500, episodes: 36 }],
+        releaseListening: { medianHours: 52, withinWeekShare: 0.64 },
+        pausedCount: 0,
+        ghostCount: 1,
       }),
+    ),
+    http.get(apiUrl("/stats/podcasts/temporal"), () =>
+      HttpResponse.json({
+        byWeekday: [{ weekday: 1, count: 9 }],
+        byHour: [{ hour: 8, count: 9 }],
+      }),
+    ),
+    http.get(apiUrl("/stats/podcasts/shows"), ({ request }) =>
+      HttpResponse.json([
+        {
+          domain: "PODCASTS",
+          title: new URL(request.url).searchParams.get("kind"),
+          imageUrl: null,
+          rating: null,
+          href: "/app/podcasts/x",
+        },
+      ]),
     ),
   );
   visit("/app/stats?domain=PODCASTS");
@@ -191,6 +215,15 @@ it("counts a podcast's listens, and says when some have no length", async () => 
   ).toBeTruthy();
   expect(screen.getByText("Radiolab")).toBeTruthy();
   expect(screen.getByText(m.home_episodes_many({ count: 4 }))).toBeTruthy();
+  expect(screen.getByText(m.work_genre_society_culture())).toBeTruthy();
+  expect(screen.getByText("WNYC")).toBeTruthy();
+  expect(await screen.findByText(m.stats_when_you_listen())).toBeTruthy();
+  expect(screen.getByText("64%")).toBeTruthy();
+  // The dormant one, by name; none is on pause.
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: m.common_see() }));
+  expect(await screen.findByRole("link", { name: /GHOST/ })).toBeTruthy();
   // Nothing a podcast doesn't have.
   expect(screen.queryByText(m.stats_decade())).toBeNull();
   expect(screen.queryByText(m.stats_how_you_have_them())).toBeNull();
@@ -239,7 +272,7 @@ it("starts the week on Monday, and narrows only when one watches", async () => {
   renderWithQuery(StatsPage, {});
 
   const week = await screen.findByRole("img", {
-    name: (name) => name.startsWith(m.stats_video_weekday()),
+    name: (name) => name.startsWith(m.stats_weekday()),
   });
   expect(week.getAttribute("aria-label")).toMatch(/Mon: 10.*Sat: 60, Sun: 0$/);
 

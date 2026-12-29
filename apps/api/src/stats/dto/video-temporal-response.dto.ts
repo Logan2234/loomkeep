@@ -1,11 +1,11 @@
 export class WeekdayCountResponseDto {
-  /** 0=Sunday..6=Saturday (UTC). */
+  /** 0=Sunday..6=Saturday, in the member's time zone. */
   weekday!: number;
   count!: number;
 }
 
 export class HourCountResponseDto {
-  /** 0..23 (UTC). */
+  /** 0..23, in the member's time zone. */
   hour!: number;
   count!: number;
 }

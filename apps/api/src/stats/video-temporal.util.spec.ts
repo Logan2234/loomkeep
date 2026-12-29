@@ -55,26 +55,54 @@ describe("computeHeatmap", () => {
 describe("computeWeekdayCounts", () => {
   it("returns 7 zero-filled buckets, Sunday=0", () => {
     // 2026-08-16 is a Sunday (UTC).
-    const result = computeWeekdayCounts([
-      new Date("2026-08-16T10:00:00Z"),
-      new Date("2026-08-16T11:00:00Z"),
-      new Date("2026-08-18T10:00:00Z"), // Tuesday
-    ]);
+    const result = computeWeekdayCounts(
+      [
+        new Date("2026-08-16T10:00:00Z"),
+        new Date("2026-08-16T11:00:00Z"),
+        new Date("2026-08-18T10:00:00Z"), // Tuesday
+      ],
+      "UTC",
+    );
     expect(result).toHaveLength(7);
     expect(result[0]).toEqual({ weekday: 0, count: 2 });
     expect(result[2]).toEqual({ weekday: 2, count: 1 });
+  });
+
+  it("counts the member's own day, not the server's", () => {
+    // Sunday 23:30 in UTC is already Monday in Paris.
+    const result = computeWeekdayCounts(
+      [new Date("2026-08-16T23:30:00Z")],
+      "Europe/Paris",
+    );
+    expect(result[1]).toEqual({ weekday: 1, count: 1 });
   });
 });
 
 describe("computeHourCounts", () => {
   it("returns 24 zero-filled buckets", () => {
-    const result = computeHourCounts([
-      new Date("2026-08-16T21:30:00Z"),
-      new Date("2026-08-17T21:45:00Z"),
-    ]);
+    const result = computeHourCounts(
+      [new Date("2026-08-16T21:30:00Z"), new Date("2026-08-17T21:45:00Z")],
+      "UTC",
+    );
     expect(result).toHaveLength(24);
     expect(result[21].count).toBe(2);
     expect(result[0].count).toBe(0);
+  });
+
+  it("counts the member's own hour, summer time included", () => {
+    const result = computeHourCounts(
+      [new Date("2026-08-16T19:30:00Z"), new Date("2026-12-16T20:30:00Z")],
+      "Europe/Paris",
+    );
+    expect(result[21].count).toBe(2);
+  });
+
+  it("falls back to UTC for a zone nobody knows", () => {
+    const result = computeHourCounts(
+      [new Date("2026-08-16T19:30:00Z")],
+      "Mars/Olympus",
+    );
+    expect(result[19].count).toBe(1);
   });
 });
 

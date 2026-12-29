@@ -51,6 +51,65 @@ export function mostListenedShows(
   `;
 }
 
+/** Every show the member listened to, with what to group its listens by. */
+export function listenedShows(
+  prisma: PrismaService,
+  userId: string,
+): Promise<(ListenTotals & { author: string | null; genres: string[] })[]> {
+  return prisma.$queryRaw`
+    SELECT item."author", COALESCE(item."genres", '{}') AS "genres", totals.*
+    FROM (
+      SELECT episode."podcastItemId" AS "itemId", ${TOTALS}
+      ${listensOf(userId)}
+      GROUP BY episode."podcastItemId"
+    ) totals
+    JOIN "PodcastItem" item ON item."id" = totals."itemId"
+  `;
+}
+
+export interface ReleaseListening {
+  /** Episodes the figures below stand on. */
+  episodes: number;
+  /** Null without an episode. */
+  medianHours: number | null;
+  withinWeek: number;
+}
+
+/**
+ * How soon episodes are heard once out. Only those out since the member
+ * started the show: its back catalogue says nothing of it. An episode also
+ * ticked without a date is left out, its first listen being unknown.
+ */
+export async function releaseListening(
+  prisma: PrismaService,
+  userId: string,
+): Promise<ReleaseListening> {
+  const [row] = await prisma.$queryRaw<ReleaseListening[]>`
+    SELECT COUNT(*)::int AS "episodes",
+           PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY "hours")::float8
+             AS "medianHours",
+           COUNT(*) FILTER (WHERE "hours" <= 7 * 24)::int AS "withinWeek"
+    FROM (
+      SELECT GREATEST(
+        EXTRACT(EPOCH FROM MIN(listen."listenedAt") - episode."publishedAt"),
+        0
+      ) / 3600 AS "hours"
+      ${listensOf(userId)}
+        AND episode."type" <> 'TRAILER'
+        AND EXISTS (
+          SELECT 1 FROM "PodcastEntry" entry
+          WHERE entry."userId" = ${userId}
+            AND entry."podcastItemId" = episode."podcastItemId"
+            AND episode."publishedAt" >=
+              COALESCE(entry."startedAt", entry."createdAt")
+        )
+      GROUP BY episode."id"
+      HAVING BOOL_AND(listen."listenedAt" IS NOT NULL)
+    ) firsts
+  `;
+  return row;
+}
+
 /** Dated listens per UTC month (`YYYY-MM`), ascending. */
 export function podcastListensByMonth(
   prisma: PrismaService,
