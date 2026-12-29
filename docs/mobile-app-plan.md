@@ -25,15 +25,15 @@ MOB-20 sont validés sur téléphone ; le reste attend la fin de sa recette.
 Hors tickets : l'audit visuel Android passe avant MOB-10 (#492, #501, #504),
 et le clavier a été corrigé (#498, #499).
 
-| Ticket | Titre                                          | Taille | Dépend de      | Statut                     |
-| ------ | ---------------------------------------------- | ------ | -------------- | -------------------------- |
-| MOB-10 | Publication sur Google Play                    | M      | audit visuel   | 🚧 reste le compte et Play |
-| MOB-16 | Relais de push pour les instances self-hostées | L      | —              | décisions à prendre        |
-| MOB-22 | Exploratoire : scrobbling musical Android      | L      | MOB-10         |                            |
-| MOB-11 | Projet iOS + build CI macOS + TestFlight       | M      | —              | ⏳ plus tard               |
-| MOB-12 | Push APNs (via FCM) et badge serveur           | S      | MOB-11         | ⏳ plus tard               |
-| MOB-13 | Universal Links et passkeys iOS                | M      | MOB-11         | ⏳ plus tard               |
-| MOB-14 | Dossier de review et soumission App Store      | M      | MOB-12, MOB-13 | ⏳ plus tard               |
+| Ticket | Titre                                          | Taille | Dépend de      | Statut                 |
+| ------ | ---------------------------------------------- | ------ | -------------- | ---------------------- |
+| MOB-10 | Publication sur Google Play                    | M      | audit visuel   | 🚧 test fermé en cours |
+| MOB-16 | Relais de push pour les instances self-hostées | L      | —              | décisions à prendre    |
+| MOB-22 | Exploratoire : scrobbling musical Android      | L      | MOB-10         |                        |
+| MOB-11 | Projet iOS + build CI macOS + TestFlight       | M      | —              | ⏳ plus tard           |
+| MOB-12 | Push APNs (via FCM) et badge serveur           | S      | MOB-11         | ⏳ plus tard           |
+| MOB-13 | Universal Links et passkeys iOS                | M      | MOB-11         | ⏳ plus tard           |
+| MOB-14 | Dossier de review et soumission App Store      | M      | MOB-12, MOB-13 | ⏳ plus tard           |
 
 Tailles : S ≈ une journée, M ≈ deux à quatre jours, L ≈ une semaine ou
 plus. ⏳ = pas prévu à court terme.
@@ -133,28 +133,29 @@ https, et c'est la page, ouverte dans le navigateur, qui propose l'app.
 
 ### MOB-10 — Publication sur Google Play
 
-Prêt : AAB et APK release signés avec la même clé et joints à chaque
+Prêt : AAB et APK release joints à chaque
 release GitHub (`loomkeep-android-play.aab` pour Play), `targetSdk` 36,
 suppression du compte dans l'app, politique de confidentialité à jour,
 textes de la fiche et Data safety en annexe.
 
 Reste :
 
-- Compte Play Console (25 $) et vérification de l'identité. Un compte
-  personnel neuf doit passer un test fermé de **12 testeurs pendant
-  14 jours** avant la production ; un compte organisation (D-U-N-S) en est
-  exempté.
-- Play App Signing avec « utiliser une clé existante » : la clé release
-  actuelle. L'APK de GitHub et celui de Play auront la même signature et se
-  mettront à jour l'un par l'autre.
+- Le test fermé, ouvert avec la 2.0.0 : un compte personnel doit garder
+  **12 testeurs pendant 14 jours** avant de demander la production.
+- Le jour de la production : le bouton Google Play sur la landing (l'APK et
+  Obtainium passent dans la note dessous), et la page Android de la doc, qui
+  présente Google Play d'abord.
+- Google signe l'app avec sa propre clé : la clé release ne sert qu'à
+  l'envoi. L'app de Play et l'APK de GitHub ne se mettent donc pas à jour
+  l'une par l'autre : passer de l'une à l'autre demande de désinstaller. Leurs
+  empreintes sont toutes dans `ANDROID_APP_LINKS`.
 - Visuels prêts dans `apps/mobile/store/` : icône (avec sa source HTML), une
   bannière (`feature/<langue>.jpg`) et huit affiches (`screenshots/<langue>/`,
   1080 × 2160) par langue, prises sur un compte de démo. Ni « gratuit » ni
   « sans pub » dessus : Google conseille d'éviter ces mots sur ces images.
 - Adresse de suppression de compte à donner à Play :
   https://docs.loomkeep.app/guide/your-data/#if-you-cant-sign-in-anymore
-- Saisir l'annexe dans la console, test fermé, puis production. Plus tard,
-  envoi des AAB par l'API Play (compte de service en secret).
+- Plus tard, envoi des AAB par l'API Play (compte de service en secret).
 
 Google impose progressivement (2026-2027) que les APK installés hors Play
 viennent de développeurs vérifiés : la distribution par GitHub passera par
