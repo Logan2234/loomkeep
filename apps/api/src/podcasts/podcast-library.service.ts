@@ -59,6 +59,7 @@ import type {
 import { UpdatePodcastEntryDto } from "./dto/update-podcast-entry.dto";
 import { UpsertPodcastEntryDto } from "./dto/upsert-podcast-entry.dto";
 import { episodesToListen, showsToListen } from "./podcast-backlog.queries";
+import { mainCategories } from "./podcast-categories.util";
 import { ENTRY_INCLUDE, toEntryDto } from "./podcast-entry.mapper";
 import { PodcastItemService } from "./podcast-item.service";
 
@@ -525,6 +526,7 @@ export class PodcastLibraryService {
 
     return {
       ...details,
+      genres: mainCategories(details.genres),
       commentTargetId: podcastItemId,
       entry: entry && (await this.withRating(userId, entry)),
     };

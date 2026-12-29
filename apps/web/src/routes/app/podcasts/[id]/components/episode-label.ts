@@ -12,12 +12,15 @@ const TYPE_LABELS: Record<PodcastEpisodeDto["type"], (() => string) | null> = {
   BONUS: m.podcast_episode_bonus,
 };
 
-/** "Trailer · 18 Dec 2026 · 52 min · S3 E19": what the feed says, no more. */
-export function episodeFacts(episode: PodcastEpisodeDto): string {
+/**
+ * "Trailer · 18 Dec 2026 · 52 min · S3 E19": what the feed says, no more.
+ * Undated in the list, which shows the day on its own.
+ */
+export function episodeFacts(episode: PodcastEpisodeDto, dated = true): string {
   const { season, number, durationSec } = episode;
   return [
     TYPE_LABELS[episode.type]?.(),
-    formatDate(episode.publishedAt, DATE_MEDIUM_OPTIONS),
+    dated && formatDate(episode.publishedAt, DATE_MEDIUM_OPTIONS),
     // Under a minute, the length is more likely wrong than short.
     durationSec && durationSec >= 60 && formatRuntime(durationSec / 60),
     season && number && m.podcast_episode_season_number({ season, number }),

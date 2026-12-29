@@ -99,6 +99,8 @@ export const keys = {
       sourceId: string,
       filters: { order: "asc" | "desc"; unheard: boolean; favorite: boolean },
     ) => ["podcasts", "detail", source, sourceId, "episodes", filters] as const,
+    progress: (source: string, sourceId: string) =>
+      ["podcasts", "detail", source, sourceId, "progress"] as const,
     tracked: () => ["podcasts", "tracked"] as const,
     toListen: () => ["podcasts", "to-listen"] as const,
     search: (query: string) => ["podcasts", "search", query] as const,

@@ -95,12 +95,14 @@ export function showsToListen(
 }
 
 /**
- * What waits in each show, for the pile. An episode whose feed gave no length
- * counts as its show's average; `amount` is null when none of them has one.
+ * What waits in each show the member follows, or in one entry, for the pile.
+ * An episode whose feed gave no length counts as its show's average; `amount`
+ * is null when none of them has one.
  */
 export async function podcastPileItems(
   prisma: PrismaService,
   userId: string,
+  entryId?: string,
 ): Promise<PileItem[]> {
   const shows = await prisma.$queryRaw<
     { count: number; timed: number; averageSec: number | null }[]
@@ -110,6 +112,7 @@ export async function podcastPileItems(
            AVG(episode."durationSec")::float8 AS "averageSec"
     ${WAITING_EPISODES}
     AND entry."userId" = ${userId}
+    ${entryId ? Prisma.sql`AND entry."id" = ${entryId}` : Prisma.empty}
     GROUP BY entry."id"
   `;
   return shows.map(({ count, timed, averageSec }) => ({

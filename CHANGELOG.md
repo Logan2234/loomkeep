@@ -40,6 +40,9 @@ started is not reconstructed.
   authors, how soon you hear an episode after its release, and the shows you left
   aside.
 - Podcasts: star the episodes you want to find again, and list them alone.
+- A podcast's page is redrawn: its episodes as a sound wave that lights up as you
+  listen, how long you have left, the next episode, your listening in figures and
+  how often it comes out.
 
 ### Changed
 

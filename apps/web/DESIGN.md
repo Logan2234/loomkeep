@@ -345,7 +345,7 @@ than with an empty field.
 **Work pages** (`lib/work/stage/`, one page component per domain):
 
 - The route keeps the queries, the mutations and the windows; `MediaPage`,
-  `GamePage`, `BookPage` and `MusicPage` only lay them out. The sentence and the
+  `GamePage`, `BookPage`, `MusicPage` and `PodcastPage` only lay them out. The sentence and the
   bar under the header come from one plain function per domain
   (`media-progress.ts`…), tested on its own.
 - Header: the poster on the left with its glow, the picture sliding under the
@@ -364,6 +364,11 @@ than with an empty field.
   percentage on hover. Up to date and finished, it is green; up to date, its end
   is dashed. A film or an album has no bar, only its sentence. A game's runs to
   100% and marks the usual lengths; without a known length there is none.
+- A podcast has no end, so no share of it to fill: a wave instead of the bar
+  (`EpisodeWave`), one bar per episode, as tall as it is long. Amber is heard,
+  light waits, grey came out before the show was followed; green once up to date.
+  It fades on the left when earlier episodes exist. Its episodes are listed by
+  month, the day in large: few feeds number them or give them a picture.
 - Right column: rating, where to watch, friends, tracking, details. A block with
   nothing to say isn't drawn. A phone gets one column, what the page is opened
   for first and the details last.

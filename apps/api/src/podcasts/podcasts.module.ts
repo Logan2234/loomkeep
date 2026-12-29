@@ -7,6 +7,7 @@ import { UserGatesModule } from "../users/user-gates.module";
 import { PodcastEpisodesService } from "./podcast-episodes.service";
 import { PodcastItemService } from "./podcast-item.service";
 import { PodcastLibraryService } from "./podcast-library.service";
+import { PodcastProgressService } from "./podcast-progress.service";
 import { PodcastsDomainAdapter } from "./podcasts-domain.adapter";
 import { PodcastsController } from "./podcasts.controller";
 import { PodcastIndexProvider } from "./providers/podcast-index.provider";
@@ -25,6 +26,7 @@ import { PodcastIndexProvider } from "./providers/podcast-index.provider";
     PodcastItemService,
     PodcastLibraryService,
     PodcastEpisodesService,
+    PodcastProgressService,
     PodcastIndexProvider,
   ],
   exports: [

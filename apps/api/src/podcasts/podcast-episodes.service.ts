@@ -1,13 +1,9 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type { EpisodeListenBatchAction } from "@loomkeep/shared/contracts";
-import {
-  PodcastEpisodeType,
-  type PodcastSource,
-  PodcastStatus,
-} from "@loomkeep/shared/enums";
+import { type PodcastSource, PodcastStatus } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type { PodcastEntry, PodcastItem, Prisma } from "@prisma/client";
+import type { PodcastEntry, Prisma } from "@prisma/client";
 import { lockFor } from "../common/advisory-lock.util";
 import { AppException } from "../common/app.exception";
 import type { ParsedPage } from "../common/pagination.util";
@@ -17,13 +13,9 @@ import type {
   EpisodeListensResponseDto,
   UndoEpisodeListensDto,
 } from "./dto/episode-listens.dto";
-import type {
-  PodcastEpisodeResponseDto,
-  PodcastEpisodesResponseDto,
-} from "./dto/podcast-episode-response.dto";
+import type { PodcastEpisodesResponseDto } from "./dto/podcast-episode-response.dto";
 import {
   activityOf,
-  type EpisodeWithActivity,
   toEpisodeDto,
   toPreviewEpisodeDto,
 } from "./podcast-episode.mapper";
@@ -58,11 +50,7 @@ export class PodcastEpisodesService {
     sourceId: string,
     { page, order, unheard, favorite }: EpisodeFilters,
   ): Promise<PodcastEpisodesResponseDto> {
-    const itemOf = () =>
-      this.prisma.podcastItem.findFirst({
-        where: { externalIds: { some: { source, externalId: sourceId } } },
-      });
-    let item = await itemOf();
+    const item = await this.podcastItems.withEpisodes(source, sourceId);
 
     if (!item) {
       const episodes = await this.podcastItems.previewEpisodes(sourceId);
@@ -70,14 +58,8 @@ export class PodcastEpisodesService {
         items: episodes.map(toPreviewEpisodeDto),
         hasMore: false,
         total: episodes.length,
-        next: null,
         hasOlderEpisodes: false,
       };
-    }
-
-    if (!item.episodesSyncedAt) {
-      await this.podcastItems.syncEpisodes(item, sourceId);
-      item = (await itemOf()) ?? item;
     }
 
     const where: Prisma.PodcastEpisodeWhereInput = {
@@ -85,7 +67,7 @@ export class PodcastEpisodesService {
       listens: unheard ? { none: { userId } } : undefined,
       favorites: favorite ? { some: { podcastEntry: { userId } } } : undefined,
     };
-    const [rows, total, entry] = await Promise.all([
+    const [rows, total] = await Promise.all([
       this.prisma.podcastEpisode.findMany({
         where,
         orderBy: [{ publishedAt: order }, { id: order }],
@@ -94,61 +76,14 @@ export class PodcastEpisodesService {
         include: activityOf(userId),
       }),
       this.prisma.podcastEpisode.count({ where }),
-      this.prisma.podcastEntry.findUnique({
-        where: { userId_podcastItemId: { userId, podcastItemId: item.id } },
-      }),
     ]);
 
     return {
       items: rows.map(toEpisodeDto),
       hasMore: page.skip + rows.length < total,
       total,
-      next: entry && (await this.nextEpisode(entry, item)),
       hasOlderEpisodes: item.hasOlderEpisodes,
     };
-  }
-
-  /**
-   * What to hear next. A serial show goes on from the last episode heard, in
-   * order; any other offers its newest one, among those out since the member
-   * follows it once they have begun.
-   */
-  private async nextEpisode(
-    entry: PodcastEntry,
-    item: PodcastItem,
-  ): Promise<PodcastEpisodeResponseDto | null> {
-    if (
-      entry.status !== PodcastStatus.TO_LISTEN &&
-      entry.status !== PodcastStatus.LISTENING
-    ) {
-      return null;
-    }
-
-    const { userId } = entry;
-    const where = {
-      podcastItemId: item.id,
-      type: { not: PodcastEpisodeType.TRAILER },
-    } satisfies Prisma.PodcastEpisodeWhereInput;
-    const last = await this.prisma.podcastEpisode.findFirst({
-      where: { ...where, listens: { some: { userId } } },
-      orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
-      select: { publishedAt: true },
-    });
-    const from = item.serial
-      ? last?.publishedAt
-      : last && (entry.startedAt ?? entry.createdAt);
-    const order = item.serial ? "asc" : "desc";
-    const next: EpisodeWithActivity | null =
-      await this.prisma.podcastEpisode.findFirst({
-        where: {
-          ...where,
-          publishedAt: from ? { gte: from } : undefined,
-          listens: { none: { userId } },
-        },
-        orderBy: [{ publishedAt: order }, { id: order }],
-        include: activityOf(userId),
-      });
-    return next && toEpisodeDto(next);
   }
 
   /** Stars an episode of a show in the library, or takes its star back. */

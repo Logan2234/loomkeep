@@ -20,7 +20,7 @@ export class PodcastDetailResponseDto {
   /** Plain text. */
   overview!: string | null;
 
-  /** The feed's categories, in English. */
+  /** Apple's main categories, in English. */
   genres!: string[];
 
   /** The feed's own language tag ("fr", "en-us"). */

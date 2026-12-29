@@ -46,7 +46,7 @@ const EPISODES_FULL_SYNC_MS = 7 * DAY_MS;
 const EPISODES_RECENT_MS = 30 * DAY_MS;
 
 /** Enough to tell what an untracked show is like. */
-const PREVIEW_EPISODES = 20;
+export const PREVIEW_EPISODES = 20;
 
 /** How many shows the starter deck can deal in one language. */
 const MAX_TRENDING = 200;
@@ -327,6 +327,25 @@ export class PodcastItemService {
     });
     this.previews.set(sourceId, episodes);
     return episodes;
+  }
+
+  /**
+   * The stored show, its episodes read from the source the first time; null
+   * for one nobody tracks.
+   */
+  async withEpisodes(
+    source: PodcastSource,
+    sourceId: string,
+  ): Promise<PodcastItem | null> {
+    const itemOf = () =>
+      this.prisma.podcastItem.findFirst({
+        where: { externalIds: { some: { source, externalId: sourceId } } },
+      });
+    const item = await itemOf();
+    if (!item || item.episodesSyncedAt) return item;
+
+    await this.syncEpisodes(item, sourceId);
+    return itemOf();
   }
 
   /** Re-sync from the canonical source, bypassing the TTL (admin). */
