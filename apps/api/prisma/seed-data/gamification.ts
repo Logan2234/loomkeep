@@ -1,3 +1,4 @@
+import { WORK_DOMAINS } from "@loomkeep/shared/catalog";
 import { XpReason } from "@loomkeep/shared/enums";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { ACHIEVEMENT_LIST } from "../../src/gamification/achievements/registry";
@@ -147,6 +148,7 @@ export async function seedGamification(
       const result = await definition.check(
         prisma as unknown as PrismaService,
         user.id,
+        { domains: [...WORK_DOMAINS] },
       );
 
       if (!result.unlocked) continue;

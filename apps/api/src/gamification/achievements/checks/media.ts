@@ -4,14 +4,16 @@ import { localDay } from "../../../common/local-day.util";
 
 import type { PrismaService } from "../../../prisma/prisma.service";
 
+import type { WorkDomain } from "@loomkeep/shared/catalog";
 import { computeOnboardingDoneMap } from "../../onboarding/onboarding.util";
-import type { AchievementCheckResult } from "../types";
+import type { AchievementCheck, AchievementCheckResult } from "../types";
 import {
   behaviourUser,
   checkCountTier,
   distinctDecades,
   distinctGenres,
   knownWatchDates,
+  MARATHON_SPREAD_MS,
 } from "./shared";
 
 /** "first_episode": at least one EpisodeWatch exists for the user. */
@@ -50,9 +52,6 @@ export const checkEpisodeWatcherTier = (target: number) =>
   );
 
 const MARATHON_EPISODES = 10;
-// A whole season ticked at once dates every episode of the same instant: that
-// is catching up on a list, not a day spent watching.
-const MARATHON_SPREAD_MS = 2 * 60 * 60 * 1000;
 
 /**
  * "marathon" tiers: local calendar days with MARATHON_EPISODES episodes or
@@ -124,20 +123,48 @@ export function checkWorldTourTier(target: number) {
   };
 }
 
-/** "omnivore": at least one tracked title (any status) in every one of the 4 tracked domains. */
-export async function checkOmnivore(
-  prisma: PrismaService,
-  userId: string,
+const tracked = (prisma: PrismaService, userId: string) =>
+  ({
+    MEDIA: () => prisma.mediaEntry.count({ where: { userId } }),
+    GAMES: () => prisma.gameEntry.count({ where: { userId } }),
+    BOOKS: () => prisma.bookEntry.count({ where: { userId } }),
+    MUSIC: () => prisma.musicEntry.count({ where: { userId } }),
+    PODCASTS: () => prisma.podcastEntry.count({ where: { userId } }),
+  }) satisfies Record<WorkDomain, () => Promise<number>>;
+
+const finished = (prisma: PrismaService, userId: string) =>
+  ({
+    MEDIA: () =>
+      prisma.mediaEntry.count({ where: { userId, status: "COMPLETED" } }),
+    GAMES: () =>
+      prisma.gameEntry.count({ where: { userId, status: "COMPLETED" } }),
+    BOOKS: () => prisma.bookEntry.count({ where: { userId, status: "READ" } }),
+    MUSIC: () =>
+      prisma.musicEntry.count({ where: { userId, status: "LISTENED" } }),
+    PODCASTS: () =>
+      prisma.podcastEntry.count({ where: { userId, status: "LISTENED" } }),
+  }) satisfies Record<WorkDomain, () => Promise<number>>;
+
+/**
+ * Asked in every domain the instance offers, so a self-host without a
+ * catalogue's key can still earn it; never in the account's own choice, which
+ * would hand it over for turning domains off. Two at least: one alone spans
+ * nothing.
+ */
+async function checkEveryDomain(
+  counts: Record<WorkDomain, () => Promise<number>>,
+  domains: WorkDomain[],
+  atLeast: number,
 ): Promise<AchievementCheckResult> {
-  const [media, games, books, music] = await Promise.all([
-    prisma.mediaEntry.count({ where: { userId } }),
-    prisma.gameEntry.count({ where: { userId } }),
-    prisma.bookEntry.count({ where: { userId } }),
-    prisma.musicEntry.count({ where: { userId } }),
-  ]);
-  const current = [media, games, books, music].filter((c) => c > 0).length;
-  return { unlocked: current === 4, progress: { current, target: 4 } };
+  const totals = await Promise.all(domains.map((domain) => counts[domain]()));
+  const current = totals.filter((total) => total >= atLeast).length;
+  const target = Math.max(2, domains.length);
+  return { unlocked: current >= target, progress: { current, target } };
 }
+
+/** "omnivore": at least one tracked title (any status) in every domain. */
+export const checkOmnivore: AchievementCheck = (prisma, userId, { domains }) =>
+  checkEveryDomain(tracked(prisma, userId), domains, 1);
 
 /** "big_screen" tiers: series/anime with 5+ real seasons (season 0 excluded), COMPLETED. */
 export const checkBigScreenTier = (target: number) =>
@@ -159,22 +186,12 @@ export const checkBigScreenTier = (target: number) =>
     return entries.filter((e) => e.mediaItem.seasons.length >= 5).length;
   }, target);
 
-/**
- * "well_rounded": 10+ finished titles in each of MEDIA/GAMES/BOOKS/MUSIC.
- */
-export async function checkWellRounded(
-  prisma: PrismaService,
-  userId: string,
-): Promise<AchievementCheckResult> {
-  const [media, games, books, music] = await Promise.all([
-    prisma.mediaEntry.count({ where: { userId, status: "COMPLETED" } }),
-    prisma.gameEntry.count({ where: { userId, status: "COMPLETED" } }),
-    prisma.bookEntry.count({ where: { userId, status: "READ" } }),
-    prisma.musicEntry.count({ where: { userId, status: "LISTENED" } }),
-  ]);
-  const current = [media, games, books, music].filter((c) => c >= 10).length;
-  return { unlocked: current >= 4, progress: { current, target: 4 } };
-}
+/** "well_rounded": 10+ finished titles in every domain. */
+export const checkWellRounded: AchievementCheck = (
+  prisma,
+  userId,
+  { domains },
+) => checkEveryDomain(finished(prisma, userId), domains, 10);
 
 /** "contemporary": a completed movie released the same year as the user's own birth year. */
 export async function checkContemporary(

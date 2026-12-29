@@ -1,4 +1,9 @@
-import { MusicStatus, ReviewVoteValue, XpReason } from "@loomkeep/shared/enums";
+import {
+  MusicStatus,
+  PodcastStatus,
+  ReviewVoteValue,
+  XpReason,
+} from "@loomkeep/shared/enums";
 import { isAired, isAiringFinished } from "../media/airing-status.util";
 import type { PrismaService } from "../prisma/prisma.service";
 import {
@@ -245,6 +250,24 @@ export const XP_VERIFIERS: Partial<Record<XpReason, XpVerifier>> = {
       where: { id: { in: ids } },
       select: { id: true },
     }),
+  ),
+
+  PODCAST_EPISODE_LISTENED: byExistingRow((prisma, ids) =>
+    prisma.podcastListen.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    }),
+  ),
+
+  // The status alone: an episode out since doesn't undo a show heard to its
+  // end, and removing a listen revokes on the spot.
+  PODCAST_COMPLETED: byExistingRow(
+    (prisma, ids) =>
+      prisma.podcastEntry.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, status: true },
+      }),
+    (entry) => entry.status === PodcastStatus.LISTENED,
   ),
 
   // `sourceType` is the domain-agnostic "Entry" (see xp-rules.ts). The id is

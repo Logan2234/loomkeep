@@ -2,6 +2,7 @@ import type {
   XpHistoryDayDto,
   XpHistoryItemDto,
 } from "#lib/api/generated/contracts.js";
+import { DOMAINS } from "#lib/constants/domains.js";
 import { achievementNameByKey } from "#lib/gamification/achievement-labels.js";
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
@@ -23,6 +24,8 @@ const REASON_LABEL: Record<XpReason, () => string> = {
   SESSION_DAY_LOGGED: m.gamification_xp_reason_session_day_logged,
   ALBUM_LISTENED: m.gamification_xp_reason_album_listened,
   ALBUM_RELISTENED: m.gamification_xp_reason_album_relistened,
+  PODCAST_EPISODE_LISTENED: m.gamification_xp_reason_podcast_episode_listened,
+  PODCAST_COMPLETED: m.gamification_xp_reason_podcast_completed,
   WORK_ADDED: m.gamification_xp_reason_work_added,
   DOMAIN_STARTED: m.gamification_xp_reason_domain_started,
   WORK_RATED: m.gamification_xp_reason_work_rated,
@@ -161,6 +164,12 @@ export function runLabel(group: XpRun): string {
   const { length: count } = group.items;
   if (group.reason === "EPISODE_WATCHED" && !group.revoked && count > 1)
     return m.gamification_xp_episodes_watched({ count });
+  if (
+    group.reason === "PODCAST_EPISODE_LISTENED" &&
+    !group.revoked &&
+    count > 1
+  )
+    return m.gamification_xp_podcast_episodes_listened({ count });
 
   const label = reasonLabel(group.reason);
   return group.revoked
@@ -181,6 +190,8 @@ const REASON_ICON: Record<XpReason, IconName> = {
   SESSION_DAY_LOGGED: "calendar",
   ALBUM_LISTENED: "music",
   ALBUM_RELISTENED: "refresh",
+  PODCAST_EPISODE_LISTENED: "podcast",
+  PODCAST_COMPLETED: "check",
   WORK_ADDED: "plus",
   DOMAIN_STARTED: "compass",
   WORK_RATED: "star",
@@ -206,6 +217,7 @@ const DOMAIN_LABEL: Record<string, () => string> = {
   GAMES: m.common_Games,
   BOOKS: m.common_Books,
   MUSIC: m.common_Music,
+  PODCASTS: () => DOMAINS.PODCASTS.label,
 };
 
 /** What one line is about: "The Bear · S03E02", an achievement, a domain. */

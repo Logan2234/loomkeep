@@ -78,13 +78,14 @@ export async function checkWorthTheWait(
   // finished entries and compare here.
   const where = { userId, finishedAt: { gte: user.createdAt } };
   const select = { createdAt: true, finishedAt: true };
-  const [media, games, books, albums] = await Promise.all([
+  const [media, games, books, albums, podcasts] = await Promise.all([
     prisma.mediaEntry.findMany({ where, select }),
     prisma.gameEntry.findMany({ where, select }),
     prisma.bookEntry.findMany({ where, select }),
     prisma.musicEntry.findMany({ where, select }),
+    prisma.podcastEntry.findMany({ where, select }),
   ]);
-  const unlocked = [...media, ...games, ...books, ...albums].some(
+  const unlocked = [...media, ...games, ...books, ...albums, ...podcasts].some(
     (e) =>
       e.finishedAt !== null &&
       e.finishedAt.getTime() - e.createdAt.getTime() >= 365 * DAY_MS,

@@ -1,4 +1,4 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
+import { ErrorCode, WORK_DOMAINS } from "@loomkeep/shared/catalog";
 import { MAX_EQUIPPED_BADGES, RealtimeEvent } from "@loomkeep/shared/contracts";
 import { XpReason } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
@@ -10,6 +10,7 @@ import { sinceDaysAgo } from "../../common/date.util";
 import { isUniqueViolation } from "../../common/prisma-error.util";
 import { EventsGateway } from "../../events/events.gateway";
 import { isGamificationEnabled } from "../../instance-settings/gamification.config";
+import { instanceDomains } from "../../instance-settings/instance-domains";
 import { isSocialEnabled } from "../../instance-settings/social.config";
 import { forEachIsolated } from "../../jobs/for-each-isolated";
 import { JOB_KEYS } from "../../jobs/job-keys";
@@ -28,6 +29,7 @@ import {
   ACHIEVEMENTS,
   type AchievementDefinition,
 } from "./registry";
+import type { AchievementContext } from "./types";
 
 /**
  * Unlocks achievements — the engine behind the registry declared in
@@ -87,13 +89,20 @@ export class AchievementService {
     const checks = await Promise.all(
       candidates.map(async (definition) => ({
         definition,
-        result: await definition.check(this.prisma, userId),
+        result: await definition.check(this.prisma, userId, this.context()),
       })),
     );
 
     for (const { definition, result } of checks) {
       if (result.unlocked) await this.grant(userId, definition);
     }
+  }
+
+  private context(): AchievementContext {
+    const offered = instanceDomains(this.config);
+    return {
+      domains: WORK_DOMAINS.filter((domain) => offered.includes(domain)),
+    };
   }
 
   /**
@@ -236,7 +245,7 @@ export class AchievementService {
       };
     }
 
-    const result = await definition.check(this.prisma, userId);
+    const result = await definition.check(this.prisma, userId, this.context());
 
     return {
       key: definition.key,

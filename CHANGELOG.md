@@ -23,6 +23,10 @@ started is not reconstructed.
 - Podcasts have their statistics: a tab with your listening time, episodes per
   month and most listened to shows. They also count in the overall statistics,
   « My year », « On this day » and your profile's figures.
+- Podcasts earn XP, 10 per episode and up to 10 episodes a day, count in your
+  streak, and have five achievements. "Night Owl" and "Early Bird" count them too.
+- « Omnivore » and « Well-Rounded » now ask for every domain the instance offers,
+  podcasts included. Those already earned stay.
 - Public API: `GET /api/v1/stats` counts podcasts, with their episodes and
   listening time.
 

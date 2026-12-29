@@ -392,7 +392,7 @@ const ENTRY_XP_SOURCES: Record<WorkDomain, string[]> = {
   GAMES: ["Entry", "GamePlaythrough", "Review"],
   BOOKS: ["Entry", "BookReading", "Review"],
   MUSIC: ["MusicEntry", "Entry", "MusicRelisten", "Review"],
-  PODCASTS: ["Entry", "Review"],
+  PODCASTS: ["PodcastEntry", "Entry", "PodcastListen", "Review"],
 };
 
 /** XP sources an entry removal leaves alone, each for its own reason. */
