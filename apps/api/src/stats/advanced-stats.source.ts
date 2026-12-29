@@ -1,4 +1,5 @@
-import type { StatsWindow } from "@loomkeep/shared/contracts";
+import type { StatsDomain, StatsWindow } from "@loomkeep/shared/contracts";
+import type { ActivityDayResponseDto } from "./dto/activity-day-response.dto";
 import type { BookStatsResponseDto } from "./dto/book-stats-response.dto";
 import type { GameStatsResponseDto } from "./dto/game-stats-response.dto";
 import type { MusicStatsResponseDto } from "./dto/music-stats-response.dto";
@@ -121,6 +122,11 @@ export interface AdvancedStatsSource {
     userId: string,
     period: StatsWindow,
   ): Promise<VideoTemporalResponseDto | null>;
+  /** The last 365 days, zero-filled. */
+  activityYear(
+    userId: string,
+    domains: StatsDomain[],
+  ): Promise<ActivityDayResponseDto[] | null>;
   social(userId: string): Promise<SocialStatsResponseDto | null>;
 }
 
@@ -167,7 +173,6 @@ export const EMPTY_MUSIC_ADVANCED: MusicAdvanced = {
 
 export function emptyVideoTemporal(): VideoTemporalResponseDto {
   return {
-    heatmap: [],
     byWeekday: computeWeekdayCounts([]),
     byHour: computeHourCounts([]),
     monthlyMinutes: [],

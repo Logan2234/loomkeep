@@ -24,6 +24,7 @@ import {
 } from "./advanced-stats.source";
 import { sumStatusBreakdowns } from "./cross-domain-totals.util";
 import { decadeOf } from "./decade.util";
+import type { ActivityDayResponseDto } from "./dto/activity-day-response.dto";
 import type { BookStatsResponseDto } from "./dto/book-stats-response.dto";
 import type { DomainStatusBreakdownResponseDto } from "./dto/domain-status-breakdown-response.dto";
 import type { GameStatsResponseDto } from "./dto/game-stats-response.dto";
@@ -192,6 +193,17 @@ export class StatsService {
       ]),
     );
     return new Map(rows);
+  }
+
+  /** The last 365 days, day by day; empty without the advanced statistics. */
+  async getActivityYear(
+    userId: string,
+    requested: StatsDomain | "ALL",
+    premium: boolean,
+  ): Promise<ActivityDayResponseDto[]> {
+    if (!premium) return [];
+    const domains = await this.resolveDomains(userId, requested);
+    return (await this.advanced.source?.activityYear(userId, domains)) ?? [];
   }
 
   async getGameStats(

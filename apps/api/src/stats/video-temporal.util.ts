@@ -1,8 +1,8 @@
 import type { StatsWindow } from "@loomkeep/shared/contracts";
 import { DAY_MS, utcDateKey } from "../common/date.util";
+import type { ActivityDayResponseDto } from "./dto/activity-day-response.dto";
 import type { MonthCountResponseDto } from "./dto/social-stats-response.dto";
 import type {
-  HeatmapDayResponseDto,
   HourCountResponseDto,
   MonthMinutesResponseDto,
   WeekdayCountResponseDto,
@@ -38,26 +38,26 @@ function lastMonthKeys(months: number, now: Date): string[] {
   );
 }
 
-/** Daily watch counts for the last `days` days ending today, zero-filled. */
+/** Daily counts for the last `days` days ending today, zero-filled. */
 export function computeHeatmap(
-  watchedAt: Date[],
+  dates: Date[],
   days: number,
   now: Date = new Date(),
-): HeatmapDayResponseDto[] {
+): ActivityDayResponseDto[] {
   const counts = new Map<string, number>();
   const start = new Date(now.getTime() - (days - 1) * DAY_MS);
-  // Compare calendar dates, not exact timestamps — a watch later in the same
+  // Compare calendar dates, not exact timestamps — one later in the same
   // day as `now` must still count, regardless of `now`'s own time-of-day.
   const startDate = utcDateKey(start);
   const endDate = utcDateKey(now);
 
-  for (const d of watchedAt) {
+  for (const d of dates) {
     const key = utcDateKey(d);
     if (key < startDate || key > endDate) continue;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
-  const result: HeatmapDayResponseDto[] = [];
+  const result: ActivityDayResponseDto[] = [];
 
   for (let i = 0; i < days; i++) {
     const date = utcDateKey(new Date(start.getTime() + i * DAY_MS));

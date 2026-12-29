@@ -34,6 +34,8 @@ started is not reconstructed.
 - Public API: podcasts are in the library and the history, where a listen is a
   `PODCAST_EPISODE_LISTENED` event. `GET /api/v1/stats/summary` counts them too, with
   their episodes and listening time.
+- Statistics: the calendar of your year, until now for shows only, comes to every
+  domain's tab. The overall one counts all your domains, and films count too.
 
 ### Fixed
 

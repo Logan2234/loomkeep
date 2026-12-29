@@ -1,7 +1,8 @@
-import type { StatsWindow } from "@loomkeep/shared/contracts";
+import type { StatsDomain, StatsWindow } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { episodeRuntimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
+import { DAY_MS } from "../../common/date.util";
 import { PrismaService } from "../../prisma/prisma.service";
 import { RatingService } from "../../reviews/rating.service";
 import { AdvancedStatsHolder } from "../../stats/advanced-stats.holder";
@@ -18,6 +19,7 @@ import type {
   VideoAdvanced,
   VideoInput,
 } from "../../stats/advanced-stats.source";
+import type { ActivityDayResponseDto } from "../../stats/dto/activity-day-response.dto";
 import type { SocialStatsResponseDto } from "../../stats/dto/social-stats-response.dto";
 import type { VideoTemporalResponseDto } from "../../stats/dto/video-temporal-response.dto";
 import { computeRatingDistribution } from "../../stats/rating-distribution.util";
@@ -33,6 +35,7 @@ import {
   mostActiveYear,
   windowStart,
 } from "../../stats/video-temporal.util";
+import { calendarDates } from "../../work/activity-dates.queries";
 import { LicenseService } from "../licensing/license.service";
 import {
   computeDecadeHistogram,
@@ -48,6 +51,8 @@ import {
   computeReciprocityRate,
   computeSpoilerRatio,
 } from "./social-stats.util";
+
+const YEAR_DAYS = 365;
 
 /**
  * The advanced statistics (rankings, comparisons, timelines). StatsService
@@ -277,7 +282,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
     };
   }
 
-  // The heatmap and monthly/yearly bars span their natural range; only the
+  // The monthly/yearly bars span their natural range; only the
   // weekday and hourly curves respect `period`.
 
   async videoTemporal(
@@ -332,17 +337,28 @@ export class AdvancedStatsService implements AdvancedStatsSource {
     const yearlyMinutes = computeYearlyMinutes(datedMinutes);
 
     return {
-      heatmap: computeHeatmap(
-        regular.map((w) => w.watchedAt),
-        365,
-        now,
-      ),
       byWeekday: computeWeekdayCounts(inWindow.map((w) => w.watchedAt)),
       byHour: computeHourCounts(inWindow.map((w) => w.watchedAt)),
       monthlyMinutes: computeMonthlyMinutes(datedMinutes, 12, now),
       yearlyMinutes,
       mostActiveYear: mostActiveYear(yearlyMinutes),
     };
+  }
+
+  async activityYear(
+    userId: string,
+    domains: StatsDomain[],
+  ): Promise<ActivityDayResponseDto[] | null> {
+    if (!this.license.isActive()) return null;
+
+    const now = new Date();
+    // Reaches past the first day drawn, to have all its hours.
+    const since = new Date(now.getTime() - YEAR_DAYS * DAY_MS);
+    return computeHeatmap(
+      await calendarDates(this.prisma, userId, domains, since),
+      YEAR_DAYS,
+      now,
+    );
   }
 
   async social(userId: string): Promise<SocialStatsResponseDto | null> {
