@@ -2,6 +2,7 @@
   import type { PodcastEpisodeDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import Dropdown from "#lib/ui/Dropdown.svelte";
+  import FavoriteStar from "#lib/ui/FavoriteStar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { episodeFacts, listenedLabel } from "./episode-label";
 
@@ -12,6 +13,8 @@
     busy,
     selecting,
     checked,
+    starred,
+    onToggleStar,
     onListen,
     onRelisten,
     onUnlisten,
@@ -25,6 +28,8 @@
     busy: boolean;
     selecting: boolean;
     checked: boolean;
+    starred: boolean;
+    onToggleStar: () => void;
     onListen: () => void;
     onRelisten: () => void;
     onUnlisten: () => void;
@@ -64,6 +69,16 @@
     </div>
 
     {#if tracked && !selecting}
+      <button
+        type="button"
+        class="btn-icon mt-1 shrink-0 transition-colors {starred
+          ? 'text-accent'
+          : 'text-dim hover:text-fg'}"
+        aria-pressed={starred}
+        aria-label={m.music_star_track({ title: episode.title })}
+        onclick={onToggleStar}>
+        <FavoriteStar on={starred} class="h-4 w-4" fill="fill-accent" />
+      </button>
       {#if heard}
         <Dropdown placement="bottom-end">
           {#snippet trigger({ toggle, onkeydown, open: menuOpen })}

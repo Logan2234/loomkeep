@@ -317,6 +317,37 @@ describe("Podcasts (e2e)", () => {
       expect(newest[1].title).toBe("Episode 998");
     });
 
+    it("stars an episode once, lists it alone, and keeps it when withdrawn", async () => {
+      const star = (id: string, method: "put" | "delete" = "put") =>
+        request(http)
+          [method](`/api/podcasts/episodes/${id}/favorite`)
+          .set("Cookie", cookie)
+          .expect(204);
+      const kept = await idOf("Episode 997");
+      const dropped = await idOf("Episode 996");
+      await star(kept);
+      await star(kept);
+      await star(dropped);
+      await star(dropped, "delete");
+
+      const starred = await get(`${LIST}?favorite=true`);
+      expect(starred.body).toMatchObject({
+        total: 1,
+        items: [{ title: "Episode 997", favorite: true, listenCount: 0 }],
+      });
+
+      getEpisodes.mockResolvedValue(
+        EPISODES.filter(({ number }) => number! < 996),
+      );
+      const { podcastItemId } = await prisma.podcastEntry.findUniqueOrThrow({
+        where: { id: entryId },
+      });
+      await app
+        .get(PodcastItemService, { strict: false })
+        .forceRefresh(podcastItemId);
+      expect((await get(LIST)).body.items[1].title).toBe("Episode 997");
+    });
+
     it("is closed to someone who doesn't follow the show, until they start it", async () => {
       const other = e2eUser("podcasts-other");
       const otherCookie = authCookies(
@@ -337,6 +368,10 @@ describe("Podcasts (e2e)", () => {
         action: "listen",
         episodeIds,
       }).expect(403);
+      await request(http)
+        .put(`/api/podcasts/episodes/${episodeIds[0]}/favorite`)
+        .set("Cookie", otherCookie)
+        .expect(403);
       const [mine] = await prisma.podcastListen.findMany({
         where: { userId, episodeId: episodeIds[0] },
       });
@@ -397,6 +432,7 @@ describe("Podcasts (e2e)", () => {
         podcast: expect.objectContaining({ title: "Radiolab", sourceId: GUID }),
         status: "LISTENING",
         rating: 8.5,
+        favoriteEpisodes: ["Episode 997"],
       }),
     ]);
     expect(json.body.podcastListens).toEqual([

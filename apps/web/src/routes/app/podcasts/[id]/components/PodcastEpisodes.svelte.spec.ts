@@ -38,6 +38,7 @@ const episode = (
   overview: null,
   url: null,
   listenCount: 0,
+  favorite: false,
   lastListenedAt: null,
   ...over,
 });
@@ -89,6 +90,14 @@ function setup(
     http.post(
       apiUrl("/podcasts/episodes/listens/undo"),
       record(() => new HttpResponse(null, { status: 204 })),
+    ),
+    http.put(
+      apiUrl("/podcasts/episodes/:id/favorite"),
+      record(() => new HttpResponse(null, { status: 204 })),
+    ),
+    http.delete(
+      apiUrl("/podcasts/episodes/:id/favorite"),
+      record(() => new HttpResponse(null, { status: 500 })),
     ),
     http.patch(
       apiUrl("/podcasts/entries/entry"),
@@ -210,6 +219,26 @@ describe("PodcastEpisodes", () => {
     ).toBe(true);
   });
 
+  it("stars an episode at once, and puts the star back when it can't be removed", async () => {
+    const { sent, queries } = setup({
+      items: [episode("a"), episode("b", { favorite: true })],
+    });
+    const star = (title: string) => button(m.music_star_track({ title }));
+    const pressed = async (title: string) =>
+      (await star(title)).getAttribute("aria-pressed");
+
+    await userEvent.click(await star("Title a"));
+    expect(await pressed("Title a")).toBe("true");
+    await waitFor(() => expect(sent[0]?.path).toBe("/episodes/a/favorite"));
+
+    await userEvent.click(await star("Title b"));
+    await waitFor(() => expect(toast.items).toHaveLength(1));
+    expect(await pressed("Title b")).toBe("true");
+
+    await userEvent.click(await button(m.common_favorites()));
+    await waitFor(() => expect(queries.at(-1)).toContain("favorite=true"));
+  });
+
   it("asks the server for the unheard ones only", async () => {
     const { queries } = setup({ items: [episode("a")] });
 
@@ -224,6 +253,11 @@ describe("PodcastEpisodes", () => {
     expect(
       screen.queryByRole("button", {
         name: m.podcast_episode_mark_named({ title: "Title a" }),
+      }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: m.music_star_track({ title: "Title a" }),
       }),
     ).toBeNull();
   });

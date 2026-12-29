@@ -103,6 +103,9 @@ export class PodcastsDomainAdapter implements DomainAdapter<"PODCASTS"> {
         rating: ratings.get(entry.podcastItemId) ?? null,
         notes: entry.notes,
         favorite: entry.favorite,
+        favoriteEpisodes: entry.favoriteEpisodes.map(
+          ({ episode }) => episode.title,
+        ),
         startedAt: entry.startedAt?.toISOString() ?? null,
         finishedAt: entry.finishedAt?.toISOString() ?? null,
         createdAt: entry.createdAt.toISOString(),
@@ -155,7 +158,13 @@ export class PodcastsDomainAdapter implements DomainAdapter<"PODCASTS"> {
   private async entriesWithRatings(userId: string) {
     const entries = await this.prisma.podcastEntry.findMany({
       where: { userId },
-      include: { podcastItem: { include: { externalIds: true } } },
+      include: {
+        podcastItem: { include: { externalIds: true } },
+        favoriteEpisodes: {
+          orderBy: { createdAt: "asc" },
+          select: { episode: { select: { title: true } } },
+        },
+      },
       orderBy: { createdAt: "asc" },
     });
     const ratings = await this.ratings.getRatings(

@@ -39,6 +39,7 @@ started is not reconstructed.
 - Podcasts have their advanced statistics: when you listen, genres, studios and
   authors, how soon you hear an episode after its release, and the shows you left
   aside.
+- Podcasts: star the episodes you want to find again, and list them alone.
 
 ### Fixed
 

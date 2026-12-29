@@ -692,6 +692,7 @@
   "podcast_episodes_caught_up": "In pari",
   "podcast_episodes_unheard": "Non ascoltati",
   "podcast_episodes_all_heard": "Hai ascoltato tutti gli episodi.",
+  "podcast_episodes_no_favorite": "Nessun episodio tra i preferiti per ora.",
   "podcast_episodes_older_missing": "Il catalogo fornisce solo gli ultimi 1.000 episodi: mancano quelli precedenti.",
   "podcast_episode_bonus": "Bonus",
   "podcast_episode_season_number": "S{season} E{number}",

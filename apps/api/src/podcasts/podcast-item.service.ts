@@ -362,7 +362,7 @@ export class PodcastItemService {
    * Brings a stored show's episodes in: every one the source gives when
    * `all`, or when that was last done a week ago, else the recent ones. A
    * full read also drops what the source withdrew, unless someone listened to
-   * it (docs/adr/0003-data-model.md).
+   * it or starred it (docs/adr/0003-data-model.md).
    */
   async syncEpisodes(
     item: Pick<PodcastItem, "id" | "episodesSyncedAt">,
@@ -392,6 +392,7 @@ export class PodcastItemService {
           guid: { notIn: episodes.map((episode) => episode.guid) },
           publishedAt: complete ? undefined : { gt: oldest },
           listens: { none: {} },
+          favorites: { none: {} },
         },
       });
     }

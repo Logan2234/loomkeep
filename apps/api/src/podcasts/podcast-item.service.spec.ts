@@ -247,6 +247,7 @@ describe("PodcastItemService.syncEpisodes", () => {
         guid: { notIn: ["b", "a"] },
         publishedAt: undefined,
         listens: { none: {} },
+        favorites: { none: {} },
       },
     });
     expect(podcastItem.update).toHaveBeenCalledWith({

@@ -15,6 +15,7 @@
     batchEpisodeListens,
     listenThrough,
     listPodcastEpisodes,
+    setPodcastFavoriteEpisode,
     undoEpisodeListens,
     updatePodcastEntry,
   } from "#lib/api/podcasts.js";
@@ -28,7 +29,7 @@
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import type { EpisodeListenBatchAction } from "@loomkeep/shared/contracts";
-  import { SvelteSet } from "svelte/reactivity";
+  import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import { releaseDigestOff } from "#lib/work/release-alerts.js";
   import { episodeFacts } from "./episode-label";
   import PodcastEpisodeRow from "./PodcastEpisodeRow.svelte";
@@ -47,13 +48,23 @@
 
   let order = $state<"asc" | "desc">("desc");
   let unheard = $state(false);
+  let favorite = $state(false);
   let selecting = $state(false);
   const picked = new SvelteSet<string>();
 
   const query = createPagedQuery(() => ({
-    key: keys.podcasts.episodes(source, detail.sourceId, { order, unheard }),
+    key: keys.podcasts.episodes(source, detail.sourceId, {
+      order,
+      unheard,
+      favorite,
+    }),
     fetch: (page) =>
-      listPodcastEpisodes(source, detail.sourceId, { order, unheard, page }),
+      listPodcastEpisodes(source, detail.sourceId, {
+        order,
+        unheard,
+        favorite,
+        page,
+      }),
     keepPreviousData: true,
   }));
   const episodes = $derived(query.data);
@@ -132,6 +143,25 @@
     errorToast: true,
   }));
 
+  // Shown as clicked at once; the server's answer takes over on the refetch.
+  const starredNow = new SvelteMap<string, boolean>();
+  const starMut = createApiMutation(() => ({
+    mutate: (args: { episodeId: string; starred: boolean }) =>
+      setPodcastFavoriteEpisode(args.episodeId, args.starred),
+    onError: (_err: unknown, args: { episodeId: string }) =>
+      starredNow.delete(args.episodeId),
+    invalidates: touched,
+    errorToast: true,
+  }));
+  const isStarred = (episode: PodcastEpisodeDto) =>
+    starredNow.get(episode.id) ?? episode.favorite;
+
+  function toggleStar(episode: PodcastEpisodeDto) {
+    const starred = !isStarred(episode);
+    starredNow.set(episode.id, starred);
+    starMut.mutate({ episodeId: episode.id, starred });
+  }
+
   const alertsMut = createApiMutation(() => ({
     mutate: (episodeAlertsEnabled: boolean) =>
       updatePodcastEntry(entry!.id, { episodeAlertsEnabled }),
@@ -174,6 +204,8 @@
     {busy}
     {selecting}
     checked={picked.has(episode.id)}
+    starred={isStarred(episode)}
+    onToggleStar={() => toggleStar(episode)}
     onListen={() => act("listen", [episode.id])}
     onRelisten={() => act("relisten", [episode.id])}
     onUnlisten={() => act("unlisten", [episode.id])}
@@ -254,6 +286,13 @@
           onclick={() => (unheard = !unheard)}>
           {m.podcast_episodes_unheard()}
         </button>
+        <button
+          type="button"
+          class="btn {favorite ? 'btn-primary' : 'btn-ghost'}"
+          aria-pressed={favorite}
+          onclick={() => (favorite = !favorite)}>
+          {m.common_favorites()}
+        </button>
         {#if episodes.length > 1 && !selecting}
           <button
             type="button"
@@ -297,7 +336,11 @@
 
     {#if episodes.length === 0}
       <p class="text-dim mt-3 text-sm">
-        {unheard ? m.podcast_episodes_all_heard() : m.podcast_episodes_empty()}
+        {favorite
+          ? m.podcast_episodes_no_favorite()
+          : unheard
+            ? m.podcast_episodes_all_heard()
+            : m.podcast_episodes_empty()}
       </p>
     {:else}
       <ul>

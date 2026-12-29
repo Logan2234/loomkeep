@@ -22,8 +22,8 @@ import type {
   PodcastEpisodesResponseDto,
 } from "./dto/podcast-episode-response.dto";
 import {
-  type EpisodeWithListens,
-  listensOf,
+  activityOf,
+  type EpisodeWithActivity,
   toEpisodeDto,
   toPreviewEpisodeDto,
 } from "./podcast-episode.mapper";
@@ -38,6 +38,7 @@ interface EpisodeFilters {
   page: ParsedPage;
   order: "asc" | "desc";
   unheard: boolean;
+  favorite: boolean;
 }
 
 /** A show's episodes, and what a member listened to of them. */
@@ -55,7 +56,7 @@ export class PodcastEpisodesService {
     userId: string,
     source: PodcastSource,
     sourceId: string,
-    { page, order, unheard }: EpisodeFilters,
+    { page, order, unheard, favorite }: EpisodeFilters,
   ): Promise<PodcastEpisodesResponseDto> {
     const itemOf = () =>
       this.prisma.podcastItem.findFirst({
@@ -82,6 +83,7 @@ export class PodcastEpisodesService {
     const where: Prisma.PodcastEpisodeWhereInput = {
       podcastItemId: item.id,
       listens: unheard ? { none: { userId } } : undefined,
+      favorites: favorite ? { some: { podcastEntry: { userId } } } : undefined,
     };
     const [rows, total, entry] = await Promise.all([
       this.prisma.podcastEpisode.findMany({
@@ -89,7 +91,7 @@ export class PodcastEpisodesService {
         orderBy: [{ publishedAt: order }, { id: order }],
         skip: page.skip,
         take: page.take,
-        include: listensOf(userId),
+        include: activityOf(userId),
       }),
       this.prisma.podcastEpisode.count({ where }),
       this.prisma.podcastEntry.findUnique({
@@ -136,7 +138,7 @@ export class PodcastEpisodesService {
       ? last?.publishedAt
       : last && (entry.startedAt ?? entry.createdAt);
     const order = item.serial ? "asc" : "desc";
-    const next: EpisodeWithListens | null =
+    const next: EpisodeWithActivity | null =
       await this.prisma.podcastEpisode.findFirst({
         where: {
           ...where,
@@ -144,9 +146,31 @@ export class PodcastEpisodesService {
           listens: { none: { userId } },
         },
         orderBy: [{ publishedAt: order }, { id: order }],
-        include: listensOf(userId),
+        include: activityOf(userId),
       });
     return next && toEpisodeDto(next);
+  }
+
+  /** Stars an episode of a show in the library, or takes its star back. */
+  async setFavorite(
+    userId: string,
+    episodeId: string,
+    favorite: boolean,
+  ): Promise<void> {
+    const { id: podcastEntryId } = await this.trackedShowOf(userId, [
+      episodeId,
+    ]);
+
+    if (favorite) {
+      await this.prisma.podcastFavoriteEpisode.createMany({
+        data: [{ podcastEntryId, episodeId }],
+        skipDuplicates: true,
+      });
+    } else {
+      await this.prisma.podcastFavoriteEpisode.deleteMany({
+        where: { podcastEntryId, episodeId },
+      });
+    }
   }
 
   /**
