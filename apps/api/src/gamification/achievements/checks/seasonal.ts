@@ -61,14 +61,15 @@ export async function checkNewYearFinish(
   if (!user) return { unlocked: false };
 
   const where = { userId, finishedAt: { gte: user.createdAt } };
-  const [media, games, books, albums] = await Promise.all([
+  const [media, games, books, albums, podcasts] = await Promise.all([
     prisma.mediaEntry.findMany({ where, select: { finishedAt: true } }),
     prisma.gameEntry.findMany({ where, select: { finishedAt: true } }),
     prisma.bookEntry.findMany({ where, select: { finishedAt: true } }),
     prisma.musicEntry.findMany({ where, select: { finishedAt: true } }),
+    prisma.podcastEntry.findMany({ where, select: { finishedAt: true } }),
   ]);
 
-  const dates = [...media, ...games, ...books, ...albums]
+  const dates = [...media, ...games, ...books, ...albums, ...podcasts]
     .map((r) => r.finishedAt)
     .filter((date): date is Date => date !== null);
   const unlocked = dates.some((d) => {

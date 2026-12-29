@@ -6,6 +6,7 @@ import {
   PodcastStatus,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { PodcastEntry, PodcastItem, Prisma } from "@prisma/client";
 import { lockFor } from "../common/advisory-lock.util";
 import { AppException } from "../common/app.exception";
@@ -28,6 +29,10 @@ import {
 } from "./podcast-episode.mapper";
 import { PodcastItemService } from "./podcast-item.service";
 import { PodcastLibraryService } from "./podcast-library.service";
+import {
+  EpisodeListensRemovedEvent,
+  EpisodesListenedEvent,
+} from "./podcast.events";
 
 interface EpisodeFilters {
   page: ParsedPage;
@@ -42,6 +47,7 @@ export class PodcastEpisodesService {
     private readonly prisma: PrismaService,
     private readonly podcastItems: PodcastItemService,
     private readonly library: PodcastLibraryService,
+    private readonly eventBus: EventEmitter2,
   ) {}
 
   /** The stored episodes, read from the source the first time; a preview for a show nobody tracks. */
@@ -165,6 +171,11 @@ export class PodcastEpisodesService {
         });
         return listens;
       });
+      await this.publishRemoved(
+        userId,
+        entry.podcastItemId,
+        removed.map((listen) => listen.id),
+      );
       return {
         createdIds: [],
         removed: removed.map((listen) => ({
@@ -183,6 +194,7 @@ export class PodcastEpisodesService {
         listens: action === "relisten" ? heard : { none: { userId } },
       },
       new Date(),
+      action === "listen",
     );
   }
 
@@ -207,6 +219,7 @@ export class PodcastEpisodesService {
         listens: { none: { userId } },
       },
       null,
+      false,
     );
   }
 
@@ -214,6 +227,7 @@ export class PodcastEpisodesService {
     entry: PodcastEntry,
     where: Prisma.PodcastEpisodeWhereInput,
     listenedAt: Date | null,
+    firstListens: boolean,
   ): Promise<EpisodeListensResponseDto> {
     const { userId } = entry;
     const created = await this.prisma.$transaction(async (tx) => {
@@ -235,6 +249,14 @@ export class PodcastEpisodesService {
       await this.library.updateEntry(userId, entry.id, {
         status: PodcastStatus.LISTENING,
       });
+    }
+
+    if (created.length > 0) {
+      await this.publishListened(
+        userId,
+        entry.podcastItemId,
+        firstListens ? created.map((listen) => listen.id) : [],
+      );
     }
 
     return {
@@ -259,19 +281,62 @@ export class PodcastEpisodesService {
       assertNotAhead(restore);
     }
 
-    await this.prisma.$transaction([
+    const show = { episode: { select: { podcastItemId: true } } };
+    const removed = await this.prisma.podcastListen.findMany({
+      where: { userId, id: { in: deleteListenIds } },
+      select: { id: true, ...show },
+    });
+    const [, restored] = await this.prisma.$transaction([
       this.prisma.podcastListen.deleteMany({
-        where: { userId, id: { in: deleteListenIds } },
+        where: { id: { in: removed.map((listen) => listen.id) } },
       }),
-      this.prisma.podcastListen.createMany({
+      this.prisma.podcastListen.createManyAndReturn({
         data: restore.map(({ episodeId, listenedAt }) => ({
           userId,
           episodeId,
           // Null stays null: a missing value would take the column's now().
           listenedAt: listenedAt ? new Date(listenedAt) : null,
         })),
+        select: { id: true, episodeId: true, listenedAt: true, ...show },
       }),
     ]);
+
+    for (const [podcastItemId, listens] of byShow(removed)) {
+      await this.publishRemoved(
+        userId,
+        podcastItemId,
+        listens.map((listen) => listen.id),
+      );
+    }
+
+    for (const [podcastItemId, listens] of byShow(restored)) {
+      // One per episode: the others were repeats.
+      const dated = listens.filter((listen) => listen.listenedAt !== null);
+      const first = new Map(dated.map((l) => [l.episodeId, l.id]));
+      await this.publishListened(userId, podcastItemId, [...first.values()]);
+    }
+  }
+
+  private async publishListened(
+    userId: string,
+    podcastItemId: string,
+    firstListenIds: string[],
+  ): Promise<void> {
+    await this.eventBus.emitAsync(
+      EpisodesListenedEvent.NAME,
+      new EpisodesListenedEvent(userId, podcastItemId, firstListenIds),
+    );
+  }
+
+  private async publishRemoved(
+    userId: string,
+    podcastItemId: string,
+    listenIds: string[],
+  ): Promise<void> {
+    await this.eventBus.emitAsync(
+      EpisodeListensRemovedEvent.NAME,
+      new EpisodeListensRemovedEvent(userId, podcastItemId, listenIds),
+    );
   }
 
   /**
@@ -322,3 +387,8 @@ function assertNotAhead(restore: EpisodeListenRestoreBodyDto[]): void {
     throw new AppException(HttpStatus.BAD_REQUEST, ErrorCode.ValidationFailed);
   }
 }
+
+const byShow = <T extends { episode: { podcastItemId: string } }>(
+  listens: T[],
+): Map<string, T[]> =>
+  Map.groupBy(listens, (listen) => listen.episode.podcastItemId);

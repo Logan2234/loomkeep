@@ -64,3 +64,50 @@ export function podcastListensByMonth(
     ORDER BY 1
   `;
 }
+
+/** How many different episodes of one show the member heard, at most. */
+export async function mostEpisodesOfOneShow(
+  prisma: PrismaService,
+  userId: string,
+): Promise<number> {
+  const [show] = await prisma.$queryRaw<{ episodes: number }[]>`
+    SELECT COUNT(DISTINCT episode."id")::int AS "episodes"
+    ${listensOf(userId)}
+    GROUP BY episode."podcastItemId"
+    ORDER BY 1 DESC
+    LIMIT 1
+  `;
+  return show?.episodes ?? 0;
+}
+
+/**
+ * The member's entry of a serial show they finished: marked as listened to,
+ * with every episode the catalogue has heard, trailers aside. Null for any
+ * other, a show that never ends included.
+ */
+export async function finishedSerialEntry(
+  prisma: PrismaService,
+  userId: string,
+  podcastItemId: string,
+): Promise<{ id: string } | null> {
+  const episode = {
+    podcastItemId,
+    type: { not: "TRAILER" },
+  } satisfies Prisma.PodcastEpisodeWhereInput;
+  const [entry, episodes, unheard] = await Promise.all([
+    prisma.podcastEntry.findFirst({
+      where: {
+        userId,
+        podcastItemId,
+        status: "LISTENED",
+        podcastItem: { serial: true },
+      },
+      select: { id: true },
+    }),
+    prisma.podcastEpisode.count({ where: episode }),
+    prisma.podcastEpisode.count({
+      where: { ...episode, listens: { none: { userId } } },
+    }),
+  ]);
+  return episodes > 0 && unheard === 0 ? entry : null;
+}

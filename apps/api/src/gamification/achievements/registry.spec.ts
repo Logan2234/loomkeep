@@ -1,5 +1,7 @@
+import { WORK_DOMAINS } from "@loomkeep/shared/catalog";
 import { vi, type Mock } from "vitest";
 import type { PrismaService } from "../../prisma/prisma.service";
+import { checkPodcastMarathon } from "./checks/podcasts";
 import {
   ACHIEVEMENT_LIST,
   ACHIEVEMENTS,
@@ -55,6 +57,8 @@ const { computeOnboardingDoneMap } = vi.hoisted(() => ({
   computeOnboardingDoneMap: vi.fn(),
 }));
 vi.mock("../onboarding/onboarding.util", () => ({ computeOnboardingDoneMap }));
+
+const CONTEXT = { domains: [...WORK_DOMAINS] };
 
 const SIGNED_UP = {
   timezone: "UTC",
@@ -265,6 +269,7 @@ describe("checkNightOwl / checkEarlyBird (hour-window family)", () => {
       },
       mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       movieReplay: { findMany: vi.fn().mockResolvedValue([]) },
+      podcastListen: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
     await expect(checkNightOwlTier(1)(prisma, "user-1")).resolves.toEqual({
@@ -283,6 +288,7 @@ describe("checkNightOwl / checkEarlyBird (hour-window family)", () => {
       },
       mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       movieReplay: { findMany: vi.fn().mockResolvedValue([]) },
+      podcastListen: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
     await expect(checkEarlyBirdTier(1)(prisma, "user-1")).resolves.toEqual({
@@ -304,6 +310,7 @@ describe("behaviour achievements", () => {
       episodeWatch: { findMany: vi.fn().mockResolvedValue([]) },
       mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       movieReplay: { findMany: vi.fn().mockResolvedValue([]) },
+      podcastListen: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
     await checkNightOwlTier(1)(prisma, "user-1");
@@ -338,6 +345,7 @@ describe("checkStreakTier", () => {
       bookSession: { findMany: vi.fn().mockResolvedValue([]) },
       musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
       musicRelisten: { findMany: vi.fn().mockResolvedValue([]) },
+      podcastListen: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
     vi.setSystemTime(now);
@@ -348,7 +356,7 @@ describe("checkStreakTier", () => {
     vi.useRealTimers();
   });
 
-  it("counts an album's listens and relistens as days of activity", async () => {
+  it("counts an album's listens and relistens, and a podcast's, as days of activity", async () => {
     const prisma = {
       episodeWatch: { findMany: vi.fn().mockResolvedValue([]) },
       gameSession: { findMany: vi.fn().mockResolvedValue([]) },
@@ -368,12 +376,19 @@ describe("checkStreakTier", () => {
             { finishedAt: new Date("2026-01-02T20:00:00Z") },
           ]),
       },
+      podcastListen: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            { listenedAt: new Date("2026-01-03T08:00:00Z") },
+          ]),
+      },
     } as unknown as PrismaService;
 
-    vi.setSystemTime(new Date("2026-01-02T22:00:00Z"));
-    await expect(checkStreakTier(2)(prisma, "user-1")).resolves.toEqual({
+    vi.setSystemTime(new Date("2026-01-03T22:00:00Z"));
+    await expect(checkStreakTier(3)(prisma, "user-1")).resolves.toEqual({
       unlocked: true,
-      progress: { current: 2, target: 2 },
+      progress: { current: 3, target: 3 },
     });
     vi.useRealTimers();
   });
@@ -435,19 +450,43 @@ describe("checkDecadesTier / checkGenresTier (exploration family)", () => {
   });
 });
 
-describe("checkOmnivore", () => {
-  it("unlocks only once all 4 domains have at least one tracked entry", async () => {
-    const prisma = {
-      mediaEntry: { count: vi.fn().mockResolvedValue(1) },
-      gameEntry: { count: vi.fn().mockResolvedValue(1) },
-      bookEntry: { count: vi.fn().mockResolvedValue(1) },
-      musicEntry: { count: vi.fn().mockResolvedValue(0) },
-    } as unknown as PrismaService;
+const counting = (counts: Record<string, number>) =>
+  Object.fromEntries(
+    Object.entries(counts).map(([model, count]) => [
+      model,
+      { count: vi.fn().mockResolvedValue(count) },
+    ]),
+  ) as unknown as PrismaService;
 
-    await expect(checkOmnivore(prisma, "user-1")).resolves.toEqual({
-      unlocked: false,
-      progress: { current: 3, target: 4 },
+describe("checkOmnivore", () => {
+  it("asks for a title in every domain the instance offers", async () => {
+    const prisma = counting({
+      mediaEntry: 1,
+      gameEntry: 1,
+      bookEntry: 1,
+      musicEntry: 1,
+      podcastEntry: 0,
     });
+    const four = ["MEDIA", "GAMES", "BOOKS", "MUSIC"] as const;
+
+    await expect(
+      checkOmnivore(prisma, "user-1", { domains: [...four, "PODCASTS"] }),
+    ).resolves.toEqual({
+      unlocked: false,
+      progress: { current: 4, target: 5 },
+    });
+    // No podcast catalogue here: nobody could follow one.
+    await expect(
+      checkOmnivore(prisma, "user-1", { domains: [...four] }),
+    ).resolves.toEqual({ unlocked: true, progress: { current: 4, target: 4 } });
+  });
+
+  it("isn't given away by an instance with a single domain", async () => {
+    await expect(
+      checkOmnivore(counting({ bookEntry: 9 }), "user-1", {
+        domains: ["BOOKS"],
+      }),
+    ).resolves.toMatchObject({ unlocked: false });
   });
 });
 
@@ -471,18 +510,43 @@ describe("checkBigScreenTier", () => {
 });
 
 describe("checkWellRounded", () => {
-  it("counts how many of the 4 domains reach 10+ finished titles", async () => {
-    const prisma = {
-      mediaEntry: { count: vi.fn().mockResolvedValue(10) },
-      gameEntry: { count: vi.fn().mockResolvedValue(10) },
-      bookEntry: { count: vi.fn().mockResolvedValue(10) },
-      musicEntry: { count: vi.fn().mockResolvedValue(10) },
-    } as unknown as PrismaService;
-
-    await expect(checkWellRounded(prisma, "user-1")).resolves.toEqual({
-      unlocked: true,
-      progress: { current: 4, target: 4 },
+  it("counts the domains with 10+ finished titles", async () => {
+    const prisma = counting({
+      mediaEntry: 10,
+      gameEntry: 10,
+      bookEntry: 10,
+      musicEntry: 10,
+      podcastEntry: 9,
     });
+
+    await expect(checkWellRounded(prisma, "user-1", CONTEXT)).resolves.toEqual({
+      unlocked: false,
+      progress: { current: 4, target: 5 },
+    });
+  });
+});
+
+describe("checkPodcastMarathon", () => {
+  const check = (hours: string[], durationSec: number) =>
+    checkPodcastMarathon(
+      {
+        user: { findUnique: vi.fn().mockResolvedValue(SIGNED_UP) },
+        podcastListen: {
+          findMany: vi.fn().mockResolvedValue(
+            hours.map((hour) => ({
+              listenedAt: new Date(`2026-06-01T${hour}:00Z`),
+              episode: { durationSec },
+            })),
+          ),
+        },
+      } as unknown as PrismaService,
+      "user-1",
+    );
+
+  it("wants five hours of episodes in a day, not a list ticked at once", async () => {
+    expect((await check(["08:00", "12:00"], 9000)).unlocked).toBe(true);
+    expect((await check(["08:00", "12:00"], 8000)).unlocked).toBe(false);
+    expect((await check(["08:00", "08:01"], 9000)).unlocked).toBe(false);
   });
 });
 
@@ -551,6 +615,7 @@ describe("checkNewYearFinish", () => {
       },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
       bookEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      podcastEntry: { findMany: vi.fn().mockResolvedValue([]) },
       musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
@@ -565,6 +630,7 @@ describe("checkNewYearFinish", () => {
       mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
       bookEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      podcastEntry: { findMany: vi.fn().mockResolvedValue([]) },
       musicEntry: {
         findMany: vi
           .fn()
@@ -838,6 +904,7 @@ describe("checkNoFavorites", () => {
       gameEntry: { count: vi.fn().mockResolvedValue(0) },
       bookEntry: { count: vi.fn().mockResolvedValue(0) },
       musicEntry: { count: vi.fn().mockResolvedValue(0) },
+      podcastEntry: { count: vi.fn().mockResolvedValue(0) },
     } as unknown as PrismaService;
 
     await expect(checkNoFavorites(prisma, "user-1")).resolves.toEqual({
@@ -1275,7 +1342,7 @@ describe("hours_played", () => {
     } as unknown as PrismaService;
 
     await expect(
-      ACHIEVEMENTS.hours_played_bronze.check(prisma, "user-1"),
+      ACHIEVEMENTS.hours_played_bronze.check(prisma, "user-1", CONTEXT),
     ).resolves.toEqual({
       unlocked: true,
       progress: { current: 120, target: 100 },
@@ -1290,7 +1357,7 @@ describe("saga_finisher", () => {
     } as unknown as PrismaService;
 
     await expect(
-      ACHIEVEMENTS.saga_finisher_silver.check(prisma, "user-1"),
+      ACHIEVEMENTS.saga_finisher_silver.check(prisma, "user-1", CONTEXT),
     ).resolves.toEqual({ unlocked: true, progress: { current: 5, target: 5 } });
     expect(prisma.xpEntry.count).toHaveBeenCalledWith({
       where: { userId: "user-1", reason: "SAGA_COMPLETED", revokedAt: null },
@@ -1312,6 +1379,7 @@ describe("checkWorthTheWait", () => {
       },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
       bookEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      podcastEntry: { findMany: vi.fn().mockResolvedValue([]) },
       musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
     }) as unknown as PrismaService;
 
@@ -1321,6 +1389,7 @@ describe("checkWorthTheWait", () => {
       mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
       bookEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      podcastEntry: { findMany: vi.fn().mockResolvedValue([]) },
       musicEntry: {
         findMany: vi.fn().mockResolvedValue([
           {

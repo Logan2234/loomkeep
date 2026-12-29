@@ -69,6 +69,20 @@
     <path d="M8.2 9.3v3.4M6.5 11h3.4" />
     <circle class="solid" cx="14.6" cy="12.2" r="1.1" />
     <circle class="solid" cx="17" cy="9.9" r="1.1" />
+  {:else if name === "first_podcast_episode"}
+    <rect class="tint" x="8.5" y="2.5" width="7" height="12" rx="3.5" />
+    <path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7" />
+    <path d="M12 6v4.5M10.8 7l1.2-1" />
+  {:else if name === "podcast_listener"}
+    <path
+      class="tint"
+      d="M7 9.5a5.5 5.5 0 0 1 11 0c0 3.7-3.3 4.4-3.9 7.3-.5 2.6-1.7 4.4-3.8 4.4A3.3 3.3 0 0 1 7 18" />
+    <path d="M10 10a2.5 2.5 0 0 1 5 0c0 1.8-2 2-2 3.8M3.5 6.5v6M20.8 6.5v6" />
+  {:else if name === "podcast_hours"}
+    <path d="M3.5 15v-2.5a8.5 8.5 0 0 1 17 0V15" />
+    <rect class="tint" x="2.5" y="14" width="4.5" height="7" rx="1.8" />
+    <rect class="tint" x="17" y="14" width="4.5" height="7" rx="1.8" />
+    <path d="M12 9.5v4.2l2.4 1.5" />
   {:else if name === "marathon"}
     <path
       class="tint"
@@ -294,6 +308,16 @@
     <circle class="solid" cx="10" cy="13.5" r=".8" />
     <path d="M5.3 13.5A4.7 4.7 0 0 1 10 8.8M20.5 3v8.5l-4.3 4.3" />
     <circle class="solid" cx="20.5" cy="3.5" r="1.5" />
+  {:else if name === "faithful_listener"}
+    <rect class="tint" x="4.5" y="2.5" width="6.5" height="11" rx="3.25" />
+    <path d="M2 10.5a5.8 5.8 0 0 0 9.5 4.4M7.7 16.5v4.5M5 21h5.5" />
+    <path
+      class="solid"
+      d="M17 20.5c-3-2-4.3-3.5-4.3-5.2a2.3 2.3 0 0 1 4.3-1.1 2.3 2.3 0 0 1 4.3 1.1c0 1.7-1.3 3.2-4.3 5.2Z" />
+  {:else if name === "podcast_marathon"}
+    <circle class="tint" cx="12" cy="13.5" r="8" />
+    <path
+      d="M9.5 2.5h5M12 2.5v3M18.5 6.8l1.4-1.4M8.4 12.2v2.6M12 10v7M15.6 12.2v2.6" />
   {:else if name === "anniversary"}
     <path class="tint" d="M4 13a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7.5H4Z" />
     <path

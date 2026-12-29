@@ -72,22 +72,26 @@ export async function checkNoFavorites(
     gameTotal,
     bookTotal,
     musicTotal,
+    podcastTotal,
     mediaFav,
     gameFav,
     bookFav,
     musicFav,
+    podcastFav,
   ] = await Promise.all([
     prisma.mediaEntry.count({ where: { userId } }),
     prisma.gameEntry.count({ where: { userId } }),
     prisma.bookEntry.count({ where: { userId } }),
     prisma.musicEntry.count({ where: { userId } }),
+    prisma.podcastEntry.count({ where: { userId } }),
     prisma.mediaEntry.count({ where: { userId, favorite: true } }),
     prisma.gameEntry.count({ where: { userId, favorite: true } }),
     prisma.bookEntry.count({ where: { userId, favorite: true } }),
     prisma.musicEntry.count({ where: { userId, favorite: true } }),
+    prisma.podcastEntry.count({ where: { userId, favorite: true } }),
   ]);
-  const total = mediaTotal + gameTotal + bookTotal + musicTotal;
-  const favorited = mediaFav + gameFav + bookFav + musicFav;
+  const total = mediaTotal + gameTotal + bookTotal + musicTotal + podcastTotal;
+  const favorited = mediaFav + gameFav + bookFav + musicFav + podcastFav;
   return { unlocked: total >= 100 && favorited === 0 };
 }
 

@@ -106,6 +106,10 @@ export const checkHoursPlayedTier = (target: number) =>
     return Math.floor(minutes / 60);
   }, target);
 
+// A whole season ticked at once dates every episode of the same instant: that
+// is catching up on a list, not a day spent on it.
+export const MARATHON_SPREAD_MS = 2 * 60 * 60 * 1000;
+
 // How many times one work must be finished for the "loyal" achievements.
 export const LOYAL_TIMES = 3;
 
@@ -161,23 +165,28 @@ export async function behaviourUser(prisma: PrismaService, userId: string) {
   });
 }
 
-/** Shared core of night_owl/early_bird: local days with a watch whose hour falls in [startHour, endHour). */
+/** Shared core of night_owl/early_bird: local days with a watch or a podcast listen whose hour falls in [startHour, endHour). */
 export function checkHourWindow(startHour: number, endHour: number) {
   return (target: number) =>
     checkCountTier(async (prisma, userId) => {
       const user = await behaviourUser(prisma, userId);
       if (!user) return 0;
 
-      const [episodeWatches, movieDates] = await Promise.all([
+      const [episodeWatches, movieDates, listens] = await Promise.all([
         prisma.episodeWatch.findMany({
           where: { userId, watchedAt: { gte: user.createdAt } },
           select: { watchedAt: true },
         }),
         movieWatchTimestamps(prisma, userId, {}, user.createdAt),
+        prisma.podcastListen.findMany({
+          where: { userId, listenedAt: { gte: user.createdAt } },
+          select: { listenedAt: true },
+        }),
       ]);
       const inWindow = [
         ...knownWatchDates(episodeWatches),
         ...movieDates,
+        ...listens.map((listen) => listen.listenedAt!),
       ].filter((date) => {
         const parts = localParts(user.timezone, date);
         return (

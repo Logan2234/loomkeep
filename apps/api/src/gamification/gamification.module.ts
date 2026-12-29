@@ -11,6 +11,7 @@ import { MilestoneXpListener } from "./milestone-xp.listener";
 import { MusicXpListener } from "./music-xp.listener";
 import { OnboardingController } from "./onboarding/onboarding.controller";
 import { OnboardingService } from "./onboarding/onboarding.service";
+import { PodcastXpListener } from "./podcast-xp.listener";
 import { SessionXpListener } from "./session-xp.listener";
 import { SessionXpService } from "./session-xp.service";
 import { XpHistoryService } from "./xp-history.service";
@@ -39,6 +40,7 @@ import { XpService } from "./xp.service";
     EntryXpListener,
     MediaXpListener,
     MusicXpListener,
+    PodcastXpListener,
     MilestoneXpListener,
     SessionXpListener,
   ],

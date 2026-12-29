@@ -1,3 +1,4 @@
+import type { WorkDomain } from "@loomkeep/shared/catalog";
 import {
   type AchievementFamily,
   type AchievementTier,
@@ -11,6 +12,18 @@ export interface AchievementCheckResult {
   // single-target) — omitted for simple on/off achievements.
   progress?: { current: number; target: number };
 }
+
+/** What a check may need beyond the member's own data. */
+export interface AchievementContext {
+  /** The domains with works the instance offers. */
+  domains: WorkDomain[];
+}
+
+export type AchievementCheck = (
+  prisma: PrismaService,
+  userId: string,
+  context: AchievementContext,
+) => Promise<AchievementCheckResult>;
 
 /**
  * One declarative registry entry: what unlocks it and what it grants.
@@ -39,5 +52,5 @@ export interface AchievementDefinition {
   secret?: boolean;
   // Mirrors XpRule.socialGated for the whole Social family.
   socialGated?: boolean;
-  check(prisma: PrismaService, userId: string): Promise<AchievementCheckResult>;
+  check: AchievementCheck;
 }

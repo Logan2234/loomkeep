@@ -472,10 +472,16 @@ export class PodcastLibraryService {
   async deleteEntry(userId: string, entryId: string): Promise<void> {
     const { podcastItemId } = await this.assertEntryOwnership(userId, entryId);
     // Read before the transaction deletes them: their XP goes with them.
-    const reviews = await this.prisma.review.findMany({
-      where: { userId, targetId: podcastItemId },
-      select: { id: true },
-    });
+    const [reviews, listens] = await Promise.all([
+      this.prisma.review.findMany({
+        where: { userId, targetId: podcastItemId },
+        select: { id: true },
+      }),
+      this.prisma.podcastListen.findMany({
+        where: { userId, episode: { podcastItemId } },
+        select: { id: true },
+      }),
+    ]);
 
     await this.prisma.$transaction([
       ...polymorphicTargetCleanup(
@@ -494,6 +500,7 @@ export class PodcastLibraryService {
       EntryRemovedEvent.NAME,
       new EntryRemovedEvent(userId, Domain.PODCASTS, entryId, [
         { model: "PodcastEntry", ids: [entryId] },
+        { model: "PodcastListen", ids: listens.map((l) => l.id) },
         { model: "Review", ids: reviews.map((r) => r.id) },
       ]),
     );

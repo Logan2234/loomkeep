@@ -121,11 +121,28 @@ export const XP_RULES: Record<XpReason, XpRule> = {
     dailyCap: 5,
     socialGated: false,
   },
+  PODCAST_EPISODE_LISTENED: {
+    reason: XpReason.PODCAST_EPISODE_LISTENED,
+    amount: 10,
+    sourceType: "PodcastListen",
+    // An episode watched, with a lower cap: one tap marks it, and it is often
+    // heard while doing something else.
+    dailyCap: 10,
+    socialGated: false,
+  },
+  PODCAST_COMPLETED: {
+    reason: XpReason.PODCAST_COMPLETED,
+    // Serial shows only: the others have no end to reach.
+    amount: 30,
+    sourceType: "PodcastEntry",
+    dailyCap: 3,
+    socialGated: false,
+  },
   WORK_ADDED: {
     reason: XpReason.WORK_ADDED,
     amount: 2,
     // Domain-agnostic on purpose: whichever entry table the caller adds to
-    // (MediaEntry/GameEntry/BookEntry/MusicEntry) uses this same reason.
+    // (MediaEntry/GameEntry/BookEntry/MusicEntry/PodcastEntry) uses this same reason.
     sourceType: "Entry",
     dailyCap: 25,
     socialGated: false,
