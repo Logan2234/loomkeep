@@ -6,7 +6,6 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { workKindLabel } from "#lib/chat/conversation-presentation.js";
-  import { workDomain } from "#lib/chat/work-library.js";
   import { quickAddDomain } from "#lib/library/quick-add.js";
   import AddToListModal from "#lib/lists/AddToListModal.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -30,7 +29,8 @@
     onclose: () => void;
   } = $props();
 
-  const domain = $derived(quickAddDomain(parseWorkPath(work.href)!));
+  const page = $derived(parseWorkPath(work.href)!);
+  const domain = $derived(quickAddDomain(page));
   const queryClient = useQueryClient();
   let opened = $state<"list" | "share" | null>(null);
   // Its first list gives the work an id, before its page is asked again.
@@ -91,7 +91,7 @@
             <StatusLine
               status={view?.status
                 ? {
-                    domain: workDomain(work.kind),
+                    domain: page.domain,
                     status: view.status,
                     movie: work.kind === "MOVIE",
                   }
