@@ -94,7 +94,8 @@
 <SideBlock
   title={m.common_library()}
   note={shown.length > 0 ? total : null}
-  action={periodSwitch}>
+  action={periodSwitch}
+  wideAction>
   {#if shown.length > 0}
     <div class="mt-1 flex h-4.5 gap-0.5" aria-hidden="true">
       {#each shown as { domain, stat } (domain)}

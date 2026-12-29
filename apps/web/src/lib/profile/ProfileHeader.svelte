@@ -317,7 +317,7 @@
       <p class="max-w-[62ch] leading-relaxed wrap-anywhere">{profile.bio}</p>
     {/if}
     <div
-      class="text-soft -mx-1 mt-1.5 flex flex-wrap justify-between text-sm sm:justify-start sm:gap-x-2 md:gap-x-3 md:text-base">
+      class="text-soft -mx-1 mt-1.5 flex flex-wrap justify-between text-sm max-[359px]:grid max-[359px]:grid-cols-2 max-[359px]:justify-items-start sm:justify-start sm:gap-x-2 md:gap-x-3 md:text-base">
       {@render counters()}
     </div>
   </div>

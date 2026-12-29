@@ -46,6 +46,8 @@ started is not reconstructed.
   lists. The admin cache keeps it while items of it remain.
 - An import still running no longer shows as failed on the admin's account page
   and import figures.
+- On a small phone, the profile's medals, links and library title no longer run
+  off the screen or over each other; nor do the links on a tablet.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 
