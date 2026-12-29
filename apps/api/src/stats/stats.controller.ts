@@ -19,6 +19,7 @@ import { EntitlementService } from "../entitlements/entitlement.service";
 import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 import { DomainGateService } from "../users/domain-gate.service";
 import { DomainPileResponseDto } from "../work/dto/pile-summary-response.dto";
+import { ActivityDayResponseDto } from "./dto/activity-day-response.dto";
 import { BookStatsResponseDto } from "./dto/book-stats-response.dto";
 import { GameStatsResponseDto } from "./dto/game-stats-response.dto";
 import { MusicStatsResponseDto } from "./dto/music-stats-response.dto";
@@ -68,6 +69,22 @@ export class StatsController {
 
     const premium = await this.entitlements.isEffectivelyPremium(user.sub);
     return this.statsService.getOverview(user.sub, domain, premium);
+  }
+
+  @Get("year")
+  @ApiOkResponse({ type: ActivityDayResponseDto, isArray: true })
+  async getActivityYear(
+    @CurrentUser() user: JwtPayload,
+    @Query("domain") domainParam = "ALL",
+  ): Promise<ActivityDayResponseDto[]> {
+    const domain = parseDomain(domainParam);
+
+    if (domain !== "ALL") {
+      await this.domainGate.assertEnabled(user.sub, domain);
+    }
+
+    const premium = await this.entitlements.isEffectivelyPremium(user.sub);
+    return this.statsService.getActivityYear(user.sub, domain, premium);
   }
 
   @Get("works")

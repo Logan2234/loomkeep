@@ -26,6 +26,10 @@ export const getStatsWorksByDecade = (
     query: { domain, decade: String(decade) },
   });
 
+/** The last 365 days, day by day. */
+export const getActivityYear = (domain: StatsDomainChoice) =>
+  typedRequest("/stats/year", { query: { domain } });
+
 export const getVideoStats = () => typedRequest("/stats/video");
 
 export const getVideoSeries = (kind: WatchStaleness) =>

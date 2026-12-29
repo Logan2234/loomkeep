@@ -18,7 +18,6 @@
   import RankBars from "#lib/stats/RankBars.svelte";
   import StackedBar from "#lib/stats/StackedBar.svelte";
   import StatsWorksModal from "#lib/stats/StatsWorksModal.svelte";
-  import YearHeatmap from "#lib/stats/YearHeatmap.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import { genreRanking } from "#lib/work/genre-label.js";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
@@ -34,6 +33,7 @@
   import type { StatsWindow, WatchStaleness } from "@loomkeep/shared/contracts";
   import type { MediaType } from "@loomkeep/shared/enums";
   import type { Snippet } from "svelte";
+  import ActivityYear from "./ActivityYear.svelte";
   import Extremes from "./Extremes.svelte";
 
   // What is said of one's films, series and anime.
@@ -167,11 +167,11 @@
     {@render pile()}
   </div>
 
-  {#if temporal}
-    <SideBlock title={m.stats_year_on_screen()}>
-      <YearHeatmap days={temporal.heatmap} />
-    </SideBlock>
+  {#if !locked}
+    <ActivityYear domain="MEDIA" />
+  {/if}
 
+  {#if temporal}
     <section>
       <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3">
         <h2 class="text-xl font-bold">{m.stats_when_you_watch()}</h2>

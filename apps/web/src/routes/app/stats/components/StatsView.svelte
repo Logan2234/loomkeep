@@ -8,7 +8,6 @@
     getStatsPiles,
     getStatsWorksByDecade,
     getStatsWorksByRating,
-    getVideoTemporal,
   } from "#lib/api/stats.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { DOMAINS } from "#lib/constants/domains.js";
@@ -31,7 +30,6 @@
   } from "#lib/stats/stats-domain.js";
   import StatsPremiumBlock from "#lib/stats/StatsPremiumBlock.svelte";
   import StatsWorksModal from "#lib/stats/StatsWorksModal.svelte";
-  import YearHeatmap from "#lib/stats/YearHeatmap.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { formatNumber, PERCENT_OPTIONS } from "#lib/ui/format.js";
@@ -42,6 +40,7 @@
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { STATS_DOMAINS, type StatsDomain } from "@loomkeep/shared/contracts";
   import { Domain } from "@loomkeep/shared/enums";
+  import ActivityYear from "./ActivityYear.svelte";
   import BookDetail from "./BookDetail.svelte";
   import DomainCard from "./DomainCard.svelte";
   import GameDetail from "./GameDetail.svelte";
@@ -105,15 +104,6 @@
       .filter(({ pile }) => !isPileEmpty(pile))
       .map(({ domain, pile }) => ({ domain, ...pileTile(domain, pile) })),
   );
-
-  const showsYear = $derived(
-    selected === "ALL" && !locked && enabled.includes(Domain.MEDIA),
-  );
-  const yearQuery = createApiQuery(() => ({
-    key: keys.stats.videoTemporal("ALL"),
-    fetch: () => getVideoTemporal("ALL"),
-    enabled: showsYear,
-  }));
 
   // The works behind a bar. Keyed on what was pressed, so a slow answer never
   // lands under another one's title.
@@ -213,6 +203,7 @@
         {:else if selected === "PODCASTS"}
           <PodcastDetail
             breakdown={breakdownOf("PODCASTS")}
+            {locked}
             pile={pileFigures} />
         {:else}
           {#if piles.length > 0}
@@ -222,10 +213,8 @@
               </div>
             </SideBlock>
           {/if}
-          {#if showsYear && yearQuery.data}
-            <SideBlock title={m.stats_year_on_screen()}>
-              <YearHeatmap days={yearQuery.data.heatmap} />
-            </SideBlock>
+          {#if !locked}
+            <ActivityYear domain="ALL" />
           {/if}
         {/if}
 

@@ -9,6 +9,7 @@
   import { formatNumber } from "#lib/ui/format.js";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import type { Snippet } from "svelte";
+  import ActivityYear from "./ActivityYear.svelte";
   import Extremes from "./Extremes.svelte";
 
   let {
@@ -63,6 +64,7 @@
   </div>
 
   {#if !locked}
+    <ActivityYear domain="BOOKS" />
     <SideBlock
       title={m.stats_books_top_authors()}
       note={books.distinctAuthorsCount === 1

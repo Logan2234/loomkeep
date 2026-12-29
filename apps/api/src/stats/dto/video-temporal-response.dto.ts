@@ -1,9 +1,3 @@
-export class HeatmapDayResponseDto {
-  /** ISO date, e.g. "2026-07-15". */
-  date!: string;
-  count!: number;
-}
-
 export class WeekdayCountResponseDto {
   /** 0=Sunday..6=Saturday (UTC). */
   weekday!: number;
@@ -28,15 +22,11 @@ export class YearMinutesResponseDto {
 }
 
 /**
- * Vidéo's "activité dans le temps" section — the only domain with a true
- * per-event log (EpisodeWatch), so temporal stats start here. The heatmap
- * and monthly/yearly bars always span their own natural full range; only
- * `byWeekday`/`byHour` respect the requested `StatsWindow`.
+ * Vidéo's "activité dans le temps" section, from its per-event log
+ * (EpisodeWatch). The monthly/yearly bars always span their own natural full
+ * range; only `byWeekday`/`byHour` respect the requested `StatsWindow`.
  */
 export class VideoTemporalResponseDto {
-  /** Daily watch counts, last 365 days, zero-filled. */
-  heatmap!: HeatmapDayResponseDto[];
-
   /** 7 zero-filled buckets, within the requested window. */
   byWeekday!: WeekdayCountResponseDto[];
 

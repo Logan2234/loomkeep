@@ -14,6 +14,7 @@
   import { formatPercent, hoursParts } from "#lib/ui/format.js";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import type { Snippet } from "svelte";
+  import ActivityYear from "./ActivityYear.svelte";
 
   let {
     breakdown,
@@ -70,6 +71,10 @@
         label={m.stats_music_relisten_share()} />
     {/if}
   </div>
+
+  {#if !locked}
+    <ActivityYear domain="MUSIC" />
+  {/if}
 
   {#if years.length > 0}
     <div class="grid gap-x-14 gap-y-11 md:grid-cols-2">

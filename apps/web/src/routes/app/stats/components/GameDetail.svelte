@@ -10,6 +10,7 @@
   import { genreLabel } from "#lib/work/genre-label.js";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import type { Snippet } from "svelte";
+  import ActivityYear from "./ActivityYear.svelte";
 
   let {
     breakdown,
@@ -90,6 +91,7 @@
   </div>
 
   {#if !locked}
+    <ActivityYear domain="GAMES" />
     {@render rank(
       m.stats_games_top_playtime(),
       games.topGamesByPlaytime.map((game) => ({

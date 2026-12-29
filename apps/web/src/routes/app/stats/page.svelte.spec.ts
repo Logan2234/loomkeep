@@ -68,6 +68,7 @@ beforeEach(() => {
       });
     }),
     http.get(apiUrl("/stats/pile"), () => HttpResponse.json([])),
+    http.get(apiUrl("/stats/year"), () => HttpResponse.json([])),
     http.get(apiUrl("/stats/games"), () =>
       HttpResponse.json({
         totalPlaytimeMinutes: 29_640,
@@ -129,6 +130,27 @@ it("keeps a domain's rankings from an account that can't see them", async () => 
   expect(screen.queryByText("Frank Herbert")).toBeNull();
   expect(screen.queryByText(m.stats_your_ratings())).toBeNull();
   expect(screen.getByText(m.stats_premium_block())).toBeTruthy();
+});
+
+it("draws the year of the tab's own domain, unless nothing is dated", async () => {
+  license.locked = false;
+  server.use(
+    http.get(apiUrl("/stats/year"), ({ request }) => {
+      const domain = new URL(request.url).searchParams.get("domain");
+      return HttpResponse.json([
+        { date: "2026-12-24", count: domain === "BOOKS" ? 2 : 0 },
+      ]);
+    }),
+  );
+  visit("/app/stats?domain=BOOKS");
+  const { unmount } = renderWithQuery(StatsPage, {});
+  expect(await screen.findByText(m.stats_year())).toBeTruthy();
+  unmount();
+
+  visit("/app/stats?domain=GAMES");
+  renderWithQuery(StatsPage, {});
+  expect(await screen.findByText(m.stats_games_replays())).toBeTruthy();
+  expect(screen.queryByText(m.stats_year())).toBeNull();
 });
 
 it("names each bar of the ratings, which opens its works", async () => {
@@ -202,7 +224,6 @@ it("starts the week on Monday, and narrows only when one watches", async () => {
     http.get(apiUrl("/stats/video/temporal"), ({ request }) => {
       periods.push(new URL(request.url).searchParams.get("period"));
       return HttpResponse.json({
-        heatmap: [{ date: "2026-12-24", count: 2 }],
         byWeekday: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
           weekday,
           count: weekday * 10,

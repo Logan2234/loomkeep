@@ -20,7 +20,6 @@ describe("VideoStatsService — advanced statistics", () => {
       true,
     );
 
-    expect(dto.heatmap).toEqual([]);
     expect(dto.byWeekday).toHaveLength(7);
     expect(dto.byHour).toHaveLength(24);
     expect(dto.byHour.every((b) => b.count === 0)).toBe(true);

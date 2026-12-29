@@ -39,6 +39,7 @@ notifications, social features, achievements, every
 
 The stats page stays free. Premium adds, for each domain:
 
+- **Overall and in each domain**: your year day by day, on a calendar.
 - **Overall**: rating distribution, decades, and what you own.
 - **Films and series**: viewing over time, genres, longest and shortest
   film, films rewatched, longest binge, and shows paused or forgotten.
