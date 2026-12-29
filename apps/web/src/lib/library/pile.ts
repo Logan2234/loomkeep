@@ -8,8 +8,8 @@ import { type StatsDomain } from "@loomkeep/shared/contracts";
 import { Domain, type MediaType } from "@loomkeep/shared/enums";
 import { episodesTimeLeft } from "@loomkeep/shared/rules";
 
-// "~" marks an estimate: an IGDB average, or a video length that fell back to
-// the per-type default.
+// "~" marks an estimate: an IGDB average, a video length that fell back to the
+// per-type default, an episode counted at its podcast's average.
 const approx = (pile: PileSummaryDto) => (pile.estimated ? "~" : "");
 
 const PHRASE: Record<StatsDomain, (amount: string) => string> = {
@@ -17,6 +17,7 @@ const PHRASE: Record<StatsDomain, (amount: string) => string> = {
   [Domain.GAMES]: (amount) => m.pile_to_play({ amount }),
   [Domain.BOOKS]: (amount) => m.pile_to_read({ amount }),
   [Domain.MUSIC]: (amount) => m.pile_to_listen({ amount }),
+  [Domain.PODCASTS]: (amount) => m.pile_to_listen({ amount }),
 };
 
 const TILE_LABEL: Record<StatsDomain, () => string> = {
@@ -24,6 +25,7 @@ const TILE_LABEL: Record<StatsDomain, () => string> = {
   [Domain.GAMES]: () => m.game_status_backlog(),
   [Domain.BOOKS]: () => m.book_status_to_read(),
   [Domain.MUSIC]: () => m.pile_tile_to_listen(),
+  [Domain.PODCASTS]: () => m.pile_tile_to_listen(),
 };
 
 // Video has none: a title with no length counts at a per-type default.
@@ -31,6 +33,7 @@ const COVERAGE: Partial<Record<StatsDomain, (pct: number) => string>> = {
   [Domain.GAMES]: (pct) => m.pile_coverage_games({ pct }),
   [Domain.BOOKS]: (pct) => m.pile_coverage_books({ pct }),
   [Domain.MUSIC]: (pct) => m.pile_coverage_music({ pct }),
+  [Domain.PODCASTS]: (pct) => m.pile_coverage_podcasts({ pct }),
 };
 
 /** "38 titles", "12 games". */
@@ -51,6 +54,10 @@ export const PILE_ENTRIES: Record<StatsDomain, (count: number) => string> = {
     count === 1
       ? m.music_library_count_one({ count })
       : m.music_library_count_many({ count }),
+  [Domain.PODCASTS]: (count) =>
+    count === 1
+      ? m.podcast_library_count_one({ count })
+      : m.podcast_library_count_many({ count }),
 };
 
 /** Nothing left, or nothing we can put a figure on: the pile isn't shown. */

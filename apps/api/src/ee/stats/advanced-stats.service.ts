@@ -73,7 +73,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
       ratingDistribution: computeRatingDistribution(ratings),
       decades: computeDecadeHistogram(rows.map((r) => r.releaseDate)),
       possession: computePossessionBreakdown(
-        rows.map((r) => r.ownershipStatus),
+        rows.flatMap((r) => r.ownershipStatus ?? []),
       ),
     };
   }

@@ -14,10 +14,10 @@ describe("filterEnabledDomains", () => {
     ]);
   });
 
-  it("ignores non-stats domains (podcasts/boardgames) even if enabled", () => {
+  it("ignores non-stats domains (board games) even if enabled", () => {
     expect(
       filterEnabledDomains("ALL", ["MEDIA", "PODCASTS", "BOARDGAMES"]),
-    ).toEqual(["MEDIA"]);
+    ).toEqual(["MEDIA", "PODCASTS"]);
   });
 
   it("returns a single requested domain when it is enabled", () => {

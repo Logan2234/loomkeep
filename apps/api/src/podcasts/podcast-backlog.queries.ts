@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
+import type { PileItem } from "../work/pile.util";
 
 /** The most shows the home page can show waiting. */
 const MAX_SHOWS_TO_LISTEN = 50;
@@ -68,4 +69,28 @@ export function showsToListen(
     ORDER BY MAX(episode."publishedAt") DESC
     LIMIT ${MAX_SHOWS_TO_LISTEN}
   `;
+}
+
+/**
+ * What waits in each show, for the pile. An episode whose feed gave no length
+ * counts as its show's average; `amount` is null when none of them has one.
+ */
+export async function podcastPileItems(
+  prisma: PrismaService,
+  userId: string,
+): Promise<PileItem[]> {
+  const shows = await prisma.$queryRaw<
+    { count: number; timed: number; averageSec: number | null }[]
+  >`
+    SELECT COUNT(*)::int AS "count",
+           COUNT(episode."durationSec")::int AS "timed",
+           AVG(episode."durationSec")::float8 AS "averageSec"
+    ${WAITING_EPISODES}
+    AND entry."userId" = ${userId}
+    GROUP BY entry."id"
+  `;
+  return shows.map(({ count, timed, averageSec }) => ({
+    amount: averageSec === null ? null : (averageSec * count) / 60,
+    estimated: timed < count,
+  }));
 }

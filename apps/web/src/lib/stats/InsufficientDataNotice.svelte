@@ -8,6 +8,9 @@
   } from "@loomkeep/shared/contracts";
   import { BookStatus, GameStatus, MusicStatus } from "@loomkeep/shared/enums";
 
+  /** The domains whose works can be owned. */
+  type OwnedDomain = Exclude<StatsDomain, "PODCASTS">;
+
   // Guard state for sparse opt-in data (possession breakdown today; any
   // future stat below its own data floor can reuse this). Renders instead of
   // a near-empty/misleading chart.
@@ -17,18 +20,18 @@
   }: {
     renseignedRatio: number;
     /** Links to that library's works still to fill in. */
-    domain?: StatsDomain;
+    domain?: OwnedDomain;
   } = $props();
 
   const pct = $derived(Math.round(renseignedRatio * 100));
   // All of them: a library page leaves the finished works out unpicked.
-  const STATUSES: Record<StatsDomain, readonly string[]> = {
+  const STATUSES: Record<OwnedDomain, readonly string[]> = {
     MEDIA: MEDIA_FILTER_STATUSES,
     GAMES: Object.values(GameStatus),
     BOOKS: Object.values(BookStatus),
     MUSIC: Object.values(MusicStatus),
   };
-  const FILL: Record<StatsDomain, () => string> = {
+  const FILL: Record<OwnedDomain, () => string> = {
     MEDIA: m.stats_fill_media,
     GAMES: m.stats_fill_games,
     BOOKS: m.stats_fill_books,

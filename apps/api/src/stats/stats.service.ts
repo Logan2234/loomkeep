@@ -1,8 +1,14 @@
 import { type StatsDomain } from "@loomkeep/shared/contracts";
+import { Domain } from "@loomkeep/shared/enums";
 import { isSessionPaused } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { DomainRegistry } from "../library/domain-registry";
+import {
+  mostListenedShows,
+  podcastListensByMonth,
+  podcastListenTotals,
+} from "../podcasts/podcast-listens.queries";
 import { PrismaService } from "../prisma/prisma.service";
 import { RatingService } from "../reviews/rating.service";
 import { DomainGateService } from "../users/domain-gate.service";
@@ -22,6 +28,7 @@ import type { BookStatsResponseDto } from "./dto/book-stats-response.dto";
 import type { DomainStatusBreakdownResponseDto } from "./dto/domain-status-breakdown-response.dto";
 import type { GameStatsResponseDto } from "./dto/game-stats-response.dto";
 import type { MusicStatsResponseDto } from "./dto/music-stats-response.dto";
+import type { PodcastStatsResponseDto } from "./dto/podcast-stats-response.dto";
 import type {
   MonthCountResponseDto,
   SocialStatsResponseDto,
@@ -52,6 +59,8 @@ function matchesFilter(
 
   return false;
 }
+
+const TOP_SHOWS = 10;
 
 @Injectable()
 export class StatsService {
@@ -407,6 +416,29 @@ export class StatsService {
       distinctArtistsCount: new Set(entries.flatMap((e) => e.musicItem.artists))
         .size,
       ...(advanced ?? EMPTY_MUSIC_ADVANCED),
+    };
+  }
+
+  async getPodcastStats(userId: string): Promise<PodcastStatsResponseDto> {
+    const [totals, listensByMonth, shows] = await Promise.all([
+      podcastListenTotals(this.prisma, userId, null),
+      podcastListensByMonth(this.prisma, userId),
+      mostListenedShows(this.prisma, userId, TOP_SHOWS),
+    ]);
+    const titles = await this.registry
+      .get(Domain.PODCASTS)
+      .itemTitles(shows.map((show) => show.itemId));
+
+    return {
+      episodesListened: totals.listens,
+      listenDurationMin: Math.round(totals.seconds / 60),
+      timedListens: totals.timedListens,
+      listensByMonth,
+      topShows: shows.map((show) => ({
+        title: titles.get(show.itemId)!,
+        durationMin: Math.round(show.seconds / 60),
+        episodes: show.listens,
+      })),
     };
   }
 

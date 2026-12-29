@@ -52,7 +52,7 @@ export class PodcastsDomainAdapter implements DomainAdapter<"PODCASTS"> {
     return entries.map((e) => ({
       bucket: bucketizePodcastStatus(e.status),
       favorite: e.favorite,
-      ownershipStatus: "NONE",
+      ownershipStatus: null,
       releaseDate: null,
       itemId: e.podcastItem.id,
       title: e.podcastItem.title,

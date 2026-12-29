@@ -1,7 +1,10 @@
-import type { StatsDomain } from "@loomkeep/shared/contracts";
-import type { ApiV1Phase } from "../api-v1.types";
+import {
+  API_V1_DOMAINS,
+  type ApiV1Domain,
+  type ApiV1Phase,
+} from "../api-v1.types";
 
-import { STATS_DOMAINS, StatsStatusBucket } from "@loomkeep/shared/contracts";
+import { StatsStatusBucket } from "@loomkeep/shared/contracts";
 
 import { ApiProperty } from "@nestjs/swagger";
 import { ApiV1ProgressResponseDto } from "./api-v1-progress-response.dto";
@@ -19,8 +22,8 @@ export class ApiV1LibraryEntryResponseDto {
    * The domain of the entry.
    * @example "MEDIA"
    */
-  @ApiProperty({ enum: STATS_DOMAINS })
-  domain!: StatsDomain;
+  @ApiProperty({ enum: API_V1_DOMAINS })
+  domain!: ApiV1Domain;
 
   /**
    * The domain's own status: WATCHING, PLAYING, READ, LISTENED… See the

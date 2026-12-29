@@ -37,6 +37,8 @@ export const getBookStats = () => typedRequest("/stats/books");
 
 export const getMusicStats = () => typedRequest("/stats/music");
 
+export const getPodcastStats = () => typedRequest("/stats/podcasts");
+
 export const getVideoTemporal = (period: StatsWindow = "ALL") =>
   typedRequest("/stats/video/temporal", { query: { period } });
 

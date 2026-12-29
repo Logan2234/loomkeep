@@ -144,6 +144,36 @@ it("names each bar of the ratings, which opens its works", async () => {
   expect(screen.queryByText(m.stats_premium_block())).toBeNull();
 });
 
+it("counts a podcast's listens, and says when some have no length", async () => {
+  license.locked = false;
+  auth.user = { enabledDomains: ["PODCASTS"] } as UserDto;
+  server.use(
+    http.get(apiUrl("/stats/podcasts"), () =>
+      HttpResponse.json({
+        episodesListened: 40,
+        listenDurationMin: 1500,
+        timedListens: 36,
+        listensByMonth: [month("2026-12", 9)],
+        topShows: [
+          { title: "Radiolab", durationMin: 1500, episodes: 36 },
+          { title: "Untimed", durationMin: 0, episodes: 4 },
+        ],
+      }),
+    ),
+  );
+  visit("/app/stats?domain=PODCASTS");
+  renderWithQuery(StatsPage, {});
+
+  expect(
+    await screen.findByText(m.stats_podcasts_coverage({ pct: 90 })),
+  ).toBeTruthy();
+  expect(screen.getByText("Radiolab")).toBeTruthy();
+  expect(screen.getByText(m.home_episodes_many({ count: 4 }))).toBeTruthy();
+  // Nothing a podcast doesn't have.
+  expect(screen.queryByText(m.stats_decade())).toBeNull();
+  expect(screen.queryByText(m.stats_how_you_have_them())).toBeNull();
+});
+
 it("starts the week on Monday, and narrows only when one watches", async () => {
   license.locked = false;
   auth.user = { enabledDomains: ["MEDIA"] } as UserDto;

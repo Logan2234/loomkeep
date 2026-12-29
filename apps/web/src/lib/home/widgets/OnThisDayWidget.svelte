@@ -41,6 +41,7 @@
       ? m.home_episodes_many({ count: entry.count })
       : {
           watched: m.home_day_watched,
+          listened: m.home_day_listened,
           started: m.home_day_started,
           finished: m.home_day_finished,
         }[entry.kind]();

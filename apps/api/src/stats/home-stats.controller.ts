@@ -89,6 +89,7 @@ const FIGURE_DOMAINS = {
   games: Domain.GAMES,
   books: Domain.BOOKS,
   music: Domain.MUSIC,
+  podcasts: Domain.PODCASTS,
 } as const satisfies Record<keyof FiguresResponseDto, Domain>;
 
 /** Drops the blocks of domains hidden from the viewer (`null`: none are). */

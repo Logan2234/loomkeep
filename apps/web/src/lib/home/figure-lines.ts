@@ -24,6 +24,7 @@ export function figureLines({
   games,
   books,
   music,
+  podcasts,
 }: FiguresDto): FigureLine[] {
   const lines: FigureLine[] = [];
   if (video)
@@ -86,6 +87,27 @@ export function figureLines({
       ),
       short: counted(music.listened, m.common_album, m.common_albums_lower),
       detail: null,
+    });
+  if (podcasts)
+    lines.push({
+      domain: Domain.PODCASTS,
+      value: podcasts.episodes,
+      label: counted(
+        podcasts.episodes,
+        m.home_my_year_podcasts_one,
+        m.home_my_year_podcasts_many,
+      ),
+      short: counted(
+        podcasts.episodes,
+        m.home_my_year_podcasts_short_one,
+        m.home_my_year_podcasts_short_many,
+      ),
+      detail:
+        podcasts.minutes > 0
+          ? m.home_my_year_podcasts_detail({
+              time: formatHours(podcasts.minutes),
+            })
+          : null,
     });
   return lines;
 }

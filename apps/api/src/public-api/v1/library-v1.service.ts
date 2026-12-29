@@ -1,7 +1,7 @@
 import type { Locale } from "@loomkeep/shared/catalog";
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { PagedResult, StatsDomain } from "@loomkeep/shared/contracts";
-import { STATS_DOMAINS, type SortOrder } from "@loomkeep/shared/contracts";
+import type { PagedResult } from "@loomkeep/shared/contracts";
+import { type SortOrder } from "@loomkeep/shared/contracts";
 import {
   BookStatus,
   EntryStatus,
@@ -27,7 +27,12 @@ import {
   bucketizeGameStatus,
   bucketizeMusicStatus,
 } from "../../work/status-bucket.util";
-import type { ApiV1LibrarySort, ApiV1Phase } from "./api-v1.types";
+import {
+  API_V1_DOMAINS,
+  type ApiV1Domain,
+  type ApiV1LibrarySort,
+  type ApiV1Phase,
+} from "./api-v1.types";
 import type { ApiV1CalendarEpisodeResponseDto } from "./dto/api-v1-calendar-episode-response.dto";
 import type { ApiV1LibraryEntryResponseDto } from "./dto/api-v1-library-entry-response.dto";
 import {
@@ -40,7 +45,7 @@ import {
 import { WorkTitlesService } from "./work-titles.service";
 
 export interface LibraryV1Query {
-  domain?: StatsDomain;
+  domain?: ApiV1Domain;
   phases?: ApiV1Phase[];
   favorite?: boolean;
   sort: ApiV1LibrarySort;
@@ -53,7 +58,7 @@ export interface LibraryV1Query {
 // Each domain's statuses and how they normalise, so a phase filter can be
 // turned back into the statuses each domain's own list understands.
 const NATIVE_STATUSES: {
-  [D in StatsDomain]: { statuses: string[]; phase: (s: string) => ApiV1Phase };
+  [D in ApiV1Domain]: { statuses: string[]; phase: (s: string) => ApiV1Phase };
 } = {
   MEDIA: {
     statuses: Object.values(EntryStatus),
@@ -159,8 +164,8 @@ export class LibraryV1Service {
   /** The domains a cross-domain read covers: one asked for, else every enabled one. */
   async domainsFor(
     userId: string,
-    domain: StatsDomain | undefined,
-  ): Promise<StatsDomain[]> {
+    domain: ApiV1Domain | undefined,
+  ): Promise<ApiV1Domain[]> {
     const enabled = await this.enabledDomains(userId);
 
     if (domain && !enabled.includes(domain)) {
@@ -171,7 +176,7 @@ export class LibraryV1Service {
   }
 
   /** Which domain a library entry id belongs to; 404 when it isn't the caller's. */
-  async entryDomain(userId: string, id: string): Promise<StatsDomain> {
+  async entryDomain(userId: string, id: string): Promise<ApiV1Domain> {
     const where = { id, userId };
     const [media, game, book, album] = await Promise.all([
       this.prisma.mediaEntry.findFirst({ where, select: { id: true } }),
@@ -179,7 +184,7 @@ export class LibraryV1Service {
       this.prisma.bookEntry.findFirst({ where, select: { id: true } }),
       this.prisma.musicEntry.findFirst({ where, select: { id: true } }),
     ]);
-    const domain: StatsDomain | null = media
+    const domain: ApiV1Domain | null = media
       ? "MEDIA"
       : game
         ? "GAMES"
@@ -263,14 +268,14 @@ export class LibraryV1Service {
     return episodes;
   }
 
-  private async enabledDomains(userId: string): Promise<StatsDomain[]> {
+  private async enabledDomains(userId: string): Promise<ApiV1Domain[]> {
     const enabled = await this.domainGate.getEnabledDomains(userId);
-    return STATS_DOMAINS.filter((domain) => enabled.includes(domain));
+    return API_V1_DOMAINS.filter((domain) => enabled.includes(domain));
   }
 
   private async listDomain(
     userId: string,
-    domain: StatsDomain,
+    domain: ApiV1Domain,
     filters: ListEntriesFilters,
   ): Promise<PagedResult<ApiV1LibraryEntryResponseDto>> {
     const map = <T>(
@@ -308,7 +313,7 @@ export class LibraryV1Service {
 
 /** Undefined means "no filter"; an empty array means no status of that domain matches. */
 export function statusesFor(
-  domain: StatsDomain,
+  domain: ApiV1Domain,
   phases: ApiV1Phase[] | undefined,
 ): string[] | undefined {
   if (!phases?.length) return undefined;

@@ -6,7 +6,8 @@ import type { WorkTargetType } from "@loomkeep/shared/enums";
 export interface LibraryRow {
   bucket: StatsStatusBucket;
   favorite: boolean;
-  ownershipStatus: string;
+  /** Null for a domain whose works aren't owned. */
+  ownershipStatus: string | null;
   releaseDate: Date | null;
   itemId: string;
   title: string;

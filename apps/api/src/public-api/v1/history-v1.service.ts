@@ -1,12 +1,12 @@
 import type { Locale } from "@loomkeep/shared/catalog";
-import type { PagedResult, StatsDomain } from "@loomkeep/shared/contracts";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
 import { canonicalExternalId } from "../../common/external-id.util";
 import { ValidationException } from "../../common/validation.exception";
 import { PrismaService } from "../../prisma/prisma.service";
-import type { ApiV1HistoryEventType } from "./api-v1.types";
+import { type ApiV1Domain, type ApiV1HistoryEventType } from "./api-v1.types";
 import type { ApiV1HistoryEventResponseDto } from "./dto/api-v1-history-event-response.dto";
 import type { ApiV1WorkResponseDto } from "./dto/api-v1-work-response.dto";
 import { LibraryV1Service, webOriginOf } from "./library-v1.service";
@@ -15,7 +15,7 @@ import { WorkTitlesService } from "./work-titles.service";
 
 export interface HistoryV1Query {
   range: DateRange;
-  domain?: StatsDomain;
+  domain?: ApiV1Domain;
   page: number;
   limit: number;
   lang?: Locale;
@@ -99,7 +99,7 @@ const MUSIC_ITEM = {
 @Injectable()
 export class HistoryV1Service {
   private readonly webOrigin: string;
-  private readonly sources: Record<StatsDomain, HistorySource[]>;
+  private readonly sources: Record<ApiV1Domain, HistorySource[]>;
 
   constructor(
     config: ConfigService,

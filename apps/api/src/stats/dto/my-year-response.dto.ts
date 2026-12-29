@@ -20,6 +20,11 @@ export class MyYearMusicResponseDto {
   listened!: number;
 }
 
+export class MyYearPodcastsResponseDto {
+  episodes!: number;
+  minutes!: number;
+}
+
 /**
  * Counters per domain the user keeps on, over a year or the whole library.
  * A domain left out is off, or hidden from whoever asks.
@@ -40,6 +45,10 @@ export class FiguresResponseDto {
   /** Albums marked listened. */
   @ApiPropertyOptional({ type: MyYearMusicResponseDto })
   music?: MyYearMusicResponseDto;
+
+  /** Episodes listened to, and the time of those whose length is known. */
+  @ApiPropertyOptional({ type: MyYearPodcastsResponseDto })
+  podcasts?: MyYearPodcastsResponseDto;
 }
 
 /** One calendar year at a glance (the « Mon année » widget). */

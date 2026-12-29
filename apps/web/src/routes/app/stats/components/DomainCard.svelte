@@ -6,6 +6,7 @@
     getBookStats,
     getGameStats,
     getMusicStats,
+    getPodcastStats,
     getVideoStats,
   } from "#lib/api/stats.js";
   import { DOMAINS } from "#lib/constants/domains.js";
@@ -63,6 +64,12 @@
     [Domain.MUSIC]: source(
       keys.stats.music(),
       getMusicStats,
+      (stats) => formatHours(stats.listenDurationMin),
+      m.stats_card_music,
+    ),
+    [Domain.PODCASTS]: source(
+      keys.stats.podcasts(),
+      getPodcastStats,
       (stats) => formatHours(stats.listenDurationMin),
       m.stats_card_music,
     ),

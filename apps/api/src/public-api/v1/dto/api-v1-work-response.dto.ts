@@ -1,7 +1,6 @@
-import type { StatsDomain } from "@loomkeep/shared/contracts";
 import type { MediaType } from "@loomkeep/shared/enums";
+import { API_V1_DOMAINS, type ApiV1Domain } from "../api-v1.types";
 
-import { STATS_DOMAINS } from "@loomkeep/shared/contracts";
 import { MediaType as MediaTypeValues } from "@loomkeep/shared/enums";
 
 import { ApiProperty } from "@nestjs/swagger";
@@ -16,8 +15,8 @@ export class ApiV1WorkResponseDto {
    * The domain the work belongs to.
    * @example "MEDIA"
    */
-  @ApiProperty({ enum: STATS_DOMAINS })
-  domain!: StatsDomain;
+  @ApiProperty({ enum: API_V1_DOMAINS })
+  domain!: ApiV1Domain;
 
   /**
    * MOVIE, SERIES or ANIME for video; null in the other domains.
