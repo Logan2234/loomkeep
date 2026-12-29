@@ -22,6 +22,7 @@ import { DomainPileResponseDto } from "../work/dto/pile-summary-response.dto";
 import { BookStatsResponseDto } from "./dto/book-stats-response.dto";
 import { GameStatsResponseDto } from "./dto/game-stats-response.dto";
 import { MusicStatsResponseDto } from "./dto/music-stats-response.dto";
+import { PodcastStatsResponseDto } from "./dto/podcast-stats-response.dto";
 import { SocialStatsResponseDto } from "./dto/social-stats-response.dto";
 import { StatsOverviewResponseDto } from "./dto/stats-overview-response.dto";
 import { StatsWorkResponseDto } from "./dto/stats-work-response.dto";
@@ -156,6 +157,15 @@ export class StatsController {
     await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
     const premium = await this.entitlements.isEffectivelyPremium(user.sub);
     return this.statsService.getMusicStats(user.sub, premium);
+  }
+
+  @Get("podcasts")
+  @ApiOkResponse({ type: PodcastStatsResponseDto })
+  async getPodcastStats(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<PodcastStatsResponseDto> {
+    await this.domainGate.assertEnabled(user.sub, Domain.PODCASTS);
+    return this.statsService.getPodcastStats(user.sub);
   }
 
   @Get("social")

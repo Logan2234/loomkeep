@@ -50,7 +50,7 @@ export type MusicAdvanced = Pick<
 /** What the core already loaded, so ee/ doesn't query it a second time. */
 export interface OverviewInput {
   ratings: number[];
-  rows: { releaseDate: Date | null; ownershipStatus: string }[];
+  rows: { releaseDate: Date | null; ownershipStatus: string | null }[];
 }
 
 export interface VideoInput {

@@ -321,6 +321,52 @@ export class OnThisDayService {
       );
     }
 
+    if (enabled.includes(Domain.PODCASTS)) {
+      tasks.push(
+        (async () => {
+          const listens = await this.prisma.podcastListen.findMany({
+            where: { userId, listenedAt: within },
+            orderBy: { listenedAt: "desc" },
+            select: {
+              listenedAt: true,
+              episode: {
+                select: {
+                  podcastItem: {
+                    select: {
+                      id: true,
+                      title: true,
+                      coverUrl: true,
+                      ...CANONICAL_EXTERNAL_ID_SELECT,
+                    },
+                  },
+                },
+              },
+            },
+          });
+          // One line per show, dated by its last episode that week.
+          const byShow = Map.groupBy(
+            listens,
+            (listen) => listen.episode.podcastItem.id,
+          );
+
+          for (const [latest, ...others] of byShow.values()) {
+            const show = latest.episode.podcastItem;
+            push(
+              Domain.PODCASTS,
+              {
+                title: show.title,
+                imageUrl: show.coverUrl,
+                href: itemHrefOrNull("PODCASTS", show),
+              },
+              "listened",
+              latest.listenedAt!,
+              others.length + 1,
+            );
+          }
+        })(),
+      );
+    }
+
     await Promise.all(tasks);
     return rankByAnniversary(entries, center);
   }

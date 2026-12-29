@@ -2,14 +2,14 @@ import { Domain } from "../enums";
 
 /**
  * The domains covered by the stats feature today. A subset of `Domain`:
- * PODCASTS has no listening data yet (shows only) and BOARDGAMES no catalogue,
- * so both stay out of stats aggregation until their own increment.
+ * BOARDGAMES has no catalogue, so it stays out until its own increment.
  */
 export const STATS_DOMAINS = [
   Domain.MEDIA,
   Domain.GAMES,
   Domain.BOOKS,
   Domain.MUSIC,
+  Domain.PODCASTS,
 ] as const;
 export type StatsDomain = (typeof STATS_DOMAINS)[number];
 
@@ -53,4 +53,4 @@ export type RatingVsCommunityDto =
     }
   | { sufficientData: false; sampleSize: number };
 
-export type OnThisDayKind = "watched" | "started" | "finished";
+export type OnThisDayKind = "watched" | "listened" | "started" | "finished";

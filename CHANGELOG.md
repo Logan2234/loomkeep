@@ -20,6 +20,11 @@ started is not reconstructed.
   message was seen, and offers each conversation's actions on hover.
 - On a phone, hold a poster in a page's similar titles, franchise or same-author
   row to add the work to your library or a list, or share it.
+- Podcasts have their statistics: a tab with your listening time, episodes per
+  month and most listened to shows. They also count in the overall statistics,
+  « My year », « On this day » and your profile's figures.
+- Public API: `GET /api/v1/stats` counts podcasts, with their episodes and
+  listening time.
 
 ### Fixed
 

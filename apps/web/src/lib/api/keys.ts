@@ -6,6 +6,7 @@ export const keys = {
     books: () => ["stats", "books"] as const,
     games: () => ["stats", "games"] as const,
     music: () => ["stats", "music"] as const,
+    podcasts: () => ["stats", "podcasts"] as const,
     social: () => ["stats", "social"] as const,
     video: () => ["stats", "video"] as const,
     videoTemporal: (period: string) =>

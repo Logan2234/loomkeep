@@ -46,6 +46,7 @@
   import DomainCard from "./DomainCard.svelte";
   import GameDetail from "./GameDetail.svelte";
   import MusicDetail from "./MusicDetail.svelte";
+  import PodcastDetail from "./PodcastDetail.svelte";
   import SocialSummary from "./SocialSummary.svelte";
   import VideoDetail from "./VideoDetail.svelte";
 
@@ -54,9 +55,9 @@
   const enabled = $derived<StatsDomain[]>(
     STATS_DOMAINS.filter(isDomainEnabled),
   );
-  // The domains with nothing to count yet, only for who turned them on.
+  // The domain with nothing to count yet, only for who turned it on.
   const planned = $derived(
-    [Domain.PODCASTS, Domain.BOARDGAMES].filter((domain) =>
+    [Domain.BOARDGAMES].filter((domain) =>
       auth.user?.enabledDomains?.includes(domain),
     ),
   );
@@ -209,6 +210,10 @@
             breakdown={breakdownOf("MUSIC")}
             {locked}
             pile={pileFigures} />
+        {:else if selected === "PODCASTS"}
+          <PodcastDetail
+            breakdown={breakdownOf("PODCASTS")}
+            pile={pileFigures} />
         {:else}
           {#if piles.length > 0}
             <SideBlock title={m.pile_title()}>
@@ -279,7 +284,8 @@
           </SideBlock>
         {/if}
 
-        {#if !locked}
+        <!-- A podcast has no release decade, and isn't owned. -->
+        {#if !locked && selected !== "PODCASTS"}
           <div class="grid gap-x-14 gap-y-11 md:grid-cols-2">
             <SideBlock title={m.stats_decade()}>
               {#if overview.decades.length > 0}

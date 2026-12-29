@@ -22,8 +22,7 @@ ones out since you started it count as "to listen to", and older ones can still
 be marked. The catalogue, Podcast Index, gives the latest 1,000 episodes of a
 show. Your subscriptions come in from an [OPML file](/guide/imports/opml/).
 Turn on the bell of a show to
-find its new episodes in your release summary. Stats and achievements come
-next.
+find its new episodes in your release summary. Achievements come next.
 
 Turn on only the ones you use in **Settings › Domains**; the others disappear
 from menus, search and stats. Catalogues are searched live: a title is only

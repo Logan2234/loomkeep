@@ -3,6 +3,7 @@ import { ApiV1BookStatsResponseDto } from "./api-v1-book-stats-response.dto";
 import { ApiV1DomainStatsResponseDto } from "./api-v1-domain-stats-response.dto";
 import { ApiV1GameStatsResponseDto } from "./api-v1-game-stats-response.dto";
 import { ApiV1MusicStatsResponseDto } from "./api-v1-music-stats-response.dto";
+import { ApiV1PodcastStatsResponseDto } from "./api-v1-podcast-stats-response.dto";
 import { ApiV1VideoStatsResponseDto } from "./api-v1-video-stats-response.dto";
 export class ApiV1StatsSummaryResponseDto {
   /**
@@ -42,4 +43,8 @@ export class ApiV1StatsSummaryResponseDto {
   /** Listening; null when the domain is turned off. */
   @ApiProperty({ type: ApiV1MusicStatsResponseDto, nullable: true })
   music!: ApiV1MusicStatsResponseDto | null;
+
+  /** Podcast listening; null when the domain is turned off. */
+  @ApiProperty({ type: ApiV1PodcastStatsResponseDto, nullable: true })
+  podcasts!: ApiV1PodcastStatsResponseDto | null;
 }

@@ -18,6 +18,9 @@ export const STATS_DOMAIN_LABEL: Record<StatsDomain, string> = {
   get MUSIC() {
     return DOMAINS.MUSIC.label;
   },
+  get PODCASTS() {
+    return DOMAINS.PODCASTS.label;
+  },
 };
 
 // The shared status funnel (dim to-do → amber in-progress → green done → red

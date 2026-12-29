@@ -26,7 +26,7 @@ export class StatsV1Service {
     const has = (domain: StatsDomain) => enabled.includes(domain);
     const year = new Date().getFullYear();
 
-    const [overview, video, games, books, readingGoal, music] =
+    const [overview, video, games, books, readingGoal, music, podcasts] =
       await Promise.all([
         this.stats.getOverview(userId, "ALL", FREE_TIER),
         has("MEDIA") ? this.videoStats.getVideoStats(userId, FREE_TIER) : null,
@@ -34,6 +34,7 @@ export class StatsV1Service {
         has("BOOKS") ? this.stats.getBookStats(userId, FREE_TIER) : null,
         has("BOOKS") ? this.goals.getReadingGoal(userId, year) : null,
         has("MUSIC") ? this.stats.getMusicStats(userId, FREE_TIER) : null,
+        has("PODCASTS") ? this.stats.getPodcastStats(userId) : null,
       ]);
 
     return {
@@ -63,6 +64,10 @@ export class StatsV1Service {
         readingGoal: readingGoal && readingGoal.target > 0 ? readingGoal : null,
       },
       music: music && { listenDurationMin: music.listenDurationMin },
+      podcasts: podcasts && {
+        episodesListened: podcasts.episodesListened,
+        listenDurationMin: podcasts.listenDurationMin,
+      },
     };
   }
 }

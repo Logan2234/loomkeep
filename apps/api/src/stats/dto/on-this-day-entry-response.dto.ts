@@ -11,6 +11,6 @@ export class OnThisDayEntryResponseDto {
   /** ISO — the day it happened. */
   date!: string;
 
-  /** Episodes watched that week, for a series; 1 otherwise. */
+  /** Episodes that week, for a series or a podcast; 1 otherwise. */
   count!: number;
 }

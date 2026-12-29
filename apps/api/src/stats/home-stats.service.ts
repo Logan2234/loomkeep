@@ -1,5 +1,6 @@
 import { Domain, TrackingCycleStatus } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
+import { podcastListenTotals } from "../podcasts/podcast-listens.queries";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import type {
@@ -166,6 +167,22 @@ export class HomeStatsService {
             listened: await this.prisma.musicEntry.count({
               where: { userId, status: "LISTENED", finishedAt: dated },
             }),
+          };
+        })(),
+      );
+    }
+
+    if (enabled.includes(Domain.PODCASTS)) {
+      tasks.push(
+        (async () => {
+          const { listens, seconds } = await podcastListenTotals(
+            this.prisma,
+            userId,
+            within,
+          );
+          summary.podcasts = {
+            episodes: listens,
+            minutes: Math.round(seconds / 60),
           };
         })(),
       );

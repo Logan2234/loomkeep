@@ -112,6 +112,7 @@
   "pile_coverage_games": "estimated from {pct}% of games",
   "pile_coverage_books": "from {pct}% of books",
   "pile_coverage_music": "from {pct}% of albums",
+  "pile_coverage_podcasts": "from {pct}% of podcasts",
   "pile_pages": "{count} pages",
   "pile_pages_short": "p.",
   "library_status_completed": "Completed",

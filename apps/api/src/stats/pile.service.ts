@@ -5,16 +5,19 @@ import { BookBrowseService } from "../books/book-browse.service";
 import { GameBrowseService } from "../games/game-browse.service";
 import { MediaBrowseService } from "../media/media-browse.service";
 import { MusicBrowseService } from "../music/music-browse.service";
+import { podcastPileItems } from "../podcasts/podcast-backlog.queries";
+import { PrismaService } from "../prisma/prisma.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import type {
   DomainPileResponseDto,
   PileSummaryResponseDto,
 } from "../work/dto/pile-summary-response.dto";
+import { summarizePile } from "../work/pile.util";
 import { filterEnabledDomains } from "./enabled-domains.util";
 
 /**
  * The /stats "Ta pile" row: each enabled domain's pile, unfiltered. Each
- * library computes its own (the header of its list reuses the same method
+ * library with a pile in its header computes its own (the header of its list reuses the same method
  * with the list's filters), so the two figures can never disagree.
  */
 @Injectable()
@@ -25,6 +28,7 @@ export class PileService {
     private readonly gameBrowse: GameBrowseService,
     private readonly bookBrowse: BookBrowseService,
     private readonly musicBrowse: MusicBrowseService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async getPiles(
@@ -44,7 +48,7 @@ export class PileService {
     );
   }
 
-  private pileOf(
+  private async pileOf(
     userId: string,
     domain: StatsDomain,
   ): Promise<PileSummaryResponseDto> {
@@ -57,6 +61,11 @@ export class PileService {
         return this.bookBrowse.getPile(userId, {});
       case Domain.MUSIC:
         return this.musicBrowse.getPile(userId, {});
+      case Domain.PODCASTS:
+        return summarizePile(
+          "MINUTES",
+          await podcastPileItems(this.prisma, userId),
+        );
     }
   }
 }

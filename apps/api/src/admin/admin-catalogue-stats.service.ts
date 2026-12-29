@@ -26,9 +26,6 @@ import type {
  */
 const GROWTH_PERIOD = "week" as const;
 
-/** Unlike member statistics, the catalogue also counts podcasts. */
-type CatalogueDomain = StatsDomain | typeof Domain.PODCASTS;
-
 /** One cached-item reference tally: how many library entries point at each item. */
 interface DomainReferences extends DomainReferenceCounts {
   /** Item id → entry count, for the items that lead the ranking. */
@@ -80,7 +77,7 @@ export class AdminCatalogueStatsService {
    * null: only MEDIA has a refresh TTL to be stale against (see mediaRow).
    */
   private async domainRow(
-    domain: CatalogueDomain,
+    domain: StatsDomain,
     model: CachedItemDelegate,
     starts: Date[],
   ): Promise<AdminCacheDomainRowResponseDto> {
@@ -126,9 +123,7 @@ export class AdminCatalogueStatsService {
    * questions at once (popularity ranking, mutualisation, orphans), which is
    * why it isn't folded into the per-domain rows above.
    */
-  private async references(): Promise<
-    Record<CatalogueDomain, DomainReferences>
-  > {
+  private async references(): Promise<Record<StatsDomain, DomainReferences>> {
     const [
       mediaItems,
       gameItems,
@@ -208,10 +203,10 @@ export class AdminCatalogueStatsService {
 
   /** Resolves the per-domain leaders into titled rows for the mixed ranking. */
   private async popularWorks(
-    refs: Record<CatalogueDomain, DomainReferences>,
+    refs: Record<StatsDomain, DomainReferences>,
   ): Promise<AdminPopularWorkResponseDto[]> {
-    const ids = (domain: CatalogueDomain) => refs[domain].top.map((t) => t.id);
-    const entriesOf = (domain: CatalogueDomain, id: string) =>
+    const ids = (domain: StatsDomain) => refs[domain].top.map((t) => t.id);
+    const entriesOf = (domain: StatsDomain, id: string) =>
       refs[domain].top.find((t) => t.id === id)?.entries ?? 0;
 
     const [media, games, books, music, podcasts] = await Promise.all([

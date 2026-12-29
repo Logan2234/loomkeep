@@ -1,16 +1,19 @@
 import { Locale } from "@loomkeep/shared/catalog";
 import {
   SORT_ORDERS,
-  STATS_DOMAINS,
   StatsStatusBucket,
   type SortOrder,
-  type StatsDomain,
 } from "@loomkeep/shared/contracts";
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
 import { IsIn, IsInt, IsISO8601, IsOptional, Max, Min } from "class-validator";
-import type { ApiV1LibrarySort, ApiV1Phase } from "../api-v1.types";
-import { API_V1_LIBRARY_SORTS } from "../api-v1.types";
+import {
+  API_V1_DOMAINS,
+  API_V1_LIBRARY_SORTS,
+  type ApiV1Domain,
+  type ApiV1LibrarySort,
+  type ApiV1Phase,
+} from "../api-v1.types";
 
 const API_V1_MAX_LIMIT = 100;
 
@@ -53,12 +56,12 @@ class PageQueryDto extends LangQueryDto {
 
 export class LibraryQueryDto extends PageQueryDto {
   @ApiPropertyOptional({
-    enum: STATS_DOMAINS,
+    enum: API_V1_DOMAINS,
     description: "Only this domain's entries.",
   })
   @IsOptional()
-  @IsIn(STATS_DOMAINS)
-  domain?: StatsDomain;
+  @IsIn(API_V1_DOMAINS)
+  domain?: ApiV1Domain;
 
   @ApiPropertyOptional({
     description:
@@ -118,12 +121,12 @@ export class CalendarQueryDto extends LangQueryDto {
 
 export class ReviewsQueryDto extends LangQueryDto {
   @ApiPropertyOptional({
-    enum: STATS_DOMAINS,
+    enum: API_V1_DOMAINS,
     description: "Only reviews of this domain's works, seasons and episodes.",
   })
   @IsOptional()
-  @IsIn(STATS_DOMAINS)
-  domain?: StatsDomain;
+  @IsIn(API_V1_DOMAINS)
+  domain?: ApiV1Domain;
 }
 
 export class EntryHistoryQueryDto extends PageQueryDto {}
@@ -146,10 +149,10 @@ export class HistoryQueryDto extends PageQueryDto {
   to?: string;
 
   @ApiPropertyOptional({
-    enum: STATS_DOMAINS,
+    enum: API_V1_DOMAINS,
     description: "Only this domain's events.",
   })
   @IsOptional()
-  @IsIn(STATS_DOMAINS)
-  domain?: StatsDomain;
+  @IsIn(API_V1_DOMAINS)
+  domain?: ApiV1Domain;
 }
