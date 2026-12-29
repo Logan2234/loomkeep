@@ -187,6 +187,25 @@ export const WINDOWS: Record<string, WindowExample[]> = {
       answers: FRIENDS,
     },
     {
+      path: `${LIB}work/WorkSheet.svelte`,
+      only: "phone",
+      props: { work: { ...WORK, kind: "BOOK" } },
+      answers: [
+        [
+          /^\/books\/open_library\//,
+          {
+            title: "Dune",
+            coverUrl: COVERS[1],
+            year: 1965,
+            authors: ["Frank Herbert"],
+            commentTargetId: null,
+            entry: null,
+          },
+        ],
+        ...FRIENDS,
+      ],
+    },
+    {
       path: `${LIB}lists/AddToListModal.svelte`,
       props: { targetType: "BOOK", targetId: "w1", href: "/app/books" },
     },

@@ -626,6 +626,9 @@
         href: workPath({ domain: "MEDIA", type: s.type, sourceId: s.sourceId }),
         cover: s.coverUrl,
         title: s.title,
+        kind: s.type,
+        year: s.year,
+        adult: s.isAdult,
       }))} />
   {/if}
 {/snippet}

@@ -1,9 +1,13 @@
 <script lang="ts">
+  import { longpress } from "#lib/actions/longpress.js";
   import { m } from "#lib/paraglide/messages.js";
   import { tick, type Snippet } from "svelte";
+  import { layout } from "#lib/shell/layout.svelte.js";
+  import type { CarouselItem } from "#lib/ui/carousel.js";
   import Carousel from "../ui/Carousel.svelte";
   import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "./Poster.svelte";
+  import WorkSheet from "./WorkSheet.svelte";
 
   let {
     title,
@@ -16,7 +20,7 @@
     title: string;
     /** Replaces the heading; `title` still names the carousel. */
     heading?: Snippet;
-    items: { key: string; href: string; cover: string | null; title: string }[];
+    items: CarouselItem[];
     /** A link to the page listing them all. */
     more?: { href: string; label: string };
     /** Album covers: square rather than a poster's 2:3. */
@@ -25,6 +29,8 @@
     loading?: boolean;
   } = $props();
 
+  /** The work whose poster was held down, on a phone. */
+  let held = $state<CarouselItem | null>(null);
   let carousel = $state<{ scrollToStart: () => void }>();
   // Other items, as when another franchise is picked, start from the left.
   $effect(() => {
@@ -77,7 +83,13 @@
       keyOf={(item) => item.key}
       label={title}>
       {#snippet card(item)}
-        <a href={item.href} class="group isolate block w-28 sm:w-32">
+        <a
+          href={item.href}
+          class="group isolate block w-28 sm:w-32"
+          use:longpress={{
+            onLongPress: () => (held = item),
+            enabled: layout.compact,
+          }}>
           <CoverFrame src={item.cover}>
             <Poster src={item.cover} title={item.title} alt="" {square} />
           </CoverFrame>
@@ -90,4 +102,18 @@
       {/snippet}
     </Carousel>
   </section>
+{/if}
+
+{#if held}
+  <WorkSheet
+    work={{
+      kind: held.kind,
+      title: held.title,
+      imageUrl: held.cover,
+      href: held.href,
+      year: held.year,
+      inLibrary: false,
+    }}
+    adult={held.adult}
+    onclose={() => (held = null)} />
 {/if}

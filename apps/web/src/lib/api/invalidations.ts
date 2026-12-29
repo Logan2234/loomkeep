@@ -103,6 +103,8 @@ export const invalidate = {
 
   // Lists
   lists: () => of(keys.lists.editable()),
+  /** Several works added to a list at once: every list on screen. */
+  allLists: () => of(keys.lists.all()),
   /** A work added to or taken off lists: the lists and its membership. */
   listMembership: (membershipKey: QueryKey) =>
     of(keys.lists.editable(), membershipKey),

@@ -1,5 +1,5 @@
 import { ApiError } from "#lib/api/core.js";
-import { addListItem } from "#lib/api/lists.js";
+import { addWorkToList } from "#lib/api/lists.js";
 import { addWorkToLibrary } from "#lib/chat/work-library.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { getContext, setContext } from "svelte";
@@ -69,9 +69,8 @@ export async function addWorksToLibrary(hrefs: string[]): Promise<BulkOutcome> {
 }
 
 /**
- * Each work to a list. A list holds catalogue items, which exist once
- * someone tracks the work, so each one is added to the library first. One
- * already in the list counts as done.
+ * Each work to a list, without tracking it, as from its own page. One already
+ * in the list counts as done.
  */
 export async function addWorksToList(
   listId: string,
@@ -79,11 +78,8 @@ export async function addWorksToList(
 ): Promise<BulkOutcome> {
   const results = await Promise.allSettled(
     hrefs.map(async (href) => {
-      const target = await addWorkToLibrary({ href });
-      if (!target) throw new Error(`Not a work page: ${href}`);
-
       try {
-        await addListItem(listId, target.targetType, target.targetId);
+        await addWorkToList(listId, href);
       } catch (error) {
         if (
           !(error instanceof ApiError) ||
@@ -118,8 +114,7 @@ export function pressToSelect(selection: SearchSelection | undefined) {
 /**
  * A result card's link: in selection mode a click picks the work instead of
  * opening it, and on a keyboard X picks it from anywhere, as in a library.
- * A work already followed can't be picked: both actions would only add it
- * again.
+ * A work already followed can't be picked: there is nothing to add.
  */
 export function selectableWork(
   node: HTMLAnchorElement,
