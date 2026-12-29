@@ -4,7 +4,7 @@ import { WORK_PATH } from "@loomkeep/shared/rules";
 // wherever it was tapped to the hero of the page it opens, and back.
 
 const TRANSITION_NAME = "work-poster";
-/** A card's link can sit beside its poster (PosterCard) rather than around it. */
+/** A card's link can sit beside its poster (WorkTile) rather than around it. */
 const MAX_ANCESTORS = 3;
 
 export const isWorkPath = (pathname: string): boolean =>

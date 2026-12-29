@@ -95,7 +95,9 @@
             <div class="flex items-start gap-4">
               <div class="min-w-0 flex-1">
                 {#if r.target?.href}
-                  <a href={r.target.href} class="font-semibold hover:underline">
+                  <a
+                    href={r.target.href}
+                    class="font-semibold underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current">
                     {r.target.title}
                   </a>
                 {:else}
@@ -130,7 +132,11 @@
         {#each comments as c (c.id)}
           <li class={ROW}>
             {#if c.href}
-              <a href={c.href} class="hover:underline">{c.excerpt}</a>
+              <a
+                href={c.href}
+                class="underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current">
+                {c.excerpt}
+              </a>
             {:else}
               <p>{c.excerpt}</p>
             {/if}
@@ -222,7 +228,9 @@
             </div>
             {#if r.target}
               {#if r.target.href}
-                <a href={r.target.href} class="mt-1.5 block hover:underline">
+                <a
+                  href={r.target.href}
+                  class="mt-1.5 block underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current">
                   {reportTargetLabel(r.targetType, r.target)}
                 </a>
               {:else}

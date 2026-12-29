@@ -14,7 +14,6 @@
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import PasswordInput from "#lib/auth/PasswordInput.svelte";
   import Poster from "#lib/work/Poster.svelte";
-  import PosterCard from "#lib/work/PosterCard.svelte";
   import PosterGrid from "#lib/work/PosterGrid.svelte";
   import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
@@ -374,7 +373,7 @@
     overlays:
       "Modal Drawer Dropdown DropdownSubmenu Tooltip Toast FocusOverlay Lightbox SidePanel stress",
     content:
-      "Avatar RelativeTime Poster PosterGrid PosterCard WorkTile SwipeDeck ProviderMark RatingSlider RatingWave Medal QrCode Carousel",
+      "Avatar RelativeTime Poster PosterGrid WorkTile SwipeDeck ProviderMark RatingSlider RatingWave Medal QrCode Carousel",
     statistics:
       "Figure StatFigure KpiStrip RankBars HistogramBars Columns LineChart StackedBar YearHeatmap CountryMap InsufficientDataNotice TrendChart",
   };
@@ -685,7 +684,7 @@
           {@render specimen("WorkTile", null, workTiles)}
           {@render specimen("SwipeDeck", null, deck)}
           {@render specimen(
-            "PosterGrid + PosterCard",
+            "PosterGrid",
             m.admin_components_poster_grid_detail(),
             posterCollections,
           )}
@@ -963,21 +962,12 @@
 {#snippet posterCollections()}
   <div class="space-y-6">
     <PosterGrid>
-      {#each CAROUSEL_ITEMS.slice(0, 4) as title, index (title)}
-        <PosterCard
-          href="#content"
-          src={null}
-          {title}
-          favorite={index === 0}
-          meta={posterMeta} />
+      {#each CAROUSEL_ITEMS.slice(0, 4) as title (title)}
+        <WorkTile href="#content" coverUrl={null} {title} />
       {/each}
     </PosterGrid>
     <PosterGridSkeleton count={5} />
   </div>
-{/snippet}
-
-{#snippet posterMeta()}
-  <span class="text-dim text-xs">{m.admin_components_sample_meta()}</span>
 {/snippet}
 
 {#snippet providers()}

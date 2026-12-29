@@ -150,7 +150,7 @@
             </span>
             <span class="min-w-0 flex-1 truncate font-semibold">
               {#if work.href}
-                <a href={work.href} class="hover:text-accent">
+                <a href={work.href} class="hover:text-accent transition-colors">
                   {work.title}
                 </a>
               {:else}

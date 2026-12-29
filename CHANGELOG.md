@@ -41,6 +41,13 @@ started is not reconstructed.
   aside.
 - Podcasts: star the episodes you want to find again, and list them alone.
 
+### Changed
+
+- Admin: an account's library opens as a grid of posters, and the links of its
+  account page underline smoothly.
+- The posters of the statistics lists glow and come closer on hover, like
+  everywhere else.
+
 ### Fixed
 
 - Statistics: « When do you watch? » counts your own hours and days, no longer

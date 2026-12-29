@@ -4,17 +4,12 @@
   import LoadMoreSentinel from "#lib/ui/LoadMoreSentinel.svelte";
   import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
   import CreatorTiles from "./CreatorTiles.svelte";
-  import CreatorWorkCard from "#lib/creators/CreatorWorkCard.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import PosterGrid from "#lib/work/PosterGrid.svelte";
   import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import type { StudioWorkOrder } from "@loomkeep/shared/contracts";
-  import { flip } from "svelte/animate";
-  import { fade } from "svelte/transition";
 
   let {
     query,
@@ -39,7 +34,6 @@
     { label: m.creator_order_newest(), value: "newest" },
     { label: m.creator_order_oldest(), value: "oldest" },
   ];
-  const reduced = prefersReducedMotion();
 </script>
 
 <div class="text-dim flex flex-wrap items-center justify-end gap-2 text-sm">
@@ -64,25 +58,6 @@
   <div class="mt-5"><PosterGridSkeleton size="small" count={12} /></div>
 {:else if query.error}
   <div class="mt-5"><Banner variant="error">{query.error}</Banner></div>
-{:else if query.data.length === 0}
-  <EmptyState padding="py-12"><p>{m.creator_no_works()}</p></EmptyState>
 {:else}
-  <div class="mt-5">
-    <PosterGrid size="small">
-      {#each query.data as work (`${work.type}:${work.sourceId}`)}
-        <div
-          class="min-w-0"
-          animate:flip={{ duration: reduced ? 0 : 250 }}
-          in:fade|global={{ duration: reduced ? 0 : 150 }}
-          out:fade={{ duration: reduced ? 0 : 100 }}>
-          <CreatorWorkCard {work} />
-        </div>
-      {/each}
-    </PosterGrid>
-  </div>
-  {#if query.isFetchingNextPage}
-    <div class="mt-5"><PosterGridSkeleton size="small" count={6} /></div>
-  {:else}
-    <LoadMoreSentinel {query} class="h-px" />
-  {/if}
+  <EmptyState padding="py-12"><p>{m.creator_no_works()}</p></EmptyState>
 {/if}

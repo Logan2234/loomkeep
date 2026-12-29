@@ -3,7 +3,7 @@
   import { formatRating } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import Modal from "#lib/ui/Modal.svelte";
-  import Poster from "#lib/work/Poster.svelte";
+  import CoverTile from "#lib/work/CoverTile.svelte";
 
   let {
     title,
@@ -48,7 +48,7 @@
   {:else if loading}
     <div class="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-5">
       {#each { length: 5 } as _, i (i)}
-        <div class="skeleton aspect-2/3 rounded-[11px]"></div>
+        <div class="skeleton aspect-2/3 rounded-xl"></div>
       {/each}
     </div>
   {:else if works.length === 0}
@@ -57,27 +57,20 @@
     <ul class="grid grid-cols-3 items-start gap-x-3 gap-y-4 sm:grid-cols-5">
       {#each works as work (work.href)}
         <li>
-          <a href={work.href} class="group block">
-            <span class="relative block">
-              <Poster
-                src={work.imageUrl}
-                title={work.title}
-                alt=""
-                caption={false}
-                square={work.domain === "MUSIC" || work.domain === "PODCASTS"}
-                class="rounded-[11px] transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none" />
-              {#if work.rating !== null}
-                <span
-                  class="font-display text-accent absolute right-1.5 bottom-1.5 rounded-lg bg-black/85 px-1.5 py-0.5 text-sm font-extrabold transition-transform duration-200 group-hover:-translate-y-1 motion-reduce:transition-none">
-                  {formatRating(work.rating)}
-                </span>
-              {/if}
-            </span>
-            <span
-              class="mt-1.5 line-clamp-2 text-sm leading-tight font-semibold">
-              {work.title}
-            </span>
-          </a>
+          {#snippet rating()}
+            {#if work.rating !== null}
+              <span
+                class="font-display text-accent absolute right-1.5 bottom-1.5 rounded-lg bg-black/85 px-1.5 py-0.5 text-sm font-extrabold">
+                {formatRating(work.rating)}
+              </span>
+            {/if}
+          {/snippet}
+          <CoverTile
+            href={work.href}
+            title={work.title}
+            imageUrl={work.imageUrl}
+            square={work.domain === "MUSIC" || work.domain === "PODCASTS"}
+            overlay={rating} />
         </li>
       {/each}
     </ul>
