@@ -5,6 +5,7 @@
   import Banner from "#lib/ui/Banner.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
+  import LiftTile from "#lib/work/LiftTile.svelte";
   import {
     BOOK_STATUS_LABELS,
     GAME_STATUS_LABELS,
@@ -13,7 +14,7 @@
     PODCAST_STATUS_LABELS,
   } from "#lib/constants/status-labels.js";
   import {
-    DATE_LONG_OPTIONS,
+    DATE_MEDIUM_OPTIONS,
     formatDate,
     formatNumber,
   } from "#lib/ui/format.js";
@@ -66,56 +67,47 @@
   <span class="text-dim text-base font-normal">{formatNumber(count)}</span>
 {/snippet}
 
-<Modal {title} badge={total} description={owner} onclose={onClose}>
+<Modal {title} badge={total} description={owner} wide={true} onclose={onClose}>
   {#if query.loading}
-    <div class="space-y-2" aria-label={m.common_loading()}>
-      <div class="skeleton h-14 rounded-lg"></div>
-      <div class="skeleton h-14 rounded-lg"></div>
+    <div
+      class="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-5"
+      aria-label={m.common_loading()}>
+      {#each { length: 5 } as _, i (i)}
+        <div class="skeleton aspect-2/3 rounded-[11px]"></div>
+      {/each}
     </div>
   {:else if query.error}
     <Banner variant="error">{query.error}</Banner>
   {:else if query.data.length === 0}
     <p class="text-dim py-4 text-center text-sm">{m.common_no_results()}.</p>
   {:else}
-    <ul class="space-y-0">
+    <ul class="grid grid-cols-3 items-start gap-x-3 gap-y-4 sm:grid-cols-5">
       {#each query.data as entry (entry.id)}
-        <li
-          class="border-border flex items-center gap-3.5 rounded-none border border-x-0 border-t-0 border-b-0 p-2 px-0 py-2.5 text-base not-first:border-t">
-          {#if entry.imageUrl}
-            <img
-              src={entry.imageUrl}
-              alt=""
-              loading="lazy"
-              class="bg-surface-2 h-14 w-10 shrink-0 rounded object-cover"
-              decoding="async" />
-          {:else}
-            <div class="bg-surface-2 h-14 w-10 shrink-0 rounded"></div>
-          {/if}
-          <div class="min-w-0 flex-1">
-            {#if entry.href}
-              <a
-                href={entry.href}
-                class="text-fg block truncate font-semibold hover:underline">
-                {entry.title}
-              </a>
-            {:else}
-              <span class="text-fg block truncate font-semibold">
-                {entry.title}
+        <li>
+          {#snippet favorite()}
+            {#if entry.favorite}
+              <span
+                class="text-accent absolute top-1.5 right-1.5 grid h-6 w-6 place-items-center rounded-full bg-black/70">
+                <Icon name="star" class="h-3.5 w-3.5 fill-current" />
+                <span class="sr-only">{m.common_favorite()}</span>
               </span>
             {/if}
-            <p class="text-soft text-sm">
+          {/snippet}
+          {#snippet status()}
+            <span class="text-soft mt-0.5 block text-xs">
               {m.admin_user_work_line({
                 status: statusLabel(entry.status),
-                date: formatDate(entry.addedAt, DATE_LONG_OPTIONS),
+                date: formatDate(entry.addedAt, DATE_MEDIUM_OPTIONS),
               })}
-            </p>
-          </div>
-          {#if entry.favorite}
-            <span class="text-btn shrink-0">
-              <Icon name="star" class="h-4.5 w-4.5 fill-current" />
-              <span class="sr-only">{m.common_favorite()}</span>
             </span>
-          {/if}
+          {/snippet}
+          <LiftTile
+            href={entry.href}
+            title={entry.title}
+            imageUrl={entry.imageUrl}
+            square={kind === "music" || kind === "podcasts"}
+            overlay={favorite}
+            meta={status} />
         </li>
       {/each}
     </ul>

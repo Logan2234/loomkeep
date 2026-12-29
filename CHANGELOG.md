@@ -40,6 +40,11 @@ started is not reconstructed.
   authors, how soon you hear an episode after its release, and the shows you left
   aside.
 
+### Changed
+
+- Admin: an account's library opens as a grid of posters, which rise on hover,
+  and the links of its account page underline smoothly.
+
 ### Fixed
 
 - Statistics: « When do you watch? » counts your own hours and days, no longer
