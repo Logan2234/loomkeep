@@ -66,7 +66,7 @@
           {m.notif_follows_you_now({ name: req.user.displayName })}
         </p>
       {:else}
-        <div class="flex items-center gap-4 px-3.5 py-3">
+        <div class="flex items-center gap-4 px-3.5 py-3 max-[359px]:gap-3">
           <a href={profilePath(req.user.username)} onclick={onopen}>
             <Avatar
               seed={req.user.username}
@@ -88,8 +88,10 @@
             aria-label={undefined}
             disabled={answer.loading}
             onclick={() => answer.mutate({ id: req.id, accept: true })}
-            class="btn btn-primary h-9 shrink-0 px-3.5 text-sm">
-            {m.common_accept()}
+            class="btn btn-primary h-9 shrink-0 px-3.5 text-sm max-[359px]:w-11 max-[359px]:px-0">
+            <!-- No room for the word beside a name on the smallest phones. -->
+            <Icon name="check" class="h-4.5 w-4.5 min-[360px]:hidden" />
+            <span class="max-[359px]:sr-only">{m.common_accept()}</span>
           </button>
           <button
             type="button"

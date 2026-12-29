@@ -55,7 +55,7 @@
       value={period}
       onChange={(next) => (period = next)} />
   </div>
-  <div class="grid gap-x-10 gap-y-6 md:grid-cols-[2fr_5fr]">
+  <div class="grid gap-x-10 gap-y-6 lg:grid-cols-[2fr_5fr]">
     <Columns points={weekdays} label={m.stats_weekday()} height={110} />
     <Columns
       points={hours}

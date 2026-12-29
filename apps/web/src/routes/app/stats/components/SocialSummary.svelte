@@ -5,6 +5,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import Columns from "#lib/stats/Columns.svelte";
   import Figure from "#lib/stats/Figure.svelte";
+  import FigureGrid from "#lib/stats/FigureGrid.svelte";
   import SeeMore from "#lib/ui/SeeMore.svelte";
   import {
     formatMonth,
@@ -48,7 +49,7 @@
   <p class="text-danger text-sm">{statsQuery.error}</p>
 {:else if social}
   <SideBlock title={m.stats_with_others()}>
-    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <FigureGrid>
       <Figure
         value={social.reviewsWritten}
         label={m.stats_social_reviews()}
@@ -79,12 +80,12 @@
         hint={social.listsPublicCount === 1
           ? m.stats_social_public_list({ count: 1 })
           : m.stats_social_public_lists({ count: social.listsPublicCount })} />
-    </div>
+    </FigureGrid>
     <p class="text-soft mt-5">{comparison}</p>
 
     {#if expanded}
       <div transition:slide={{ duration: reduced ? 0 : 260 }}>
-        <div class="grid grid-cols-2 gap-3 pt-7 md:grid-cols-5">
+        <FigureGrid columns={5} class="pt-7">
           <Figure
             value={social.rootCommentsCount}
             label={m.stats_social_started()} />
@@ -100,8 +101,8 @@
           <Figure
             value={social.reviewRevisionsCount}
             label={m.stats_social_review_revisions()} />
-        </div>
-        <div class="grid gap-x-14 gap-y-11 pt-11 md:grid-cols-2">
+        </FigureGrid>
+        <div class="stats-pair pt-11">
           <SideBlock
             title={m.stats_social_new_followers()}
             note={m.stats_social_reciprocity({

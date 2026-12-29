@@ -15,6 +15,7 @@
   import Columns from "#lib/stats/Columns.svelte";
   import CountryMap from "#lib/stats/CountryMap.svelte";
   import Figure from "#lib/stats/Figure.svelte";
+  import FigureGrid from "#lib/stats/FigureGrid.svelte";
   import RankBars from "#lib/stats/RankBars.svelte";
   import StackedBar from "#lib/stats/StackedBar.svelte";
   import StatsWorksModal from "#lib/stats/StatsWorksModal.svelte";
@@ -121,7 +122,7 @@
 {#if statsQuery.error}
   <p class="text-danger text-sm">{statsQuery.error}</p>
 {:else if video}
-  <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+  <FigureGrid>
     <Figure
       {...hoursParts(video.totalMinutes)}
       label={m.stats_video_watch_time()}
@@ -141,7 +142,7 @@
       label={m.stats_video_seasons()}
       hint={m.stats_video_progress_count({ count: inProgress })} />
     {@render pile()}
-  </div>
+  </FigureGrid>
 
   {#if !locked}
     <ActivityYear domain="MEDIA" />
@@ -162,8 +163,8 @@
     </SideBlock>
   {/if}
 
-  <div class="grid gap-x-14 gap-y-11 md:grid-cols-2">
-    <SideBlock title={m.stats_types()}>
+  <div class="stats-pair">
+    <SideBlock title={m.stats_types()} wideAction>
       {#snippet action()}
         <SegmentedControl
           label={m.stats_types()}
@@ -194,6 +195,7 @@
 
   {#if !locked && video.countries.length > 0}
     <SideBlock
+      wideAction
       title={m.stats_video_countries()}
       note={video.countries.length === 1
         ? m.stats_video_countries_count_one({ count: 1 })
@@ -215,7 +217,7 @@
   {/if}
 
   <SideBlock title={m.stats_waiting()}>
-    <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
+    <FigureGrid columns={5}>
       <Figure value={inProgress} label={m.library_status_in_progress()} />
       {#if !locked}
         <Figure value={video.pausedCount} label={m.stats_waiting_paused()}>
@@ -235,7 +237,7 @@
           value={video.longestBingeCount}
           label={m.stats_waiting_marathon()} />
       {/if}
-    </div>
+    </FigureGrid>
   </SideBlock>
 {/if}
 

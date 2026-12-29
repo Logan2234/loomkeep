@@ -5,6 +5,7 @@
   import { getBookStats } from "#lib/api/stats.js";
   import { m } from "#lib/paraglide/messages.js";
   import Figure from "#lib/stats/Figure.svelte";
+  import FigureGrid from "#lib/stats/FigureGrid.svelte";
   import RankBars from "#lib/stats/RankBars.svelte";
   import { formatNumber } from "#lib/ui/format.js";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
@@ -48,7 +49,7 @@
 {#if statsQuery.error}
   <p class="text-danger text-sm">{statsQuery.error}</p>
 {:else if books}
-  <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
+  <FigureGrid columns={5}>
     <Figure value={books.pagesRead} label={m.stats_books_pages_read()} />
     <Figure
       value={read}
@@ -61,7 +62,7 @@
       value={books.pausedInProgressCount}
       label={m.stats_books_paused()} />
     <Figure value={books.rereadsCount} label={m.book_rereads()} />
-  </div>
+  </FigureGrid>
 
   {#if !locked}
     <ActivityYear domain="BOOKS" />

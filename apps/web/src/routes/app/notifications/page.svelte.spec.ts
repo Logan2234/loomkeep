@@ -217,6 +217,6 @@ it("answers a follow request by name", async () => {
   expect(await screen.findByText(m.notif_request_follow())).toBeTruthy();
   await userEvent
     .setup()
-    .click(screen.getByText(m.common_accept(), { selector: "button" }));
+    .click(screen.getByRole("button", { name: m.common_accept() }));
   await waitFor(() => expect(accepted).toEqual(["r1"]));
 });

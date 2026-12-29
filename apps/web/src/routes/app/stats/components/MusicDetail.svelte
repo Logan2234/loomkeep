@@ -8,6 +8,7 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import Columns from "#lib/stats/Columns.svelte";
   import Figure from "#lib/stats/Figure.svelte";
+  import FigureGrid from "#lib/stats/FigureGrid.svelte";
   import { listensPerMonth, listensPerYear } from "#lib/stats/listens.js";
   import RankBars from "#lib/stats/RankBars.svelte";
   import StackedBar from "#lib/stats/StackedBar.svelte";
@@ -55,7 +56,7 @@
 {#if statsQuery.error}
   <p class="text-danger text-sm">{statsQuery.error}</p>
 {:else if music}
-  <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
+  <FigureGrid columns={3}>
     <Figure
       {...hoursParts(music.listenDurationMin)}
       label={m.stats_music_duration()} />
@@ -70,14 +71,14 @@
         value={formatPercent(music.relistenShare * 100)}
         label={m.stats_music_relisten_share()} />
     {/if}
-  </div>
+  </FigureGrid>
 
   {#if !locked}
     <ActivityYear domain="MUSIC" />
   {/if}
 
   {#if years.length > 0}
-    <div class="grid gap-x-14 gap-y-11 md:grid-cols-2">
+    <div class="stats-pair">
       <SideBlock title={m.stats_music_listens_by_month()}>
         <Columns points={months} label={m.stats_music_listens_by_month()} />
       </SideBlock>
@@ -92,7 +93,7 @@
   {/if}
 
   {#if !locked}
-    <div class="grid gap-x-14 gap-y-11 md:grid-cols-2">
+    <div class="stats-pair">
       <SideBlock title={m.stats_music_top_artists()}>
         {#if music.topArtists.length > 0}
           <RankBars items={counts(music.topArtists)} />

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { afterNavigate } from "$app/navigation";
   import { page } from "$app/state";
+  import { scrollHint } from "#lib/actions/scroll-hint.js";
   import { m } from "#lib/paraglide/messages.js";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { legalLinks } from "#lib/shell/legal-links.js";
@@ -89,6 +90,7 @@
       <a href="/app" class="btn btn-ghost btn-sm">{m.legal_open_app()}</a>
     </div>
     <nav
+      use:scrollHint={here}
       aria-label={m.legal_nav_label()}
       class="ring-inside no-scrollbar border-border overflow-x-auto border-b">
       <ul class="mx-auto flex w-max max-w-6xl min-w-full gap-1 px-3 md:px-6">

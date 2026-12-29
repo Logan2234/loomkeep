@@ -25,7 +25,7 @@
       {m.members_you_may_know()}
     </h2>
     <ul
-      class="no-scrollbar -mx-5 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1">
+      class="no-scrollbar -mx-5 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1 max-lg:scroll-px-5">
       {#each members as member (member.id)}
         <li class="w-38 shrink-0 snap-start">
           <MemberSuggestionCard {member} />

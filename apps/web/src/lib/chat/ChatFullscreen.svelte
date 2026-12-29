@@ -86,12 +86,18 @@
     void goto(chat.returnTo ?? "/app");
   }
 
-  // The compact shell shows one column: the list, or the conversation.
-  const showList = $derived(
-    !layout.compact ||
-      (worksTab ? !chat.activeWork : !conversationId && !composing),
+  /** Under it, the list would leave the conversation less than a phone does. */
+  const TWO_COLUMNS_MIN = 760;
+  let width = $state(0);
+  // One column: the list, or the conversation. On the compact shell, and on a
+  // tablet, more so with its sidebar pinned.
+  const single = $derived(
+    layout.compact || (width > 0 && width < TWO_COLUMNS_MIN),
   );
-  const showThread = $derived(!layout.compact || !showList);
+  const showList = $derived(
+    !single || (worksTab ? !chat.activeWork : !conversationId && !composing),
+  );
+  const showThread = $derived(!single || !showList);
 </script>
 
 <svelte:window {onkeydown} />
@@ -103,6 +109,7 @@
     if (layout.compact) chat.tab = step > 0 ? "works" : "friends";
   }}
   bind:this={root}
+  bind:clientWidth={width}
   class="flex min-h-0 {layout.compact
     ? 'h-[calc(100dvh-env(safe-area-inset-top)-var(--bottom-bar-space))]'
     : 'h-dvh'}">
@@ -110,7 +117,7 @@
     <aside
       aria-label={m.chat_conversations()}
       class="flex min-h-0 shrink-0 flex-col gap-2 px-2.5 pt-5 pb-2.5
-        {layout.compact ? 'bg-bg w-full' : 'bg-surface w-85 px-3.5'}">
+        {single ? 'bg-bg w-full' : 'bg-surface w-85 px-3.5'}">
       <div class="flex items-center px-2">
         <h1 class="font-display min-w-0 flex-1 text-3xl font-extrabold">
           {m.chat_title()}
@@ -139,8 +146,8 @@
         unread={inbox.unread}
         worksUnread={inbox.worksUnread}
         onfriends={() => {
-          // On a phone the list and a conversation share the screen.
-          if (layout.compact && conversationId) void goto("/app/messages");
+          // In one column, the list and a conversation share the screen.
+          if (single && conversationId) void goto("/app/messages");
         }} />
       {#if chat.tab === "friends"}
         <ChatSearchField bind:value={inbox.search} height="h-11.5 " />
@@ -193,7 +200,7 @@
         {#key `${chat.activeWork.targetType}:${chat.activeWork.targetId}`}
           <ChatWorkThread
             work={chat.activeWork}
-            mode={layout.compact ? "sheet" : "full"}
+            mode={single ? "sheet" : "full"}
             onshrink={shrink}
             onback={() => (chat.activeWork = null)} />
         {/key}
@@ -205,14 +212,14 @@
         </div>
       {:else if composing}
         <ChatNewMessage
-          mode={layout.compact ? "sheet" : "full"}
+          mode={single ? "sheet" : "full"}
           onopen={open}
           onback={() => (composing = false)} />
       {:else if conversationId}
         {#key conversationId}
           <ChatThread
             {conversationId}
-            mode={layout.compact ? "sheet" : "full"}
+            mode={single ? "sheet" : "full"}
             onshrink={shrink}
             onback={() => void goto("/app/messages")} />
         {/key}
