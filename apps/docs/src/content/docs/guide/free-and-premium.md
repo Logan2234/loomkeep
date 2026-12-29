@@ -15,7 +15,7 @@ already have: tracking, history, imports and exports stay free.
 | Feature                                               | Free    | Premium                 |
 | ----------------------------------------------------- | ------- | ----------------------- |
 | Films, series, anime, games, books, music             | ✓       | ✓                       |
-| Podcasts                                              | —       | ✓, in early access      |
+| Podcasts, in early access today                       | ✓       | ✓                       |
 | Board games, once they arrive                         | —       | ✓, in early access      |
 | Saved library views                                   | 3       | 24                      |
 | Release digest                                        | Weekly  | Daily or weekly         |
