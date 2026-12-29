@@ -14,6 +14,7 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import Columns from "#lib/stats/Columns.svelte";
   import Figure from "#lib/stats/Figure.svelte";
+  import FigureGrid from "#lib/stats/FigureGrid.svelte";
   import { listensPerMonth, listensPerYear } from "#lib/stats/listens.js";
   import RankBars from "#lib/stats/RankBars.svelte";
   import StatsWorksModal from "#lib/stats/StatsWorksModal.svelte";
@@ -118,7 +119,7 @@
 {#if statsQuery.error}
   <p class="text-danger text-sm">{statsQuery.error}</p>
 {:else if podcasts}
-  <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+  <FigureGrid>
     <Figure
       {...hoursParts(podcasts.listenDurationMin)}
       label={m.stats_music_duration()}
@@ -128,7 +129,7 @@
       label={m.stats_podcasts_episodes()} />
     <Figure value={following} label={m.stats_podcasts_following()} />
     {@render pile()}
-  </div>
+  </FigureGrid>
 
   {#if !locked}
     <ActivityYear domain="PODCASTS" />
@@ -142,7 +143,7 @@
   {/if}
 
   {#if years.length > 0}
-    <div class="grid gap-x-14 gap-y-11 md:grid-cols-2">
+    <div class="stats-pair">
       <SideBlock title={m.stats_music_listens_by_month()}>
         <Columns points={months} label={m.stats_music_listens_by_month()} />
       </SideBlock>
@@ -170,7 +171,7 @@
 
   {#if !locked}
     {#if podcasts.topGenres.length > 0 || podcasts.topAuthors.length > 0}
-      <div class="grid gap-x-14 gap-y-11 md:grid-cols-2">
+      <div class="stats-pair">
         <SideBlock title={m.stats_favorite_genres()}>
           <RankBars items={ranking(podcasts.topGenres, genreLabel)} />
         </SideBlock>
@@ -181,7 +182,7 @@
     {/if}
 
     <SideBlock title={m.stats_podcasts_keeping_up()}>
-      <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <FigureGrid>
         {#if podcasts.releaseListening && delay}
           <Figure {...delay} label={m.stats_podcasts_delay()} />
           <Figure
@@ -201,7 +202,7 @@
             {#if podcasts.ghostCount > 0}{@render see("GHOST")}{/if}
           {/snippet}
         </Figure>
-      </div>
+      </FigureGrid>
     </SideBlock>
   {/if}
 {/if}

@@ -87,7 +87,7 @@
 {/snippet}
 
 <section
-  class="bg-surface @container rounded-[20px] px-5 py-5.5 md:px-7.5 md:py-6.5"
+  class="bg-surface rounded-[20px] px-5 py-5.5 md:px-7.5 md:py-6.5"
   aria-label={m.common_level()}>
   <div class="flex flex-wrap items-baseline gap-x-4.5 gap-y-1">
     <h2
@@ -125,10 +125,10 @@
     <div
       class="{hasMedals
         ? 'mt-6'
-        : 'mt-4'} flex flex-col gap-5 @min-[36rem]:flex-row @min-[36rem]:items-center @min-[36rem]:justify-between">
+        : 'mt-4'} flex flex-col gap-5 md:flex-row md:flex-wrap md:items-center md:justify-between">
       {#if hasMedals}
         <ul
-          class="flex min-w-0 flex-1 justify-around gap-2 md:gap-5 @min-[36rem]:justify-start">
+          class="flex min-w-0 justify-around gap-2 md:grow-99999 md:basis-96 md:justify-start md:gap-5">
           {#each profile.equippedBadges as badge (badge.key)}
             <li class="slot">
               <Tooltip text={achievementDescription(badge)} placement="bottom">
@@ -185,7 +185,7 @@
       {#if selfManage}
         <nav
           class="text-soft -mx-2 flex shrink-0 flex-col text-[0.9375rem] font-semibold {hasMedals
-            ? '@min-[36rem]:w-44'
+            ? 'md:grow md:basis-44'
             : 'in-line md:flex-row md:gap-2'}"
           aria-label={m.common_level()}>
           <a href="/app/achievements" class="way">

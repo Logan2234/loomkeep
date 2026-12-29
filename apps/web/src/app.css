@@ -427,6 +427,28 @@ body {
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
+  /* Set by the scrollHint action: the strip fades on the side it goes on. */
+  :is([data-more-start], [data-more-end]) {
+    --fade-start: 0px;
+    --fade-end: 0px;
+
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade-start),
+      #000 calc(100% - var(--fade-end)),
+      transparent
+    );
+  }
+
+  [data-more-start] {
+    --fade-start: 3rem;
+  }
+
+  [data-more-end] {
+    --fade-end: 3rem;
+  }
   html.dark .btn-danger:not(:hover) {
     color: var(--danger);
   }
@@ -593,6 +615,17 @@ body {
        only when it wears a chevron. */
   .figure-tile {
     @apply bg-surface min-w-0 rounded-[14px] p-4;
+  }
+
+  /* Two blocks of statistics side by side, stacked where either would get less
+     than 17rem: never more than two, however wide the page. */
+  .stats-pair {
+    @apply grid gap-x-14 gap-y-11;
+
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, max(17rem, calc(50% - 28.5px))), 1fr)
+    );
   }
 
   /* The ground of a home widget made of text. Stacked, they share one, with
@@ -1114,9 +1147,10 @@ html:not(.a11y-high-contrast)
     }
   }
 
-  /* Three columns don't fit a phone: each row becomes a short entry. */
+  /* Three columns, or two of sentences, don't fit a phone: each row becomes a
+     short entry. */
   @media (width < 40rem) {
-    .legal-table-wrap:has(td:nth-child(3)) {
+    .legal-table-wrap:is(:has(td:nth-child(3)), .legal-table-stacked) {
       thead {
         @apply sr-only;
       }

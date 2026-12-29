@@ -131,7 +131,8 @@
               <SeasonDecor slot="logo" />
             </span>
           </span>
-          <Wordmark />
+          <!-- The mark alone where the name would run into the buttons. -->
+          <span class="flex max-[359px]:sr-only"><Wordmark /></span>
         {/if}
       </a>
 

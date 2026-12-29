@@ -622,7 +622,7 @@
     </p>
     <p>À titre indicatif :</p>
     <div
-      class="legal-table-wrap"
+      class="legal-table-wrap legal-table-stacked"
       role="region"
       aria-label="Conservation des données"
       tabindex="0">

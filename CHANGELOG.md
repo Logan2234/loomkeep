@@ -55,6 +55,11 @@ started is not reconstructed.
   and import figures.
 - On a small phone, the profile's medals, links and library title no longer run
   off the screen or over each other; nor do its links and library on a tablet.
+- On a tablet, a conversation takes the whole width instead of being squeezed
+  beside the list, and the calendar and statistics fit beside an open sidebar.
+- On a phone, tabs that go on past the edge fade there and open on the selected
+  one. Follow requests, month names in statistics, the retention table of the
+  privacy policy and the landing page's header no longer get cut off.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 

@@ -5,6 +5,7 @@
   import { getGameStats } from "#lib/api/stats.js";
   import { m } from "#lib/paraglide/messages.js";
   import Figure from "#lib/stats/Figure.svelte";
+  import FigureGrid from "#lib/stats/FigureGrid.svelte";
   import RankBars from "#lib/stats/RankBars.svelte";
   import { formatHours, formatRating, hoursParts } from "#lib/ui/format.js";
   import { genreLabel } from "#lib/work/genre-label.js";
@@ -65,7 +66,7 @@
 {#if statsQuery.error}
   <p class="text-danger text-sm">{statsQuery.error}</p>
 {:else if games}
-  <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
+  <FigureGrid columns={3}>
     <Figure
       {...hoursParts(games.totalPlaytimeMinutes)}
       label={m.game_playtime()}
@@ -88,7 +89,7 @@
       value={games.pausedInProgressCount}
       label={m.stats_games_paused()} />
     <Figure value={games.replaysCount} label={m.stats_games_replays()} />
-  </div>
+  </FigureGrid>
 
   {#if !locked}
     <ActivityYear domain="GAMES" />
@@ -101,7 +102,7 @@
       })),
       m.stats_games_no_playtime(),
     )}
-    <div class="grid gap-x-14 gap-y-11 md:grid-cols-2">
+    <div class="stats-pair">
       {@render rank(
         m.game_platforms(),
         counts(games.topPlatforms),

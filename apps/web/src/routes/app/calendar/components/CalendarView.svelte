@@ -156,13 +156,13 @@
   {#if items.length > 0}
     <section
       aria-labelledby="{id}-title"
-      class="md:grid md:grid-cols-[11.25rem_minmax(0,1fr)] md:gap-7">
+      class="md:flex md:flex-wrap md:gap-x-7">
       <h2
         id="{id}-title"
-        class="font-display text-xl leading-tight font-bold max-md:mb-1.5 md:pt-3.5">
+        class="font-display text-xl leading-tight font-bold max-md:mb-1.5 md:w-[11.25rem] md:pt-3.5">
         {title}
       </h2>
-      <div>{@render rows(items, true)}</div>
+      <div class="min-w-0 flex-1 md:basis-80">{@render rows(items, true)}</div>
     </section>
   {/if}
 {/snippet}
@@ -261,7 +261,7 @@
               {dayDate(day)}
             </span>
           </h2>
-          <div class="md:grid md:grid-cols-2 md:gap-x-9 md:gap-y-10">
+          <div class="md:grid md:gap-x-9 md:gap-y-10 lg:grid-cols-2">
             {#each day.items as entry (rowKey(entry))}
               <ReleaseRow
                 {entry}
@@ -277,9 +277,9 @@
         <section
           id={dayId(day)}
           aria-labelledby="{dayId(day)}-title"
-          class="scroll-mt-30 md:grid md:scroll-mt-8 md:grid-cols-[11.25rem_minmax(0,1fr)] md:gap-7">
+          class="scroll-mt-30 md:flex md:scroll-mt-8 md:flex-wrap md:gap-x-7">
           <div
-            class="flex items-baseline gap-2.5 max-md:mb-1.5 md:block md:pt-3.5">
+            class="flex items-baseline gap-2.5 max-md:mb-1.5 md:block md:w-[11.25rem] md:pt-3.5">
             <h2
               id="{dayId(day)}-title"
               class="font-display text-xl leading-tight font-bold">
@@ -287,7 +287,9 @@
             </h2>
             <span class="text-dim text-sm">{dayDate(day)}</span>
           </div>
-          <div>{@render rows(day.items)}</div>
+          <div class="min-w-0 flex-1 md:basis-80">
+            {@render rows(day.items)}
+          </div>
         </section>
       {/each}
 

@@ -5,6 +5,7 @@
   // outgrow a phone screen — hence the baseline drawn as an inset shadow: a
   // bottom border pulled under the tabs with a negative margin would be
   // clipped by the scroll container. Pair it with TabPanels for the content.
+  import { scrollHint } from "#lib/actions/scroll-hint.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import {
     adjacentTab,
@@ -102,6 +103,7 @@
 
 <div
   bind:this={list}
+  use:scrollHint={current}
   class="no-scrollbar relative flex overflow-x-auto {pills
     ? 'gap-0.5'
     : '-mx-2 gap-6 px-2 shadow-none '} {className}"

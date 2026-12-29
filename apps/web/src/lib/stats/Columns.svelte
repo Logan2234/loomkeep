@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ChartDatum } from "#lib/types/chart.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import { formatNumber } from "#lib/ui/format.js";
 
   // One bar per value. The bar under the pointer, or the last one tapped, says
@@ -22,6 +23,10 @@
     onSelect?: (label: string) => void;
   } = $props();
 
+  /** A phone has no room for twelve months' names. */
+  const nameEvery = $derived(
+    layout.compact && points.length > 10 ? Math.max(labelEvery, 2) : labelEvery,
+  );
   const max = $derived(Math.max(1, ...points.map((point) => point.value)));
 
   let shown = $state<number | null>(null);
@@ -63,7 +68,7 @@
         : 'opacity-40 brightness-100 '}"
     style:height={`${barHeight(point.value)}px`}></span>
   <span class="text-dim mt-1.5 block h-4 text-xs whitespace-nowrap">
-    {i % labelEvery === 0 ? point.label : ""}
+    {i % nameEvery === 0 ? point.label : ""}
   </span>
 {/snippet}
 

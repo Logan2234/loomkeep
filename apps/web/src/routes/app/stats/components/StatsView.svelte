@@ -18,6 +18,7 @@
   import { withSearchParams } from "#lib/shell/url-params.js";
   import Columns from "#lib/stats/Columns.svelte";
   import Figure from "#lib/stats/Figure.svelte";
+  import FigureGrid from "#lib/stats/FigureGrid.svelte";
   import InsufficientDataNotice from "#lib/stats/InsufficientDataNotice.svelte";
   import { POSSESSION_STATUS_LABEL } from "#lib/stats/possession-labels.js";
   import RankBars from "#lib/stats/RankBars.svelte";
@@ -164,7 +165,7 @@
       <EmptyState art="chart">{m.stats_empty()}</EmptyState>
     {:else}
       <div class="flex flex-col gap-11">
-        <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <FigureGrid>
           <Figure large value={overview.total} label={m.common_works()} />
           <Figure
             large
@@ -178,7 +179,7 @@
             large
             value={overview.averageRating ?? "—"}
             label={m.stats_avg_rating()} />
-        </div>
+        </FigureGrid>
 
         {#if selected === "MEDIA"}
           <VideoDetail
@@ -208,9 +209,9 @@
         {:else}
           {#if piles.length > 0}
             <SideBlock title={m.pile_title()}>
-              <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <FigureGrid>
                 {@render pileFigures()}
-              </div>
+              </FigureGrid>
             </SideBlock>
           {/if}
           {#if !locked}
@@ -218,7 +219,7 @@
           {/if}
         {/if}
 
-        <div class="grid gap-x-14 gap-y-11 md:grid-cols-2">
+        <div class="stats-pair">
           {#if selected === "ALL"}
             <SideBlock title={m.stats_composition()}>
               <StackedBar
@@ -275,7 +276,7 @@
 
         <!-- A podcast has no release decade, and isn't owned. -->
         {#if !locked && selected !== "PODCASTS"}
-          <div class="grid gap-x-14 gap-y-11 md:grid-cols-2">
+          <div class="stats-pair">
             <SideBlock title={m.stats_decade()}>
               {#if overview.decades.length > 0}
                 <Columns
