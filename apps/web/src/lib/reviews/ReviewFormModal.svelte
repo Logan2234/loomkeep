@@ -100,6 +100,7 @@
         stored.spoilerTag !== saved.spoilerTag);
     return {
       ...(restored && stored ? stored : saved),
+      saved,
       visibility: review?.visibility ?? defaultVisibility,
       restored,
       targetType,
@@ -111,6 +112,7 @@
   let formText = $state(initial.text);
   let formSpoiler = $state(initial.spoilerTag);
   let formVisibility = $state<ReviewVisibility>(initial.visibility);
+  let restored = $state(initial.restored);
   let showRevisions = $state(false);
   const reduced = prefersReducedMotion();
 
@@ -161,11 +163,14 @@
     persistDraft();
   }
 
-  // An explicit Cancel discards the draft; the close cross, backdrop and
-  // swipe keep it — those are the accidental closes drafts exist for.
-  function cancel() {
+  // Closing always keeps the draft, since it may be by accident: giving it up is
+  // offered once it's back, and returns to the review as published.
+  function dropRestoredDraft() {
     discardDraft();
-    onClose();
+    formRating = initial.saved.rating;
+    formText = initial.saved.text;
+    formSpoiler = initial.saved.spoilerTag;
+    restored = false;
   }
 
   const revisionsQuery = createApiQuery(() => ({
@@ -264,14 +269,19 @@
           </label>
         {/if}
         <p class="timecode ml-auto text-right text-[0.7rem]">
-          {#if initial.restored}
-            <span class="text-accent">{m.reviews_draft_restored()}</span> ·
-          {/if}
           <span class:text-accent={formText.length > NEAR_LIMIT}>
             {formText.length} / {REVIEW_TEXT_MAX_LENGTH}
           </span>
         </p>
       </div>
+      {#if restored}
+        <p class="text-dim mt-2 text-sm">
+          <span>{m.reviews_draft_restored()}</span> ·
+          <button type="button" class="link-accent" onclick={dropRestoredDraft}>
+            {m.reviews_draft_discard()}
+          </button>
+        </p>
+      {/if}
     </div>
 
     {#if appConfig.socialEnabled}
@@ -353,9 +363,6 @@
         </button>
       {/if}
       <span class="flex-1"></span>
-      <button class="btn btn-ghost" disabled={busy} onclick={cancel}>
-        {m.common_cancel()}
-      </button>
       <button
         class="btn btn-primary"
         disabled={busy || formRating === null}

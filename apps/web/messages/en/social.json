@@ -230,6 +230,7 @@
   "reviews_spoiler_toggle": "Contains spoilers",
   "reviews_revisions_link": "{count} versions",
   "reviews_draft_restored": "Draft restored",
+  "reviews_draft_discard": "Discard",
   "reviews_count_one": "{count} review",
   "reviews_count_other": "{count} reviews",
   "reviews_distribution_label": "Rating distribution",

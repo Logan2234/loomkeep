@@ -204,6 +204,8 @@ than with an empty field.
 - Removing or overwriting shows what goes and what stays, before the button.
 - A question (`ConfirmationModal`) is centred, under a picture of what it is
   about: the work, the person, else an icon. No cross: its two buttons answer it.
+- A form has no "Cancel": closing the window is backing out. Only a question, or
+  a step back inside the window, has a button for it.
 - A choice that opens another folds the rest: the tile picked in a report stays
   alone, with "Change", above what it asks next.
 - Paper is the home's Note widget only: a work's note in a list is a quiet filled

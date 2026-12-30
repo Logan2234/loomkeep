@@ -208,13 +208,39 @@ describe("ReviewFormModal", () => {
     expect(screen.getByText(m.reviews_draft_restored())).toBeTruthy();
   });
 
-  it("forgets the draft when the user cancels on purpose", async () => {
+  it("goes back to the published review when the draft is discarded", async () => {
+    const published = {
+      rating: 5,
+      text: "Published",
+      visibility: "FRIENDS",
+    } as const;
+    const first = renderModal(published);
+    await rate(9);
+    first.unmount();
+
+    const second = renderModal(published);
+    expect(slider().getAttribute("aria-valuenow")).toBe("9");
+    await second.user.click(
+      screen.getByRole("button", { name: m.reviews_draft_discard() }),
+    );
+    expect(slider().getAttribute("aria-valuenow")).toBe("5");
+    second.unmount();
+
+    renderModal(published);
+    expect(slider().getAttribute("aria-valuenow")).toBe("5");
+    expect(screen.queryByText(m.reviews_draft_restored())).toBeNull();
+  });
+
+  it("forgets a discarded draft of a first review", async () => {
     const first = renderModal();
     await rate(9);
-    await first.user.click(
-      screen.getByRole("button", { name: m.common_cancel() }),
-    );
     first.unmount();
+
+    const second = renderModal();
+    await second.user.click(
+      screen.getByRole("button", { name: m.reviews_draft_discard() }),
+    );
+    second.unmount();
 
     renderModal();
 

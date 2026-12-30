@@ -234,8 +234,7 @@
   </div>
 
   {#snippet actions()}
-    <div
-      class="flex items-center justify-end gap-2.5 max-[359px]:gap-1.5 max-[359px]:*:px-2.5">
+    <div class="flex items-center justify-end gap-2.5">
       {#if list && canDelete}
         <button
           class="btn btn-danger mr-auto"
@@ -244,9 +243,6 @@
           {m.common_delete()}
         </button>
       {/if}
-      <button class="btn btn-ghost" onclick={onClose}>
-        {m.common_cancel()}
-      </button>
       <button
         class="btn btn-primary"
         disabled={busy || !title.trim()}

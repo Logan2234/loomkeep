@@ -93,9 +93,6 @@
           {m.list_item_note_clear()}
         </button>
       {/if}
-      <button type="button" class="btn btn-ghost" onclick={onclose}>
-        {m.common_cancel()}
-      </button>
       <button
         class="btn btn-primary"
         disabled={saving}

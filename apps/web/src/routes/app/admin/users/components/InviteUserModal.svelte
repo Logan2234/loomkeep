@@ -388,9 +388,6 @@
           in:fade={{ duration: reduced ? 0 : 180, delay: reduced ? 0 : 80 }}
           out:fade={{ duration: reduced ? 0 : 100 }}>
           {#if !result}
-            <button type="button" class="btn btn-ghost" onclick={onclose}>
-              {m.common_cancel()}
-            </button>
             <button
               type="submit"
               form={FORM_ID}

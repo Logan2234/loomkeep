@@ -230,6 +230,7 @@
   "reviews_spoiler_toggle": "Contient des spoilers",
   "reviews_revisions_link": "{count} versions",
   "reviews_draft_restored": "Brouillon restauré",
+  "reviews_draft_discard": "Jeter",
   "reviews_count_one": "{count} critique",
   "reviews_count_other": "{count} critiques",
   "reviews_distribution_label": "Répartition des notes",

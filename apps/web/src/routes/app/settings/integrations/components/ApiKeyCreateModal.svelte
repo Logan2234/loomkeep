@@ -319,9 +319,6 @@
   {#snippet actions()}
     <div class="flex flex-wrap items-center justify-end gap-2">
       {#if !created}
-        <button type="button" class="btn btn-ghost" onclick={onclose}>
-          {m.common_cancel()}
-        </button>
         <button
           type="submit"
           form={FORM_ID}
