@@ -22,6 +22,7 @@ import { NotificationAction } from "../notifications/notification-action";
 import { notificationCopy } from "../notifications/notification-copy";
 import { avatarPath } from "../notifications/push-image";
 import { PushService } from "../notifications/push.service";
+import { savedCoverUrl } from "../podcasts/podcast-cover.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { isSuspended } from "../users/suspension.util";
 import type { WorkCard } from "./chat-work.service";
@@ -524,7 +525,7 @@ export class ChatService {
     return latest.map((embed) => ({
       kind: embed.kind as MessageWorkKind,
       title: embed.title,
-      imageUrl: embed.imageUrl,
+      imageUrl: savedCoverUrl(embed),
       href: embed.href,
       year: embed.year,
       inLibrary: owned.has(`${embed.targetType}:${embed.targetId}`),

@@ -1,5 +1,6 @@
 import { type MessageWorkKind } from "@loomkeep/shared/contracts";
 import { summarizeReactions } from "../comments/reaction-summary.util";
+import { savedCoverUrl } from "../podcasts/podcast-cover.util";
 import { ratingKey } from "../reviews/rating-key.util";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { type MessageRow } from "./chat.queries";
@@ -52,6 +53,7 @@ export function toMessageDto(
       ? []
       : row.embeds.map(({ targetType, targetId, ...embed }) => ({
           ...embed,
+          imageUrl: savedCoverUrl(embed),
           kind: embed.kind as MessageWorkKind,
           inLibrary: cards.owned.has(`${targetType}:${targetId}`),
           removed: targetId === null,
@@ -119,7 +121,7 @@ function toQuoteDto(
               ? "work"
               : null,
     title: poll?.question ?? work?.title ?? null,
-    imageUrl: work?.imageUrl ?? null,
+    imageUrl: work ? savedCoverUrl(work) : null,
   };
 }
 
@@ -132,6 +134,7 @@ function toPollDto(
     question: poll.question,
     options: poll.options.map((option) => ({
       ...option,
+      imageUrl: savedCoverUrl(option),
       voters: poll.votes
         .filter((vote) => vote.optionId === option.id)
         .map((vote) => toUserSummaryDto(vote.user)),

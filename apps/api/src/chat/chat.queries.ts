@@ -65,7 +65,7 @@ export const MESSAGE_INCLUDE = {
       embeds: {
         orderBy: { position: "asc" },
         take: 1,
-        select: { title: true, imageUrl: true },
+        select: { title: true, imageUrl: true, href: true },
       },
       poll: { select: { question: true } },
       command: { select: { reviewId: true, listId: true, sagaKey: true } },

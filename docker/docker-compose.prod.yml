@@ -16,6 +16,7 @@ services:
     ports: !reset []
     environment:
       NODE_ENV: production
+      PUBLIC_API_URL: https://${DOMAIN:?set DOMAIN in .env}/api
       WEB_ORIGIN: https://${DOMAIN:?set DOMAIN in .env}
       MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?set MFA_ENCRYPTION_KEY in .env}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
