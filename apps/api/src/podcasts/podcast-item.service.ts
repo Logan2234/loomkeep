@@ -1,7 +1,7 @@
 import { Domain, type PodcastSource } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Cron, CronExpression } from "@nestjs/schedule";
+import { Cron } from "@nestjs/schedule";
 import type { PodcastEpisode, PodcastItem } from "@prisma/client";
 import {
   assertSomeRefreshed,
@@ -89,7 +89,7 @@ export class PodcastItemService {
   ) {}
 
   /** Every 6h: re-sync tracked shows whose cache is over a day old. */
-  @Cron(CronExpression.EVERY_6_HOURS, { name: JOB_KEYS.PODCASTS_REFRESH_STALE })
+  @Cron("0 2-23/6 * * *", { name: JOB_KEYS.PODCASTS_REFRESH_STALE })
   async refreshStale(): Promise<number | JobSkipped> {
     if (!isDomainOffered(this.config, Domain.PODCASTS)) return 0;
     const run = await this.jobRuns.record(
