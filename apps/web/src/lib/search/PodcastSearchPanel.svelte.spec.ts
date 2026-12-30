@@ -48,7 +48,7 @@ describe("PodcastSearchPanel", () => {
     expect(added).toEqual({
       source: "PODCAST_INDEX",
       sourceId: "guid-1",
-      status: "TO_LISTEN",
+      status: "LISTENING",
     });
   });
 

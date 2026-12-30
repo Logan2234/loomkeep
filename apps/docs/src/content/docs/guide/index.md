@@ -18,7 +18,7 @@ Loomkeep tracks four domains, each with its own library:
 | Music (albums)       | MusicBrainz  |
 
 Podcasts are in early access. You follow a show and tick its episodes: only the
-ones out since you started it count as "to listen to", and older ones can still
+ones out since you follow it count as "to listen to", and older ones can still
 be marked; a star keeps the ones to find again. The catalogue, Podcast Index, gives the latest 1,000 episodes of a
 show. Your subscriptions come in from an [OPML file](/guide/imports/opml/).
 Turn on the bell of a show to
@@ -38,7 +38,7 @@ Every title in your library has a status. Each domain has its own:
 | Games                | Backlog     | Playing   | Completed             | Dropped  |
 | Books                | To read     | Reading   | Read                  | Dropped  |
 | Music                | To listen   | —         | Listened              | —        |
-| Podcasts             | To listen   | Listening | Listened              | Dropped  |
+| Podcasts             | To discover | Following | Finished              | Stopped  |
 
 For films, series and anime, the status **follows from what you watch**:
 tick episodes and a series moves to Watching, then Completed. **Up to date**

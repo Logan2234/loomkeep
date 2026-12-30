@@ -45,7 +45,7 @@
   );
   const addMut = createApiMutation(() => ({
     mutate: ({ source, sourceId }: PodcastSummaryDto) =>
-      upsertPodcastEntry({ source, sourceId, status: "TO_LISTEN" }),
+      upsertPodcastEntry({ source, sourceId, status: "LISTENING" }),
     invalidates: invalidate.library(),
     errorToast: true,
   }));

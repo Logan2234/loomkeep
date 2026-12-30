@@ -234,10 +234,10 @@ const DID: Record<WorkDomain, Partial<Record<StatusTone, () => string>>> = {
     dropped: m.work_friends_did_music_dropped,
   },
   PODCASTS: {
-    done: m.work_friends_did_music_done,
-    active: m.work_friends_did_music_active,
-    idle: m.work_friends_did_music_idle,
-    dropped: m.work_friends_did_music_dropped,
+    done: m.work_friends_did_games_done,
+    active: m.work_friends_did_podcasts_active,
+    idle: m.work_friends_did_podcasts_idle,
+    dropped: m.work_friends_did_podcasts_dropped,
   },
 };
 
