@@ -1,6 +1,7 @@
 import {
   type PagedResult,
   PODCAST_SORT_KEYS,
+  type PodcastBacklogFilter,
   type PodcastSortKey,
   RealtimeEvent,
 } from "@loomkeep/shared/contracts";
@@ -51,6 +52,7 @@ import {
 } from "../work/entry-publish.util";
 import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
 import type { BulkUpdatePodcastEntriesBody } from "./dto/bulk-update-podcast-entries.dto";
+import type { PodcastBacklogResponseDto } from "./dto/podcast-backlog-response.dto";
 import type { PodcastDetailResponseDto } from "./dto/podcast-detail-response.dto";
 import type {
   PodcastEntryResponseDto,
@@ -58,9 +60,14 @@ import type {
 } from "./dto/podcast-entry-response.dto";
 import { UpdatePodcastEntryDto } from "./dto/update-podcast-entry.dto";
 import { UpsertPodcastEntryDto } from "./dto/upsert-podcast-entry.dto";
-import { episodesToListen, showsToListen } from "./podcast-backlog.queries";
+import {
+  lastActivities,
+  showsToListen,
+  type WaitingEpisodes,
+  waitingEpisodes,
+} from "./podcast-backlog.queries";
 import { mainCategories } from "./podcast-categories.util";
-import { ENTRY_INCLUDE, toEntryDto } from "./podcast-entry.mapper";
+import { ENTRY_INCLUDE, toEntryDto, toMinutes } from "./podcast-entry.mapper";
 import { PodcastItemService } from "./podcast-item.service";
 
 const PODCAST_STATUS_SORT_ORDER = [
@@ -69,6 +76,11 @@ const PODCAST_STATUS_SORT_ORDER = [
   "LISTENED",
   "DROPPED",
 ] as const;
+
+/** The shared list filters, plus the shows with episodes waiting. */
+interface PodcastListFilters extends ListEntriesFilters {
+  backlog?: PodcastBacklogFilter;
+}
 
 const PODCAST_ROW_SELECT = {
   id: true,
@@ -80,7 +92,7 @@ const PODCAST_ROW_SELECT = {
 /** What ranking a podcast entry reads. */
 type PodcastRow = Prisma.PodcastEntryGetPayload<{
   select: typeof PODCAST_ROW_SELECT;
-}> & { rating: number | null };
+}> & { rating: number | null; waiting?: WaitingEpisodes; activityAt?: Date };
 
 /** The sorts on a stored column, which Postgres pages itself. */
 type PodcastSqlSort = "added" | "finished" | "started" | "latest";
@@ -106,6 +118,13 @@ function comparePodcastEntries(
   locale: string | undefined,
 ): number {
   switch (sort) {
+    // Level shows keep the order their rows come in: the latest active first.
+    case "waiting":
+      return (b.waiting?.count ?? 0) - (a.waiting?.count ?? 0);
+    case "waitingTime":
+      return (b.waiting?.minutes ?? 0) - (a.waiting?.minutes ?? 0);
+    case "activity":
+      return Number(b.activityAt) - Number(a.activityAt);
     case "title":
       return compareTitles(a.podcastItem.title, b.podcastItem.title, locale);
     case "author":
@@ -262,22 +281,22 @@ export class PodcastLibraryService {
     userId: string,
     entry: Parameters<typeof toEntryDto>[0],
   ): Promise<PodcastEntryResponseDto> {
-    const [rating, toListen] = await Promise.all([
+    const [rating, waiting] = await Promise.all([
       this.ratings.getRating(
         userId,
         WorkTargetType.PODCAST,
         entry.podcastItemId,
       ),
-      episodesToListen(this.prisma, [entry.id]),
+      waitingEpisodes(this.prisma, userId, [entry.id]),
     ]);
-    return toEntryDto(entry, rating, toListen.get(entry.id) ?? 0);
+    return toEntryDto(entry, rating, waiting.get(entry.id));
   }
 
   async listEntries(
     userId: string,
-    filters: ListEntriesFilters,
+    filters: PodcastListFilters,
   ): Promise<PagedResult<PodcastEntryResponseDto>> {
-    const where = this.entryWhere(userId, filters);
+    const where = await this.listWhere(userId, filters);
     const ratingsOf = (podcastItemIds: string[]) =>
       this.ratings.getRatings(userId, WorkTargetType.PODCAST, podcastItemIds);
 
@@ -309,25 +328,47 @@ export class PodcastLibraryService {
           sort === "rating"
             ? await ratingsOf(rows.map((r) => r.podcastItemId))
             : new Map<string, number>();
-        return rows.map((r) => ({
+        const ranked = rows.map((r) => ({
           ...r,
           rating: ratings.get(r.podcastItemId) ?? null,
         }));
+
+        if (
+          sort !== "waiting" &&
+          sort !== "waitingTime" &&
+          sort !== "activity"
+        ) {
+          return ranked;
+        }
+
+        const [waiting, activities] = await Promise.all([
+          sort === "activity"
+            ? new Map<string, WaitingEpisodes>()
+            : waitingEpisodes(this.prisma, userId),
+          lastActivities(this.prisma, userId),
+        ]);
+        return ranked
+          .map((r) => ({
+            ...r,
+            waiting: waiting.get(r.id),
+            activityAt: activities.get(r.id),
+          }))
+          .sort((a, b) => Number(b.activityAt) - Number(a.activityAt));
       },
       load: async (ids) => {
         const entries = await this.prisma.podcastEntry.findMany({
           where: { id: { in: ids } },
           include: ENTRY_INCLUDE,
         });
-        const [ratings, toListen] = await Promise.all([
+        const [ratings, waiting] = await Promise.all([
           ratingsOf(entries.map((e) => e.podcastItemId)),
-          episodesToListen(this.prisma, ids),
+          waitingEpisodes(this.prisma, userId, ids),
         ]);
         return entries.map((e) =>
           toEntryDto(
             e,
             ratings.get(e.podcastItemId) ?? null,
-            toListen.get(e.id) ?? 0,
+            waiting.get(e.id),
           ),
         );
       },
@@ -355,7 +396,7 @@ export class PodcastLibraryService {
               ...toEntryDto(
                 entry,
                 ratings.get(entry.podcastItemId) ?? null,
-                show.count,
+                show.waiting,
               ),
               latestEpisodeTitle: show.latestTitle,
               latestEpisodeDurationSec: show.latestDurationSec,
@@ -368,14 +409,44 @@ export class PodcastLibraryService {
   /** How many entries each status pill stands for under the list's other filters. */
   async countStatuses(
     userId: string,
-    filters: ListEntriesFilters,
+    filters: PodcastListFilters,
   ): Promise<EntryStatusCountResponseDto[]> {
     const byStatus = await this.prisma.podcastEntry.groupBy({
       by: ["status"],
-      where: this.entryWhere(userId, { ...filters, statuses: [] }),
+      where: await this.listWhere(userId, { ...filters, statuses: [] }),
       _count: true,
     });
     return byStatus.map((row) => ({ status: row.status, count: row._count }));
+  }
+
+  /** What waits across the entries the list shows under the same filters. */
+  async getBacklog(
+    userId: string,
+    filters: ListEntriesFilters,
+  ): Promise<PodcastBacklogResponseDto> {
+    const [waiting, listed] = await Promise.all([
+      waitingEpisodes(this.prisma, userId),
+      this.prisma.podcastEntry.findMany({
+        where: this.entryWhere(userId, filters),
+        select: { id: true },
+      }),
+    ]);
+    const shows = listed.flatMap(({ id }) => waiting.get(id) ?? []);
+    const timed = shows.filter((show) => show.minutes !== null);
+    const total: WaitingEpisodes = {
+      count: shows.reduce((sum, show) => sum + show.count, 0),
+      minutes:
+        timed.length > 0
+          ? timed.reduce((sum, show) => sum + show.minutes!, 0)
+          : null,
+      estimated: shows.some((show) => show.estimated),
+    };
+    return {
+      shows: shows.length,
+      episodes: total.count,
+      minutes: toMinutes(total),
+      estimated: total.estimated,
+    };
   }
 
   /**
@@ -388,7 +459,7 @@ export class PodcastLibraryService {
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
     const rows = await this.prisma.podcastEntry.findMany({
-      where: this.bulkWhere(userId, dto),
+      where: await this.bulkWhere(userId, dto),
       orderBy: RECENTLY_UPDATED_FIRST,
       ...filterBatchQuery(dto),
       select: { id: true, podcastItemId: true, status: true, favorite: true },
@@ -419,9 +490,9 @@ export class PodcastLibraryService {
   ): Promise<BulkEntriesResultResponseDto> {
     return bulkDeleteEntries(
       target,
-      (batch) =>
+      async (batch) =>
         this.prisma.podcastEntry.findMany({
-          where: this.bulkWhere(userId, target),
+          where: await this.bulkWhere(userId, target),
           ...batch,
           select: { id: true },
         }),
@@ -429,13 +500,33 @@ export class PodcastLibraryService {
     );
   }
 
-  private bulkWhere(
+  private async bulkWhere(
     userId: string,
     target: BulkEntriesTargetBody,
-  ): Prisma.PodcastEntryWhereInput {
-    return bulkTargetWhere(userId, target, (id, filters) =>
-      this.entryWhere(id, filters),
-    );
+  ): Promise<Prisma.PodcastEntryWhereInput> {
+    const listed = await this.listWhere(userId, target.filters ?? {});
+    return bulkTargetWhere(userId, target, () => listed);
+  }
+
+  /**
+   * The entries a list shows. What waits is counted across the episodes, which
+   * no Prisma filter can say: those entries are read first, then named.
+   */
+  private async listWhere(
+    userId: string,
+    { backlog, ...filters }: PodcastListFilters,
+  ): Promise<Prisma.PodcastEntryWhereInput> {
+    const where = this.entryWhere(userId, filters);
+    if (!backlog) return where;
+    const late = [...(await waitingEpisodes(this.prisma, userId)).keys()];
+    return {
+      AND: [
+        where,
+        backlog === "LATE"
+          ? { id: { in: late } }
+          : { status: PodcastStatus.LISTENING, id: { notIn: late } },
+      ],
+    };
   }
 
   private entryWhere(

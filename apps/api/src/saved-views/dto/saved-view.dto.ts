@@ -1,10 +1,12 @@
 import {
   LOAN_FILTERS,
   MUSIC_ALBUM_TYPES,
+  PODCAST_BACKLOG_FILTERS,
   SAVED_VIEW_DOMAINS,
   SAVED_VIEW_LIMITS,
   type LoanFilter,
   type MusicAlbumType,
+  type PodcastBacklogFilter,
   type SavedViewDomain,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
@@ -113,6 +115,13 @@ export class SavedViewFiltersResponseDto {
    * @example true
    */
   freeToRead?: boolean;
+
+  /**
+   * Only the podcasts with episodes waiting, or the followed ones with none.
+   * @example "LATE"
+   */
+  @ApiProperty({ enum: PODCAST_BACKLOG_FILTERS, required: false })
+  backlog?: PodcastBacklogFilter;
 
   /**
    * Only titles one of the user's streaming services includes.

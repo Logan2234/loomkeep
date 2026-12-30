@@ -87,6 +87,17 @@ export function filterTokens(
     });
   }
 
+  if (filters.backlog) {
+    tokens.push({
+      key: "backlog",
+      label:
+        filters.backlog === "LATE"
+          ? m.library_backlog_late()
+          : m.podcast_episodes_caught_up(),
+      remove: () => (filters.backlog = null),
+    });
+  }
+
   if (filters.onMyServices) {
     tokens.push({
       key: "my-services",
@@ -184,6 +195,27 @@ export function filterSwitches(
       checked: filters.freeToRead,
       onChange: (next) => (filters.freeToRead = next),
     });
+  }
+
+  if (domain === "PODCASTS") {
+    switches.push(
+      {
+        key: "backlog-late",
+        label: m.library_backlog_late(),
+        icon: "headphones",
+        hint: m.library_backlog_late_hint(),
+        checked: filters.backlog === "LATE",
+        onChange: (next) => (filters.backlog = next ? "LATE" : null),
+      },
+      {
+        key: "backlog-up-to-date",
+        label: m.podcast_episodes_caught_up(),
+        icon: "check",
+        hint: m.library_backlog_up_to_date_hint(),
+        checked: filters.backlog === "UP_TO_DATE",
+        onChange: (next) => (filters.backlog = next ? "UP_TO_DATE" : null),
+      },
+    );
   }
 
   if (domain === "MEDIA") {

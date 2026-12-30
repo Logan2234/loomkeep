@@ -43,6 +43,9 @@ started is not reconstructed.
 - A podcast's page is redrawn: its episodes as a sound wave that lights up as you
   listen, how long you have left, the next episode, your listening in figures and
   how often it comes out.
+- The podcast library shows what waits: a count on each cover, the total and its
+  length at the top, « Behind » and « Up to date » filters, and sorts by episodes
+  waiting (now the default), time to listen and latest activity.
 
 ### Changed
 

@@ -8,7 +8,8 @@ import type { PodcastEntry, PodcastItem, Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import type { PodcastEpisodeResponseDto } from "./dto/podcast-episode-response.dto";
 import type { PodcastProgressResponseDto } from "./dto/podcast-progress-response.dto";
-import { episodesToListen, podcastPileItems } from "./podcast-backlog.queries";
+import { waitingEpisodes } from "./podcast-backlog.queries";
+import { toMinutes } from "./podcast-entry.mapper";
 import {
   activityOf,
   type EpisodeWithActivity,
@@ -59,10 +60,12 @@ export class PodcastProgressService {
         include: { _count: { select: { favoriteEpisodes: true } } },
       }),
     ]);
-    const [next, waiting, [pile]] = await Promise.all([
+    const [next, waiting] = await Promise.all([
       entry && this.nextEpisode(entry, item),
-      episodesToListen(this.prisma, entry ? [entry.id] : []),
-      entry ? podcastPileItems(this.prisma, userId, entry.id) : [],
+      entry &&
+        waitingEpisodes(this.prisma, userId, [entry.id]).then((shows) =>
+          shows.get(entry.id),
+        ),
     ]);
     const lateFrom =
       entry?.status === PodcastStatus.LISTENING
@@ -84,9 +87,9 @@ export class PodcastProgressService {
       hasEarlier: newest.length > WAVE_EPISODES || item.hasOlderEpisodes,
       total,
       next,
-      episodesToListen: (entry && waiting.get(entry.id)) ?? 0,
-      waitingMin: pile && pile.amount !== null ? Math.round(pile.amount) : null,
-      waitingEstimated: pile?.estimated ?? false,
+      episodesToListen: waiting?.count ?? 0,
+      waitingMin: toMinutes(waiting),
+      waitingEstimated: waiting?.estimated ?? false,
       heard,
       listenedMin: Math.round(listens.seconds / 60),
       favorites: entry?._count.favoriteEpisodes ?? 0,

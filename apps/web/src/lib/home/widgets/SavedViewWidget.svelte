@@ -183,6 +183,7 @@
             ...filters,
             sort: filters.sort as PodcastSortKey,
             statuses: filters.statuses as PodcastStatus[] | undefined,
+            backlog: v.filters.backlog,
           },
           (e) => ({
             id: e.id,

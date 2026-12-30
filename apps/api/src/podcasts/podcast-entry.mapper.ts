@@ -2,6 +2,7 @@ import type { PodcastSource } from "@loomkeep/shared/enums";
 import type { Prisma } from "@prisma/client";
 import { canonicalExternalId } from "../common/external-id.util";
 import type { PodcastEntryResponseDto } from "./dto/podcast-entry-response.dto";
+import type { WaitingEpisodes } from "./podcast-backlog.queries";
 
 export const ENTRY_INCLUDE = {
   podcastItem: { include: { externalIds: true } },
@@ -14,7 +15,7 @@ export type EntryWithPodcast = Prisma.PodcastEntryGetPayload<{
 export function toEntryDto(
   entry: EntryWithPodcast,
   rating: number | null,
-  episodesToListen: number,
+  waiting: WaitingEpisodes | undefined,
 ): PodcastEntryResponseDto {
   const podcast = entry.podcastItem;
   return {
@@ -35,6 +36,13 @@ export function toEntryDto(
     finishedAt: entry.finishedAt?.toISOString() ?? null,
     createdAt: entry.createdAt.toISOString(),
     episodeAlertsEnabled: entry.episodeAlertsAt !== null,
-    episodesToListen,
+    episodesToListen: waiting?.count ?? 0,
+    waitingMin: toMinutes(waiting),
   };
 }
+
+/** How long the waiting episodes last, in whole minutes. */
+export const toMinutes = (
+  waiting: WaitingEpisodes | null | undefined,
+): number | null =>
+  typeof waiting?.minutes === "number" ? Math.round(waiting.minutes) : null;

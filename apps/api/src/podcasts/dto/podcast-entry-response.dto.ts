@@ -21,6 +21,9 @@ export class PodcastEntryResponseDto {
 
   /** Episodes out since the show was started and not heard yet; 0 unless it is being listened to. */
   episodesToListen!: number;
+
+  /** How long they last; null when nothing waits or no length is known. */
+  waitingMin!: number | null;
 }
 
 /** A show with episodes waiting, and the latest of them. */

@@ -2,10 +2,12 @@ import {
   GAME_PLATFORM_MAX_LENGTH,
   LOAN_FILTERS,
   MUSIC_ALBUM_TYPES,
+  PODCAST_BACKLOG_FILTERS,
   SAVED_VIEW_LIMITS,
   SORT_ORDERS,
   type LoanFilter,
   type MusicAlbumType,
+  type PodcastBacklogFilter,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
 import { MediaType, OwnershipStatus } from "@loomkeep/shared/enums";
@@ -81,6 +83,11 @@ export class SavedViewFiltersBody {
   @IsOptional()
   @IsBoolean()
   freeToRead?: boolean;
+
+  /** PODCASTS only: shows with episodes waiting, or with none. */
+  @IsOptional()
+  @IsIn(PODCAST_BACKLOG_FILTERS)
+  backlog?: PodcastBacklogFilter;
 
   /** MEDIA only: titles one of the user's streaming services includes. */
   @IsOptional()

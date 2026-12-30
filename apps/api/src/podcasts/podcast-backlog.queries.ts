@@ -24,25 +24,79 @@ const WAITING_EPISODES = Prisma.sql`
     )
 `;
 
-type Row = { id: string; count: number };
+/** An episode whose feed gave no length counts as its show's average. */
+const WAITING_TOTALS = Prisma.sql`
+  COUNT(*)::int AS "count",
+  COUNT(episode."durationSec")::int AS "timed",
+  AVG(episode."durationSec")::float8 AS "averageSec"
+`;
 
-const countsOf = (rows: Row[]) =>
-  new Map(rows.map((row) => [row.id, row.count]));
+interface WaitingRow {
+  id: string;
+  count: number;
+  timed: number;
+  averageSec: number | null;
+}
 
-/** Of these entries, how many episodes wait for each; one with none is absent. */
-export async function episodesToListen(
+/** What waits in a show. */
+export interface WaitingEpisodes {
+  count: number;
+  /** How long they last; null when none has a length. */
+  minutes: number | null;
+  /** Some have no length: `minutes` is a guess. */
+  estimated: boolean;
+}
+
+const toWaiting = (row: WaitingRow): WaitingEpisodes => ({
+  count: row.count,
+  minutes: row.averageSec === null ? null : (row.averageSec * row.count) / 60,
+  estimated: row.timed < row.count,
+});
+
+/** What waits in each of a member's entries, or in those named; one with nothing is absent. */
+export async function waitingEpisodes(
   prisma: PrismaService,
-  entryIds: string[],
-): Promise<Map<string, number>> {
-  if (entryIds.length === 0) return new Map();
-  return countsOf(
-    await prisma.$queryRaw<Row[]>`
-      SELECT entry."id", COUNT(*)::int AS "count"
-      ${WAITING_EPISODES}
-      AND entry."id" IN (${Prisma.join(entryIds)})
-      GROUP BY entry."id"
-    `,
-  );
+  userId: string,
+  entryIds?: string[],
+): Promise<Map<string, WaitingEpisodes>> {
+  if (entryIds?.length === 0) return new Map();
+  const rows = await prisma.$queryRaw<WaitingRow[]>`
+    SELECT entry."id", ${WAITING_TOTALS}
+    ${WAITING_EPISODES}
+    AND entry."userId" = ${userId}
+    ${entryIds ? Prisma.sql`AND entry."id" IN (${Prisma.join(entryIds)})` : Prisma.empty}
+    GROUP BY entry."id"
+  `;
+  return new Map(rows.map((row) => [row.id, toWaiting(row)]));
+}
+
+/**
+ * When the member last did something with each show: listened to it, started
+ * it, finished it, or else added it.
+ */
+export async function lastActivities(
+  prisma: PrismaService,
+  userId: string,
+): Promise<Map<string, Date>> {
+  const rows = await prisma.$queryRaw<{ id: string; at: Date }[]>`
+    SELECT entry."id",
+           GREATEST(
+             entry."createdAt",
+             entry."startedAt",
+             entry."finishedAt",
+             (
+               SELECT MAX(listen."listenedAt")
+               FROM "PodcastListen" listen
+               JOIN "PodcastEpisode" episode
+                 ON episode."id" = listen."episodeId"
+               WHERE listen."userId" = entry."userId"
+                 AND episode."podcastItemId" = entry."podcastItemId"
+             )
+           ) AS "at"
+    FROM "PodcastEntry" entry
+    WHERE entry."userId" = ${userId}
+  `;
+  return new Map(rows.map((row) => [row.id, row.at]));
 }
 
 /**
@@ -68,20 +122,17 @@ export function lastListensOfWaitingShows(
   `;
 }
 
-interface WaitingShow extends Row {
+interface WaitingShowRow extends WaitingRow {
   latestTitle: string;
   latestDurationSec: number | null;
 }
 
 /** A member's entries with episodes waiting, the freshest episode first. */
-export function showsToListen(
-  prisma: PrismaService,
-  userId: string,
-): Promise<WaitingShow[]> {
-  return prisma.$queryRaw<WaitingShow[]>`
+export async function showsToListen(prisma: PrismaService, userId: string) {
+  const rows = await prisma.$queryRaw<WaitingShowRow[]>`
     SELECT
       entry."id",
-      COUNT(*)::int AS "count",
+      ${WAITING_TOTALS},
       (ARRAY_AGG(episode."title" ORDER BY episode."publishedAt" DESC))[1]
         AS "latestTitle",
       (ARRAY_AGG(episode."durationSec" ORDER BY episode."publishedAt" DESC))[1]
@@ -92,31 +143,22 @@ export function showsToListen(
     ORDER BY MAX(episode."publishedAt") DESC
     LIMIT ${MAX_SHOWS_TO_LISTEN}
   `;
+  return rows.map(({ id, latestTitle, latestDurationSec, ...row }) => ({
+    id,
+    latestTitle,
+    latestDurationSec,
+    waiting: toWaiting({ id, ...row }),
+  }));
 }
 
-/**
- * What waits in each show the member follows, or in one entry, for the pile.
- * An episode whose feed gave no length counts as its show's average; `amount`
- * is null when none of them has one.
- */
+/** What waits in each show, for the pile. */
 export async function podcastPileItems(
   prisma: PrismaService,
   userId: string,
-  entryId?: string,
 ): Promise<PileItem[]> {
-  const shows = await prisma.$queryRaw<
-    { count: number; timed: number; averageSec: number | null }[]
-  >`
-    SELECT COUNT(*)::int AS "count",
-           COUNT(episode."durationSec")::int AS "timed",
-           AVG(episode."durationSec")::float8 AS "averageSec"
-    ${WAITING_EPISODES}
-    AND entry."userId" = ${userId}
-    ${entryId ? Prisma.sql`AND entry."id" = ${entryId}` : Prisma.empty}
-    GROUP BY entry."id"
-  `;
-  return shows.map(({ count, timed, averageSec }) => ({
-    amount: averageSec === null ? null : (averageSec * count) / 60,
-    estimated: timed < count,
+  const shows = await waitingEpisodes(prisma, userId);
+  return [...shows.values()].map(({ minutes, estimated }) => ({
+    amount: minutes,
+    estimated,
   }));
 }

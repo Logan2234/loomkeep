@@ -1,5 +1,6 @@
+import type { SavedViewDomain } from "@loomkeep/shared/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { filterTokens } from "./library-filter-controls";
+import { filterSwitches, filterTokens } from "./library-filter-controls";
 import { LibraryFilters } from "./library-filters.svelte";
 
 const SORTS = [
@@ -31,13 +32,26 @@ describe("LibraryFilters", () => {
   });
 
   it("hands the loaders its domain's own filter", () => {
-    const address = "type=MOVIE&platform=PC&release=EP&free=1";
-    const extra = (domain: "MEDIA" | "GAMES" | "BOOKS" | "MUSIC") =>
+    const address = "type=MOVIE&platform=PC&release=EP&free=1&backlog=LATE";
+    const extra = (domain: SavedViewDomain) =>
       filtersAt(address, { domain }).listParams.extra;
     expect(extra("MEDIA")).toEqual(["MOVIE"]);
     expect(extra("GAMES")).toEqual(["PC"]);
     expect(extra("MUSIC")).toEqual(["EP"]);
     expect(extra("BOOKS")).toBe(true);
+    expect(extra("PODCASTS")).toBe("LATE");
+  });
+
+  it("keeps the late podcasts or those up to date, never both", () => {
+    const filters = filtersAt("backlog=LATE", { domain: "PODCASTS" });
+    const [late, upToDate] = filterSwitches(filters, "PODCASTS", false);
+    expect(late.checked).toBe(true);
+    expect(filters.panelCount).toBe(1);
+
+    upToDate.onChange(true);
+    expect(filters.searchParams.get("backlog")).toBe("UP_TO_DATE");
+    filterTokens(filters, [])[0].remove();
+    expect(filters.backlog).toBeNull();
   });
 
   it("searches once typing settles", () => {

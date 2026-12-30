@@ -48,6 +48,7 @@ function understoodFilters(
     platforms: domain === "GAMES" ? filters.platforms : undefined,
     albumTypes: domain === "MUSIC" ? filters.albumTypes : undefined,
     freeToRead: domain === "BOOKS" ? filters.freeToRead : undefined,
+    backlog: domain === "PODCASTS" ? filters.backlog : undefined,
     onMyServices: domain === "MEDIA" ? filters.onMyServices : undefined,
   };
   return toJsonInput(understood);

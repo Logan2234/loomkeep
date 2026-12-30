@@ -119,6 +119,8 @@ export interface LibraryItemView {
   squareImage?: boolean;
   /** Over the poster's corner: an EP, a single… */
   badge?: string;
+  /** Episodes waiting: a light count on the cover, and `byline` stands out. */
+  waiting?: number;
   status: SelectOption & { cls: string };
   /** The ownership status value ("NONE" when unset), for its inline menu. */
   ownership: string;

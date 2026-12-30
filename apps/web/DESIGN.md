@@ -311,6 +311,9 @@ than with an empty field.
   so titles line up). A work not started says its length, or its status when
   the length is unknown. Paused and ghost come first, with their icon ("On
   hold, 16 / 20"). Hover: `CoverFrame`, and the favourite star.
+- A podcast with episodes waiting wears their count on its cover (`WaitingBadge`),
+  light like the waiting bars of its wave. Beside the number of shows, the episodes
+  waiting and their length keep only the late ones when pressed.
 - Table: no frame, status as text, progress under its count. Every column, sort,
   star and in-place edit stays. Release year becomes a sort and a hidden column.
 - Wall: eight or ten a row, with progress, star and title on hover.

@@ -1,5 +1,8 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { PagedResult } from "@loomkeep/shared/contracts";
+import {
+  PODCAST_BACKLOG_FILTERS,
+  type PagedResult,
+} from "@loomkeep/shared/contracts";
 import { Domain, PodcastSource } from "@loomkeep/shared/enums";
 import {
   Body,
@@ -27,7 +30,6 @@ import {
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
-import { ListEntriesQueryDto } from "../work/dto/list-entries-query.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { BulkUpdatePodcastEntriesBody } from "./dto/bulk-update-podcast-entries.dto";
 import {
@@ -35,8 +37,13 @@ import {
   EpisodeListensResponseDto,
   UndoEpisodeListensDto,
 } from "./dto/episode-listens.dto";
+import { PodcastBacklogResponseDto } from "./dto/podcast-backlog-response.dto";
 import { PodcastDetailResponseDto } from "./dto/podcast-detail-response.dto";
-import { PodcastStatusCountsQueryDto } from "./dto/podcast-entries-query.dto";
+import {
+  PodcastBacklogQueryDto,
+  PodcastEntriesQueryDto,
+  PodcastStatusCountsQueryDto,
+} from "./dto/podcast-entries-query.dto";
 import {
   PodcastEntryResponseDto,
   PodcastToListenResponseDto,
@@ -82,9 +89,9 @@ export class PodcastsController {
   @ApiOkResponse({ type: PagedResponseDto(PodcastEntryResponseDto) })
   listEntries(
     @CurrentUser() user: JwtPayload,
-    @Query() query: ListEntriesQueryDto,
+    @Query() query: PodcastEntriesQueryDto,
   ): Promise<PagedResult<PodcastEntryResponseDto>> {
-    return this.library.listEntries(user.sub, parseListEntriesQuery(query));
+    return this.library.listEntries(user.sub, parsePodcastQuery(query));
   }
 
   /** How many entries each status holds under the list's other filters. */
@@ -94,7 +101,17 @@ export class PodcastsController {
     @CurrentUser() user: JwtPayload,
     @Query() query: PodcastStatusCountsQueryDto,
   ): Promise<EntryStatusCountResponseDto[]> {
-    return this.library.countStatuses(user.sub, parseListEntriesQuery(query));
+    return this.library.countStatuses(user.sub, parsePodcastQuery(query));
+  }
+
+  /** What waits across the shows the list shows under the same filters. */
+  @Get("backlog")
+  @ApiOkResponse({ type: PodcastBacklogResponseDto })
+  getBacklog(
+    @CurrentUser() user: JwtPayload,
+    @Query() query: PodcastBacklogQueryDto,
+  ): Promise<PodcastBacklogResponseDto> {
+    return this.library.getBacklog(user.sub, parseListEntriesQuery(query));
   }
 
   /** The shows with an episode waiting, for the home page. */
@@ -264,6 +281,11 @@ export class PodcastsController {
     );
   }
 }
+
+const parsePodcastQuery = (query: PodcastEntriesQueryDto) => ({
+  ...parseListEntriesQuery(query),
+  backlog: PODCAST_BACKLOG_FILTERS.find((filter) => filter === query.backlog),
+});
 
 const parsePodcastSource = (value: string): PodcastSource =>
   parseEnumParam(value, [PodcastSource.PODCAST_INDEX], "podcast source");

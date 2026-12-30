@@ -36,6 +36,7 @@ const ENTRY: PodcastEntryDto = {
   finishedAt: null,
   createdAt: "2026-12-24T00:00:00Z",
   episodesToListen: 0,
+  waitingMin: null,
   episodeAlertsEnabled: false,
 };
 
