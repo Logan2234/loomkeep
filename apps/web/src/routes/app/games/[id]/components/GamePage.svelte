@@ -336,7 +336,11 @@
         actions={statusActions} />
     {/if}
     <span class="stage-pill">{m.game_type()}</span>
-    {#if entry?.platform}<span class="stage-pill">{entry.platform}</span>{/if}
+    {#if entry?.platform}
+      <span class="stage-pill max-w-full">
+        <span class="truncate">{entry.platform}</span>
+      </span>
+    {/if}
     {#if detail.isAdult}
       <span class="stage-pill text-[#ff8b9d]">18+</span>
     {/if}
@@ -636,7 +640,7 @@
   {/if}
 
   <!-- On a phone, one column: what the page is opened for comes first. -->
-  {#if layout.compact}
+  {#if layout.oneColumn}
     <div class="mt-9 flex flex-col gap-10">
       {@render synopsis()}
       {@render sessionList()}

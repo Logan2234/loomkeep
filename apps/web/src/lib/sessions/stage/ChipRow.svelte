@@ -32,7 +32,7 @@
       {@const on = option.value === value}
       <button
         type="button"
-        class="min-h-11 min-w-0 flex-1 rounded-[10px] px-1.5 text-sm font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.96] disabled:opacity-50 {on
+        class="min-h-11 min-w-0 flex-1 rounded-[10px] px-1.5 text-sm font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.96] disabled:opacity-50 max-[359px]:px-0 max-[359px]:text-xs {on
           ? 'bg-fg text-bg'
           : 'bg-surface-2 hover:bg-border'}"
         aria-pressed={on}

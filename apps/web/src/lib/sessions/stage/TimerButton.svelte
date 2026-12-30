@@ -19,7 +19,7 @@
 {#if timer.state !== "here"}
   <button
     type="button"
-    class="btn btn-ghost h-12 gap-2 px-5"
+    class="btn btn-ghost h-12 gap-2 px-5 max-[359px]:gap-1.5 max-[359px]:px-2"
     disabled={disabled || timer.busy || elsewhere}
     title={elsewhere ? m.session_timer_other_work() : undefined}
     onclick={timer.start}>
@@ -28,7 +28,7 @@
   </button>
 {:else}
   <div
-    class="bg-surface-2 flex h-12 items-center rounded-[10px] pr-1 pl-4"
+    class="bg-surface-2 flex h-12 items-center rounded-[10px] pr-1 pl-4 max-[359px]:pr-0 max-[359px]:pl-2.5"
     in:scale={{ duration: reduced ? 0 : 180, start: 0.92 }}>
     <span
       class="font-display min-w-13 text-lg font-extrabold tabular-nums transition-opacity duration-200 {timer.paused
@@ -42,7 +42,7 @@
     </span>
     <button
       type="button"
-      class="stage-icon ml-1"
+      class="stage-icon ml-1 max-[359px]:ml-0"
       aria-label={timer.paused
         ? m.session_timer_resume()
         : m.session_timer_pause()}

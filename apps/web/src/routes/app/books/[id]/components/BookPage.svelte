@@ -39,7 +39,7 @@
   import { toCarouselItems } from "#lib/ui/carousel.js";
   import ClampedText from "#lib/ui/ClampedText.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
-  import { formatRuntime, joinMeta } from "#lib/ui/format.js";
+  import { formatNumber, formatRuntime, joinMeta } from "#lib/ui/format.js";
   import Icon from "#lib/ui/Icon.svelte";
   import ExternalRatingChips from "#lib/work/ExternalRatingChips.svelte";
   import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
@@ -233,7 +233,7 @@
             label: m.session_figure_pace(),
             hint: m.book_session_pace_pending(),
           }
-        : { value: String(pace), label: m.session_figure_pace() },
+        : { value: formatNumber(pace), label: m.session_figure_pace() },
     ];
   }
 
@@ -555,7 +555,7 @@
   {/if}
 
   <!-- On a phone, one column: what the page is opened for comes first. -->
-  {#if layout.compact}
+  {#if layout.oneColumn}
     <div class="mt-9 flex flex-col gap-10">
       {@render synopsis()}
       {@render sessionList()}

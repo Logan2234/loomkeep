@@ -179,9 +179,9 @@
 </script>
 
 <section class={compact ? "" : "mt-0 "}>
-  <div class="mb-3 flex items-center gap-2">
+  <div class="mb-3 flex items-center gap-2 max-[359px]:flex-wrap">
     <h2
-      class="font-display flex min-w-0 flex-1 items-center gap-2 text-xl font-bold">
+      class="font-display flex min-w-0 flex-1 items-center gap-2 text-xl font-bold max-[359px]:min-w-fit">
       {#if appConfig.socialEnabled}
         {m.reviews_title()}
         {#if othersCount > 0}
@@ -193,7 +193,7 @@
         {m.reviews_section_my_review_title()}
       {/if}
     </h2>
-    <div class="flex shrink-0 items-center gap-1">
+    <div class="flex shrink-0 items-center gap-1 max-[359px]:ml-auto">
       <!-- My review's own card carries "Edit"; this one is for when it's absent. -->
       {#if appConfig.socialEnabled && othersCount > 0}
         <span class="text-soft font-sans text-sm">

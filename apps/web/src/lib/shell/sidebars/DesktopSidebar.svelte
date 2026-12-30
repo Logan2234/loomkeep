@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { layout } from "#lib/shell/layout.svelte.js";
   import { ringWhen } from "#lib/ui/pop.js";
   import { type MenuEntry, useMenu } from "#lib/shell/menu.svelte.js";
   import MenuCount from "#lib/shell/MenuCount.svelte";
@@ -53,6 +54,10 @@
     if (!inSettings) openedInSettings = false;
   });
   let expanded = $derived(pinned && (!inSettings || openedInSettings));
+
+  $effect.pre(() => {
+    layout.menuOpen = expanded;
+  });
 
   let { children }: { children: Snippet } = $props();
 

@@ -1,5 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
-import { gameScale } from "#lib/work/stage/work-progress.js";
+import { gameScale, marksFit } from "#lib/work/stage/work-progress.js";
 import { describe, expect, it } from "vitest";
 import { gameProgress, minutesPlayed } from "./game-progress";
 
@@ -120,5 +120,20 @@ describe("gameProgress", () => {
     expect(
       gameProgress({ ...soon, releaseDatePrecision: "YEAR" }, null, null, NOW),
     ).toMatchObject({ title: m.game_release_year({ year: 2026 }), text: null });
+  });
+});
+
+describe("marksFit", () => {
+  const at = (...marks: number[]) => marks.map((at) => ({ label: "", at }));
+
+  it("puts each length under its mark when they stand apart", () => {
+    expect(marksFit(at(0.53, 0.73, 1), 1000)).toBe(true);
+  });
+
+  it("spreads them when two would overlap or one would stick out", () => {
+    expect(marksFit(at(0.5, 0.55, 1), 1000)).toBe(false);
+    expect(marksFit(at(0.02, 0.4, 1), 1000)).toBe(false);
+    expect(marksFit(at(0.5, 0.85, 1), 1000)).toBe(false);
+    expect(marksFit(at(0.53, 0.73, 1), 500)).toBe(false);
   });
 });

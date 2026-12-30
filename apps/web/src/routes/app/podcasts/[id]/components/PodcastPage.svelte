@@ -417,7 +417,7 @@
 
 <div class="mx-auto max-w-6xl px-5 pb-10 md:px-8 md:pb-14">
   <div class="mt-9 md:mt-10">{@render standing()}</div>
-  {#if layout.compact}
+  {#if layout.oneColumn}
     <div class="mt-7 flex flex-col gap-10">
       {@render nextUp()}
       {@render about()}

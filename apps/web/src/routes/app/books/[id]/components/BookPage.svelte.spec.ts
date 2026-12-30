@@ -3,12 +3,13 @@ import type {
   BookEntryDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { getLocale, overwriteGetLocale } from "#lib/paraglide/runtime.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import BookPage from "./BookPage.svelte";
 
 const DETAIL: BookDetailDto = {
@@ -154,6 +155,47 @@ describe("BookPage", () => {
     expect(
       await screen.findByText(m.session_cycle_restart_book_help()),
     ).toBeTruthy();
+  });
+
+  it("writes the pages per day as the language does", async () => {
+    const locale = getLocale();
+    onTestFinished(() => overwriteGetLocale(() => locale));
+    overwriteGetLocale(() => "fr");
+    server.use(
+      http.get(apiUrl("/books/entries/entry/sessions"), () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: "s1",
+              readingId: "r1",
+              readingNumber: 1,
+              durationMinutes: 39,
+              pagesRead: 42,
+              startPage: 100,
+              endPage: 142,
+              notes: null,
+              occurredAt: "2026-12-28T10:00:00Z",
+            },
+          ],
+          hasMore: false,
+          totalSessions: 1,
+          totalTrackedMinutes: 39,
+          weekMinutes: 39,
+          weekSessions: 1,
+          weekDays: [],
+          activeReading: null,
+          averagePagesPerDay: 28.2,
+          estimatedCompletionDate: null,
+          completionSuggested: false,
+        }),
+      ),
+    );
+    const { user } = renderPage();
+
+    await user.click(
+      await screen.findByRole("button", { name: m.common_view_all() }),
+    );
+    expect(await screen.findByText("28,2")).toBeTruthy();
   });
 
   it("switches to another edition from the details", async () => {
