@@ -49,3 +49,55 @@ JOIN "MediaEntry" entry
 WHERE r.viewing > 1
 GROUP BY entry."id", r.viewing, t.episodes
 HAVING COUNT(*) = t.episodes;
+
+-- `finishedAt` is cleared when a new season is started and set again once it
+-- is caught up with, so it forgets that a series had been finished before, and
+-- when. These two keep it.
+ALTER TABLE "MediaEntry"
+  ADD COLUMN "finishedOnce" BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN "firstFinishedAt" TIMESTAMP(3);
+
+-- A finish date no earlier than a rewatch's has already moved: the series was
+-- finished before, at a date nothing says.
+UPDATE "MediaEntry" entry
+SET "finishedOnce" = true,
+    "firstFinishedAt" = CASE
+      WHEN EXISTS (
+        SELECT 1 FROM "SeriesRewatch" r
+        WHERE r."mediaEntryId" = entry."id"
+          AND r."finishedAt" <= entry."finishedAt"
+      ) THEN NULL
+      ELSE entry."finishedAt"
+    END
+FROM "MediaItem" item
+WHERE item."id" = entry."mediaItemId"
+  AND item."type" <> 'MOVIE'
+  AND (
+    entry."finishedAt" IS NOT NULL
+    OR (item."episodeCount" > 0 AND entry."watchedEpisodes" >= item."episodeCount")
+    OR EXISTS (SELECT 1 FROM "SeriesRewatch" r WHERE r."mediaEntryId" = entry."id")
+  );
+
+-- A rewatch used to start at the end of the previous one: every episode counted
+-- as already seen again, and nothing ended it. A rewatch under way always has an
+-- aired episode left, so one without any is such a leftover.
+UPDATE "MediaEntry" entry
+SET "rewatchStartedAt" = NULL
+FROM "MediaItem" item
+WHERE item."id" = entry."mediaItemId"
+  AND item."type" <> 'MOVIE'
+  AND entry."rewatchStartedAt" IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1
+    FROM "Episode" e
+    JOIN "Season" s ON s."id" = e."seasonId"
+    WHERE s."mediaItemId" = entry."mediaItemId"
+      AND s."number" > 0
+      AND (e."airDate" IS NULL OR e."airDate" <= NOW())
+      AND NOT EXISTS (
+        SELECT 1 FROM "EpisodeWatch" w
+        WHERE w."episodeId" = e."id"
+          AND w."userId" = entry."userId"
+          AND w."watchedAt" >= entry."rewatchStartedAt"
+      )
+  );
