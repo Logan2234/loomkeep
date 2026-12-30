@@ -17,6 +17,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { type ActivityEvent } from "@prisma/client";
 import { jsonObject, toJsonInput } from "../common/json.util";
 import { toPagedResult, type ParsedPage } from "../common/pagination.util";
+import { savedCoverUrl } from "../podcasts/podcast-cover.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { avatarUrl } from "../users/avatar.util";
 import { DomainGateService } from "../users/domain-gate.service";
@@ -244,7 +245,7 @@ export class ActivityService {
       targetType: e.targetType,
       level: e.level,
       title: e.title,
-      imageUrl: e.imageUrl,
+      imageUrl: savedCoverUrl(e),
       href: e.href,
       data: jsonObject(e.data),
       createdAt: e.createdAt.toISOString(),

@@ -18,3 +18,17 @@ describe("docker-compose.yml", () => {
     },
   );
 });
+
+// Compose falls back to localhost for these: a service the hosted override
+// forgets hands out addresses only the server itself can open.
+describe("docker-compose.prod.yml", () => {
+  const services = readFileSync(
+    join(__dirname, "../../../../docker/docker-compose.prod.yml"),
+    "utf-8",
+  ).split(/^ {2}(?=\w+:$)/m);
+
+  it.each(["web", "api"])("gives the %s the API's public address", (name) => {
+    const service = services.find((block) => block.startsWith(`${name}:`));
+    expect(service).toMatch(/PUBLIC_API_URL: https:\/\/\$\{DOMAIN:/);
+  });
+});

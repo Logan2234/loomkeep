@@ -1,6 +1,10 @@
 import sharp from "sharp";
 import { toCover } from "./podcast-cover.service";
-import { podcastCoverUrl, readPodcastCoverToken } from "./podcast-cover.util";
+import {
+  podcastCoverUrl,
+  readPodcastCoverToken,
+  savedCoverUrl,
+} from "./podcast-cover.util";
 
 describe("podcast covers", () => {
   beforeEach(() => {
@@ -26,6 +30,24 @@ describe("podcast covers", () => {
     ).toBeNull();
     expect(readPodcastCoverToken("nonsense")).toBeNull();
     expect(podcastCoverUrl(null)).toBeNull();
+  });
+
+  it("serves a card's cover from today's address, however it was saved", () => {
+    const feedUrl = "https://feeds.example/cover.jpg";
+    const served = podcastCoverUrl(feedUrl)!;
+    const href = "/app/podcasts/920666";
+    const misplaced = served.replace(
+      "https://loomkeep.example/api",
+      "http://localhost:3000/api",
+    );
+
+    for (const imageUrl of [feedUrl, served, misplaced])
+      expect(savedCoverUrl({ href, imageUrl })).toBe(served);
+
+    expect(savedCoverUrl({ href, imageUrl: null })).toBeNull();
+    const film = "https://image.tmdb.org/t/p/w500/a.jpg";
+    expect(savedCoverUrl({ href: "/app/movies/1", imageUrl: film })).toBe(film);
+    expect(savedCoverUrl({ href: null, imageUrl: film })).toBe(film);
   });
 
   it("draws a feed's picture again as a JPEG at our size", async () => {
