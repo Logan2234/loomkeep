@@ -2,7 +2,7 @@ import { keys } from "#lib/api/keys.js";
 import { getLibraryDomainCounts } from "#lib/api/library.js";
 import { createApiQuery } from "#lib/api/query.svelte.js";
 import { isDomainEnabled } from "#lib/work/domain-availability.js";
-import { STARTER_DOMAINS } from "@loomkeep/shared/catalog";
+import { STARTER_DOMAINS, type StarterDomain } from "@loomkeep/shared/catalog";
 
 /** Past this many works, the library is filled: the deck steps aside. */
 const FILLED = 20;
@@ -28,6 +28,14 @@ export function useStarterEntry() {
     /** Known one way or the other. */
     get settled() {
       return domains.length === 0 || tracked !== null || !!counts.error;
+    },
+    /** The one with the most works, null while the library is empty. */
+    get fullestDomain() {
+      const count = (domain: StarterDomain) => counts.data?.[domain] ?? 0;
+      const [fullest] = domains
+        .filter((domain) => count(domain) > 0)
+        .sort((a, b) => count(b) - count(a));
+      return fullest ?? null;
     },
     /** The one the deck opens on. */
     get domain() {

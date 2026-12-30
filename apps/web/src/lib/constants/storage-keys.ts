@@ -22,6 +22,7 @@ export const STORAGE_KEYS = {
   recentSearches: "lk-recent-searches",
   podcastsEarlyAccessDismissed: "lk-podcasts-early-access-dismissed",
   nativePushToken: "lk-native-push-token",
+  pushOwner: "lk-push-owner",
   libraryView: (domain: SavedViewDomain) =>
     `lk-library-view-${domain.toLowerCase()}`,
   libraryColumns: (domain: SavedViewDomain) =>

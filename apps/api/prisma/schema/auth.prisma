@@ -10,6 +10,9 @@ model RefreshToken {
   id                String    @id @default(cuid())
   userId            String
   tokenHash         String    @unique
+  // The token `tokenHash` was issued for. Still accepted until `tokenHash` is
+  // presented: a phone can close the app before it saved the new cookie.
+  previousTokenHash String?   @unique
   // Refresh-JWT id (payload `jti`); lets the current device be flagged in the
   // sessions list without transmitting the token itself.
   jti               String    @unique

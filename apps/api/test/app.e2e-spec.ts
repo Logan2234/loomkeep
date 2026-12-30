@@ -687,15 +687,15 @@ describe("Loomkeep API (e2e)", () => {
     const oldCookies = sessionCookies;
     sessionCookies = authCookies(response);
 
-    // The consumed token issues nothing. Replayed this soon, it reads as
-    // another tab of the same browser (superseded, session kept); a replay
-    // after REFRESH_REUSE_GRACE_MS revokes the session (auth.service.spec).
+    // Presented again this soon, the old token reads as another tab of the
+    // same browser: no refresh cookie, which would replace that tab's.
     const replay = await request(http)
       .post("/api/auth/refresh")
       .set("Cookie", oldCookies)
-      .expect(409);
-    expect(replay.body.code).toBe("auth.refresh_superseded");
-    expect(replay.headers["set-cookie"]).toBeUndefined();
+      .expect(204);
+    expect(String(replay.headers["set-cookie"])).not.toContain(
+      "loomkeep_refresh",
+    );
 
     await request(http)
       .get("/api/auth/sessions")
@@ -833,17 +833,58 @@ describe("Loomkeep API (e2e)", () => {
       request(http).post("/api/auth/refresh").set("Cookie", cookies),
       request(http).post("/api/auth/refresh").set("Cookie", cookies),
     ]);
-    expect([first.status, second.status].sort()).toEqual([204, 409]);
-    const [winner, loser] =
-      first.status === 204 ? [first, second] : [second, first];
-    expect(loser.body.code).toBe("auth.refresh_superseded");
-    // Clearing them would wipe the winner's fresh cookies in every tab.
-    expect(loser.headers["set-cookie"]).toBeUndefined();
+    expect([first.status, second.status]).toEqual([204, 204]);
+    // One rotation only: a second refresh cookie would void the first.
+    const rotated = [first, second].filter((res) =>
+      String(res.headers["set-cookie"]).includes("loomkeep_refresh"),
+    );
+    expect(rotated).toHaveLength(1);
+    const [winner] = rotated;
 
     await request(http)
       .get("/api/auth/sessions")
       .set("Cookie", authCookies(winner))
       .expect(200);
+  });
+
+  // A phone closes the app before the WebView saved the new cookie, or the
+  // answer is lost on the way: it comes back with the token it had.
+  it("keeps a session whose new refresh cookie never reached the device", async () => {
+    const u = {
+      email: "e2e-lost-cookie@loomkeep.test",
+      password: "Lost-Cookie-1!",
+      displayName: "Lost cookie",
+      acceptedTerms: true,
+      certifiedAge: true,
+    };
+    const reg = await request(http)
+      .post("/api/auth/register")
+      .send(u)
+      .expect(201);
+    const refresh = (cookies: string) =>
+      request(http).post("/api/auth/refresh").set("Cookie", cookies);
+    const outliveGrace = () =>
+      prisma.refreshToken.updateMany({
+        where: { user: { email: u.email } },
+        data: { lastUsedAt: new Date(Date.now() - 60_000) },
+      });
+    const kept = authCookies(reg);
+
+    // Lost twice in a row, then received.
+    await refresh(kept).expect(204);
+    await outliveGrace();
+    await refresh(kept).expect(204);
+    await outliveGrace();
+    const received = authCookies(await refresh(kept).expect(204));
+
+    // Once the new one is used, the old one is a replay: the session goes.
+    const latest = authCookies(await refresh(received).expect(204));
+    await prisma.consumedRefreshToken.updateMany({
+      where: { session: { user: { email: u.email } } },
+      data: { createdAt: new Date(Date.now() - 60_000) },
+    });
+    await refresh(kept).expect(401);
+    await refresh(latest).expect(401);
   });
 
   it("schedules the deletion, then deletes the account and wipes access to it", async () => {

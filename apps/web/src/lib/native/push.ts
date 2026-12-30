@@ -104,10 +104,15 @@ export async function enableNativePush(): Promise<boolean> {
   return true;
 }
 
-export async function isNativePushEnabledHere(): Promise<boolean> {
+export async function isNativePushAllowed(): Promise<boolean> {
   const { receive } = await PushNotifications.checkPermissions();
+  return receive === "granted";
+}
+
+export async function isNativePushEnabledHere(): Promise<boolean> {
   return (
-    receive === "granted" && readStorage(STORAGE_KEYS.nativePushToken) !== null
+    (await isNativePushAllowed()) &&
+    readStorage(STORAGE_KEYS.nativePushToken) !== null
   );
 }
 

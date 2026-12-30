@@ -6,7 +6,7 @@ import {
   randomBytes,
 } from "node:crypto";
 import { isHardened } from "../common/hardening.util";
-import type { AuthTokens } from "./auth-tokens.types";
+import type { RefreshedTokens } from "./auth-tokens.types";
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_TTL_DAYS,
@@ -32,16 +32,26 @@ function cookie(
   return `${name}=${cookieValue}; ${cookieAttributes(path, maxAge)}`;
 }
 
-export function setAuthCookies(reply: FastifyReply, tokens: AuthTokens): void {
-  reply.header("Set-Cookie", [
-    cookie(ACCESS_COOKIE, tokens.accessToken, "/api", ACCESS_TOKEN_TTL_SECONDS),
-    cookie(
-      REFRESH_COOKIE,
-      tokens.refreshToken,
-      "/api/auth",
-      REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60,
-    ),
-  ]);
+export function setAuthCookies(
+  reply: FastifyReply,
+  { accessToken, refreshToken }: RefreshedTokens,
+): void {
+  const cookies = [
+    cookie(ACCESS_COOKIE, accessToken, "/api", ACCESS_TOKEN_TTL_SECONDS),
+  ];
+
+  if (refreshToken) {
+    cookies.push(
+      cookie(
+        REFRESH_COOKIE,
+        refreshToken,
+        "/api/auth",
+        REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60,
+      ),
+    );
+  }
+
+  reply.header("Set-Cookie", cookies);
 }
 
 export function clearAuthCookies(reply: FastifyReply): void {
