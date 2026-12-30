@@ -9,6 +9,7 @@ import { BookItemService } from "../books/book-item.service";
 import { GameItemService } from "../games/game-item.service";
 import { MediaItemService } from "../media/media-item.service";
 import { MusicItemService } from "../music/music-item.service";
+import { podcastCoverUrl } from "../podcasts/podcast-cover.util";
 import { PodcastItemService } from "../podcasts/podcast-item.service";
 
 /** A work named by its page, cached like a tracked one. */
@@ -84,7 +85,8 @@ export class WorkPageService {
       targetId: item.id,
       kind: targetType,
       title: item.title,
-      imageUrl: item.coverUrl,
+      imageUrl:
+        domain === "PODCASTS" ? podcastCoverUrl(item.coverUrl) : item.coverUrl,
       href,
       year:
         "releaseDate" in item

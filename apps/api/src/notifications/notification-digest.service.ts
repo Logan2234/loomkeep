@@ -10,6 +10,7 @@ import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
 import type { DigestMailItem } from "../mail/mail.types";
+import { podcastCoverUrl } from "../podcasts/podcast-cover.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { preferencesOf } from "../users/preferences.util";
 import { notSuspended } from "../users/suspension.util";
@@ -399,7 +400,10 @@ export class NotificationDigestService {
       ...covers("album", albums),
       ...covers(
         "podcast",
-        podcasts.map(({ id, podcastItem }) => ({ id, ...podcastItem })),
+        podcasts.map(({ id, podcastItem }) => ({
+          id,
+          coverUrl: podcastCoverUrl(podcastItem.coverUrl),
+        })),
       ),
     ]);
   }

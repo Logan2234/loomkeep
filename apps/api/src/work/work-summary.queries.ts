@@ -1,6 +1,7 @@
 import type { MessageWorkKind } from "@loomkeep/shared/contracts";
 import { WorkTargetType } from "@loomkeep/shared/enums";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
+import { podcastCoverUrl } from "../podcasts/podcast-cover.util";
 import type { PrismaService } from "../prisma/prisma.service";
 import { itemHrefOrNull } from "./item-href.util";
 
@@ -187,7 +188,7 @@ export async function resolveWorkSummaries(
     for (const item of items) {
       add(
         WorkTargetType.PODCAST,
-        item,
+        { ...item, coverUrl: podcastCoverUrl(item.coverUrl) },
         "PODCAST",
         itemHrefOrNull("PODCASTS", item),
       );

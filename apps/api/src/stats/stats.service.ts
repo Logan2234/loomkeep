@@ -9,6 +9,7 @@ import { Injectable } from "@nestjs/common";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { DomainRegistry } from "../library/domain-registry";
 import { lastListensOfWaitingShows } from "../podcasts/podcast-backlog.queries";
+import { podcastCoverUrl } from "../podcasts/podcast-cover.util";
 import {
   mostListenedShows,
   podcastListensByMonth,
@@ -494,7 +495,7 @@ export class StatsService {
     return items.map((item) => ({
       domain: Domain.PODCASTS,
       title: item.title,
-      imageUrl: item.coverUrl,
+      imageUrl: podcastCoverUrl(item.coverUrl),
       rating: ratings.get(item.id) ?? null,
       href: itemHref("PODCASTS", item),
     }));

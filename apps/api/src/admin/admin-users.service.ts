@@ -13,6 +13,7 @@ import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { effectivePlan } from "../entitlements/entitlement.service";
 import { EventsGateway } from "../events/events.gateway";
 import { ImportJobService } from "../import/import-job.service";
+import { podcastCoverUrl } from "../podcasts/podcast-cover.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { preferencesOf } from "../users/preferences.util";
 import { liftSuspension, saveRole } from "../users/user.writer";
@@ -216,7 +217,14 @@ export class AdminUsersService {
         include: { podcastItem: { select: { ...item, coverUrl: true } } },
       });
       items = rows.map((r) =>
-        toDto(r, r.podcastItem, itemHrefOrNull("PODCASTS", r.podcastItem)),
+        toDto(
+          r,
+          {
+            ...r.podcastItem,
+            coverUrl: podcastCoverUrl(r.podcastItem.coverUrl),
+          },
+          itemHrefOrNull("PODCASTS", r.podcastItem),
+        ),
       );
     } else {
       const type = (

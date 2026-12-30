@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /** What a token is for: one signed for a purpose is refused for any other. */
-type TokenPurpose = "home-screen-widget" | "notification-action";
+type TokenPurpose =
+  "home-screen-widget" | "notification-action" | "podcast-cover";
 
 // The access-token secret, but never its value: a key derived for one purpose
 // only, so a token can't be mistaken for anything else the secret signs.

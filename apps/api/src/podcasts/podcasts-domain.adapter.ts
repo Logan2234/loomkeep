@@ -12,6 +12,7 @@ import type { DomainAdapter, LibraryRow } from "../work/domain-adapter";
 import { csvDate } from "../work/entry-export.util";
 import { itemHref } from "../work/item-href.util";
 import { bucketizePodcastStatus } from "../work/status-bucket.util";
+import { podcastCoverUrl } from "./podcast-cover.util";
 import type {
   DataExportPodcastEntry,
   DataExportPodcastListen,
@@ -56,7 +57,7 @@ export class PodcastsDomainAdapter implements DomainAdapter<"PODCASTS"> {
       releaseDate: null,
       itemId: e.podcastItem.id,
       title: e.podcastItem.title,
-      imageUrl: e.podcastItem.coverUrl,
+      imageUrl: podcastCoverUrl(e.podcastItem.coverUrl),
       href: itemHref("PODCASTS", e.podcastItem),
     }));
   }

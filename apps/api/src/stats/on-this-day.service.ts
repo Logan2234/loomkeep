@@ -10,6 +10,7 @@ import {
   LOCALIZED_TITLE_SELECT,
   localizedTitle,
 } from "../media/media-title.queries";
+import { podcastCoverUrl } from "../podcasts/podcast-cover.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import { itemHrefOrNull } from "../work/item-href.util";
@@ -355,7 +356,7 @@ export class OnThisDayService {
               Domain.PODCASTS,
               {
                 title: show.title,
-                imageUrl: show.coverUrl,
+                imageUrl: podcastCoverUrl(show.coverUrl),
                 href: itemHrefOrNull("PODCASTS", show),
               },
               "listened",

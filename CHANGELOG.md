@@ -52,6 +52,8 @@ started is not reconstructed.
 
 ### Changed
 
+- Podcast covers come from your Loomkeep server: the sites hosting them no longer
+  see your IP address. They load smaller, too.
 - Admin: an account's library opens as a grid of posters, and the links of its
   account page underline smoothly.
 - The posters of the statistics lists glow and come closer on hover, like

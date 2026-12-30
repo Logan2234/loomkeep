@@ -14,6 +14,7 @@ import { canonicalExternalId } from "../common/external-id.util";
 import { GameItemService } from "../games/game-item.service";
 import { MediaItemService } from "../media/media-item.service";
 import { MusicItemService } from "../music/music-item.service";
+import { podcastCoverUrl } from "../podcasts/podcast-cover.util";
 import { PodcastItemService } from "../podcasts/podcast-item.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AdminCacheDeleteOrphansResultResponseDto } from "./dto/admin-cache-delete-orphans-result-response.dto";
@@ -452,7 +453,8 @@ export class AdminCacheService {
       id: item.id,
       domain,
       title: item.title,
-      coverUrl: item.coverUrl,
+      coverUrl:
+        domain === "PODCASTS" ? podcastCoverUrl(item.coverUrl) : item.coverUrl,
       canonicalSource: item.canonicalSource,
       lastSyncedAt: item.lastSyncedAt.toISOString(),
       createdAt: item.createdAt.toISOString(),

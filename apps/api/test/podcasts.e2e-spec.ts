@@ -2,6 +2,7 @@
 process.env.PODCASTINDEX_API_KEY = "key";
 process.env.PODCASTINDEX_API_SECRET = "secret";
 import { INestApplication } from "@nestjs/common";
+import sharp from "sharp";
 import request from "supertest";
 import { App } from "supertest/types";
 import type { MockInstance } from "vitest";
@@ -11,6 +12,17 @@ import { PodcastIndexProvider } from "../src/podcasts/providers/podcast-index.pr
 import type { ProviderPodcastEpisode } from "../src/podcasts/providers/podcast-provider.types";
 import type { PrismaService } from "../src/prisma/prisma.service";
 import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
+
+vi.mock("../src/common/public-download.util", () => ({
+  downloadPublicFile: vi.fn(async (url: string) => {
+    if (!url.includes("radiolab")) throw new Error("Answered 404");
+    return sharp({
+      create: { width: 3, height: 3, channels: 3, background: "#123456" },
+    })
+      .png()
+      .toBuffer();
+  }),
+}));
 
 const GUID = "9b024349-ccf0-5f69-a609-6b82873eab3c";
 const SUMMARY = {
@@ -97,7 +109,9 @@ describe("Podcasts (e2e)", () => {
 
   it("previews a searched show without storing it", async () => {
     const search = await get("/api/podcasts/search?q=radiolab");
-    expect(search.body.results).toEqual([SUMMARY]);
+    expect(search.body.results).toEqual([
+      { ...SUMMARY, coverUrl: expect.stringContaining("/podcast-covers?t=") },
+    ]);
 
     const page = await get(PATH);
     const episodes = await get(`${PATH}/episodes`);
@@ -165,6 +179,38 @@ describe("Podcasts (e2e)", () => {
       by: "WNYC Studios",
       status: "LISTENING",
     });
+  });
+
+  it("shows its cover from here, never from its feed", async () => {
+    const pages = await Promise.all(
+      [
+        PATH,
+        "/api/podcasts",
+        `/api/podcasts/entries/${entryId}`,
+        "/api/podcasts/search?q=radiolab",
+        "/api/search/works?q=radiolab",
+        "/api/search/works/recent",
+      ].map(async (path) => JSON.stringify((await get(path)).body)),
+    );
+
+    for (const page of pages) {
+      expect(page).toContain("/podcast-covers?t=");
+      expect(page).not.toContain("example.org/radiolab.jpg");
+    }
+
+    const { coverUrl } = (await get(PATH)).body;
+    // As an <img> would, without a session.
+    const cover = await request(http)
+      .get(`/api/podcast-covers${new URL(coverUrl).search}`)
+      .expect(200);
+    expect(cover.headers).toMatchObject({
+      "content-type": "image/jpeg",
+      "cache-control": "public, max-age=2592000, immutable",
+      "cross-origin-resource-policy": "cross-origin",
+    });
+
+    await request(http).get("/api/podcast-covers?t=forged.token").expect(404);
+    await request(http).get("/api/podcast-covers").expect(404);
   });
 
   describe("episodes", () => {

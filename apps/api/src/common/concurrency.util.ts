@@ -38,3 +38,28 @@ export async function mapWithConcurrency<T, R>(
   );
   return results;
 }
+
+/** Runs at most `limit` of the tasks given at once, the others in turn. */
+export function createLimiter(
+  limit: number,
+): <T>(task: () => Promise<T>) => Promise<T> {
+  let running = 0;
+  const waiting: (() => void)[] = [];
+
+  return async (task) => {
+    if (running >= limit) {
+      // The slot is handed over by the task that ends: `running` stays put.
+      await new Promise<void>((resolve) => waiting.push(resolve));
+    } else {
+      running++;
+    }
+
+    try {
+      return await task();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else running--;
+    }
+  };
+}
