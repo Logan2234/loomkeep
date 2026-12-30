@@ -3,7 +3,6 @@
     PodcastDetailDto,
     PodcastEntryDto,
   } from "#lib/api/generated/contracts.js";
-  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { getPodcastProgress } from "#lib/api/podcasts.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -112,8 +111,7 @@
 
   const listening = createEpisodeListening({
     entry: () => entry,
-    touched: () =>
-      invalidate.libraryEntry(keys.podcasts.detail(source, detail.sourceId)),
+    detailKey: () => keys.podcasts.detail(source, detail.sourceId),
   });
   let list = $state<ReturnType<typeof PodcastEpisodes>>();
 

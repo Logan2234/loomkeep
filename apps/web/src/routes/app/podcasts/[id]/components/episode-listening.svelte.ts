@@ -3,7 +3,7 @@ import type {
   PodcastEntryDto,
   UndoEpisodeListensDto,
 } from "#lib/api/generated/contracts.js";
-import type { Invalidation } from "#lib/api/invalidations.js";
+import { invalidate } from "#lib/api/invalidations.js";
 import { createApiMutation } from "#lib/api/mutation.svelte.js";
 import {
   batchEpisodeListens,
@@ -17,6 +17,7 @@ import { tapFeedback } from "#lib/native/haptics.js";
 import { m } from "#lib/paraglide/messages.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
 import type { EpisodeListenBatchAction } from "@loomkeep/shared/contracts";
+import type { QueryKey } from "@tanstack/svelte-query";
 import { SvelteSet } from "svelte/reactivity";
 
 /** Long enough for the tick and the bar to play their reward out. */
@@ -28,8 +29,10 @@ const REWARD_MS = 600;
  */
 export function createEpisodeListening(options: {
   entry: () => PodcastEntryDto | null;
-  touched: () => Invalidation;
+  /** The show's page. */
+  detailKey: () => QueryKey;
 }) {
+  const touched = $derived(invalidate.libraryEntry(options.detailKey()));
   let justHeard = $state<string | null>(null);
   let offered: number | null = null;
   let lastHeard = $state<string | null>(null);
@@ -52,7 +55,7 @@ export function createEpisodeListening(options: {
         });
       }
     },
-    invalidates: options.touched(),
+    invalidates: touched,
     errorToast: true,
   }));
 
@@ -98,14 +101,14 @@ export function createEpisodeListening(options: {
     }) => batchEpisodeListens(body),
     onSuccess: (result) => offerUndo(result),
     onError: () => heardNow.clear(),
-    invalidates: options.touched(),
+    invalidates: touched,
     errorToast: true,
   }));
 
   const throughMut = createApiMutation(() => ({
     mutate: (episodeId: string) => listenThrough(episodeId),
     onSuccess: offerUndo,
-    invalidates: options.touched(),
+    invalidates: touched,
     errorToast: true,
   }));
 
