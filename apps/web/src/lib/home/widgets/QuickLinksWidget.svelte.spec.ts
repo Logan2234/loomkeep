@@ -7,7 +7,14 @@ import QuickLinksWidget from "./QuickLinksWidget.svelte";
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
 
-const widget = { id: "w1", type: "quickLinks", x: 0, y: 0, w: 12, h: 3 };
+const widget = {
+  id: "w1",
+  type: "quickLinks" as const,
+  x: 0,
+  y: 0,
+  w: 12,
+  h: 3,
+};
 const size = { width: 674, height: 150 };
 
 beforeEach(() => {
