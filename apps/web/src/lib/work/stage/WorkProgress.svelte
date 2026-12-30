@@ -1,11 +1,17 @@
 <script lang="ts">
   import { m } from "#lib/paraglide/messages.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import { formatPercent } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import type { Snippet } from "svelte";
   import { fly } from "svelte/transition";
-  import type { ProgressFriend, ProgressMark } from "./work-progress";
+  import {
+    MARK_AT_END,
+    marksFit,
+    type ProgressFriend,
+    type ProgressMark,
+  } from "./work-progress";
 
   // How far the viewer is, in words then as one bar across the page, with the
   // friends standing on it. A work seen in one go has the words only.
@@ -36,6 +42,9 @@
   } = $props();
 
   const reduced = prefersReducedMotion();
+
+  let barWidth = $state(0);
+  const underMarks = $derived(!layout.compact && marksFit(marks, barWidth));
 
   // Filled a frame after it appears, then moving with every change.
   let filled = $state(0);
@@ -108,15 +117,20 @@
       {/each}
     </div>
     {#if marks.length > 0}
-      <!-- Under their marks where there is room, evenly spread on a phone. -->
+      <!-- Under their marks where there is room, evenly spread otherwise. -->
       <div
-        class="text-dim relative mt-2.5 flex h-5 justify-between gap-3 text-xs"
+        bind:clientWidth={barWidth}
+        class="text-dim relative flex text-xs {underMarks
+          ? 'mt-2.5 h-5'
+          : 'mt-3.5 min-h-5 flex-wrap justify-between gap-x-3'}"
         title={marksHint}>
         {#each marks as mark (mark.label)}
           <span
-            class="whitespace-nowrap md:absolute {mark.at >= 0.94
-              ? 'md:right-0'
-              : 'md:left-(--at) md:-translate-x-1/2'}"
+            class="whitespace-nowrap {!underMarks
+              ? ''
+              : mark.at >= MARK_AT_END
+                ? 'absolute right-0'
+                : 'absolute left-(--at) -translate-x-1/2'}"
             style:--at="{mark.at * 100}%">
             {mark.label}
           </span>

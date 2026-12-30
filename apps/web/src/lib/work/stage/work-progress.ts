@@ -22,6 +22,23 @@ export interface ProgressMark {
   at: number;
 }
 
+/** Room for a mark's length in words, "Normal, 132 h 04". */
+const MARK_WIDTH = 110;
+/** From here on, a length is aligned on the bar's end. */
+export const MARK_AT_END = 0.94;
+
+/** Whether each length fits under its own mark, on a bar `width` wide. */
+export function marksFit(marks: ProgressMark[], width: number): boolean {
+  const spans = marks
+    .map(({ at }) =>
+      at >= MARK_AT_END ? width - MARK_WIDTH : at * width - MARK_WIDTH / 2,
+    )
+    .sort((a, b) => a - b);
+  return spans.every((start, i) =>
+    i === 0 ? start >= 0 : start - spans[i - 1] >= MARK_WIDTH,
+  );
+}
+
 /**
  * The friends with a place along the work. A game counts in hours, so its bar
  * says how many stand for the whole of it.

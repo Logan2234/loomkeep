@@ -539,7 +539,7 @@
   {/if}
 
   <!-- On a phone, one column: what the page is opened for comes first. -->
-  {#if layout.compact}
+  {#if layout.oneColumn}
     <div class="mt-9 flex flex-col gap-10">
       {@render tracks()}
       {@render myRating()}

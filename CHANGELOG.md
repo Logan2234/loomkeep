@@ -86,6 +86,9 @@ started is not reconstructed.
   those of UTC.
 - Search: adding selected results to a list no longer adds them to your library
   too, as from a work's own page.
+- Rewatching a series no longer leaves it in progress with episodes still ticked:
+  a second rewatch starts from nothing, « Rewatch » right after a viewing is
+  kept, and a series marked seen again all at once counts straight away.
 - Podcasts now appear in the admin's domain filter, account libraries and
   catalogue statistics.
 - A domain the instance doesn't offer no longer shows in the calendar, the
@@ -111,9 +114,11 @@ started is not reconstructed.
   the search's selection bar no longer get cut off, nor do the domain names.
 - Libraries: the table view no longer makes the whole page slide sideways, and
   the search field shows a single cross to clear it.
-- Rewatching a series no longer leaves it in progress with episodes still ticked:
-  a second rewatch starts from nothing, « Rewatch » right after a viewing is
-  kept, and a series marked seen again all at once counts straight away.
+- On a tablet, the page of a work, a person or a studio goes to one column when
+  the sidebar leaves too little room for two. On a small phone, its timer,
+  reviews and session window no longer get cut off.
+- A game's usual lengths no longer overlap under its progress bar.
+- A book's pages per day use your language's decimal separator.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 

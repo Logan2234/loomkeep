@@ -355,7 +355,7 @@
     <div class="mt-8"><WorkProgress {...progress} /></div>
   {/if}
 
-  {#if layout.compact}
+  {#if layout.oneColumn}
     <div class="mt-9 flex flex-col gap-10">
       {@render bio()}
       {@render works()}

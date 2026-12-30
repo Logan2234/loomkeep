@@ -128,7 +128,7 @@
           title={m.media_mark_aired_watched()}
           onclick={onMark}>
           <Icon name="check-check" class="h-5 w-5" />
-          <span class="max-md:hidden">{m.media_season_all_seen()}</span>
+          <span class="max-lg:hidden">{m.media_season_all_seen()}</span>
         </button>
       {:else if watched > 0}
         <button
@@ -138,7 +138,7 @@
           title={m.media_undo_season()}
           onclick={onUndo}>
           <Icon name="check-check" class="h-5 w-5" />
-          <span class="max-md:hidden">{m.media_season_seen()}</span>
+          <span class="max-lg:hidden">{m.media_season_seen()}</span>
         </button>
       {/if}
     {/if}

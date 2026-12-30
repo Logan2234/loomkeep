@@ -220,7 +220,7 @@
     {/if}
   </WorkStage>
   <div class="mx-auto max-w-6xl px-5 pb-10 md:px-8 md:pb-14">
-    {#if layout.compact}
+    {#if layout.oneColumn}
       <div class="mt-9 flex flex-col gap-10">
         {@render about()}
         <div>{@render catalogue()}</div>

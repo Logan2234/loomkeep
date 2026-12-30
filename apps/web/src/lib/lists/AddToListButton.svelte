@@ -36,7 +36,7 @@
     type="button"
     class={look === "icon"
       ? "stage-icon"
-      : "btn btn-ghost mr-1 h-12 gap-2 px-5"}
+      : "btn btn-ghost mr-1 h-12 gap-2 px-5 whitespace-nowrap max-lg:px-3.5"}
     aria-label={look === "icon" ? m.add_to_list_button() : undefined}
     title={look === "icon" ? m.add_to_list_button() : undefined}
     onclick={() => (open = true)}>

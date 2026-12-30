@@ -61,7 +61,7 @@
     type="button"
     class="btn gap-2 {action.quiet ? 'btn-ghost' : 'btn-primary'} {bar
       ? 'min-h-10 px-3 py-0'
-      : 'h-12 px-5 max-md:flex-1'}"
+      : 'h-12 px-5 max-[359px]:px-3 max-md:flex-1'}"
     disabled={saving || action.disabled}
     aria-pressed={action.pressed}
     aria-label={tight ? action.label : undefined}
