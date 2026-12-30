@@ -142,7 +142,7 @@ Reste :
 
 - Le test fermé, ouvert avec la 2.0.0 : un compte personnel doit garder
   **12 testeurs pendant 14 jours** avant de demander la production.
-- Le jour de la production : le bouton Google Play sur la landing (l'APK et
+- Le jour de la production : le badge officiel Google Play sur la landing (l'APK et
   Obtainium passent dans la note dessous), et la page Android de la doc, qui
   présente Google Play d'abord.
 - Google signe l'app avec sa propre clé : la clé release ne sert qu'à
