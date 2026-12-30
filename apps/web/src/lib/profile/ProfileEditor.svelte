@@ -107,8 +107,7 @@
   function leavePhoto() {
     source = null;
     unreadable = false;
-    if (photoOnly) onclose();
-    else view = "profile";
+    view = "profile";
   }
 
   const saveMut = createApiMutation(() => ({
@@ -267,13 +266,15 @@
   {#snippet actions()}
     <div class="flex justify-end gap-2">
       {#if view === "photo"}
-        <button
-          type="button"
-          class="btn btn-ghost"
-          disabled={saveMut.loading}
-          onclick={leavePhoto}>
-          {photoOnly ? m.common_cancel() : m.common_back()}
-        </button>
+        {#if !photoOnly}
+          <button
+            type="button"
+            class="btn btn-ghost"
+            disabled={saveMut.loading}
+            onclick={leavePhoto}>
+            {m.common_back()}
+          </button>
+        {/if}
         {#if source}
           <button
             type="button"
@@ -284,9 +285,6 @@
           </button>
         {/if}
       {:else}
-        <button type="button" class="btn btn-ghost" onclick={onclose}>
-          {m.common_cancel()}
-        </button>
         <button
           type="submit"
           form="profile-editor"

@@ -57,9 +57,6 @@
 
   {#snippet actions()}
     <div class="flex justify-end gap-2">
-      <button type="button" class="btn btn-ghost" onclick={onclose}>
-        {m.common_cancel()}
-      </button>
       <button
         type="button"
         class="btn btn-primary"

@@ -438,8 +438,7 @@
         <ModalFormActions
           label={m.common_save()}
           busy={saveUsernameMut.loading}
-          disabled={usernameCheck !== "available"}
-          oncancel={closeModal} />
+          disabled={usernameCheck !== "available"} />
       </form>
     </Modal>
   {/if}
@@ -476,8 +475,7 @@
             label={m.common_save()}
             busy={saveEmailMut.loading}
             disabled={!emailInput.trim() ||
-              emailInput.trim() === auth.user?.email}
-            oncancel={closeModal} />
+              emailInput.trim() === auth.user?.email} />
         </form>
       {:else}
         <div class="flex flex-col gap-4">
@@ -568,8 +566,8 @@
         <ModalFormActions
           label={m.common_save()}
           busy={savePasswordMut.loading}
-          disabled={!currentPasswordInput || !isPasswordValid(newPasswordInput)}
-          oncancel={closeModal} />
+          disabled={!currentPasswordInput ||
+            !isPasswordValid(newPasswordInput)} />
       </form>
     </Modal>
   {/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
-  // The two buttons closing a form in a modal: back out, or submit it.
+  // What submits a form in a modal. Closing the window is backing out of it: only
+  // a question it asks gets a button to say no.
   import BusyLabel from "#lib/ui/BusyLabel.svelte";
   import { m } from "#lib/paraglide/messages.js";
 
@@ -20,14 +21,16 @@
     disabled?: boolean;
     danger?: boolean;
     cancelLabel?: string;
-    oncancel: () => void;
+    oncancel?: () => void;
   } = $props();
 </script>
 
 <div class="mt-2 flex justify-end gap-2">
-  <button type="button" class="btn btn-ghost" onclick={oncancel}>
-    {cancelLabel}
-  </button>
+  {#if oncancel}
+    <button type="button" class="btn btn-ghost" onclick={oncancel}>
+      {cancelLabel}
+    </button>
+  {/if}
   <button
     type="submit"
     class="btn {danger ? 'btn-danger' : 'btn-primary'}"

@@ -127,10 +127,6 @@
           onclick={() => removeMut.mutate()}>
           {m.reading_goal_remove()}
         </button>
-      {:else}
-        <button type="button" class="btn btn-ghost" onclick={onclose}>
-          {m.common_cancel()}
-        </button>
       {/if}
       <button
         type="submit"

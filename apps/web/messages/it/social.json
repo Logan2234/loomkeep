@@ -230,6 +230,7 @@
   "reviews_spoiler_toggle": "Contiene spoiler",
   "reviews_revisions_link": "{count} versioni",
   "reviews_draft_restored": "Bozza ripristinata",
+  "reviews_draft_discard": "Scarta",
   "reviews_count_one": "{count} recensione",
   "reviews_count_other": "{count} recensioni",
   "reviews_distribution_label": "Distribuzione dei voti",

@@ -305,12 +305,6 @@
     {#snippet actions()}
       <div class="flex justify-end gap-2">
         <button
-          type="button"
-          class="btn btn-ghost"
-          onclick={() => (naming = null)}>
-          {m.common_cancel()}
-        </button>
-        <button
           type="submit"
           form="saved-view-name"
           class="btn btn-primary"

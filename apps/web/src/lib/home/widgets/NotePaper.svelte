@@ -81,12 +81,6 @@
       <div class="flex justify-end gap-2">
         <button
           type="button"
-          class="btn btn-ghost"
-          onclick={() => (editing = false)}>
-          {m.common_cancel()}
-        </button>
-        <button
-          type="button"
           class="btn btn-primary"
           disabled={saveMut.loading ||
             draft.trim().length > HOME_LAYOUT_LIMITS.noteLength}

@@ -234,7 +234,6 @@
   </div>
 
   {#snippet actions()}
-    <!-- No "Cancel": the window closes by its cross, or by swiping the sheet. -->
     <div class="flex items-center justify-end gap-2.5">
       {#if list && canDelete}
         <button

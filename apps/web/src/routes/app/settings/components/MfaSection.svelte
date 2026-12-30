@@ -470,8 +470,7 @@
       <ModalFormActions
         label={m.common_next()}
         busy={webauthnAddMut.loading}
-        disabled={!webauthnNameInput.trim()}
-        oncancel={closeModal} />
+        disabled={!webauthnNameInput.trim()} />
     </form>
   </Modal>
 {/if}
@@ -503,8 +502,7 @@
       <ModalFormActions
         label={m.common_save()}
         busy={webauthnRenameMut.loading}
-        disabled={!webauthnNameInput.trim()}
-        oncancel={closeModal} />
+        disabled={!webauthnNameInput.trim()} />
     </form>
   </Modal>
 {/if}
