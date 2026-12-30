@@ -170,6 +170,7 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
     };
 
     const prisma = {
+      seriesRewatch: { findMany: vi.fn().mockResolvedValue([]) },
       episode: {
         findUnique: vi.fn().mockResolvedValue(episode),
         findMany: vi.fn().mockResolvedValue([
@@ -178,12 +179,14 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
             number: 1,
             airDate: null,
             season: { number: 1, mediaItemId: "media-1" },
+            watches: [],
           },
           {
             id: "ep2",
             number: 2,
             airDate: null,
             season: { number: 1, mediaItemId: "media-1" },
+            watches: [],
           },
         ]),
       },
@@ -955,6 +958,7 @@ describe("MediaLibraryService — XP wiring", () => {
       season: { mediaItemId: "media-1", mediaItem: { type: "SERIES" } },
     };
     const prisma = {
+      seriesRewatch: { findMany: vi.fn().mockResolvedValue([]) },
       episode: {
         findUnique: vi.fn().mockResolvedValue(episode),
         findMany: vi.fn().mockResolvedValue([
@@ -963,12 +967,14 @@ describe("MediaLibraryService — XP wiring", () => {
             number: 1,
             airDate: null,
             season: { number: 1, mediaItemId: "media-1" },
+            watches: [],
           },
           {
             id: "ep2",
             number: 2,
             airDate: null,
             season: { number: 1, mediaItemId: "media-1" },
+            watches: [],
           },
         ]),
         count: vi.fn().mockResolvedValue(2),
@@ -1160,6 +1166,7 @@ describe("MediaLibraryService — bulk episode watches", () => {
     id,
     airDate,
     seasonId: "season-1",
+    watches: [],
     season: { mediaItemId: "media-1", mediaItem: { type: "SERIES" } },
   });
 
@@ -1183,6 +1190,7 @@ describe("MediaLibraryService — bulk episode watches", () => {
       ),
     );
     const prisma = {
+      seriesRewatch: { findMany: vi.fn().mockResolvedValue([]) },
       episode: {
         findMany: vi.fn().mockResolvedValue(episodes),
         count: vi.fn().mockResolvedValue(1),

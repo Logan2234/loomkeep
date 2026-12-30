@@ -394,7 +394,7 @@ export class MediaEpisodesService {
       season.mediaItemId,
       season.mediaItem.type,
     );
-    await this.progress.reopenUndoneRewatch(
+    await this.progress.undoFinishes(
       userId,
       season.mediaItemId,
       watches.map((w) => w.episodeId),
@@ -629,7 +629,7 @@ export class MediaEpisodesService {
       latest.episode.season.mediaItemId,
       latest.episode.season.mediaItem.type,
     );
-    await this.progress.reopenUndoneRewatch(
+    await this.progress.undoFinishes(
       userId,
       latest.episode.season.mediaItemId,
       [episodeId],

@@ -288,6 +288,82 @@ describe("Rewatch (e2e)", () => {
       });
     });
 
+    /** Finishes the series by its page, its first episodes seen long ago. */
+    async function finished() {
+      const seeded = await seed("SERIES", 2);
+      const last = seeded.episodeIds[1];
+      await prisma.episodeWatch.deleteMany({
+        where: { userId, episodeId: last },
+      });
+      await post(`/api/media/episodes/${last}/watches`)
+        .send({ watchedAt: "2025-04-01T20:00:00.000Z" })
+        .expect(201);
+      return seeded;
+    }
+
+    it("remembers when a series was first finished through a new season", async () => {
+      const { entryId } = await finished();
+      const first = "2025-04-01T20:00:00.000Z";
+      expect(await entryOf(entryId)).toMatchObject({
+        timesSeen: 1,
+        firstFinishedAt: first,
+      });
+
+      const { mediaItemId } = await prisma.mediaEntry.findUniqueOrThrow({
+        where: { id: entryId },
+      });
+      const { episodes } = await prisma.season.create({
+        data: {
+          mediaItemId,
+          number: 2,
+          episodes: {
+            create: [1, 2].map((number) => ({
+              number,
+              airDate: new Date("2026-02-01"),
+            })),
+          },
+        },
+        include: { episodes: true },
+      });
+      const underWay = {
+        status: "WATCHING",
+        timesSeen: 1,
+        firstFinishedAt: first,
+      };
+      expect(await entryOf(entryId)).toMatchObject(underWay);
+
+      await post(`/api/media/episodes/${episodes[0].id}/watches`).send({});
+      expect(await entryOf(entryId)).toMatchObject(underWay);
+      // Unticking an episode of the new season says nothing of the first finish.
+      await request(http)
+        .delete(`/api/media/episodes/${episodes[0].id}/watches`)
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(await entryOf(entryId)).toMatchObject(underWay);
+
+      await post("/api/media/episodes/watches/batch")
+        .send({ action: "watch", episodeIds: episodes.map((e) => e.id) })
+        .expect(200);
+      expect(await entryOf(entryId)).toMatchObject({
+        status: "COMPLETED",
+        timesSeen: 1,
+        firstFinishedAt: first,
+      });
+    });
+
+    it("forgets a first finish undone by unticking", async () => {
+      const { entryId, episodeIds } = await finished();
+      await request(http)
+        .delete(`/api/media/episodes/${episodeIds[1]}/watches`)
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(await entryOf(entryId)).toMatchObject({
+        status: "WATCHING",
+        timesSeen: 0,
+        firstFinishedAt: null,
+      });
+    });
+
     it("puts the rewatch back under way when its last episode is unticked", async () => {
       const { entryId, episodeIds } = await seed("SERIES", 2);
       await rewatch(entryId, episodeIds);
@@ -449,12 +525,13 @@ describe("Rewatch (e2e)", () => {
         })),
       });
       const writer = new MediaEntryImportWriter(prisma);
-      await writer.addSeriesRewatches(userId, mediaItemId);
-      await writer.addSeriesRewatches(userId, mediaItemId);
+      await writer.recordSeriesFinishes(userId, mediaItemId);
+      await writer.recordSeriesFinishes(userId, mediaItemId);
 
       const entry = await entryOf(entryId);
       expect(entry.timesSeen).toBe(2);
       expect(entry.replays[0].finishedAt).toBe(again.toISOString());
+      expect(entry.firstFinishedAt).toBe(longAgo.toISOString());
     });
   });
 });

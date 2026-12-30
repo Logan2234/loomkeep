@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { finishedRewatches, nextInRewatch, timesSeen } from "./rewatch.util";
+import {
+  finishedRewatches,
+  firstFinish,
+  nextInRewatch,
+  timesSeen,
+} from "./rewatch.util";
 
 const run = ["e1", "e2", "e3", "e4"];
 const next = (seenAgain: string[]) =>
@@ -51,11 +56,31 @@ describe("finishedRewatches", () => {
   });
 });
 
+describe("firstFinish", () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+
+  it("is the last of the episodes' first viewings", () => {
+    expect(firstFinish([[day(9), day(1)], [day(3)]], [])).toEqual(day(3));
+  });
+
+  it("is unknown with an episode unseen or undated", () => {
+    expect(firstFinish([[day(1)], []], [])).toBeNull();
+    expect(firstFinish([[day(1)], [null, day(4)]], [])).toBeNull();
+    expect(firstFinish([], [])).toBeNull();
+  });
+
+  it("is unknown when a rewatch ended no later", () => {
+    expect(firstFinish([[day(5), day(5)]], [day(5)])).toBeNull();
+    expect(firstFinish([[day(1), day(5)]], [day(5), null])).toEqual(day(1));
+  });
+});
+
 describe("timesSeen", () => {
   const series = {
     type: "SERIES",
     status: "COMPLETED",
     rewatching: false,
+    finishedOnce: true,
     rewatches: 1,
     watchedEpisodes: 10,
   } as const;
@@ -77,8 +102,19 @@ describe("timesSeen", () => {
     ).toBe(2);
   });
 
+  it("still counts the first viewing while a new season is under way", () => {
+    expect(timesSeen({ ...series, status: "WATCHING", rewatches: 0 })).toBe(1);
+  });
+
   it("is zero for a series never finished, or unticked altogether", () => {
-    expect(timesSeen({ ...series, status: "WATCHING", rewatches: 0 })).toBe(0);
+    expect(
+      timesSeen({
+        ...series,
+        status: "WATCHING",
+        finishedOnce: false,
+        rewatches: 0,
+      }),
+    ).toBe(0);
     expect(
       timesSeen({ ...series, status: "PLANNED", watchedEpisodes: 0 }),
     ).toBe(0);

@@ -38,6 +38,28 @@ export function finishedRewatches(
 }
 
 /**
+ * When a series was first seen to the end: the latest of its episodes' first
+ * viewings. Null when one is unseen or undated, or when a rewatch ended no
+ * later: an import dates every viewing of an episode by the last one.
+ */
+export function firstFinish(
+  viewings: readonly (Date | null)[][],
+  rewatches: readonly (Date | null)[],
+): Date | null {
+  const firsts = viewings.map((dates) =>
+    dates.length === 0 || dates.includes(null)
+      ? null
+      : Math.min(...dates.map((date) => date!.getTime())),
+  );
+  if (firsts.length === 0 || firsts.includes(null)) return null;
+
+  const finish = Math.max(...firsts.map((first) => first!));
+  return rewatches.some((date) => date && date.getTime() <= finish)
+    ? null
+    : new Date(finish);
+}
+
+/**
  * How many times a work was seen to the end. A series keeps its count while a
  * new season is under way, and loses it once every episode is unticked.
  */
@@ -45,6 +67,8 @@ export function timesSeen(entry: {
   type: MediaType;
   status: EntryStatus;
   rewatching: boolean;
+  /** A series seen to the end before, whatever came out since. */
+  finishedOnce: boolean;
   /** Beyond the first time. */
   rewatches: number;
   watchedEpisodes: number;
@@ -56,7 +80,8 @@ export function timesSeen(entry: {
 
   if (seenThrough) return 1 + entry.rewatches;
   if (entry.type === "MOVIE") return entry.rewatches;
-  return entry.rewatches > 0 && entry.watchedEpisodes > 0
+  return entry.watchedEpisodes > 0 &&
+    (entry.finishedOnce || entry.rewatches > 0)
     ? 1 + entry.rewatches
     : 0;
 }

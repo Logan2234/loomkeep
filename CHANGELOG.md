@@ -54,6 +54,7 @@ started is not reconstructed.
   rewatch reaches the end; past ones are read from your history and imports.
 - A film's or show's page lists every time you saw it, under « My tracking »,
   where you can also add a past rewatch by its date (it earns no XP).
+  A new season no longer moves the date you first finished the show.
 
 ### Changed
 

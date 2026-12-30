@@ -27,6 +27,7 @@ import { deriveStatus, normalizeAiringFinished } from "./status.util";
 import { airedWhere } from "./airing-status.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
+import { rememberFirstFinish } from "./first-finish.util";
 import {
   EntryWithMedia,
   materializedProgress,
@@ -70,7 +71,7 @@ export class MediaProgressService {
   ): Promise<Date | null> {
     const entry = await this.prisma.mediaEntry.findUnique({
       where: { userId_mediaItemId: { userId, mediaItemId } },
-      select: { status: true, finishedAt: true },
+      select: { status: true, finishedAt: true, finishedOnce: true },
     });
     if (!entry) return null;
 
@@ -85,6 +86,9 @@ export class MediaProgressService {
         progress.totalEpisodes > 0 &&
         progress.watchedEpisodes >= progress.totalEpisodes;
     }
+
+    if (finished && type !== "MOVIE" && !entry.finishedOnce)
+      await rememberFirstFinish(this.prisma, userId, mediaItemId);
 
     if (finished === !!entry.finishedAt) return entry.finishedAt;
 
@@ -173,12 +177,57 @@ export class MediaProgressService {
   }
 
   /**
+   * What unticking episodes takes back: a rewatch that had ended goes on, and a
+   * series they belonged to when it was first finished no longer was.
+   */
+  async undoFinishes(
+    userId: string,
+    mediaItemId: string,
+    unwatchedEpisodeIds: string[],
+  ): Promise<void> {
+    await this.reopenUndoneRewatch(userId, mediaItemId, unwatchedEpisodeIds);
+    await this.forgetUndoneFirstFinish(
+      userId,
+      mediaItemId,
+      unwatchedEpisodeIds,
+    );
+  }
+
+  /** An episode of a season that came out since doesn't count. */
+  private async forgetUndoneFirstFinish(
+    userId: string,
+    mediaItemId: string,
+    unwatchedEpisodeIds: string[],
+  ): Promise<void> {
+    const entry = await this.prisma.mediaEntry.findUnique({
+      where: { userId_mediaItemId: { userId, mediaItemId } },
+      select: { id: true, finishedOnce: true, firstFinishedAt: true },
+    });
+    if (!entry?.finishedOnce) return;
+
+    const undone = await this.prisma.episode.count({
+      where: {
+        id: { in: unwatchedEpisodeIds },
+        season: { number: { gt: 0 } },
+        ...airedWhere(entry.firstFinishedAt ?? new Date()),
+        watches: { none: { userId } },
+      },
+    });
+    if (undone === 0) return;
+
+    await this.prisma.mediaEntry.update({
+      where: { id: entry.id },
+      data: { finishedOnce: false, firstFinishedAt: null },
+    });
+  }
+
+  /**
    * Unticking an episode of a rewatch that had ended takes the rewatch back:
    * it goes on from where it stood instead of counting as finished. Only the
    * latest one, and only when the episode was out by its end and has no other
    * viewing since it began.
    */
-  async reopenUndoneRewatch(
+  private async reopenUndoneRewatch(
     userId: string,
     mediaItemId: string,
     unwatchedEpisodeIds: string[],

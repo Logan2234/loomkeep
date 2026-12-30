@@ -119,7 +119,7 @@ describe("a film's page", () => {
   it("lists the viewings, each rewatch removable, and adds a past one", async () => {
     const { onAddPastReplay, onRemoveReplay, user } = renderPage({
       status: "COMPLETED",
-      finishedAt: "2018-08-18T12:00:00",
+      firstFinishedAt: "2018-08-18T12:00:00",
       replays: [{ id: "again", finishedAt: "2022-02-05T12:00:00" }],
       timesSeen: 2,
     });

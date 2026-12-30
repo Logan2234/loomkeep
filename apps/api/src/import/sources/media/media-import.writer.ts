@@ -85,6 +85,7 @@ export class MediaImportWriter {
 
       if (show.watchAllAired && status === "COMPLETED") {
         await this.watchAiredEpisodes(userId, media.id);
+        await this.entries.recordSeriesFinishes(userId, media.id);
       }
 
       await this.writeSeasonAndEpisodeRatings(userId, media.id, show);
@@ -150,7 +151,7 @@ export class MediaImportWriter {
     );
 
     if (added > 0) {
-      await this.entries.addSeriesRewatches(userId, index.mediaItemId);
+      await this.entries.recordSeriesFinishes(userId, index.mediaItemId);
     }
 
     await this.writeSeasonAndEpisodeRatings(userId, index.mediaItemId, show);

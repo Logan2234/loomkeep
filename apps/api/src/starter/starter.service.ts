@@ -476,6 +476,7 @@ export class StarterService {
       userId,
       aired.map((episode) => episode.id),
     );
+    await this.mediaWriter.recordSeriesFinishes(userId, item.id);
   }
 
   private async answerGame(

@@ -22,7 +22,11 @@
   }: {
     entry: Pick<
       LibraryEntryDto,
-      "finishedAt" | "replays" | "timesSeen" | "rewatching" | "rewatchStartedAt"
+      | "firstFinishedAt"
+      | "replays"
+      | "timesSeen"
+      | "rewatching"
+      | "rewatchStartedAt"
     >;
     isMovie: boolean;
     now: Date;
@@ -39,7 +43,7 @@
   let adding = $state(false);
   let day = $state("");
 
-  const viewings = $derived(pastViewings(entry, isMovie));
+  const viewings = $derived(pastViewings(entry));
   // Folding a single line would take as much room as the line.
   const folded = $derived(!unfolded && viewings.length > SHOWN + 1);
   const date = (iso: string) => formatDate(iso, DATE_MEDIUM_OPTIONS);

@@ -275,6 +275,11 @@ model MediaEntry {
   favorite               Boolean         @default(false)
   startedAt              DateTime?
   finishedAt             DateTime?
+  // Series/anime only. `finishedAt` goes when a new season is started and comes
+  // back once it is caught up with: these remember the first time the series was
+  // seen to the end. The date is null when nothing says it (undated viewings).
+  finishedOnce           Boolean         @default(false)
+  firstFinishedAt        DateTime?
   // Source and loans follow the rules of entry-loan.util.ts; the source one
   // is enforced by the *_ownershipSource_check constraint on all four entry
   // tables (written in SQL in the migration).

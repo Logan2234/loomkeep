@@ -296,7 +296,7 @@ export class MediaWatchBatchService {
       await this.progress.syncFinishedAt(userId, mediaItemId, type);
 
       if (unwatchedEpisodeIds.length > 0) {
-        await this.progress.reopenUndoneRewatch(
+        await this.progress.undoFinishes(
           userId,
           mediaItemId,
           unwatchedEpisodeIds,

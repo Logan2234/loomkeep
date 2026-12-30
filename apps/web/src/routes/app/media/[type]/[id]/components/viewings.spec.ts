@@ -12,12 +12,12 @@ const ids = (...args: Parameters<typeof pastViewings>) =>
 describe("pastViewings", () => {
   it("lists a film's viewings, the latest first", () => {
     const entry = {
-      finishedAt: at(2018),
+      firstFinishedAt: at(2018),
       replays: [replay("a", 2022), replay("b", 2026)],
       timesSeen: 3,
     };
-    expect(ids(entry, true)).toEqual(["b", "a", "own (first)"]);
-    expect(pastViewings(entry, true).map((v) => v.removable)).toEqual([
+    expect(ids(entry)).toEqual(["b", "a", "own (first)"]);
+    expect(pastViewings(entry).map((v) => v.removable)).toEqual([
       true,
       true,
       false,
@@ -26,28 +26,30 @@ describe("pastViewings", () => {
 
   it("calls first the oldest one, even added later by hand", () => {
     const entry = {
-      finishedAt: at(2020),
+      firstFinishedAt: at(2020),
       replays: [replay("a", 2015)],
       timesSeen: 2,
     };
-    expect(ids(entry, true)).toEqual(["own", "a (first)"]);
+    expect(ids(entry)).toEqual(["own", "a (first)"]);
   });
 
-  it("drops the date of a series' first viewing once a new season moved it", () => {
-    const [latest, first] = pastViewings(
-      { finishedAt: at(2026), replays: [replay("a", 2024)], timesSeen: 2 },
-      false,
-    );
+  it("puts a first viewing without a date last", () => {
+    const [latest, first] = pastViewings({
+      firstFinishedAt: null,
+      replays: [replay("a", 2024)],
+      timesSeen: 2,
+    });
     expect(latest.id).toBe("a");
     expect(first).toMatchObject({ id: "own", at: null, first: true });
   });
 
   it("leaves out the entry's own viewing of a film marked unwatched", () => {
     expect(
-      ids(
-        { finishedAt: null, replays: [replay("a", 2024)], timesSeen: 1 },
-        true,
-      ),
+      ids({
+        firstFinishedAt: null,
+        replays: [replay("a", 2024)],
+        timesSeen: 1,
+      }),
     ).toEqual(["a (first)"]);
   });
 });

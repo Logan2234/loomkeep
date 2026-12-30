@@ -132,6 +132,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
         favorite: entry.favorite,
         startedAt: entry.startedAt?.toISOString() ?? null,
         finishedAt: entry.finishedAt?.toISOString() ?? null,
+        firstFinishedAt: entry.firstFinishedAt?.toISOString() ?? null,
         createdAt: entry.createdAt.toISOString(),
         replays: [...entry.replays, ...entry.rewatches].map(
           (replay) => replay.finishedAt?.toISOString() ?? null,

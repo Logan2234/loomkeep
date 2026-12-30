@@ -34,6 +34,11 @@ export function toEntryDto(
     favorite: entry.favorite,
     startedAt: entry.startedAt?.toISOString() ?? null,
     finishedAt: entry.finishedAt?.toISOString() ?? null,
+    firstFinishedAt:
+      (media.type === "MOVIE"
+        ? entry.finishedAt
+        : entry.firstFinishedAt
+      )?.toISOString() ?? null,
     createdAt: entry.createdAt.toISOString(),
     updatedAt: entry.updatedAt.toISOString(),
     lastWatchedAt: lastWatchedAt?.toISOString() ?? null,
@@ -52,6 +57,7 @@ export function toEntryDto(
       type: media.type,
       status,
       rewatching: !!entry.rewatchStartedAt,
+      finishedOnce: entry.finishedOnce,
       rewatches: replays.length,
       watchedEpisodes: progress?.watchedEpisodes ?? 0,
     }),

@@ -15,6 +15,12 @@ export class LibraryEntryResponseDto {
   startedAt!: string | null;
   finishedAt!: string | null;
 
+  /**
+   * The first time it was seen to the end, null when nothing says when. Unlike
+   * `finishedAt`, a series' new season leaves it alone.
+   */
+  firstFinishedAt!: string | null;
+
   /** When the entry was added to the library (ISO). */
   createdAt!: string;
 
