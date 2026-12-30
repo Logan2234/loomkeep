@@ -96,6 +96,11 @@ started is not reconstructed.
   the search's selection bar no longer get cut off, nor do the domain names.
 - Libraries: the table view no longer makes the whole page slide sideways, and
   the search field shows a single cross to clear it.
+- On a tablet, the page of a work, a person or a studio goes to one column when
+  the sidebar leaves too little room for two. On a small phone, its timer,
+  reviews and session window no longer get cut off.
+- A game's usual lengths no longer overlap under its progress bar.
+- A book's pages per day use your language's decimal separator.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 

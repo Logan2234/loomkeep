@@ -127,7 +127,7 @@
       : 'invisible -translate-y-3 opacity-0'}">
     <div
       class="mx-auto flex h-full max-w-6xl items-center gap-3 px-5 md:pr-20 md:pl-8">
-      {#if coverUrl}
+      {#if coverUrl || (layout.compact && !art)}
         <span
           class="w-8 shrink-0 overflow-hidden rounded-md {square ? 'w-10' : ''}"
           aria-hidden="true">

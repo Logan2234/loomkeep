@@ -20,9 +20,23 @@ import { browser } from "$app/env";
  */
 const COMPACT_QUERY = "(max-width: 767px), (max-height: 599px)";
 
+/**
+ * Below this, an open menu (15rem) leaves a page less than an upright tablet
+ * with its menu folded has: too little for two columns.
+ */
+const CROWDED_QUERY = "(width < 59rem)";
+
 class LayoutState {
   /** True while the compact (mobile) shell should be mounted. */
   compact = $state(true);
+
+  /** The desktop menu is unfolded. */
+  menuOpen = $state(false);
+
+  #crowded = $state(false);
+
+  /** A page's columns go one under the other. */
+  oneColumn = $derived(this.compact || (this.menuOpen && this.#crowded));
 
   /**
    * Side panels currently open. The feedback launcher hides while one is,
@@ -37,6 +51,12 @@ class LayoutState {
     this.compact = query.matches;
     query.addEventListener("change", (event) => {
       this.compact = event.matches;
+    });
+
+    const crowded = window.matchMedia(CROWDED_QUERY);
+    this.#crowded = crowded.matches;
+    crowded.addEventListener("change", (event) => {
+      this.#crowded = event.matches;
     });
   }
 }
