@@ -7,12 +7,11 @@ import type { OnboardingStepKey } from "@loomkeep/shared/contracts";
 interface StepConfig {
   icon: IconName;
   /**
-   * Where the "go do it" click lands. Three steps ("mark complete", "rate",
-   * "comment") have no single canonical target — they all act on a
-   * not-yet-chosen tracked item, so they fall back to the app home rather
-   * than guessing a domain.
+   * Where the "go do it" click lands. Null for the three steps ("mark
+   * complete", "rate", "comment") that act on a work still to be picked:
+   * they open the user's library. Never the app home, which shows this list.
    */
-  href: string;
+  href: string | null;
 }
 
 export const STEP_CONFIG: Record<OnboardingStepKey, StepConfig> = {
@@ -20,12 +19,12 @@ export const STEP_CONFIG: Record<OnboardingStepKey, StepConfig> = {
   // Not "check" — that glyph is reserved for the row's own "done" indicator
   // (OnboardingChecklistRows), and re-using it here made a current, not-yet-
   // done "mark complete" row indistinguishable from an actually done one.
-  mark_complete: { icon: "trophy", href: "/app" },
-  rate: { icon: "star", href: "/app" },
+  mark_complete: { icon: "trophy", href: null },
+  rate: { icon: "star", href: null },
   complete_profile: { icon: "user", href: "/app/profile" },
   import: { icon: "download", href: "/app/settings/import" },
   create_list: { icon: "list", href: "/app/profile" },
-  comment: { icon: "message", href: "/app" },
+  comment: { icon: "message", href: null },
 };
 
 const STEP_LABEL: Record<OnboardingStepKey, () => string> = {

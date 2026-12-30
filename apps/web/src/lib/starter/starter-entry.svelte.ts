@@ -29,6 +29,13 @@ export function useStarterEntry() {
     get settled() {
       return domains.length === 0 || tracked !== null || !!counts.error;
     },
+    /** The one with the most works, null while the library is empty. */
+    get fullestDomain() {
+      const [fullest] = domains
+        .filter((d) => counts.data?.[d])
+        .sort((a, b) => counts.data![b] - counts.data![a]);
+      return fullest ?? null;
+    },
     /** The one the deck opens on. */
     get domain() {
       return domains.at(0);

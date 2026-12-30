@@ -2,6 +2,7 @@ import type { OnboardingChecklistDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { ONBOARDING_STEP_KEYS } from "@loomkeep/shared/contracts";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -16,24 +17,31 @@ const step = (key: string, done = false, skipped = false) => ({
   skipped,
 });
 
-function stub({ tracked = 3, steps = true } = {}) {
+function stub({
+  tracked = 3,
+  games = 0,
+  steps = true,
+  only,
+}: { tracked?: number; games?: number; steps?: boolean; only?: string } = {}) {
   const skipped: string[] = [];
   server.use(
     http.get(apiUrl("/library/domain-counts"), () =>
-      HttpResponse.json({ MEDIA: tracked, GAMES: 0, BOOKS: 0, MUSIC: 0 }),
+      HttpResponse.json({ MEDIA: tracked, GAMES: games, BOOKS: 0, MUSIC: 0 }),
     ),
     http.get(apiUrl("/starter/:domain"), () =>
       HttpResponse.json({ cards: [], lotsFinished: 0 }),
     ),
     http.get(apiUrl("/gamification/onboarding"), () =>
       HttpResponse.json({
-        steps: steps
-          ? [
-              step("add_title", true),
-              step("complete_profile", false, skipped.length > 0),
-              step("create_list"),
-            ]
-          : [],
+        steps: only
+          ? [step(only)]
+          : steps
+            ? [
+                step("add_title", true),
+                step("complete_profile", false, skipped.length > 0),
+                step("create_list"),
+              ]
+            : [],
         allDone: !steps,
       } as OnboardingChecklistDto),
     ),
@@ -85,6 +93,31 @@ describe("FirstSteps", () => {
     expect(
       await screen.findByText(m.gamification_onboarding_step_create_list()),
     ).toBeTruthy();
+  });
+
+  // Home is where the steps show: a link to it did nothing.
+  it.each(ONBOARDING_STEP_KEYS)(
+    "%s leads away from the home page",
+    async (key) => {
+      stub({ tracked: 40, only: key });
+      renderWithQuery(FirstSteps, {});
+
+      expect((await start()).getAttribute("href")).toMatch(/^\/app\/.+/);
+    },
+  );
+
+  it("opens the fullest library to rate a work, or search without any", async () => {
+    stub({ tracked: 3, games: 30, only: "rate" });
+    const { unmount } = renderWithQuery(FirstSteps, {});
+    expect((await start()).getAttribute("href")).toBe("/app/games");
+    unmount();
+
+    stub({ tracked: 0, only: "rate" });
+    renderWithQuery(FirstSteps, {});
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.common_later() }),
+    );
+    expect((await start()).getAttribute("href")).toBe("/app/search");
   });
 
   it("keeps the deck without the checklist, and leaves when both are done", async () => {
