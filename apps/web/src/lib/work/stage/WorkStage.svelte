@@ -163,14 +163,16 @@
     <div
       class="flex flex-1 flex-col {backdropUrl
         ? 'mt-22 md:mt-6'
-        : 'mt-6 md:mt-9'} justify-end gap-6 md:flex-row md:items-end md:justify-start md:gap-9">
+        : 'mt-6 md:mt-9'} justify-end gap-6 md:flex-row md:flex-wrap md:content-end md:items-end md:justify-start md:gap-9">
       {#if art}
         {@render art()}
       {:else if coverUrl && !besideTitle}
         {@render poster(coverUrl)}
       {/if}
 
-      <div class="min-w-0 md:flex-1">
+      <!-- Under the picture where less than its basis is left beside it: a list's
+           covers on a tablet, any poster next to a pinned sidebar. -->
+      <div class="min-w-0 md:flex-1 md:basis-72">
         <div class="flex items-end gap-4">
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">

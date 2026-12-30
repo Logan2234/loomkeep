@@ -71,7 +71,11 @@
     class="btn btn-primary shrink-0"
     onclick={() => (creating = true)}>
     <Icon name="plus" class="h-4.5 w-4.5" />
-    {m.lists_create_button()}
+    <!-- Beside the page's title, the smallest phones only have room for the
+         plus. -->
+    <span class={lists.length > 0 ? "max-[359px]:sr-only" : ""}>
+      {m.lists_create_button()}
+    </span>
   </button>
 {/snippet}
 
@@ -120,7 +124,7 @@
           bind:visibilities={visibilityFilter} />
       </span>
     </div>
-    <div class="grid gap-x-9 gap-y-11 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="lists-grid grid gap-x-9 gap-y-11">
       {#each filtered as list (list.id)}
         <div
           class="min-w-0"
@@ -143,3 +147,14 @@
     onClose={() => (creating = false)}
     onSaved={handleCreated} />
 {/if}
+
+<style>
+  /* As many as fit without a fan of covers running into the next one: three at
+     most, one beside a tablet's pinned sidebar. */
+  .lists-grid {
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, max(17rem, calc((100% - 72px) / 3 - 0.5px))), 1fr)
+    );
+  }
+</style>

@@ -51,8 +51,8 @@
 </script>
 
 <div
-  class="grid gap-9 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-18">
-  <div>
+  class="grid grid-cols-[minmax(0,1fr)] gap-9 md:grid-cols-[minmax(0,1fr)_auto] md:items-end md:gap-18 md:max-lg:flex md:max-lg:flex-wrap md:max-lg:gap-y-9">
+  <div class="md:max-lg:grow md:max-lg:basis-60">
     <p class="flex items-baseline gap-3">
       <span
         class="font-display text-6xl leading-none font-extrabold md:text-7xl">
@@ -125,7 +125,8 @@
     <h2 class="font-display mb-3.5 text-xl font-bold">
       {m.gamification_closest_title()}
     </h2>
-    <div class="grid gap-x-8 gap-y-2 md:grid-cols-3">
+    <div
+      class="grid gap-x-8 gap-y-2 md:max-lg:grid-cols-[repeat(auto-fit,minmax(11.5rem,1fr))] lg:grid-cols-3">
       {#each closest as group (group.id)}
         {@const next = group.next!}
         {@const progress = next.progress!}

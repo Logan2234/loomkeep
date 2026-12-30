@@ -43,7 +43,7 @@
 </script>
 
 <div
-  class="group relative isolate grid grid-cols-[4rem_minmax(0,1fr)_auto] items-start gap-3.5 py-4 md:grid-cols-[5.75rem_minmax(0,1fr)_auto] md:gap-6 md:py-5 {off
+  class="group relative isolate grid grid-cols-[4rem_minmax(0,1fr)_auto] items-start gap-3.5 py-4 max-[359px]:grid-cols-[3.5rem_minmax(0,1fr)_auto] max-[359px]:gap-2.5 md:grid-cols-[5.75rem_minmax(0,1fr)_auto] md:gap-6 md:py-5 {off
     ? 'opacity-70'
     : ''}">
   <div class="relative">
