@@ -3,7 +3,7 @@ import { Domain } from "@loomkeep/shared/enums";
 import { isReleaseUpcoming } from "@loomkeep/shared/rules";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Cron, CronExpression } from "@nestjs/schedule";
+import { Cron } from "@nestjs/schedule";
 import type { GameItem } from "@prisma/client";
 import { chunk } from "../common/array.util";
 import {
@@ -57,13 +57,13 @@ export class GameItemService {
   ) {}
 
   /**
-   * Every 6h, like the media refresh: re-sync tracked (non-dropped) games
+   * Every 6h, half an hour after the media refresh: re-sync tracked (non-dropped) games
    * whose cache is stale. The Twitch developer agreement IGDB runs under asks
    * for stored data to be kept up to date, and the times to beat drift as
    * players submit theirs — before this, a game was only ever refreshed when
    * someone re-added it.
    */
-  @Cron(CronExpression.EVERY_6_HOURS, { name: JOB_KEYS.GAMES_REFRESH_STALE })
+  @Cron("30 */6 * * *", { name: JOB_KEYS.GAMES_REFRESH_STALE })
   async refreshStale(): Promise<number | JobSkipped> {
     // A domain the instance no longer offers may have lost its catalogue key.
     if (!isDomainOffered(this.config, Domain.GAMES)) return 0;

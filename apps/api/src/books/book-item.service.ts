@@ -2,7 +2,7 @@ import type { BookSource } from "@loomkeep/shared/enums";
 import { Domain } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Cron, CronExpression } from "@nestjs/schedule";
+import { Cron } from "@nestjs/schedule";
 import type { BookItem } from "@prisma/client";
 import {
   assertSomeRefreshed,
@@ -55,7 +55,7 @@ export class BookItemService {
    * cache is older than a week. Dropped books included — the Goodreads export
    * still lists them, on a "did-not-finish" shelf.
    */
-  @Cron(CronExpression.EVERY_6_HOURS, { name: JOB_KEYS.BOOKS_REFRESH_STALE })
+  @Cron("0 1-23/6 * * *", { name: JOB_KEYS.BOOKS_REFRESH_STALE })
   async refreshStale(): Promise<number | JobSkipped> {
     // A domain the instance no longer offers may have lost its catalogue key.
     if (!isDomainOffered(this.config, Domain.BOOKS)) return 0;

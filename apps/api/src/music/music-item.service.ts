@@ -3,7 +3,7 @@ import { CreatorSource } from "@loomkeep/shared/contracts";
 import { Domain, MusicSource } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Cron, CronExpression } from "@nestjs/schedule";
+import { Cron } from "@nestjs/schedule";
 import type { MusicItem } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import {
@@ -97,10 +97,10 @@ export class MusicItemService {
   ) {}
 
   /**
-   * Every 6h, like the other domains' refreshes: re-sync tracked albums whose
+   * Every 6h: re-sync tracked albums whose
    * cache is older than a week.
    */
-  @Cron(CronExpression.EVERY_6_HOURS, { name: JOB_KEYS.MUSIC_REFRESH_STALE })
+  @Cron("30 1-23/6 * * *", { name: JOB_KEYS.MUSIC_REFRESH_STALE })
   async refreshStale(): Promise<number | JobSkipped> {
     if (!isDomainOffered(this.config, Domain.MUSIC)) return 0;
     const run = await this.jobRuns.record(

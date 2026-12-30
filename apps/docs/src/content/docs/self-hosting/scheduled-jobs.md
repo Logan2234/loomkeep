@@ -7,28 +7,28 @@ The API runs these jobs by itself: nothing to schedule on the server. Times
 are the server's, UTC in the default images. **Admin › Jobs & tasks** shows
 each job's recent runs and runs one by hand.
 
-| Job                      | When          | What it does                                                                                                                                             |
-| ------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| New episodes             | Every hour    | Finds the episodes newly out for the shows people follow.                                                                                                |
-| Notification digests     | Every hour    | Sends each person's digest at their local time: 6 p.m. for the daily one, Monday 9 a.m. for the weekly one.                                              |
-| Paused works reminder    | Every hour    | On the first Monday of the month, 9 a.m. local time, reminds those who turned it on of the works they set aside.                                         |
-| Films and series refresh | Every 6 hours | Refreshes tracked titles not synced for a day (a week for an ended series), so new episodes are known before the hourly check.                           |
-| Games refresh            | Every 6 hours | The same for games, up to 500 a run.                                                                                                                     |
-| Books refresh            | Every 6 hours | Books not synced for a week, up to 100 a run: Open Library is volunteer-run.                                                                             |
-| Music refresh            | Every 6 hours | Albums not synced for a week, up to 100 a run, one at a time: MusicBrainz takes one request a second.                                                    |
-| Podcast refresh          | Every 6 hours | Podcasts not synced for a day, up to 200 a run, one at a time.                                                                                           |
-| Backup                   | 3 a.m.        | Dumps and encrypts the database, keeping the last seven: see [Backups](/self-hosting/upgrades-and-backups/#backups).                                     |
-| XP reconciliation        | 4 a.m.        | Takes back experience points whose cause is gone (an episode unticked, a review deleted), then recounts totals.                                          |
-| Inactive accounts        | 5 a.m.        | Warns accounts unused for 2 years by email, and deletes them after 3. Any sign-in cancels the warning.                                                   |
-| Scheduled deletions      | 5:15 a.m.     | Reminds accounts whose deletion is 2 days away, then deletes those whose 14 days are over.                                                               |
-| Update check             | 5:30 a.m.     | Looks up the latest version, shown in Admin › Services, and sends the [telemetry](/self-hosting/telemetry/). Turned off by `UPDATE_CHECK_ENABLED=false`. |
-| Achievements sweep       | 5:45 a.m.     | Awards any achievement missed along the way, imports included: accounts active in the last two days, all on Sundays.                                     |
-| API keys                 | 6 a.m.        | Warns a week before a key expires, and deletes keys unused for a year.                                                                                   |
-| Reports digest           | 7 a.m.        | Emails administrators the pending moderation reports, if there are any.                                                                                  |
-| Security log clean-up    | 6 a.m.        | Deletes security log entries older than a year, and sign-in codes and links that expired unused.                                                         |
-| Invitations clean-up     | 6:30 a.m.     | Deletes invitations left unused for 30 days after they expired or were revoked.                                                                          |
-| Notifications clean-up   | 7 a.m.        | Deletes notifications read over 90 days ago, and new-release records once 30 days old.                                                                   |
-| Activity clean-up        | 7:15 a.m.     | Deletes the "episode watched" events of the activity feeds once 2 years old; the watches stay in the library.                                            |
+| Job                      | When                           | What it does                                                                                                                                             |
+| ------------------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New episodes             | Every hour                     | Finds the episodes newly out for the shows people follow.                                                                                                |
+| Notification digests     | Every hour                     | Sends each person's digest at their local time: 6 p.m. for the daily one, Monday 9 a.m. for the weekly one.                                              |
+| Paused works reminder    | Every hour                     | On the first Monday of the month, 9 a.m. local time, reminds those who turned it on of the works they set aside.                                         |
+| Films and series refresh | Every 6 hours, from 12 a.m.    | Refreshes tracked titles not synced for a day (a week for an ended series), so new episodes are known before the hourly check.                           |
+| Games refresh            | Every 6 hours, from 12:30 a.m. | The same for games, up to 500 a run.                                                                                                                     |
+| Books refresh            | Every 6 hours, from 1 a.m.     | Books not synced for a week, up to 100 a run: Open Library is volunteer-run.                                                                             |
+| Music refresh            | Every 6 hours, from 1:30 a.m.  | Albums not synced for a week, up to 100 a run, one at a time: MusicBrainz takes one request a second.                                                    |
+| Podcast refresh          | Every 6 hours, from 2 a.m.     | Podcasts not synced for a day, up to 200 a run, one at a time.                                                                                           |
+| Backup                   | 3 a.m.                         | Dumps and encrypts the database, keeping the last seven: see [Backups](/self-hosting/upgrades-and-backups/#backups).                                     |
+| XP reconciliation        | 4 a.m.                         | Takes back experience points whose cause is gone (an episode unticked, a review deleted), then recounts totals.                                          |
+| Inactive accounts        | 5 a.m.                         | Warns accounts unused for 2 years by email, and deletes them after 3. Any sign-in cancels the warning.                                                   |
+| Scheduled deletions      | 5:15 a.m.                      | Reminds accounts whose deletion is 2 days away, then deletes those whose 14 days are over.                                                               |
+| Update check             | 5:30 a.m.                      | Looks up the latest version, shown in Admin › Services, and sends the [telemetry](/self-hosting/telemetry/). Turned off by `UPDATE_CHECK_ENABLED=false`. |
+| Achievements sweep       | 5:45 a.m.                      | Awards any achievement missed along the way, imports included: accounts active in the last two days, all on Sundays.                                     |
+| API keys                 | 6 a.m.                         | Warns a week before a key expires, and deletes keys unused for a year.                                                                                   |
+| Reports digest           | 7 a.m.                         | Emails administrators the pending moderation reports, if there are any.                                                                                  |
+| Security log clean-up    | 6 a.m.                         | Deletes security log entries older than a year, and sign-in codes and links that expired unused.                                                         |
+| Invitations clean-up     | 6:30 a.m.                      | Deletes invitations left unused for 30 days after they expired or were revoked.                                                                          |
+| Notifications clean-up   | 7 a.m.                         | Deletes notifications read over 90 days ago, and new-release records once 30 days old.                                                                   |
+| Activity clean-up        | 7:15 a.m.                      | Deletes the "episode watched" events of the activity feeds once 2 years old; the watches stay in the library.                                            |
 
 To be alerted when a job fails, see
 [Monitoring](/self-hosting/optional-services/monitoring/#scheduled-jobs).
