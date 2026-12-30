@@ -75,6 +75,8 @@ started is not reconstructed.
   beside an open sidebar, and adding a work to a list no longer opens off screen.
 - On a phone, the leaderboard's periods, achievements, and a list's filters and
   buttons no longer get cut off.
+- The window that creates or edits a list no longer has « Cancel »: closing it does
+  the same.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 
