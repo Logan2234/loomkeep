@@ -142,7 +142,7 @@
         {/if}
       </span>
       <span
-        class="truncate text-xs font-semibold transition-colors {on
+        class="truncate text-xs font-semibold transition-colors max-[359px]:-mx-1 {on
           ? ' text-fg'
           : 'text-dim group-hover:text-fg'}">
         {viewModeLabel(value, wide.current)}

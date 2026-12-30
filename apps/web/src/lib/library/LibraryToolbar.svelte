@@ -138,13 +138,13 @@
     {#snippet trigger({ open, toggle, onkeydown })}
       <button
         type="button"
-        class="text-dim hover:text-fg flex min-h-8 items-center gap-1 text-sm transition-colors"
+        class="text-dim hover:text-fg flex min-h-8 items-center gap-1 text-left text-sm transition-colors"
         aria-haspopup="menu"
         aria-expanded={open}
         {onkeydown}
         onclick={toggle}>
-        {m.library_sorted_by({ sort: sortLabel.toLowerCase() })}
-        {reversed ? "↑" : "↓"}
+        <!-- A non-breaking space: the arrow never wraps alone. -->
+        {`${m.library_sorted_by({ sort: sortLabel.toLowerCase() })}\u00a0${reversed ? "↑" : "↓"}`}
       </button>
     {/snippet}
     {#snippet children({ close })}

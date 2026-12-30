@@ -41,7 +41,7 @@
   {:else if events.length > 0}
     <!-- Two columns are parted by a rule, and by enough room to read apart. -->
     <ul
-      class="no-scrollbar relative -mx-3 grid h-full auto-rows-max content-start gap-y-1 overflow-y-auto px-3 {columns ===
+      class="no-scrollbar relative -mx-3 grid h-full auto-rows-max content-start gap-y-1 overflow-y-auto px-3 max-lg:[mask-image:linear-gradient(#000_calc(100%-2.5rem),transparent)] max-lg:pb-10 {columns ===
       2
         ? 'gap-x-16'
         : ''}"
