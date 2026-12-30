@@ -63,6 +63,12 @@ started is not reconstructed.
 
 ### Fixed
 
+- Closing the app on a phone right after opening it, or losing the network at that
+  moment, no longer signs you out the next time.
+- Push notifications come back on by themselves when you sign in again on a device
+  that had them, instead of staying off after a session ended.
+- « First steps »: « Get started » now opens your library for finishing, rating or
+  commenting on a work, where it did nothing.
 - Emails can be unsubscribed from in one click again on an instance hosted with
   `docker-compose.prod.yml`, whose API was given a `localhost` address.
 - The server no longer stops answering at 06:00 UTC when every catalogue is

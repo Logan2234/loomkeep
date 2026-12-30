@@ -27,6 +27,7 @@
     startAppShell,
     syncSystemBars,
   } from "#lib/native/app-shell.js";
+  import { restorePushHere } from "#lib/notifications/push.js";
   import {
     isHomeScreenWidgetsAvailable,
     syncHomeScreenWidgets,
@@ -91,6 +92,11 @@
     // The choice too: picking "system" can leave the mode as it was.
     void theme.choice;
     if (isNativeApp()) void syncSystemBars(theme.mode);
+  });
+
+  const userId = $derived(auth.user?.id);
+  $effect(() => {
+    if (userId) void restorePushHere(userId).catch(() => undefined);
   });
 
   $effect(() => {

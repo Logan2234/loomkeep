@@ -3,14 +3,18 @@ import {
   subscribePush,
   unsubscribePush,
 } from "../api/client";
+import { auth } from "../auth/auth.svelte";
+import { STORAGE_KEYS } from "../constants/storage-keys";
 import { isNativeApp } from "../native/app-shell";
 import {
   disableNativePush,
   enableNativePush,
   forgetNativePushHere,
+  isNativePushAllowed,
   isNativePushAvailable,
   isNativePushEnabledHere,
 } from "../native/push";
+import { readStorage, removeStorage, writeStorage } from "../ui/local-storage";
 
 /**
  * Web Push needs a service worker and the Push API, which the Android app's
@@ -43,6 +47,12 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
  * unsupported, denied, or the server has that kind of push disabled.
  */
 export async function enablePush(): Promise<boolean> {
+  const enabled = await subscribeHere();
+  if (enabled && auth.user) writeStorage(STORAGE_KEYS.pushOwner, auth.user.id);
+  return enabled;
+}
+
+async function subscribeHere(): Promise<boolean> {
   if (!isPushSupported()) return false;
 
   if (isNativeApp()) {
@@ -84,6 +94,32 @@ export async function isPushEnabledHere(): Promise<boolean> {
 }
 
 /**
+ * Once `userId` is signed in: turns push back on where they had it, after a
+ * session that died (see forgetPushHere) or a subscription the browser
+ * dropped. Never for another account, and never by asking for permission.
+ */
+export async function restorePushHere(userId: string): Promise<void> {
+  if (!isPushSupported()) return;
+  const owner = readStorage(STORAGE_KEYS.pushOwner);
+
+  if (owner && owner !== userId) {
+    removeStorage(STORAGE_KEYS.pushOwner);
+    return;
+  }
+
+  if (await isPushEnabledHere()) {
+    // Push turned on before the owner was kept.
+    if (!owner) writeStorage(STORAGE_KEYS.pushOwner, userId);
+    return;
+  }
+
+  const allowed = isNativeApp()
+    ? await isNativePushAllowed()
+    : Notification.permission === "granted";
+  if (owner && allowed) await enablePush();
+}
+
+/**
  * Unsubscribes this device without telling the API, once the session is
  * gone: its row is dropped the first time a push to the ended endpoint fails.
  */
@@ -98,6 +134,7 @@ export async function forgetPushHere(): Promise<void> {
 /** Unsubscribes this device locally and on the API. */
 export async function disablePush(): Promise<void> {
   if (!isPushSupported()) return;
+  removeStorage(STORAGE_KEYS.pushOwner);
   if (isNativeApp()) return disableNativePush();
   // No subscription exists without the permission, and `ready` can wait
   // for ever on a browser whose service worker never registered.

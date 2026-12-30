@@ -2,6 +2,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getStarterDeck } from "#lib/api/starter.js";
+  import { DOMAINS } from "#lib/constants/domains.js";
   import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
   import { m } from "#lib/paraglide/messages.js";
   import { useStarterEntry } from "#lib/starter/starter-entry.svelte.js";
@@ -25,6 +26,9 @@
   const dealing = $derived(starter.offered && !postponed);
   const step = $derived(checklist.steps.find((s) => s.state === "current"));
   const total = $derived(checklist.steps.length);
+  const libraryHref = $derived(
+    starter.fullestDomain ? DOMAINS[starter.fullestDomain].href : "/app/search",
+  );
 
   // The lot the page will open on: its covers are the user's own domain's,
   // and the page has nothing left to wait for.
@@ -124,7 +128,7 @@
           <Icon name={STEP_CONFIG[step.key].icon} class="h-5.5 w-5.5" />
         </span>
         {@render featured(
-          STEP_CONFIG[step.key].href,
+          STEP_CONFIG[step.key].href ?? libraryHref,
           stepLabel(step.key),
           stepDescription(step.key),
           {
@@ -170,7 +174,9 @@
             <li>
               <svelte:element
                 this={reachable ? "a" : "div"}
-                href={reachable ? STEP_CONFIG[key].href : undefined}
+                href={reachable
+                  ? (STEP_CONFIG[key].href ?? libraryHref)
+                  : undefined}
                 title={state === "locked"
                   ? m.gamification_onboarding_locked()
                   : undefined}

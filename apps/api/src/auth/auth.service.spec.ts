@@ -1194,6 +1194,65 @@ describe("AuthService.refresh", () => {
     expect(prisma.refreshToken.deleteMany).not.toHaveBeenCalled();
   });
 
+  describe("given the token before the current one", () => {
+    const withPredecessor = (rotatedMsAgo: number) => {
+      const made = makeService();
+      (made.prisma.refreshToken.findUnique as Mock).mockImplementation(
+        ({ where }: { where: { previousTokenHash?: string } }) =>
+          Promise.resolve(
+            where.previousTokenHash === hashToken("kept-token")
+              ? {
+                  id: "rt-1",
+                  tokenHash: hashToken("lost-token"),
+                  lastUsedAt: new Date(Date.now() - rotatedMsAgo),
+                  expiresAt: new Date(Date.now() + 60_000),
+                  user: makeUser(),
+                }
+              : null,
+          ),
+      );
+      return made;
+    };
+
+    // The phone closed the app before saving the cookie it was sent.
+    it("rotates again, consuming the token that never arrived", async () => {
+      const { service, prisma } = withPredecessor(60_000);
+
+      const tokens = await service.refresh("kept-token");
+
+      expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+        where: { id: "rt-1", tokenHash: hashToken("lost-token") },
+        data: expect.objectContaining({
+          tokenHash: hashToken(tokens.refreshToken!),
+          previousTokenHash: hashToken("kept-token"),
+        }),
+      });
+      expect(prisma.consumedRefreshToken.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ tokenHash: hashToken("lost-token") }),
+      });
+      expect(prisma.refreshToken.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it("leaves the refresh cookie another tab received a moment ago", async () => {
+      const { service, prisma } = withPredecessor(2_000);
+
+      const tokens = await service.refresh("kept-token");
+
+      expect(tokens).toEqual({ accessToken: expect.any(String) });
+      expect(prisma.refreshToken.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("signs the session out", async () => {
+      const { service, prisma } = withPredecessor(60_000);
+
+      await service.logout("kept-token");
+
+      expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({
+        where: { id: "rt-1" },
+      });
+    });
+  });
+
   it("keeps the session when a concurrent rotation wins the compare-and-swap", async () => {
     const { service, prisma } = makeService();
     (prisma.refreshToken.findUnique as Mock).mockResolvedValue({
@@ -1204,9 +1263,9 @@ describe("AuthService.refresh", () => {
     });
     (prisma.refreshToken.updateMany as Mock).mockResolvedValue({ count: 0 });
 
-    await expect(service.refresh("old-token")).rejects.toMatchObject({
-      code: ErrorCode.AuthRefreshSuperseded,
-    });
+    const tokens = await service.refresh("old-token");
+    expect(tokens.accessToken).toBeTruthy();
+    expect(tokens.refreshToken).toBeUndefined();
     expect(prisma.refreshToken.deleteMany).not.toHaveBeenCalled();
   });
 
@@ -1290,7 +1349,7 @@ describe("AuthService.refresh", () => {
       expect.objectContaining({
         where: { id: "rt-1", tokenHash: hashToken("old-token") },
         data: expect.objectContaining({
-          tokenHash: hashToken(tokens.refreshToken),
+          tokenHash: hashToken(tokens.refreshToken!),
         }),
       }),
     );
@@ -1473,10 +1532,19 @@ describe("AuthService.logout", () => {
   it("deletes the refresh token matching the presented value's hash", async () => {
     const { service, prisma } = makeService();
 
+    (prisma.refreshToken.findUnique as Mock).mockResolvedValue({
+      id: "session-a",
+    });
+
     await service.logout("some-refresh-token");
 
+    expect(prisma.refreshToken.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tokenHash: hashToken("some-refresh-token") },
+      }),
+    );
     expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({
-      where: { tokenHash: hashToken("some-refresh-token") },
+      where: { id: "session-a" },
     });
   });
 
