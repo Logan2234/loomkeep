@@ -59,7 +59,7 @@
     { label: COMMON_LIBRARY_SORTS.rating, value: "rating" },
     { label: m.podcast_latest_episode(), value: "latest" },
     { label: COMMON_LIBRARY_SORTS.started, value: "started" },
-    { label: m.music_sort_listened(), value: "finished" },
+    { label: COMMON_LIBRARY_SORTS.finished, value: "finished" },
     { label: COMMON_LIBRARY_SORTS.status, value: "status" },
   ] satisfies SelectOption<PodcastSortKey>[];
 
@@ -150,7 +150,7 @@
     ),
     dateColumn(
       "listened",
-      m.library_col_listened(),
+      m.library_col_finished(),
       "finished",
       (e) => e.finishedAt,
       true,

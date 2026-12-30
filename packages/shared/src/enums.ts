@@ -441,7 +441,7 @@ export type PodcastSource = (typeof PodcastSource)[keyof typeof PodcastSource];
 /**
  * Status of a podcast in a user's library, the same four steps as
  * MusicStatus: LISTENING is a show being followed, LISTENED one that is over
- * and heard. TO_LISTEN doubles as the wishlist.
+ * and heard. TO_LISTEN is the wishlist: none of its episodes counts as late.
  */
 export const PodcastStatus = {
   TO_LISTEN: "TO_LISTEN",

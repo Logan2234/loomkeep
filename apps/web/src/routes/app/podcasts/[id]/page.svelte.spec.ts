@@ -5,7 +5,7 @@ import type {
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen } from "@testing-library/svelte";
+import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
@@ -105,21 +105,32 @@ describe("podcast page", () => {
     ).toHaveProperty("href", "https://radiolab.org/");
 
     await userEvent.click(
-      screen.getAllByRole("button", { name: m.podcast_start_listening() })[0],
+      screen.getAllByRole("button", { name: m.common_follow() })[0],
     );
     expect(patches).toEqual([{ status: "LISTENING" }]);
   });
 
-  it("offers to add a podcast not in the library", async () => {
+  it.each([
+    ["follows it at once", m.common_follow, "LISTENING"],
+    ["keeps it for later", m.podcast_add_for_later, "TO_LISTEN"],
+  ])("offers a podcast not in the library: %s", async (_, label, status) => {
     renderPage({ ...DETAIL, commentTargetId: null, entry: null });
+    const added: unknown[] = [];
+    server.use(
+      http.put(apiUrl("/podcasts"), async ({ request }) => {
+        added.push(await request.json());
+        return HttpResponse.json(ENTRY);
+      }),
+    );
 
-    await screen.findAllByText("Curiosity on bended knee.");
-    expect(
-      screen.queryByRole("button", { name: m.podcast_start_listening() }),
-    ).toBeNull();
-    expect(
-      screen.getAllByRole("button", { name: m.library_add() }).length,
-    ).toBeGreaterThan(0);
+    await userEvent.click(
+      (await screen.findAllByRole("button", { name: label() })).at(-1)!,
+    );
+    await waitFor(() =>
+      expect(added).toEqual([
+        { source: "PODCAST_INDEX", sourceId: "guid-1", status },
+      ]),
+    );
   });
 });
 

@@ -79,10 +79,14 @@
     key: SOURCES[domain].key,
     fetch: SOURCES[domain].fetch,
   }));
-  const done = $derived(
-    breakdown?.byStatus.find((s) => s.bucket === "DONE")?.count ?? 0,
+  // Following a podcast is the point, finishing one the exception.
+  const followed = $derived(domain === Domain.PODCASTS);
+  const count = $derived(
+    breakdown?.byStatus.find(
+      (s) => s.bucket === (followed ? "IN_PROGRESS" : "DONE"),
+    )?.count ?? 0,
   );
-  const entries = $derived(PILE_ENTRIES[domain](done));
+  const entries = $derived(PILE_ENTRIES[domain](count));
 </script>
 
 <a
@@ -107,9 +111,15 @@
       {/if}
     </span>
     <span class="text-dim block text-sm">
-      {done === 1
-        ? m.stats_card_done_one({ entries })
-        : m.stats_card_done_many({ entries })}
+      {#if followed}
+        {count === 1
+          ? m.stats_card_followed_one({ entries })
+          : m.stats_card_followed_many({ entries })}
+      {:else}
+        {count === 1
+          ? m.stats_card_done_one({ entries })
+          : m.stats_card_done_many({ entries })}
+      {/if}
     </span>
   </span>
   <Icon

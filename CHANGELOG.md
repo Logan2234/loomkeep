@@ -46,6 +46,9 @@ started is not reconstructed.
 - The podcast library shows what waits: a count on each cover, the total and its
   length at the top, « Behind » and « Up to date » filters, and sorts by episodes
   waiting (now the default), time to listen and latest activity.
+- A podcast's statuses have their own names: « To discover », « Following »,
+  « Finished » and « Stopped », in the statistics too. Adding one follows it at
+  once, so that its new episodes count; « For later » keeps it to discover.
 
 ### Changed
 

@@ -25,8 +25,8 @@
   import StackedBar from "#lib/stats/StackedBar.svelte";
   import {
     STATUS_BUCKET_COLOR,
-    STATUS_BUCKET_LABEL,
     STATUS_BUCKET_ORDER,
+    statusBucketLabel,
     type StatsDomainChoice,
   } from "#lib/stats/stats-domain.js";
   import StatsPremiumBlock from "#lib/stats/StatsPremiumBlock.svelte";
@@ -174,7 +174,9 @@
           <Figure
             large
             value={formatNumber(overview.abandonRate, PERCENT_OPTIONS)}
-            label={m.stats_dropped()} />
+            label={selected === "PODCASTS"
+              ? m.stats_podcasts_dropped()
+              : m.stats_dropped()} />
           <Figure
             large
             value={overview.averageRating ?? "—"}
@@ -234,7 +236,7 @@
             <SideBlock title={m.stats_progression()}>
               <StackedBar
                 segments={STATUS_BUCKET_ORDER.map((bucket) => ({
-                  label: STATUS_BUCKET_LABEL[bucket],
+                  label: statusBucketLabel(selected, bucket),
                   color: STATUS_BUCKET_COLOR[bucket],
                   value:
                     breakdownOf(selected)?.byStatus.find(

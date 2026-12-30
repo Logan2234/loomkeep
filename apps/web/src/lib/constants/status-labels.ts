@@ -288,14 +288,54 @@ export const MUSIC_STATUS_SEG_ACTIVE: Record<MusicStatus, string> = {
   DROPPED: "text-danger shadow-[inset_0_0_0_1px_var(--color-danger)]",
 };
 
-/** A podcast goes through the same steps as an album, in the same words. */
-export const PODCAST_STATUS_LABELS: Record<PodcastStatus, string> =
-  MUSIC_STATUS_LABELS;
+/**
+ * The same steps as an album, not the same words: a podcast is followed for
+ * years, and "to listen to" already says how many episodes wait.
+ */
+export const PODCAST_STATUS_LABELS: Record<PodcastStatus, string> = {
+  get TO_LISTEN() {
+    return m.podcast_status_to_listen();
+  },
+  get LISTENING() {
+    return m.podcast_status_listening();
+  },
+  get LISTENED() {
+    return m.podcast_status_listened();
+  },
+  get DROPPED() {
+    return m.podcast_status_dropped();
+  },
+};
 export const PODCAST_STATUS_ORDER: PodcastStatus[] = MUSIC_STATUS_ORDER;
 export const PODCAST_STATUS_META: Record<
   PodcastStatus,
   { label: string; cls: string }
-> = MUSIC_STATUS_META;
+> = {
+  TO_LISTEN: {
+    get label() {
+      return PODCAST_STATUS_LABELS.TO_LISTEN;
+    },
+    cls: MUSIC_STATUS_META.TO_LISTEN.cls,
+  },
+  LISTENING: {
+    get label() {
+      return PODCAST_STATUS_LABELS.LISTENING;
+    },
+    cls: MUSIC_STATUS_META.LISTENING.cls,
+  },
+  LISTENED: {
+    get label() {
+      return PODCAST_STATUS_LABELS.LISTENED;
+    },
+    cls: MUSIC_STATUS_META.LISTENED.cls,
+  },
+  DROPPED: {
+    get label() {
+      return PODCAST_STATUS_LABELS.DROPPED;
+    },
+    cls: MUSIC_STATUS_META.DROPPED.cls,
+  },
+};
 export const PODCAST_STATUS_SEG_ACTIVE: Record<PodcastStatus, string> =
   MUSIC_STATUS_SEG_ACTIVE;
 
@@ -310,7 +350,7 @@ export const PODCAST_STATUS_DESC: Record<PodcastStatus, string> = {
     return m.podcast_status_listened_description();
   },
   get DROPPED() {
-    return m.library_status_dropped_description();
+    return m.podcast_status_dropped_description();
   },
 };
 

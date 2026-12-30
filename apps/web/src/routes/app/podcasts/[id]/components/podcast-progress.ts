@@ -37,7 +37,11 @@ export function podcastProgress(
 
   switch (entry?.status) {
     case "DROPPED":
-      return { title: m.work_dropped(), text: heardText, done: false };
+      return {
+        title: PODCAST_STATUS_META.DROPPED.label,
+        text: heardText,
+        done: false,
+      };
     case "LISTENED":
       return {
         title: PODCAST_STATUS_META.LISTENED.label,

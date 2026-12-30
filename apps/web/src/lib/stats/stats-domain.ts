@@ -1,9 +1,11 @@
 import { DOMAINS } from "#lib/constants/domains.js";
+import { PODCAST_STATUS_LABELS } from "#lib/constants/status-labels.js";
 import { m } from "#lib/paraglide/messages.js";
 import type {
   StatsDomain,
   StatsStatusBucket,
 } from "@loomkeep/shared/contracts";
+import type { PodcastStatus } from "@loomkeep/shared/enums";
 
 export const STATS_DOMAIN_LABEL: Record<StatsDomain, string> = {
   get MEDIA() {
@@ -45,6 +47,22 @@ export const STATUS_BUCKET_LABEL: Record<StatsStatusBucket, string> = {
     return m.library_status_dropped();
   },
 };
+/** A podcast's steps in its own words, as in its library. */
+const PODCAST_BUCKET_STATUS = {
+  PLANNED: "TO_LISTEN",
+  IN_PROGRESS: "LISTENING",
+  DONE: "LISTENED",
+  DROPPED: "DROPPED",
+} satisfies Record<StatsStatusBucket, PodcastStatus>;
+
+export const statusBucketLabel = (
+  domain: StatsDomain,
+  bucket: StatsStatusBucket,
+): string =>
+  domain === "PODCASTS"
+    ? PODCAST_STATUS_LABELS[PODCAST_BUCKET_STATUS[bucket]]
+    : STATUS_BUCKET_LABEL[bucket];
+
 export const STATUS_BUCKET_COLOR: Record<StatsStatusBucket, string> = {
   PLANNED: "var(--dim)",
   IN_PROGRESS: "var(--accent)",

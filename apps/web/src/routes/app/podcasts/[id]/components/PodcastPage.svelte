@@ -25,6 +25,7 @@
   import { createWorkFriends } from "#lib/social/work-friends-query.svelte.js";
   import ClampedText from "#lib/ui/ClampedText.svelte";
   import { joinMeta } from "#lib/ui/format.js";
+  import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { genreLabel } from "#lib/work/genre-label.js";
   import { releaseDigestOff } from "#lib/work/release-alerts.js";
@@ -64,7 +65,7 @@
     entry: PodcastEntryDto | null;
     saving: boolean;
     source: string;
-    onAdd: () => void;
+    onAdd: (status: "LISTENING" | "TO_LISTEN") => void;
     onPatch: (
       changes: Partial<
         Pick<
@@ -144,13 +145,17 @@
   // Following a show is the long run: finishing it stays in the status menu.
   const primary = $derived.by((): WorkAction => {
     if (!entry) {
-      return { label: m.library_add(), icon: "plus", onSelect: onAdd };
+      return {
+        label: m.common_follow(),
+        icon: "plus",
+        onSelect: () => onAdd("LISTENING"),
+      };
     }
     return entry.status === "LISTENING"
       ? bell
       : {
-          label: m.podcast_start_listening(),
-          icon: "play",
+          label: m.common_follow(),
+          icon: "plus",
           quiet: listened,
           onSelect: () => onPatch({ status: "LISTENING" }),
         };
@@ -244,6 +249,19 @@
       onToggleFavorite={() => onPatch({ favorite: !entry?.favorite })}
       {onShare}
       {menu}>
+      {#snippet secondary({ bar })}
+        {#if !entry && !bar}
+          <button
+            type="button"
+            class="btn btn-ghost h-12 gap-2 px-5 max-md:flex-1 max-md:px-3"
+            title={PODCAST_STATUS_DESC.TO_LISTEN}
+            disabled={saving}
+            onclick={() => onAdd("TO_LISTEN")}>
+            <Icon name="podcast" class="h-5 w-5 shrink-0 max-md:hidden" />
+            <span class="truncate">{m.podcast_add_for_later()}</span>
+          </button>
+        {/if}
+      {/snippet}
       {#snippet discussion()}
         {#if appConfig.socialEnabled && detail.commentTargetId}
           <CommentsPanel

@@ -19,6 +19,8 @@
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import PodcastPage from "./components/PodcastPage.svelte";
 
+  import type { PodcastStatus } from "@loomkeep/shared/enums";
+
   // Podcast Index is the only podcast source today; the route carries just the id.
   const SOURCE = "podcast_index";
 
@@ -32,6 +34,8 @@
   const detail = $derived(detailQuery.data);
   const error = $derived(detailQuery.error);
 
+  // Followed from the start, or only kept for later.
+  let addAs: PodcastStatus = "LISTENING";
   const tracking = createEntryTrackingMutations({
     detailKey: () => detailKey,
     detail: () => detail,
@@ -40,7 +44,7 @@
       upsertPodcastEntry({
         source: d.source,
         sourceId: d.sourceId,
-        status: "TO_LISTEN",
+        status: addAs,
       }),
     update: (entryId, changes: Parameters<typeof updatePodcastEntry>[1]) =>
       updatePodcastEntry(entryId, changes),
@@ -76,7 +80,10 @@
     {entry}
     {saving}
     source={SOURCE}
-    onAdd={() => addMut.mutate()}
+    onAdd={(status) => {
+      addAs = status;
+      addMut.mutate();
+    }}
     onPatch={(changes) => patchMut.mutate(changes)}
     onRemove={tracking.remove}
     onShare={() => (sharing = true)}
