@@ -4,6 +4,7 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import type { HomeWidgetType } from "@loomkeep/shared/contracts";
 import { HOME_GRID_COLUMNS } from "@loomkeep/shared/contracts";
+import { Domain } from "@loomkeep/shared/enums";
 import { compact } from "./grid";
 import { DEFAULT_QUICK_LINKS } from "./quick-links";
 import {
@@ -32,8 +33,9 @@ interface DefaultPage {
 
 const PAGE: DefaultPage = {
   mainColumns: 8,
-  // Without the activity of friends, the music fills the main column rather
-  // than leaving the sidebar far longer.
+  // Without the activity of friends, what to listen to fills the main column
+  // rather than leaving the sidebar far longer. With it, the activity goes on
+  // as far as a sidebar that holds both music and podcasts.
   rows: (gate) => [
     { h: 8, cells: [["toWatch", 1]] },
     {
@@ -44,8 +46,19 @@ const PAGE: DefaultPage = {
       ],
     },
     gate.socialEnabled
-      ? { h: 7, cells: [["activity", 1]] }
-      : { h: 5, cells: [["musicToListen", 1]] },
+      ? {
+          h: [Domain.MUSIC, Domain.PODCASTS].every(gate.isDomainEnabled)
+            ? 11
+            : 7,
+          cells: [["activity", 1]],
+        }
+      : {
+          h: 5,
+          cells: [
+            ["musicToListen", 1],
+            ["podcastsToListen", 1],
+          ],
+        },
   ],
   sidebar: [
     ["levelStreak", 3],
@@ -54,6 +67,7 @@ const PAGE: DefaultPage = {
     ["readingGoal", 3],
     ["tonightPick", 5],
     ["musicToListen", 4],
+    ["podcastsToListen", 4],
   ],
   footer: ["quickLinks", 3],
   config: {

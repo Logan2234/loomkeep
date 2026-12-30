@@ -282,7 +282,8 @@ than with an empty field.
   title; touching it opens the private notes' editor.
 - A horizontal divider can carry a title, for the blocks under it.
 - Default page: level, week and goal share the ground of the right column, then
-  tonight's pick and music; quick links, as tiles, across the bottom. The search
+  tonight's pick, music and podcasts; quick links, as tiles, across the bottom.
+  The two columns end together. The search
   ("Search" is one click away in the menu), "A year ago" and the version number
   are left out; the search block can still be added.
 - A link to a site wears an icon of the set or an emoji.
