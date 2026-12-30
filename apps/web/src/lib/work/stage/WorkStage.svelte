@@ -80,10 +80,11 @@
   });
 </script>
 
-{#snippet poster(src: string)}
+{#snippet poster(src: string | null)}
+  {@const enlarge = src ? onEnlargeCover : undefined}
   <svelte:element
-    this={onEnlargeCover ? "button" : "div"}
-    type={onEnlargeCover ? "button" : undefined}
+    this={enlarge ? "button" : "div"}
+    type={enlarge ? "button" : undefined}
     class="stage-poster group/poster {besideTitle
       ? 'w-22'
       : square
@@ -91,26 +92,26 @@
         : 'w-40 md:w-47.5'}"
     class:done
     class:centred={!besideTitle}
-    class:enlarges={!!onEnlargeCover}
-    aria-label={onEnlargeCover ? m.media_enlarge_poster() : undefined}
-    onclick={onEnlargeCover}
-    data-detail-poster={onEnlargeCover ? "" : undefined}
-    data-detail-portrait={onEnlargeCover ? undefined : ""}>
-    <img src={logo ? glowUrl : src} alt="" aria-hidden="true" class="halo" />
+    class:enlarges={!!enlarge}
+    aria-label={enlarge ? m.media_enlarge_poster() : undefined}
+    onclick={enlarge}
+    data-detail-poster={enlarge ? "" : undefined}
+    data-detail-portrait={enlarge ? undefined : ""}>
+    {#if src}
+      <img src={logo ? glowUrl : src} alt="" aria-hidden="true" class="halo" />
+    {/if}
     <span class="halo-done" aria-hidden="true"></span>
     <span
       class="relative block overflow-hidden rounded-xl {square
         ? 'aspect-square'
         : ''}">
-      {#if square}
+      {#if logo}
         <img
           {src}
           alt=""
-          class="aspect-square w-full {logo
-            ? 'bg-white object-contain p-[13%]'
-            : 'object-cover'}" />
+          class="aspect-square w-full bg-white object-contain p-[13%]" />
       {:else}
-        <Poster {src} {title} alt="" caption={false} />
+        <Poster {src} {title} alt="" caption={false} {square} />
       {/if}
       {#key gleams}
         {#if gleams > 0}<span class="gleam" aria-hidden="true"></span>{/if}
@@ -166,7 +167,7 @@
         : 'mt-6 md:mt-9'} justify-end gap-6 md:flex-row md:flex-wrap md:content-end md:items-end md:justify-start md:gap-9">
       {#if art}
         {@render art()}
-      {:else if coverUrl && !besideTitle}
+      {:else if (coverUrl || (square && !logo)) && !besideTitle}
         {@render poster(coverUrl)}
       {/if}
 

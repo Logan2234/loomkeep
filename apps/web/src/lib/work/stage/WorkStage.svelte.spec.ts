@@ -1,6 +1,6 @@
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { render, screen } from "@testing-library/svelte";
+import { fireEvent, render, screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { createRawSnippet } from "svelte";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
@@ -37,3 +37,31 @@ it.each([true, false])(
     expect(onEnlargeCover).toHaveBeenCalledOnce();
   },
 );
+
+it("keeps a square cover's place when there is none, or it can't load", async () => {
+  layout.compact = true;
+  const stage = (coverUrl: string | null) =>
+    render(WorkStage, {
+      title: "Radiolab",
+      backdropUrl: null,
+      coverUrl,
+      square: true,
+      backHref: "/app/podcasts",
+      backLabel: "Podcasts",
+      onEnlargeCover: vi.fn(),
+      pills: createRawSnippet(() => ({ render: () => "<span>Podcast</span>" })),
+    });
+  const place = (container: HTMLElement) =>
+    container.querySelector(".stage-poster [data-work-poster]");
+
+  const none = stage(null);
+  expect(place(none.container)).not.toBeNull();
+  expect(none.container.querySelector("img")).toBeNull();
+  // Nothing to enlarge.
+  expect(screen.queryByRole("button")).toBeNull();
+  none.unmount();
+
+  const broken = stage("/gone.jpg");
+  await fireEvent.error(place(broken.container)!.querySelector("img")!);
+  expect(place(broken.container)!.querySelector("img")).toBeNull();
+});

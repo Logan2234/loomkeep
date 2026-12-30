@@ -38,6 +38,31 @@ function setup(body: unknown) {
 }
 
 describe("PodcastIndexProvider", () => {
+  it("reads the HTML entities of a title, an author and a description", async () => {
+    const { provider } = setup({
+      feeds: [
+        { ...FEED, title: "L&#8217;&eacute;t&eacute;", author: "A&amp;B" },
+      ],
+    });
+    expect(await provider.search("été")).toMatchObject([
+      { title: "L’été", author: "A&B" },
+    ]);
+
+    const { provider: other } = setup({
+      items: [
+        {
+          id: 1,
+          title: "Q&amp;A",
+          description: "<p>&Agrave; suivre&hellip;</p>",
+          datePublished: 1_700_000_000,
+        },
+      ],
+    });
+    expect(await other.getEpisodes("guid")).toMatchObject([
+      { title: "Q&A", overview: "À suivre…" },
+    ]);
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();

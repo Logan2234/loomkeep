@@ -63,6 +63,9 @@ started is not reconstructed.
 
 ### Fixed
 
+- Podcasts: accents and quotes no longer show as codes in titles and
+  descriptions, a page without a cover shows a tile in its place, as an album's
+  does now, and a cover that can't be had no longer slows the others down.
 - Emails can be unsubscribed from in one click again on an instance hosted with
   `docker-compose.prod.yml`, whose API was given a `localhost` address.
 - The server no longer stops answering at 06:00 UTC when every catalogue is
