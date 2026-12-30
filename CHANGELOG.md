@@ -72,6 +72,9 @@ started is not reconstructed.
 
 ### Fixed
 
+- Rewatching a series no longer leaves it in progress with episodes still ticked:
+  a second rewatch starts from nothing, « Rewatch » right after a viewing is
+  kept, and a series marked seen again all at once counts straight away.
 - The server no longer stops answering at 06:00 UTC when every catalogue is
   offered: their refreshes now start half an hour apart.
 - Statistics: « When do you watch? » counts your own hours and days, no longer

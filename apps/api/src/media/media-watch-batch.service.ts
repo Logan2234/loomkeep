@@ -209,6 +209,18 @@ export class MediaWatchBatchService {
 
     restore.forEach((row) => assertWatchDateNotFuture(row.watchedAt, now));
 
+    // The series that taking these viewings away had left unfinished.
+    const forgotten = (
+      await this.prisma.mediaEntry.findMany({
+        where: {
+          userId,
+          finishedOnce: false,
+          mediaItemId: { in: episodes.map((e) => e.season.mediaItemId) },
+        },
+        select: { mediaItemId: true },
+      })
+    ).map((entry) => entry.mediaItemId);
+
     const [, created] = await this.prisma.$transaction([
       this.prisma.episodeWatch.deleteMany({
         where: { id: { in: toDelete.map((watch) => watch.id) } },
@@ -240,6 +252,12 @@ export class MediaWatchBatchService {
       episodes,
       toDelete.map((watch) => watch.episodeId),
     );
+
+    if (restore.length > 0) {
+      for (const mediaItemId of forgotten) {
+        await this.progress.recoverRewatches(userId, mediaItemId);
+      }
+    }
   }
 
   /** The episodes, once the caller is known to track every work they're from. */

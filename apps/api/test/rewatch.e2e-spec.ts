@@ -89,9 +89,11 @@ describe("Rewatch (e2e)", () => {
       "COMPLETED",
     );
 
-    await post(`/api/media/episodes/${e2}/watches`).send({}).expect(201);
+    const { body: watch } = await post(`/api/media/episodes/${e2}/watches`)
+      .send({})
+      .expect(201);
     const started = await patch(`/api/media/entries/${entryId}`)
-      .send({ rewatching: true })
+      .send({ rewatching: true, rewatchFromWatchId: watch.id })
       .expect(200);
 
     expect(started.body).toMatchObject({
@@ -125,9 +127,11 @@ describe("Rewatch (e2e)", () => {
   it("unticks the episodes during a rewatch, and marks a season seen again", async () => {
     const { entryId, episodeIds } = await seed("SERIES", 3);
     const [e1] = episodeIds;
-    await post(`/api/media/episodes/${e1}/watches`).send({}).expect(201);
+    const { body: watch } = await post(`/api/media/episodes/${e1}/watches`)
+      .send({})
+      .expect(201);
     await patch(`/api/media/entries/${entryId}`)
-      .send({ rewatching: true })
+      .send({ rewatching: true, rewatchFromWatchId: watch.id })
       .expect(200);
 
     const entry = await prisma.mediaEntry.findUniqueOrThrow({
@@ -195,11 +199,13 @@ describe("Rewatch (e2e)", () => {
 
   it("keeps accepting rewatching on a title already being rewatched", async () => {
     const { entryId, episodeIds } = await seed("SERIES", 2);
-    await post(`/api/media/episodes/${episodeIds[0]}/watches`)
+    const { body: watch } = await post(
+      `/api/media/episodes/${episodeIds[0]}/watches`,
+    )
       .send({})
       .expect(201);
     await patch(`/api/media/entries/${entryId}`)
-      .send({ rewatching: true })
+      .send({ rewatching: true, rewatchFromWatchId: watch.id })
       .expect(200);
 
     const again = await patch(`/api/media/entries/${entryId}`)
@@ -210,11 +216,13 @@ describe("Rewatch (e2e)", () => {
 
   it("stops a series' rewatch on demand", async () => {
     const { entryId, episodeIds } = await seed("SERIES", 2);
-    await post(`/api/media/episodes/${episodeIds[0]}/watches`)
+    const { body: watch } = await post(
+      `/api/media/episodes/${episodeIds[0]}/watches`,
+    )
       .send({})
       .expect(201);
     await patch(`/api/media/entries/${entryId}`)
-      .send({ rewatching: true })
+      .send({ rewatching: true, rewatchFromWatchId: watch.id })
       .expect(200);
 
     const stopped = await patch(`/api/media/entries/${entryId}`)
@@ -532,6 +540,118 @@ describe("Rewatch (e2e)", () => {
       expect(entry.timesSeen).toBe(2);
       expect(entry.replays[0].finishedAt).toBe(again.toISOString());
       expect(entry.firstFinishedAt).toBe(longAgo.toISOString());
+    });
+  });
+
+  // Playing with rewatches used to leave a series in progress with every
+  // episode ticked, for good.
+  describe("keeps the status and the ticks together", () => {
+    const entryOf = async (id: string) =>
+      (await get(`/api/media/entries/${id}`).expect(200)).body;
+    const startFrom = (entryId: string, rewatchFromWatchId?: string) =>
+      patch(`/api/media/entries/${entryId}`)
+        .send({ rewatching: true, rewatchFromWatchId })
+        .expect(200);
+    const batch = async (action: string, episodeIds: string[]) =>
+      (
+        await post("/api/media/episodes/watches/batch")
+          .send({ action, episodeIds })
+          .expect(200)
+      ).body;
+
+    it("starts a second rewatch from nothing, whatever ended the first", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 3);
+      await startFrom(entryId);
+      await batch("watch", episodeIds.slice(0, 1));
+      await batch("watch", episodeIds.slice(1));
+      expect((await entryOf(entryId)).status).toBe("COMPLETED");
+
+      expect((await startFrom(entryId)).body).toMatchObject({
+        status: "WATCHING",
+        rewatching: true,
+        progress: { watchedEpisodes: 0 },
+      });
+    });
+
+    it("logs an episode seen again seconds after, and starts from it", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 3);
+      await startFrom(entryId);
+      await batch("watch", episodeIds);
+
+      const again = await post(`/api/media/episodes/${episodeIds[0]}/watches`)
+        .send({ again: true })
+        .expect(201);
+      expect((await startFrom(entryId, again.body.id)).body).toMatchObject({
+        rewatching: true,
+        progress: { watchedEpisodes: 1 },
+      });
+      // Seen seconds ago, but before this rewatch: not the same tap twice.
+      await post(`/api/media/episodes/${episodeIds[1]}/watches`)
+        .send({})
+        .expect(201);
+      expect((await entryOf(entryId)).progress.watchedEpisodes).toBe(2);
+    });
+
+    it("counts a rewatch already whole when it is declared", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 3);
+      const { created } = await batch("rewatch", episodeIds);
+
+      expect((await startFrom(entryId, created[0].id)).body).toMatchObject({
+        status: "COMPLETED",
+        rewatching: false,
+        timesSeen: 2,
+      });
+      // Confirmed twice: still the same rewatch.
+      expect((await startFrom(entryId, created[0].id)).body).toMatchObject({
+        rewatching: false,
+        timesSeen: 2,
+      });
+    });
+
+    it("no longer counts a rewatch undone while another is under way", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      const { created } = await batch("rewatch", episodeIds);
+      await startFrom(entryId, created[0].id);
+      expect((await startFrom(entryId)).body.timesSeen).toBe(2);
+
+      await post("/api/media/episodes/watches/undo").send({
+        deleteWatchIds: created.map((watch: { id: string }) => watch.id),
+      });
+      expect(await entryOf(entryId)).toMatchObject({
+        rewatching: true,
+        timesSeen: 1,
+        progress: { watchedEpisodes: 0 },
+      });
+    });
+
+    it("only takes back a viewing of the rewatch under way", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      await startFrom(entryId);
+      await request(http)
+        .delete(`/api/media/episodes/${episodeIds[0]}/watches`)
+        .set("Cookie", cookie)
+        .expect(404);
+    });
+
+    it("forgets the times seen with an episode's every viewing, and finds them back on undo", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      await startFrom(entryId);
+      await batch("watch", episodeIds);
+      expect((await entryOf(entryId)).timesSeen).toBe(2);
+
+      const { removed } = await batch("unwatch", episodeIds.slice(0, 1));
+      expect(await entryOf(entryId)).toMatchObject({
+        status: "WATCHING",
+        rewatching: false,
+        timesSeen: 0,
+      });
+
+      await post("/api/media/episodes/watches/undo").send({ restore: removed });
+      expect(await entryOf(entryId)).toMatchObject({
+        status: "COMPLETED",
+        rewatching: false,
+        timesSeen: 2,
+      });
     });
   });
 });

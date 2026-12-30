@@ -34,6 +34,10 @@ describe("nextInRewatch", () => {
 
 describe("finishedRewatches", () => {
   const day = (n: number) => new Date(Date.UTC(2026, 0, n));
+  const from = (startedAt: Date | null, finishedAt = startedAt) => ({
+    startedAt,
+    finishedAt,
+  });
 
   it("counts a rewatch per time every episode was seen again, ended by the last one", () => {
     expect(
@@ -41,7 +45,7 @@ describe("finishedRewatches", () => {
         [day(1), day(10), day(20)],
         [day(12), day(2), day(21)],
       ]),
-    ).toEqual([day(12), day(21)]);
+    ).toEqual([from(day(10), day(12)), from(day(20), day(21))]);
   });
 
   it("leaves out a rewatch some episode is missing from", () => {
@@ -51,8 +55,8 @@ describe("finishedRewatches", () => {
   });
 
   it("takes undated viewings as the first ones", () => {
-    expect(finishedRewatches([[day(3), null]])).toEqual([day(3)]);
-    expect(finishedRewatches([[null, null]])).toEqual([null]);
+    expect(finishedRewatches([[day(3), null]])).toEqual([from(day(3))]);
+    expect(finishedRewatches([[null, null]])).toEqual([from(null)]);
   });
 });
 

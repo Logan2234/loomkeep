@@ -265,7 +265,7 @@ export class MediaEntryImportWriter {
 
     if (!entry.rewatchStartedAt && entry._count.rewatches === 0) {
       await this.prisma.seriesRewatch.createMany({
-        data: finishedRewatches(viewings).map((finishedAt) => ({
+        data: finishedRewatches(viewings).map(({ finishedAt }) => ({
           mediaEntryId: entry.id,
           finishedAt,
         })),

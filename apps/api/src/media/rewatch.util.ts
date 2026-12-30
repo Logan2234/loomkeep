@@ -16,14 +16,14 @@ export function nextInRewatch<T>(
 }
 
 /**
- * The rewatches a series' viewings add up to, oldest first, by the date each
- * ended (null when undated): one per time every episode was seen beyond the
+ * The rewatches a series' viewings add up to, oldest first, with the dates each
+ * began and ended (null when undated): one per time every episode was seen beyond the
  * first. `viewings` holds each aired regular episode's dates. The migration
  * that created SeriesRewatch reads the history by the same rule.
  */
 export function finishedRewatches(
   viewings: readonly (Date | null)[][],
-): (Date | null)[] {
+): { startedAt: Date | null; finishedAt: Date | null }[] {
   if (viewings.length === 0) return [];
 
   const byEpisode = viewings.map((dates) =>
@@ -33,7 +33,12 @@ export function finishedRewatches(
 
   return Array.from({ length: Math.max(0, times - 1) }, (_, i) => {
     const dated = byEpisode.flatMap((dates) => dates[i + 1]?.getTime() ?? []);
-    return dated.length > 0 ? new Date(Math.max(...dated)) : null;
+    return dated.length > 0
+      ? {
+          startedAt: new Date(Math.min(...dated)),
+          finishedAt: new Date(Math.max(...dated)),
+        }
+      : { startedAt: null, finishedAt: null };
   });
 }
 

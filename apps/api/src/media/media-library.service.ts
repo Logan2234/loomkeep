@@ -323,6 +323,7 @@ export class MediaLibraryService {
           userId,
           owned,
           dto.rewatching,
+          dto.rewatchFromWatchId,
         ),
       },
       include: ENTRY_INCLUDE,
@@ -371,6 +372,12 @@ export class MediaLibraryService {
     }
 
     this.events.emitToUser(userId, RealtimeEvent.ONBOARDING_UPDATED);
+
+    if (dto.rewatching) {
+      // Every episode may already have been marked seen again.
+      await this.progress.endFinishedRewatches(userId, [entry.mediaItemId]);
+      return this.mediaBrowse.getEntry(userId, entryId);
+    }
 
     return this.progress.entryDto(
       userId,
