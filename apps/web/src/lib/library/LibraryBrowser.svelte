@@ -118,6 +118,7 @@
     columns: domainColumns,
     catalogPreview,
     headerActions,
+    headerFigure,
     notice,
     bulk,
     setFavorite,
@@ -161,6 +162,8 @@
     catalogPreview?: Snippet<[string, (count: number) => void]>;
     /** Rendered beside the title, e.g. books' reading-goal chip. */
     headerActions?: Snippet;
+    /** Beside the count, e.g. the episodes waiting: it can set a filter. */
+    headerFigure?: Snippet<[LibraryFilters]>;
     /** A notice between the header and the filters (a domain in early access). */
     notice?: Snippet;
     /** The selection mode's actions (UX-04); without them there's no selection mode. */
@@ -543,6 +546,7 @@
     {title}
     subtitle={suggesting ? undefined : headerSubtitle}
     beside={headerActions}
+    afterSubtitle={headerFigure && !suggesting ? figure : undefined}
     actions={pageActions}
     class="mb-4 md:mb-6" />
 
@@ -749,6 +753,10 @@
     onSelect={bulk ? () => selection.start(entry) : undefined}
     onclose={() => (pressed = null)} />
 {/if}
+
+{#snippet figure()}
+  {@render headerFigure?.(filters)}
+{/snippet}
 
 {#snippet pageActions()}
   {#if layout.compact}

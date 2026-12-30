@@ -6,7 +6,10 @@ import type {
   UpdatePodcastEntryDto,
   UpsertPodcastEntryDto,
 } from "#lib/api/generated/contracts.js";
-import type { PodcastSortKey } from "@loomkeep/shared/contracts";
+import type {
+  PodcastBacklogFilter,
+  PodcastSortKey,
+} from "@loomkeep/shared/contracts";
 import type { PodcastStatus } from "@loomkeep/shared/enums";
 import { typedRequest } from "./generated/typed-request";
 import {
@@ -18,11 +21,22 @@ import {
 export const searchPodcasts = (query: string) =>
   typedRequest("/podcasts/search", { query: { q: query } });
 
-type ListPodcastsFilters = LibraryFilters<PodcastStatus, PodcastSortKey>;
+interface ListPodcastsFilters extends LibraryFilters<
+  PodcastStatus,
+  PodcastSortKey
+> {
+  /** Only the shows with episodes waiting, or with none. */
+  backlog?: PodcastBacklogFilter;
+}
+
+const podcastFilterQuery = (filters: ListPodcastsFilters) => ({
+  ...libraryFilterQuery(filters),
+  backlog: filters.backlog,
+});
 
 export const listPodcasts = (filters: ListPodcastsFilters = {}) =>
   typedRequest("/podcasts", {
-    query: { ...libraryFilterQuery(filters), ...libraryPageQuery(filters) },
+    query: { ...podcastFilterQuery(filters), ...libraryPageQuery(filters) },
   });
 
 /** How many entries each status pill would show, for the same filters as `listPodcasts`. */
@@ -30,8 +44,13 @@ export const getPodcastStatusCounts = (
   filters: Omit<ListPodcastsFilters, "statuses"> = {},
 ) =>
   typedRequest("/podcasts/status-counts", {
-    query: libraryFilterQuery(filters),
+    query: podcastFilterQuery(filters),
   });
+
+/** What waits across the entries `listPodcasts` returns for the same filters. */
+export const getPodcastBacklog = (
+  filters: Omit<ListPodcastsFilters, "backlog"> = {},
+) => typedRequest("/podcasts/backlog", { query: libraryFilterQuery(filters) });
 
 /** The shows with episodes waiting, the freshest one first. */
 export const listPodcastsToListen = () => typedRequest("/podcasts/to-listen");

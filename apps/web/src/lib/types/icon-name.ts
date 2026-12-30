@@ -80,6 +80,7 @@ export type IconName =
   | "external"
   | "divider-horizontal"
   | "divider-vertical"
+  | "headphones"
   | "hourglass"
   | "volume"
   | "volume-off"

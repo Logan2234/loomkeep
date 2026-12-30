@@ -68,7 +68,9 @@
           {#if line.icon}
             <Icon name={line.icon} class="h-3.5 w-3.5 shrink-0" />
           {/if}
-          <span class="truncate">{line.text}</span>
+          <span class="truncate {item.waiting ? 'text-fg font-semibold' : ''}">
+            {line.text}
+          </span>
           {#if line.rating !== undefined}
             <span class="shrink-0">· ★ {formatRating(line.rating)}</span>
           {/if}

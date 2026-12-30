@@ -5,6 +5,8 @@ import {
   LOAN_FILTERS,
   type LoanFilter,
   type MusicAlbumType,
+  PODCAST_BACKLOG_FILTERS,
+  type PodcastBacklogFilter,
   type SavedViewDomain,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
@@ -18,7 +20,8 @@ interface ExtraFilter {
   /** Only what anyone can read online for free. */
   BOOKS: boolean;
   MUSIC: MusicAlbumType[];
-  PODCASTS: unknown;
+  /** Only the shows with episodes waiting, or with none. */
+  PODCASTS: PodcastBacklogFilter | null;
 }
 
 export interface LibraryLoadParams<
@@ -83,6 +86,8 @@ export class LibraryFilters {
   albumTypes = $state<MusicAlbumType[]>([]);
   /** BOOKS only: books anyone can read online for free. */
   freeToRead = $state(false);
+  /** PODCASTS only: the shows with episodes waiting, or with none. */
+  backlog = $state<PodcastBacklogFilter | null>(null);
   /** MEDIA only: what the user's streaming services include. */
   onMyServices = $state(false);
   sort = $state("");
@@ -107,6 +112,8 @@ export class LibraryFilters {
     this.platforms = listParam(params, "platform");
     this.albumTypes = listParam(params, "release") as MusicAlbumType[];
     this.freeToRead = params.get("free") === "1";
+    this.backlog =
+      PODCAST_BACKLOG_FILTERS.find((v) => v === params.get("backlog")) ?? null;
     this.onMyServices = params.get("services") === "mine";
     this.sort = params.get("sort") ?? options.defaultSort;
     this.reversed = params.get("order") === "asc";
@@ -124,6 +131,7 @@ export class LibraryFilters {
     platforms: this.platforms,
     albumTypes: this.albumTypes,
     freeToRead: this.freeToRead,
+    backlog: this.backlog ?? undefined,
     onMyServices: this.onMyServices,
     sort: this.sort,
     order: this.reversed ? "asc" : "desc",
@@ -143,6 +151,8 @@ export class LibraryFilters {
         return this.freeToRead;
       case "MUSIC":
         return this.albumTypes;
+      case "PODCASTS":
+        return this.backlog;
       default:
         return this.types;
     }
@@ -174,6 +184,7 @@ export class LibraryFilters {
       this.ownership.length +
       (this.favoritesOnly ? 1 : 0) +
       (this.freeToRead ? 1 : 0) +
+      (this.backlog !== null ? 1 : 0) +
       (this.onMyServices ? 1 : 0) +
       (this.loan !== null ? 1 : 0),
   );
@@ -220,6 +231,7 @@ export class LibraryFilters {
     this.platforms = filters.platforms ?? [];
     this.albumTypes = filters.albumTypes ?? [];
     this.freeToRead = filters.freeToRead ?? false;
+    this.backlog = filters.backlog ?? null;
     this.onMyServices = filters.onMyServices ?? false;
     // A sort this library no longer offers falls back to its default.
     this.sort =
@@ -233,6 +245,7 @@ export class LibraryFilters {
     this.statuses = [];
     this.favoritesOnly = false;
     this.freeToRead = false;
+    this.backlog = null;
     this.onMyServices = false;
     this.loan = null;
     this.ownership = [];

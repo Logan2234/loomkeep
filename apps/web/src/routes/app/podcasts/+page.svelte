@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from "$app/state";
   import type { PodcastEntryDto } from "#lib/api/generated/contracts.js";
   import {
     bulkDeletePodcastEntries,
@@ -31,10 +32,16 @@
   import EarlyAccessBanner from "#lib/premium/EarlyAccessBanner.svelte";
   import PodcastSearchPanel from "#lib/search/PodcastSearchPanel.svelte";
   import type { SelectOption } from "#lib/types/select-option.js";
-  import { DATE_MEDIUM_OPTIONS, formatDate } from "#lib/ui/format.js";
+  import {
+    DATE_MEDIUM_OPTIONS,
+    formatDate,
+    formatNumber,
+    formatRuntime,
+  } from "#lib/ui/format.js";
   import { labeledOptions } from "#lib/ui/options.js";
   import type { PodcastSortKey } from "@loomkeep/shared/contracts";
   import { Domain, type PodcastStatus } from "@loomkeep/shared/enums";
+  import BacklogFigure from "./components/BacklogFigure.svelte";
   import { workPath } from "@loomkeep/shared/rules";
 
   const STATUS_OPTIONS = labeledOptions(
@@ -43,6 +50,9 @@
   );
 
   const SORTS = [
+    { label: m.podcast_sort_waiting(), value: "waiting" },
+    { label: m.podcast_sort_waiting_time(), value: "waitingTime" },
+    { label: m.podcast_sort_activity(), value: "activity" },
     { label: COMMON_LIBRARY_SORTS.added, value: "added" },
     { label: COMMON_LIBRARY_SORTS.title, value: "title" },
     { label: m.podcast_author(), value: "author" },
@@ -56,8 +66,16 @@
   const hrefOf = (entry: PodcastEntryDto) =>
     workPath({ domain: "PODCASTS", sourceId: entry.podcast.sourceId });
 
-  const toListen = ({ episodesToListen: count }: PodcastEntryDto) => {
+  // Sorted by time, a card says the time: its cover has the count already.
+  const byTime = $derived(page.url.searchParams.get("sort") === "waitingTime");
+
+  const toListen = (entry: PodcastEntryDto) => {
+    const { episodesToListen: count, waitingMin } = entry;
     if (count === 0) return null;
+    if (byTime && waitingMin) {
+      return m.pile_to_listen({ amount: formatRuntime(waitingMin) });
+    }
+
     return count === 1
       ? m.podcast_to_listen_one({ count })
       : m.podcast_to_listen_many({ count });
@@ -79,6 +97,7 @@
     length: null,
     position: null,
     onHold: null,
+    waiting: entry.episodesToListen,
     byline: toListen(entry) ?? entry.podcast.author,
     finishedAt: entry.finishedAt,
     releaseYear: null,
@@ -111,6 +130,15 @@
       label: m.library_rating(),
       sort: "rating",
       numeric: true,
+    },
+    {
+      key: "waiting",
+      kind: "text",
+      label: m.podcast_col_waiting(),
+      sort: "waiting",
+      numeric: true,
+      value: (e) =>
+        e.episodesToListen > 0 ? formatNumber(e.episodesToListen) : null,
     },
     dateColumn("added", m.library_col_added(), "added", (e) => e.createdAt),
     dateColumn(
@@ -149,6 +177,7 @@
     query: params.query,
     favorite: params.favoritesOnly,
     statuses: params.statuses,
+    backlog: params.extra ?? undefined,
   });
 
   const load = (
@@ -177,11 +206,14 @@
   statusOptions={STATUS_OPTIONS}
   unpickedStatuses={LIBRARY_UNPICKED_STATUSES.PODCASTS}
   sorts={SORTS}
-  defaultSort="added"
+  defaultSort="waiting"
   {itemView}
   columns={COLUMNS}
   bulk={BULK}
   setFavorite={(entry, favorite) => updatePodcastEntry(entry.id, { favorite })}>
+  {#snippet headerFigure(filters)}
+    <BacklogFigure {filters} />
+  {/snippet}
   {#snippet notice()}
     <EarlyAccessBanner
       storageKey={STORAGE_KEYS.podcastsEarlyAccessDismissed}

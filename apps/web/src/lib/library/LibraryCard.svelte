@@ -12,6 +12,7 @@
   import Poster from "../work/Poster.svelte";
   import CoverFrame from "../work/CoverFrame.svelte";
   import SelectionTick from "./SelectionTick.svelte";
+  import WaitingBadge from "./WaitingBadge.svelte";
 
   let {
     item,
@@ -64,6 +65,9 @@
           {item.badge}
         </span>
       {/if}
+      {#if item.waiting}
+        <WaitingBadge count={item.waiting} class="top-2 left-2" />
+      {/if}
       {#if selecting}
         <SelectionTick on={selected} class="absolute top-2 right-2 h-7 w-7" />
       {:else if item.favorite}
@@ -93,7 +97,9 @@
       {#if line.icon}<Icon
           name={line.icon}
           class="h-3.5 w-3.5 shrink-0 max-sm:hidden" />{/if}
-      <span class="truncate">{line.text}</span>
+      <span class="truncate {item.waiting ? 'text-fg font-semibold' : ''}">
+        {line.text}
+      </span>
       {#if line.rating !== undefined}
         <span class="shrink-0">· ★ {formatRating(line.rating)}</span>
       {/if}

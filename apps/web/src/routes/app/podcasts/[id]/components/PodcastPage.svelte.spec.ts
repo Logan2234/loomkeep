@@ -216,7 +216,7 @@ describe("PodcastPage", () => {
   it("marks the picked episodes together", async () => {
     const { sent } = setup({ items: [episode("a"), episode("b")] });
 
-    await userEvent.click(await button(m.common_select()));
+    await userEvent.click(await button(m.library_select_start()));
 
     for (const title of ["Title a", "Title b"]) {
       await userEvent.click(
@@ -234,7 +234,7 @@ describe("PodcastPage", () => {
       episodeIds: ["a", "b"],
     });
     // The selection is over once done.
-    expect(await button(m.common_select())).toBeTruthy();
+    expect(await button(m.library_select_start())).toBeTruthy();
   });
 
   it("offers what to hear next, and says how much waits", async () => {

@@ -13,6 +13,7 @@
     setPodcastFavoriteEpisode,
   } from "#lib/api/podcasts.js";
   import { m } from "#lib/paraglide/messages.js";
+  import Combobox from "#lib/ui/Combobox.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import { DAY_MS } from "#lib/ui/date.js";
   import {
@@ -22,7 +23,6 @@
   } from "#lib/ui/format.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
   import Icon from "#lib/ui/Icon.svelte";
-  import SwapText from "#lib/ui/SwapText.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import type { EpisodeListenBatchAction } from "@loomkeep/shared/contracts";
@@ -193,21 +193,6 @@
       <div class="mb-1 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          class="btn btn-ghost gap-1.5"
-          onclick={() => (order = order === "desc" ? "asc" : "desc")}>
-          <SwapText
-            text={order === "desc"
-              ? m.creator_order_newest()
-              : m.creator_order_oldest()} />
-          <Icon
-            name="chevron-down"
-            class="h-4 w-4 transition-transform duration-150 motion-reduce:transition-none {order ===
-            'asc'
-              ? 'rotate-180'
-              : ''}" />
-        </button>
-        <button
-          type="button"
           class="answer min-h-11"
           aria-pressed={unheard}
           onclick={() => (unheard = !unheard)}>
@@ -220,14 +205,37 @@
           onclick={() => (favorite = !favorite)}>
           {m.common_favorites()}
         </button>
-        {#if episodes.length > 1 && !selecting}
-          <button
-            type="button"
-            class="btn btn-ghost"
-            onclick={() => (selecting = true)}>
-            {m.common_select()}
-          </button>
-        {/if}
+        <div class="ml-auto flex items-center gap-2">
+          <span class="text-dim text-sm">
+            <Combobox
+              inline
+              label={m.common_sort_by()}
+              options={[
+                { value: "desc", label: m.creator_order_newest() },
+                { value: "asc", label: m.creator_order_oldest() },
+              ]}
+              values={[order]}
+              onChange={([next]) =>
+                (order = next === "asc" ? "asc" : "desc")} />
+          </span>
+          {#if episodes.length > 1}
+            {@const label = selecting
+              ? m.reviews_selection_done()
+              : m.library_select_start()}
+            <button
+              type="button"
+              class="btn-icon h-10 w-10 shrink-0 {selecting
+                ? 'bg-surface-2 text-fg'
+                : ''}"
+              aria-pressed={selecting}
+              aria-label={label}
+              title={label}
+              onclick={() =>
+                selecting ? stopSelecting() : (selecting = true)}>
+              <Icon name="circle-check" class="h-5 w-5" />
+            </button>
+          {/if}
+        </div>
       </div>
     {:else}
       <p class="text-dim text-sm">{m.podcast_episodes_add_hint()}</p>

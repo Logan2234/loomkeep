@@ -142,13 +142,20 @@ describe("Podcasts (e2e)", () => {
     });
   });
 
-  it.each(["added", "title", "author", "rating", "latest", "status"])(
-    "lists it sorted by %s",
-    async (sort) => {
-      const list = await get(`/api/podcasts?sort=${sort}&status=LISTENING`);
-      expect(list.body).toMatchObject({ total: 1, items: [{ id: entryId }] });
-    },
-  );
+  it.each([
+    "waiting",
+    "waitingTime",
+    "activity",
+    "added",
+    "title",
+    "author",
+    "rating",
+    "latest",
+    "status",
+  ])("lists it sorted by %s", async (sort) => {
+    const list = await get(`/api/podcasts?sort=${sort}&status=LISTENING`);
+    expect(list.body).toMatchObject({ total: 1, items: [{ id: entryId }] });
+  });
 
   it("finds it in the search across domains, with its status", async () => {
     const found = await get("/api/search/works?q=radiolab");
@@ -436,6 +443,133 @@ describe("Podcasts (e2e)", () => {
           where: { user: { email: other.email } },
         }),
       ).toMatchObject({ status: "LISTENING", startedAt: expect.any(Date) });
+    });
+  });
+
+  describe("what waits across the library", () => {
+    const DAY = 24 * HOUR;
+    const ids: Record<string, string> = {};
+    const titles = async (query: string) =>
+      (await get(`/api/podcasts?q=Shelf&${query}`)).body.items.map(
+        (e: { podcast: { title: string } }) => e.podcast.title,
+      );
+
+    beforeAll(async () => {
+      // [title, episodes waiting, their length, days since the last listen]
+      const shows = [
+        ["Shelf long", 2, 7200, 9],
+        ["Shelf many", 3, 600, 30],
+        ["Shelf quiet", 0, 0, 20],
+        ["Shelf recent", 0, 0, 1],
+      ] as const;
+
+      for (const [title, waiting, durationSec, heardDaysAgo] of shows) {
+        const heardAt = new Date(Date.now() - heardDaysAgo * DAY);
+        const item = await prisma.podcastItem.create({
+          data: { canonicalSource: "PODCAST_INDEX", title },
+        });
+        const entry = await prisma.podcastEntry.create({
+          data: {
+            userId,
+            podcastItemId: item.id,
+            status: "LISTENING",
+            createdAt: new Date(Date.now() - 90 * DAY),
+            startedAt: new Date(Date.now() - 60 * DAY),
+          },
+        });
+        ids[title] = entry.id;
+        await prisma.podcastEpisode.create({
+          data: {
+            podcastItemId: item.id,
+            guid: "heard",
+            title: "Heard",
+            publishedAt: heardAt,
+            listens: { create: { userId, listenedAt: heardAt } },
+          },
+        });
+        await prisma.podcastEpisode.createMany({
+          data: Array.from({ length: waiting }, (_, i) => ({
+            podcastItemId: item.id,
+            guid: `waiting-${i}`,
+            title: `Waiting ${i}`,
+            publishedAt: new Date(Date.now() - (i + 1) * DAY),
+            durationSec,
+          })),
+        });
+      }
+    });
+
+    afterAll(async () => {
+      await prisma.podcastListen.deleteMany({
+        where: { episode: { podcastItem: { title: { startsWith: "Shelf" } } } },
+      });
+      await prisma.podcastEntry.deleteMany({
+        where: { id: { in: Object.values(ids) } },
+      });
+      await prisma.podcastItem.deleteMany({
+        where: { title: { startsWith: "Shelf" } },
+      });
+    });
+
+    it("puts the most episodes waiting first, then the latest active", async () => {
+      expect(await titles("sort=waiting")).toEqual([
+        "Shelf many",
+        "Shelf long",
+        "Shelf recent",
+        "Shelf quiet",
+      ]);
+      expect((await titles("sort=waitingTime")).slice(0, 2)).toEqual([
+        "Shelf long",
+        "Shelf many",
+      ]);
+      expect(await titles("sort=activity")).toEqual([
+        "Shelf recent",
+        "Shelf long",
+        "Shelf quiet",
+        "Shelf many",
+      ]);
+    });
+
+    it("keeps the late ones, or those up to date, and counts them alike", async () => {
+      expect(await titles("sort=title&backlog=LATE")).toEqual([
+        "Shelf long",
+        "Shelf many",
+      ]);
+      expect(await titles("sort=title&backlog=UP_TO_DATE")).toEqual([
+        "Shelf quiet",
+        "Shelf recent",
+      ]);
+      expect(
+        (await get("/api/podcasts/status-counts?q=Shelf&backlog=LATE")).body,
+      ).toEqual([{ status: "LISTENING", count: 2 }]);
+    });
+
+    it("adds up what waits under the list's filters", async () => {
+      expect((await get("/api/podcasts/backlog?q=Shelf")).body).toEqual({
+        shows: 2,
+        episodes: 5,
+        minutes: 270,
+        estimated: false,
+      });
+      expect(
+        (await get("/api/podcasts?q=Shelf many")).body.items[0],
+      ).toMatchObject({ episodesToListen: 3, waitingMin: 30 });
+    });
+
+    it("changes in bulk only what the filter shows", async () => {
+      const changed = await request(http)
+        .post("/api/podcasts/entries/bulk")
+        .set("Cookie", cookie)
+        .send({ filters: { q: "Shelf", backlog: "LATE" }, favorite: true })
+        .expect(200);
+      expect(changed.body).toMatchObject({ updated: 2 });
+      const starred = await prisma.podcastEntry.findMany({
+        where: { id: { in: Object.values(ids) }, favorite: true },
+        select: { id: true },
+      });
+      expect(starred.map((e) => e.id).sort()).toEqual(
+        [ids["Shelf long"], ids["Shelf many"]].sort(),
+      );
     });
   });
 

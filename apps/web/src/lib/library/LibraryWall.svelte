@@ -15,6 +15,7 @@
   import Poster from "../work/Poster.svelte";
   import PosterGlow from "../work/PosterGlow.svelte";
   import SelectionTick from "./SelectionTick.svelte";
+  import WaitingBadge from "./WaitingBadge.svelte";
 
   let {
     items,
@@ -97,6 +98,9 @@
             {cardLine(item).text}
           </span>
         </div>
+        {#if item.waiting}
+          <WaitingBadge count={item.waiting} class="top-1.5 left-1.5" />
+        {/if}
         {#if selection.active}
           <SelectionTick {on} class="absolute top-2 right-2 h-6 w-6" />
         {:else if item.favorite}

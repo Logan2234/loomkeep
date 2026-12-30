@@ -222,6 +222,7 @@
     external: true,
     "divider-horizontal": true,
     "divider-vertical": true,
+    headphones: true,
     hourglass: true,
     volume: true,
     "volume-off": true,

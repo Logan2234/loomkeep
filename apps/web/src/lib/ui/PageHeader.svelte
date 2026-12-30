@@ -24,6 +24,7 @@
     brand,
     title,
     subtitle,
+    afterSubtitle,
     actions,
     beside,
     back,
@@ -39,6 +40,8 @@
     brand?: ProviderBrandKey;
     title: string;
     subtitle?: string;
+    /** On the subtitle's line. */
+    afterSubtitle?: Snippet;
     actions?: Snippet;
     /** Belongs to the title: against it, or under it on a phone, where
      * the actions also stay in the compact bar. */
@@ -160,7 +163,10 @@
         {#if subtitle}<p class="text-dim text-sm">{subtitle}</p>{/if}
       </div>
     {:else if subtitle}
-      <p class="text-dim -mt-1 text-sm">{subtitle}</p>
+      <div class="text-dim -mt-1 flex flex-wrap items-center gap-x-3 text-sm">
+        <p>{subtitle}</p>
+        {@render afterSubtitle?.()}
+      </div>
     {/if}
   {:else}
     <div
@@ -197,7 +203,10 @@
           {/if}
         </div>
         {#if subtitle}
-          <p class="text-dim mt-1">{subtitle}</p>
+          <div class="text-dim mt-1 flex flex-wrap items-center gap-x-3">
+            <p>{subtitle}</p>
+            {@render afterSubtitle?.()}
+          </div>
         {/if}
       </div>
       {#if actions}

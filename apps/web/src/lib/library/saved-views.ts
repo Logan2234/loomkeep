@@ -29,6 +29,7 @@ export function filtersToSearchParams(
   if (filters.albumTypes?.length)
     params.set("release", filters.albumTypes.join(","));
   if (filters.freeToRead) params.set("free", "1");
+  if (filters.backlog) params.set("backlog", filters.backlog);
   if (filters.onMyServices) params.set("services", "mine");
 
   if (filters.sort && filters.sort !== defaultSort) {
