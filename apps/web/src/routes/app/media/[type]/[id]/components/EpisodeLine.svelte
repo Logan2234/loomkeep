@@ -225,8 +225,8 @@
           {#snippet trigger({ toggle, onkeydown, open })}
             <button
               type="button"
-              class="tick bg-btn text-btn-fg relative grid h-10 w-10 place-items-center rounded-full transition-transform duration-150 after:absolute after:-inset-1 active:scale-90 motion-reduce:transition-none"
-              class:just={justWatched}
+              class="bg-btn text-btn-fg relative grid h-10 w-10 place-items-center rounded-full transition-transform duration-150 after:absolute after:-inset-1 active:scale-90 motion-reduce:transition-none"
+              class:tick-just={justWatched}
               aria-haspopup="menu"
               aria-expanded={open}
               aria-label={`${m.media_episode_watched()} ${code}`}
@@ -306,41 +306,3 @@
     {/if}
   </div>
 </li>
-
-<style>
-  /* Marking an episode is the most repeated action in the app: a small, quick
-     reward, never a celebration that would get tiresome. */
-  .just {
-    animation: tick-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1);
-  }
-
-  .just::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border: 2px solid var(--btn);
-    border-radius: 999px;
-    opacity: 0;
-    animation: tick-ring 480ms ease-out;
-  }
-
-  @keyframes tick-pop {
-    0% {
-      transform: scale(0.6);
-    }
-    55% {
-      transform: scale(1.14);
-    }
-  }
-
-  @keyframes tick-ring {
-    0% {
-      transform: scale(0.8);
-      opacity: 0.9;
-    }
-    100% {
-      transform: scale(1.8);
-      opacity: 0;
-    }
-  }
-</style>

@@ -31,16 +31,13 @@ export class PodcastEpisodeResponseDto {
   lastListenedAt!: string | null;
 }
 
-/** A page of a show's episodes, with where the current user stands in it. */
+/** A page of a show's episodes. */
 export class PodcastEpisodesResponseDto implements PagedResult<PodcastEpisodeResponseDto> {
   items!: PodcastEpisodeResponseDto[];
   hasMore!: boolean;
 
   /** Under the same filter, across every page. */
   total!: number;
-
-  /** The episode to hear next; null when caught up or not following. */
-  next!: PodcastEpisodeResponseDto | null;
 
   /** The source gives only its newest episodes: earlier ones are missing. */
   hasOlderEpisodes!: boolean;

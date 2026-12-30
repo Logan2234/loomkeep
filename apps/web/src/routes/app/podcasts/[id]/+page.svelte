@@ -17,7 +17,6 @@
   import { buildGallery } from "#lib/ui/gallery.js";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
-  import { podcastFacts } from "./components/podcast-facts.js";
   import PodcastPage from "./components/PodcastPage.svelte";
 
   // Podcast Index is the only podcast source today; the route carries just the id.
@@ -51,7 +50,6 @@
   // The tracking mutations hide an entry while its removal can be undone.
   const entry = $derived.by(() => tracking.shown(detail?.entry));
   const saving = $derived(addMut.loading || patchMut.loading);
-  const facts = $derived(detail ? podcastFacts(detail) : []);
 
   let sharing = $state(false);
   let enlarged = $state(false);
@@ -77,7 +75,6 @@
     {detail}
     {entry}
     {saving}
-    {facts}
     source={SOURCE}
     onAdd={() => addMut.mutate()}
     onPatch={(changes) => patchMut.mutate(changes)}

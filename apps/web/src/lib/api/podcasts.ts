@@ -69,6 +69,11 @@ export const bulkDeletePodcastEntries = (body: BulkEntriesTargetBody) =>
 /** Short pages: the reviews and the discussion come after the list. */
 const EPISODES_PER_PAGE = 20;
 
+export const getPodcastProgress = (source: string, sourceId: string) =>
+  typedRequest("/podcasts/{source}/{sourceId}/progress", {
+    params: { source: source.toLowerCase(), sourceId },
+  });
+
 export const listPodcastEpisodes = (
   source: string,
   sourceId: string,

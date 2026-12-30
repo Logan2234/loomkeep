@@ -3,6 +3,7 @@ import type {
   PodcastEntryDto,
   PodcastEpisodeDto,
   PodcastEpisodesDto,
+  PodcastProgressDto,
   UserDto,
 } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
@@ -10,19 +11,43 @@ import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
-import { cleanup, screen, waitFor } from "@testing-library/svelte";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
-import PodcastEpisodes from "./PodcastEpisodes.svelte";
+import PodcastPage from "./PodcastPage.svelte";
 
-const DETAIL = { sourceId: "guid-1", language: "en" } as PodcastDetailDto;
+const DETAIL = {
+  sourceId: "guid-1",
+  title: "Radiolab",
+  coverUrl: null,
+  commentTargetId: null,
+  genres: [] as string[],
+  language: "en",
+} as PodcastDetailDto;
 const ENTRY = {
   id: "entry",
+  podcast: { id: "item" },
+  createdAt: "2026-12-01T00:00:00Z",
+  startedAt: null,
+  notes: null,
   status: "TO_LISTEN",
   episodesToListen: 0,
   episodeAlertsEnabled: false,
 } as PodcastEntryDto;
+const PROGRESS: PodcastProgressDto = {
+  wave: [],
+  hasEarlier: false,
+  total: 3,
+  next: null,
+  episodesToListen: 0,
+  waitingMin: null,
+  waitingEstimated: false,
+  heard: 0,
+  listenedMin: 0,
+  favorites: 0,
+};
+const FOLLOWED = { ...ENTRY, status: "LISTENING" } as PodcastEntryDto;
 
 const episode = (
   id: string,
@@ -43,10 +68,25 @@ const episode = (
   ...over,
 });
 
+const waveEpisode = (
+  id: string,
+  over: Partial<PodcastProgressDto["wave"][number]> = {},
+): PodcastProgressDto["wave"][number] => ({
+  id,
+  title: `Title ${id}`,
+  publishedAt: "2026-12-18T15:00:00Z",
+  durationSec: 3120,
+  heard: false,
+  waiting: false,
+  ...over,
+});
+
 function setup(
   page: Partial<PodcastEpisodesDto>,
   entry: PodcastEntryDto | null = ENTRY,
+  progress: Partial<PodcastProgressDto> = {},
 ) {
+  const patched: unknown[] = [];
   const sent: { path: string; body: unknown }[] = [];
   const queries: string[] = [];
 
@@ -60,13 +100,16 @@ function setup(
     };
 
   server.use(
+    http.get(apiUrl("/podcasts/podcast_index/guid-1/progress"), () =>
+      HttpResponse.json({ ...PROGRESS, ...progress }),
+    ),
+    http.get(apiUrl("/reviews/*"), () => HttpResponse.json(null)),
     http.get(apiUrl("/podcasts/podcast_index/guid-1/episodes"), (info) => {
       queries.push(new URL(info.request.url).search);
       return HttpResponse.json({
         items: [],
         hasMore: false,
         total: page.items?.length ?? 0,
-        next: null,
         hasOlderEpisodes: false,
         ...page,
       });
@@ -104,17 +147,23 @@ function setup(
       record(() => HttpResponse.json({})),
     ),
   );
-  renderWithQuery(PodcastEpisodes, {
+  renderWithQuery(PodcastPage, {
     detail: DETAIL,
     source: "podcast_index",
     entry,
+    saving: false,
+    onAdd: () => {},
+    onPatch: (changes) => patched.push(changes),
+    onRemove: () => {},
+    onShare: () => {},
+    onEnlarge: () => {},
   });
-  return { sent, queries };
+  return { sent, queries, patched };
 }
 
 const button = (name: string) => screen.findByRole("button", { name });
 
-describe("PodcastEpisodes", () => {
+describe("PodcastPage", () => {
   afterEach(() => {
     auth.user = null;
     for (const item of [...toast.items]) toast.dismiss(item.id);
@@ -177,7 +226,7 @@ describe("PodcastEpisodes", () => {
       );
     }
 
-    await userEvent.click(await button(m.podcast_episode_mark()));
+    await userEvent.click(await button(m.podcast_episode_heard()));
 
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0].body).toEqual({
@@ -189,34 +238,77 @@ describe("PodcastEpisodes", () => {
   });
 
   it("offers what to hear next, and says how much waits", async () => {
-    setup(
-      { items: [episode("a")], next: episode("a") },
-      { ...ENTRY, status: "LISTENING", episodesToListen: 3 },
-    );
+    const { sent } = setup({ items: [episode("a")] }, FOLLOWED, {
+      wave: [waveEpisode("a", { waiting: true })],
+      next: episode("b"),
+      episodesToListen: 3,
+      waitingMin: 90,
+    });
 
     expect(await screen.findByText(m.media_episode_next())).toBeTruthy();
     expect(
-      screen.getByText(m.podcast_to_listen_many({ count: 3 })),
-    ).toBeTruthy();
+      screen.getAllByText(m.podcast_to_listen_many({ count: 3 })).length,
+    ).toBeGreaterThan(0);
+    await userEvent.click(
+      await button(m.podcast_episode_mark_named({ title: "Title b" })),
+    );
+    await waitFor(() =>
+      expect(sent[0]?.body).toEqual({ action: "listen", episodeIds: ["b"] }),
+    );
+  });
+
+  it("says that nothing waits once up to date", async () => {
+    setup({ items: [] }, FOLLOWED, {
+      wave: [waveEpisode("a", { heard: true })],
+      heard: 1,
+    });
+    expect(await screen.findByText(m.podcast_nothing_waiting())).toBeTruthy();
+  });
+
+  it("names the episodes of the wave, and finds one further down the list", async () => {
+    const { queries } = setup({ items: [episode("a")] }, FOLLOWED, {
+      wave: [waveEpisode("a"), waveEpisode("b", { heard: true })],
+    });
+    const slider = await screen.findByRole("slider", {
+      name: m.podcast_wave_label(),
+    });
+    expect(slider.getAttribute("aria-valuetext")).toContain("Title b");
+    expect(slider.getAttribute("aria-valuetext")).toContain(
+      m.podcast_wave_heard(),
+    );
+
+    await userEvent.click(await button(m.podcast_episodes_unheard()));
+    await waitFor(() => expect(queries.at(-1)).toContain("unheard=true"));
+    await fireEvent.input(slider, { target: { value: "0" } });
+    await userEvent.click(await button(m.podcast_wave_open()));
+
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole("button", { name: "Title a" })
+          .getAttribute("aria-expanded"),
+      ).toBe("true"),
+    );
+    expect(
+      (await button(m.podcast_episodes_unheard())).getAttribute("aria-pressed"),
+    ).toBe("false");
   });
 
   it("turns a show's alerts on, unless no summary would carry them", async () => {
     auth.user = { notifyEmail: "WEEKLY", notifyPush: "DISABLED" } as UserDto;
-    const { sent } = setup({ items: [episode("a")] });
+    const { patched } = setup({ items: [] }, FOLLOWED);
+    const bells = () =>
+      screen.getAllByRole<HTMLButtonElement>("button", {
+        name: m.work_notify_me(),
+      });
 
-    await userEvent.click(await button(m.work_notify_me()));
-    await waitFor(() =>
-      expect(sent).toEqual([
-        { path: "/entries/entry", body: { episodeAlertsEnabled: true } },
-      ]),
-    );
+    await userEvent.click(bells().at(-1)!);
+    expect(patched).toEqual([{ episodeAlertsEnabled: true }]);
     cleanup();
 
     auth.user = { notifyEmail: "DISABLED", notifyPush: "DISABLED" } as UserDto;
-    setup({ items: [episode("a")] });
-    expect(
-      ((await button(m.work_notify_me())) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    setup({ items: [] }, FOLLOWED);
+    expect(bells().every((bell) => bell.disabled)).toBe(true);
   });
 
   it("stars an episode at once, and puts the star back when it can't be removed", async () => {

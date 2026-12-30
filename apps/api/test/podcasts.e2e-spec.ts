@@ -101,7 +101,10 @@ describe("Podcasts (e2e)", () => {
 
     const page = await get(PATH);
     const episodes = await get(`${PATH}/episodes`);
-    expect(episodes.body).toMatchObject({ next: null, hasMore: false });
+    expect(episodes.body).toMatchObject({ hasMore: false });
+    const progress = await get(`${PATH}/progress`);
+    expect(progress.body).toMatchObject({ next: null, waitingMin: null });
+    expect(progress.body.wave.at(-1).title).toBe("Episode 1000");
     expect(getEpisodes).toHaveBeenCalledWith(GUID, { max: 20 });
     expect(await prisma.podcastEpisode.count()).toBe(0);
     getEpisodes.mockClear();
@@ -159,6 +162,7 @@ describe("Podcasts (e2e)", () => {
 
   describe("episodes", () => {
     const LIST = `${PATH}/episodes`;
+    const progress = async () => (await get(`${PATH}/progress`)).body;
     const post = (path: string, body: object = {}) =>
       request(http)
         .post(`/api/podcasts${path}`)
@@ -179,7 +183,6 @@ describe("Podcasts (e2e)", () => {
         total: 1000,
         hasMore: true,
         hasOlderEpisodes: true,
-        next: { title: "Episode 1000" },
       });
       expect(first.body.items[0].title).toBe("Episode 1000");
 
@@ -211,6 +214,31 @@ describe("Podcasts (e2e)", () => {
       expect((await get("/api/podcasts")).body.items[0].episodesToListen).toBe(
         3,
       );
+    });
+
+    it("draws the newest episodes as a wave, and times what waits", async () => {
+      const { wave, ...rest } = await progress();
+      expect(wave).toHaveLength(100);
+      expect(wave.at(-1)).toMatchObject({
+        title: "Episode 1000",
+        heard: false,
+        waiting: true,
+      });
+      // Out before the show was started: no lateness, and no trailer either.
+      expect(
+        wave.filter((episode: { waiting: boolean }) => episode.waiting),
+      ).toHaveLength(3);
+      expect(rest).toMatchObject({
+        hasEarlier: true,
+        total: null,
+        next: { title: "Episode 1000" },
+        episodesToListen: 3,
+        waitingMin: 90,
+        waitingEstimated: false,
+        heard: 0,
+        listenedMin: 0,
+        favorites: 0,
+      });
     });
 
     it("lists it among the shows to listen to, and tells of its new episodes", async () => {
@@ -252,13 +280,15 @@ describe("Podcasts (e2e)", () => {
       ]);
       expect(a.body.createdIds.length + b.body.createdIds.length).toBe(1);
       expect(await toListen()).toBe(2);
-      expect((await get(LIST)).body.next.title).toBe("Episode 999");
+      expect((await progress()).next.title).toBe("Episode 999");
 
       const again = await post("/episodes/listens/batch", {
         ...body,
         action: "relisten",
       }).expect(200);
       expect(again.body.createdIds).toHaveLength(1);
+      // The repeat adds its time, not an episode.
+      expect(await progress()).toMatchObject({ heard: 1, listenedMin: 60 });
       const episode = (await get(LIST)).body.items.find(
         (e: { title: string }) => e.title === "Episode 1000",
       );
@@ -335,6 +365,7 @@ describe("Podcasts (e2e)", () => {
         total: 1,
         items: [{ title: "Episode 997", favorite: true, listenCount: 0 }],
       });
+      expect((await progress()).favorites).toBe(1);
 
       getEpisodes.mockResolvedValue(
         EPISODES.filter(({ number }) => number! < 996),
@@ -390,7 +421,8 @@ describe("Podcasts (e2e)", () => {
         .send({ source: "PODCAST_INDEX", sourceId: GUID })
         .expect(200);
       const next = async () =>
-        (await request(http).get(LIST).set("Cookie", otherCookie)).body.next;
+        (await request(http).get(`${PATH}/progress`).set("Cookie", otherCookie))
+          .body.next;
       // A serial show is heard from its first episode, then in order.
       expect((await next()).title).toBe("Episode 1");
       const started = await asOther("/episodes/listens/batch", {

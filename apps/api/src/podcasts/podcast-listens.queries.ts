@@ -36,6 +36,19 @@ export async function podcastListenTotals(
   return totals;
 }
 
+/** Every listen of the member to one show. */
+export async function showListenTotals(
+  prisma: PrismaService,
+  userId: string,
+  podcastItemId: string,
+): Promise<ListenTotals> {
+  const [totals] = await prisma.$queryRaw<ListenTotals[]>`
+    SELECT ${TOTALS} ${listensOf(userId)}
+    AND episode."podcastItemId" = ${podcastItemId}
+  `;
+  return totals;
+}
+
 /** The member's most listened shows, by time then by episodes. */
 export function mostListenedShows(
   prisma: PrismaService,

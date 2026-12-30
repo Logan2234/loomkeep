@@ -1,9 +1,14 @@
 <script lang="ts">
   import type { PodcastEpisodeDto } from "#lib/api/generated/contracts.js";
+  import type { XpGained } from "#lib/gamification/xp-gain.svelte.js";
+  import XpGain from "#lib/gamification/XpGain.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import FavoriteStar from "#lib/ui/FavoriteStar.svelte";
+  import { formatDate } from "#lib/ui/format.js";
   import Icon from "#lib/ui/Icon.svelte";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { slide } from "svelte/transition";
   import { episodeFacts, listenedLabel } from "./episode-label";
 
   let {
@@ -14,6 +19,11 @@
     selecting,
     checked,
     starred,
+    heard,
+    just,
+    gain,
+    fresh,
+    shown,
     onToggleStar,
     onListen,
     onRelisten,
@@ -29,6 +39,15 @@
     selecting: boolean;
     checked: boolean;
     starred: boolean;
+    heard: boolean;
+    /** Marked a moment ago: the tick pops. */
+    just: boolean;
+    /** The XP it just earned, floating off the tick. */
+    gain: XpGained | null;
+    /** Out in the last few days. */
+    fresh: boolean;
+    /** Asked for from the wave: lit for a moment, its details open. */
+    shown: boolean;
     onToggleStar: () => void;
     onListen: () => void;
     onRelisten: () => void;
@@ -39,20 +58,41 @@
 
   let open = $state(false);
 
-  const heard = $derived(episode.listenCount > 0);
+  $effect(() => {
+    if (shown) open = true;
+  });
+
+  const reduced = prefersReducedMotion();
+  const facts = $derived(episodeFacts(episode, false));
   const listened = $derived(listenedLabel(episode));
 </script>
 
-<li class="border-border border-b py-3 last:border-b-0">
-  <div class="flex items-start gap-3">
+<li
+  id="episode-{episode.id}"
+  class="-mx-2 rounded-xl px-2 py-2.5 transition-colors duration-300 md:-mx-3 md:px-3 {shown
+    ? 'bg-accent/15'
+    : checked
+      ? 'bg-accent/10'
+      : 'hover:bg-surface'}">
+  <div class="flex items-center gap-3">
     {#if selecting}
       <input
         type="checkbox"
-        class="mt-1 h-5 w-5 shrink-0 accent-(--accent)"
+        class="h-5 w-5 shrink-0 accent-(--accent)"
         aria-label={m.podcast_episode_select({ title: episode.title })}
         {checked}
         onchange={onToggle} />
     {/if}
+    <time
+      datetime={episode.publishedAt}
+      class="w-10 shrink-0 text-center leading-none {heard ? 'text-dim' : ''}">
+      <span class="font-display block text-xl font-extrabold">
+        {formatDate(episode.publishedAt, { day: "numeric" })}
+      </span>
+      <span class="text-dim text-micro">
+        {formatDate(episode.publishedAt, { weekday: "short" })}
+      </span>
+    </time>
     <div class="min-w-0 flex-1">
       <button
         type="button"
@@ -64,14 +104,20 @@
         onclick={() => (open = !open)}>
         {episode.title}
       </button>
-      <p class="text-dim mt-0.5 text-sm">{episodeFacts(episode)}</p>
+      <p class="text-dim mt-0.5 text-sm">
+        {#if fresh && !heard}
+          <span class="text-accent font-bold">{m.common_new()}</span>
+          {#if facts}·{/if}
+        {/if}
+        {facts}
+      </p>
       {#if listened}<p class="text-dim text-sm">{listened}</p>{/if}
     </div>
 
     {#if tracked && !selecting}
       <button
         type="button"
-        class="btn-icon mt-1 shrink-0 transition-colors {starred
+        class="btn-icon shrink-0 transition-colors {starred
           ? 'text-accent'
           : 'text-dim hover:text-fg'}"
         aria-pressed={starred}
@@ -84,6 +130,7 @@
           {#snippet trigger({ toggle, onkeydown, open: menuOpen })}
             <button
               type="button"
+              class:tick-just={just}
               class="bg-btn text-btn-fg relative grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform duration-150 after:absolute after:-inset-1 active:scale-90 motion-reduce:transition-none"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
@@ -93,6 +140,7 @@
               onclick={toggle}
               {onkeydown}>
               <Icon name="check" class="h-5 w-5" />
+              <XpGain {gain} />
             </button>
           {/snippet}
           {#snippet children({ close })}
@@ -133,7 +181,9 @@
   </div>
 
   {#if open}
-    <div class="mt-2 max-w-prose">
+    <div
+      class="mt-2 max-w-prose pl-13"
+      transition:slide={{ duration: reduced ? 0 : 200 }}>
       {#if episode.overview}
         <p
           class="text-soft text-sm break-words whitespace-pre-line"

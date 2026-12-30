@@ -1,50 +1,57 @@
 <script lang="ts">
-  import AlertBell from "#lib/ui/AlertBell.svelte";
   import type {
-    EpisodeListensDto,
     PodcastDetailDto,
     PodcastEntryDto,
     PodcastEpisodeDto,
-    UndoEpisodeListensDto,
   } from "#lib/api/generated/contracts.js";
   import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import {
-    batchEpisodeListens,
-    listenThrough,
     listPodcastEpisodes,
     setPodcastFavoriteEpisode,
-    undoEpisodeListens,
-    updatePodcastEntry,
   } from "#lib/api/podcasts.js";
   import { m } from "#lib/paraglide/messages.js";
   import Banner from "#lib/ui/Banner.svelte";
-  import { formatNumber } from "#lib/ui/format.js";
-  import Icon from "#lib/ui/Icon.svelte";
+  import { DAY_MS } from "#lib/ui/date.js";
+  import {
+    formatDate,
+    formatNumber,
+    MONTH_YEAR_OPTIONS,
+  } from "#lib/ui/format.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
-  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
-  import { toast } from "#lib/ui/toast-store.svelte.js";
-  import Tooltip from "#lib/ui/Tooltip.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import SwapText from "#lib/ui/SwapText.svelte";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import type { EpisodeListenBatchAction } from "@loomkeep/shared/contracts";
   import { SvelteMap, SvelteSet } from "svelte/reactivity";
-  import { releaseDigestOff } from "#lib/work/release-alerts.js";
-  import { episodeFacts } from "./episode-label";
+  import { tick } from "svelte";
+  import { fly } from "svelte/transition";
+  import type { EpisodeListening } from "./episode-listening.svelte";
   import PodcastEpisodeRow from "./PodcastEpisodeRow.svelte";
 
-  // A show's episodes, in both interfaces: what to hear next, then the list.
+  // A show's episodes, a month at a time.
   let {
     detail,
     source,
     entry,
+    listening,
+    ready,
   }: {
     detail: PodcastDetailDto;
     /** As the page's own query names it. */
     source: string;
     entry: PodcastEntryDto | null;
+    listening: EpisodeListening;
+    /** Off while the first visit reads the show from its source: once is enough. */
+    ready: boolean;
   } = $props();
+
+  const reduced = prefersReducedMotion();
+  const SHOWN_MS = 2000;
+  const FRESH_MS = 7 * DAY_MS;
 
   let order = $state<"asc" | "desc">("desc");
   let unheard = $state(false);
@@ -66,82 +73,14 @@
         page,
       }),
     keepPreviousData: true,
+    enabled: ready,
   }));
   const episodes = $derived(query.data);
   const first = $derived(query.pages[0]);
-  const next = $derived(entry ? (first?.next ?? null) : null);
 
   const touched = $derived(
     invalidate.libraryEntry(keys.podcasts.detail(source, detail.sourceId)),
   );
-
-  const undoMut = createApiMutation(() => ({
-    mutate: async ({
-      startedEntry,
-      ...body
-    }: UndoEpisodeListensDto & { startedEntry?: string }) => {
-      await undoEpisodeListens(body);
-      if (startedEntry) {
-        await updatePodcastEntry(startedEntry, {
-          status: "TO_LISTEN",
-          startedAt: null,
-        });
-      }
-    },
-    invalidates: touched,
-    errorToast: true,
-  }));
-
-  function offerUndo(result: EpisodeListensDto) {
-    const { createdIds, removed, started } = result;
-    // Several listens of one episode are taken away together.
-    const count =
-      createdIds.length || new Set(removed.map((l) => l.episodeId)).size;
-    if (count === 0) return;
-
-    const marked = createdIds.length > 0;
-    const message =
-      count === 1
-        ? marked
-          ? m.podcast_listens_marked_one()
-          : m.podcast_listens_removed_one()
-        : marked
-          ? m.podcast_listens_marked_many({ count })
-          : m.podcast_listens_removed_many({ count });
-    toast.action(
-      message,
-      {
-        label: m.common_undo(),
-        onSelect: () =>
-          undoMut.mutate({
-            deleteListenIds: createdIds,
-            restore: removed,
-            startedEntry: started ? entry?.id : undefined,
-          }),
-      },
-      "success",
-    );
-  }
-
-  const listenMut = createApiMutation(() => ({
-    mutate: (body: {
-      action: EpisodeListenBatchAction;
-      episodeIds: string[];
-    }) => batchEpisodeListens(body),
-    onSuccess: (result) => {
-      stopSelecting();
-      offerUndo(result);
-    },
-    invalidates: touched,
-    errorToast: true,
-  }));
-
-  const throughMut = createApiMutation(() => ({
-    mutate: (episodeId: string) => listenThrough(episodeId),
-    onSuccess: offerUndo,
-    invalidates: touched,
-    errorToast: true,
-  }));
 
   // Shown as clicked at once; the server's answer takes over on the refetch.
   const starredNow = new SvelteMap<string, boolean>();
@@ -162,22 +101,13 @@
     starMut.mutate({ episodeId: episode.id, starred });
   }
 
-  const alertsMut = createApiMutation(() => ({
-    mutate: (episodeAlertsEnabled: boolean) =>
-      updatePodcastEntry(entry!.id, { episodeAlertsEnabled }),
-    invalidates: touched,
-    errorToast: true,
-  }));
-  // The bell only feeds the release summary: without one, it would do nothing.
-  const digestOff = $derived(releaseDigestOff());
-
-  const busy = $derived(listenMut.loading || throughMut.loading);
-
-  const act = (action: EpisodeListenBatchAction, episodeIds: string[]) =>
-    listenMut.mutate({ action, episodeIds });
-
   function toggle(id: string) {
     if (!picked.delete(id)) picked.add(id);
+  }
+
+  function actOnPicked(action: EpisodeListenBatchAction) {
+    listening.act(action, [...picked]);
+    stopSelecting();
   }
 
   function stopSelecting() {
@@ -185,15 +115,48 @@
     picked.clear();
   }
 
-  const waiting = $derived(entry?.episodesToListen ?? 0);
-  const note = $derived.by(() => {
-    if (!entry || !first) return null;
-    if (waiting === 1) return m.podcast_to_listen_one({ count: 1 });
-    if (waiting > 1) return m.podcast_to_listen_many({ count: waiting });
-    return entry.status === "LISTENING" && !next
-      ? m.podcast_episodes_caught_up()
-      : formatNumber(first.total);
+  // An episode asked for from the wave: the list, back to its plain order,
+  // loads up to it, then shows it.
+  let sought = $state<string | null>(null);
+  let shown = $state<string | null>(null);
+
+  export function reveal(episodeId: string) {
+    order = "desc";
+    unheard = false;
+    favorite = false;
+    sought = episodeId;
+  }
+
+  $effect(() => {
+    if (!sought || query.fetching) return;
+    if (episodes.some((episode) => episode.id === sought)) {
+      const id = sought;
+      sought = null;
+      shown = id;
+      void tick().then(() =>
+        document.getElementById(`episode-${id}`)?.scrollIntoView({
+          block: "center",
+          behavior: reduced ? "auto" : "smooth",
+        }),
+      );
+      setTimeout(() => {
+        if (shown === id) shown = null;
+      }, SHOWN_MS);
+    } else if (query.hasNextPage) {
+      query.fetchNextPage();
+    } else {
+      sought = null;
+    }
   });
+
+  const months = $derived([
+    ...Map.groupBy(episodes, (episode) =>
+      formatDate(episode.publishedAt, MONTH_YEAR_OPTIONS),
+    ),
+  ]);
+  const now = new Date();
+  const isFresh = (episode: PodcastEpisodeDto) =>
+    now.getTime() - new Date(episode.publishedAt).getTime() < FRESH_MS;
 </script>
 
 {#snippet row(episode: PodcastEpisodeDto)}
@@ -201,94 +164,58 @@
     {episode}
     tracked={!!entry}
     language={detail.language}
-    {busy}
+    busy={listening.busy}
     {selecting}
     checked={picked.has(episode.id)}
     starred={isStarred(episode)}
+    heard={listening.isHeard(episode.id, episode.listenCount > 0)}
+    just={listening.justHeard === episode.id}
+    gain={listening.gainOf(episode.id)}
+    fresh={!!entry && isFresh(episode)}
+    shown={shown === episode.id}
     onToggleStar={() => toggleStar(episode)}
-    onListen={() => act("listen", [episode.id])}
-    onRelisten={() => act("relisten", [episode.id])}
-    onUnlisten={() => act("unlisten", [episode.id])}
-    onListenThrough={() => throughMut.mutate(episode.id)}
+    onListen={() => listening.act("listen", [episode.id])}
+    onRelisten={() => listening.act("relisten", [episode.id])}
+    onUnlisten={() => listening.act("unlisten", [episode.id])}
+    onListenThrough={() => listening.through(episode.id)}
     onToggle={() => toggle(episode.id)} />
-{/snippet}
-
-{#snippet bellButton(entry: PodcastEntryDto)}
-  {@const on = entry.episodeAlertsEnabled}
-  <button
-    type="button"
-    class="btn btn-ghost"
-    aria-pressed={on}
-    title={digestOff ? undefined : m.podcast_alerts_hint()}
-    disabled={digestOff || alertsMut.loading}
-    onclick={() => alertsMut.mutate(!on)}>
-    <AlertBell {on} />
-    {on ? m.work_alerts_on() : m.work_notify_me()}
-  </button>
-{/snippet}
-
-{#snippet bell()}
-  {#if entry && digestOff}
-    <Tooltip text={m.release_alerts_channels_off()}>
-      {@render bellButton(entry)}
-    </Tooltip>
-  {:else if entry}
-    {@render bellButton(entry)}
-  {/if}
 {/snippet}
 
 <SideBlock
   title={entry ? m.media_episodes() : m.podcast_episodes_latest()}
-  {note}
-  action={bell}>
+  note={first && formatNumber(first.total)}>
   {#if query.error}
     <Banner variant="error">{query.error}</Banner>
   {:else if query.loading}
     <p class="text-dim text-sm" role="status">{m.common_loading()}</p>
   {:else}
-    {#if next}
-      <div
-        class="bg-surface-2 mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-4">
-        <div class="min-w-0 flex-1 basis-56">
-          <p class="text-dim text-sm">{m.media_episode_next()}</p>
-          <p
-            class="font-semibold break-words"
-            lang={detail.language ?? undefined}>
-            {next.title}
-          </p>
-          <p class="text-dim text-sm">{episodeFacts(next)}</p>
-        </div>
-        <button
-          type="button"
-          class="btn btn-primary"
-          disabled={busy}
-          onclick={() => act("listen", [next.id])}>
-          <Icon name="check" class="h-4 w-4" />
-          {m.podcast_episode_mark()}
-        </button>
-      </div>
-    {/if}
-
     {#if entry}
       <div class="mb-1 flex flex-wrap items-center gap-2">
-        <SegmentedControl
-          label={m.media_episodes()}
-          options={[
-            { value: "desc", label: m.creator_order_newest() },
-            { value: "asc", label: m.creator_order_oldest() },
-          ]}
-          value={order}
-          onChange={(value) => (order = value)} />
         <button
           type="button"
-          class="btn {unheard ? 'btn-primary' : 'btn-ghost'}"
+          class="btn btn-ghost gap-1.5"
+          onclick={() => (order = order === "desc" ? "asc" : "desc")}>
+          <SwapText
+            text={order === "desc"
+              ? m.creator_order_newest()
+              : m.creator_order_oldest()} />
+          <Icon
+            name="chevron-down"
+            class="h-4 w-4 transition-transform duration-150 motion-reduce:transition-none {order ===
+            'asc'
+              ? 'rotate-180'
+              : ''}" />
+        </button>
+        <button
+          type="button"
+          class="answer min-h-11"
           aria-pressed={unheard}
           onclick={() => (unheard = !unheard)}>
           {m.podcast_episodes_unheard()}
         </button>
         <button
           type="button"
-          class="btn {favorite ? 'btn-primary' : 'btn-ghost'}"
+          class="answer min-h-11"
           aria-pressed={favorite}
           onclick={() => (favorite = !favorite)}>
           {m.common_favorites()}
@@ -308,7 +235,8 @@
 
     {#if selecting}
       <div
-        class="bg-surface border-border sticky top-16 z-10 my-2 flex flex-wrap items-center gap-2 rounded-xl border p-3">
+        class="bg-surface-2 sticky top-18 z-10 my-2 flex flex-wrap items-center gap-2 rounded-2xl p-2 pl-3.5 shadow-xl"
+        transition:fly={{ y: reduced ? 0 : -8, duration: reduced ? 0 : 200 }}>
         <p class="mr-auto text-sm font-semibold" aria-live="polite">
           {picked.size === 1
             ? m.media_selection_count_one()
@@ -316,21 +244,28 @@
         </p>
         <button
           type="button"
-          class="btn btn-primary"
-          disabled={busy || picked.size === 0}
-          onclick={() => act("listen", [...picked])}>
-          {m.podcast_episode_mark()}
+          class="btn-icon text-dim hover:text-fg lg:order-last"
+          aria-label={m.common_cancel()}
+          onclick={stopSelecting}>
+          <Icon name="x" class="h-4.5 w-4.5" />
         </button>
-        <button
-          type="button"
-          class="btn btn-ghost"
-          disabled={busy || picked.size === 0}
-          onclick={() => act("unlisten", [...picked])}>
-          {m.podcast_episode_unlisten()}
-        </button>
-        <button type="button" class="btn btn-ghost" onclick={stopSelecting}>
-          {m.common_cancel()}
-        </button>
+        <div class="flex gap-2 max-lg:basis-full max-lg:*:flex-1">
+          <button
+            type="button"
+            class="btn btn-primary"
+            disabled={listening.busy || picked.size === 0}
+            onclick={() => actOnPicked("listen")}>
+            <Icon name="check" class="h-4 w-4 shrink-0" />
+            {m.podcast_episode_heard()}
+          </button>
+          <button
+            type="button"
+            class="btn hover:bg-(--surface-2-hover)"
+            disabled={listening.busy || picked.size === 0}
+            onclick={() => actOnPicked("unlisten")}>
+            {m.podcast_episode_unheard()}
+          </button>
+        </div>
       </div>
     {/if}
 
@@ -343,11 +278,19 @@
             : m.podcast_episodes_empty()}
       </p>
     {:else}
-      <ul>
-        {#each episodes as episode (episode.id)}
-          {@render row(episode)}
-        {/each}
-      </ul>
+      {#each months as [month, group] (month)}
+        <section class="mt-5" aria-label={month}>
+          <h3
+            class="font-display text-soft mb-1 font-bold first-letter:uppercase">
+            {month}
+          </h3>
+          <ul>
+            {#each group as episode (episode.id)}
+              {@render row(episode)}
+            {/each}
+          </ul>
+        </section>
+      {/each}
     {/if}
 
     {#if query.hasNextPage}

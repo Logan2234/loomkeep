@@ -7,6 +7,7 @@ import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { episodeRuntimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { DAY_MS } from "../../common/date.util";
+import { mainCategories } from "../../podcasts/podcast-categories.util";
 import {
   listenedShows,
   releaseListening,
@@ -54,7 +55,7 @@ import {
   toRankedList,
 } from "./aggregates.util";
 import { computeCountries } from "./countries.util";
-import { mainCategories, rankListens } from "./podcast-ranking.util";
+import { rankListens } from "./podcast-ranking.util";
 import { computePossessionBreakdown } from "./possession.util";
 import { computeAverageRatingByGroup } from "./rating-by-group.util";
 import {

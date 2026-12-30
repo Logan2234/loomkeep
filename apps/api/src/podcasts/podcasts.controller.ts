@@ -43,12 +43,14 @@ import {
 } from "./dto/podcast-entry-response.dto";
 import { PodcastEpisodesResponseDto } from "./dto/podcast-episode-response.dto";
 import { PodcastEpisodesQueryDto } from "./dto/podcast-episodes-query.dto";
+import { PodcastProgressResponseDto } from "./dto/podcast-progress-response.dto";
 import { PodcastSearchResponseDto } from "./dto/podcast-search-response.dto";
 import { UpdatePodcastEntryDto } from "./dto/update-podcast-entry.dto";
 import { UpsertPodcastEntryDto } from "./dto/upsert-podcast-entry.dto";
 import { PodcastEpisodesService } from "./podcast-episodes.service";
 import { PodcastItemService } from "./podcast-item.service";
 import { PodcastLibraryService } from "./podcast-library.service";
+import { PodcastProgressService } from "./podcast-progress.service";
 
 @DomainGated(Domain.PODCASTS)
 @Controller("podcasts")
@@ -57,6 +59,7 @@ export class PodcastsController {
     private readonly podcastItems: PodcastItemService,
     private readonly library: PodcastLibraryService,
     private readonly episodes: PodcastEpisodesService,
+    private readonly progress: PodcastProgressService,
   ) {}
 
   /** Live catalogue search (Podcast Index). */
@@ -228,6 +231,21 @@ export class PodcastsController {
         unheard: query.unheard === "true",
         favorite: query.favorite === "true",
       },
+    );
+  }
+
+  /** Where the user stands in the show: its wave, what to hear next, totals. */
+  @Get(":source/:sourceId/progress")
+  @ApiOkResponse({ type: PodcastProgressResponseDto })
+  getProgress(
+    @CurrentUser() user: JwtPayload,
+    @Param("source") sourceParam: string,
+    @Param("sourceId") sourceId: string,
+  ): Promise<PodcastProgressResponseDto> {
+    return this.progress.getProgress(
+      user.sub,
+      parsePodcastSource(sourceParam),
+      sourceId,
     );
   }
 
