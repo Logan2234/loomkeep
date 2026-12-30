@@ -211,16 +211,21 @@
 
 <!-- Under the bar PageHeader leaves once scrolled away. -->
 <div
-  class="bg-bg/95 sticky top-[calc(env(safe-area-inset-top)+3rem)] z-20 -mx-5 mb-2 flex items-center gap-2 px-5 py-2 backdrop-blur">
-  <p class="text-dim min-w-0 flex-1 text-sm">{m.home_editor_autosave()}</p>
+  class="bg-bg/95 sticky top-[calc(env(safe-area-inset-top)+3rem)] z-20 -mx-5 mb-2 flex items-center gap-2 px-5 py-2 backdrop-blur max-[359px]:flex-wrap">
+  <p class="text-dim min-w-0 flex-1 text-sm max-[359px]:basis-full">
+    {m.home_editor_autosave()}
+  </p>
   <button
     type="button"
-    class="btn btn-ghost px-3"
+    class="btn btn-ghost px-3 max-[359px]:flex-1"
     disabled={!autosave.canUndo}
     onclick={undo}>
     {m.common_undo()}
   </button>
-  <button type="button" class="btn btn-primary px-3" onclick={done}>
+  <button
+    type="button"
+    class="btn btn-primary px-3 max-[359px]:flex-1"
+    onclick={done}>
     {m.common_finish()}
   </button>
 </div>
@@ -257,7 +262,7 @@
       </button>
       <Icon name={def.icon} class="text-accent h-5 w-5 shrink-0" />
       <span class="min-w-0 flex-1">
-        <span class="block truncate font-semibold">{def.title()}</span>
+        <span class="block leading-tight font-semibold">{def.title()}</span>
         <span class="text-dim block truncate text-sm">{def.description()}</span>
       </span>
       {#if def.configurable}

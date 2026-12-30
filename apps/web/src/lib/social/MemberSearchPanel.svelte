@@ -27,7 +27,7 @@
       {title}
     </h2>
     <ul
-      class="grid grid-cols-[minmax(0,1fr)] gap-x-12 rounded-none bg-transparent p-0 md:grid-cols-[repeat(2,minmax(0,1fr))]">
+      class="grid grid-cols-[minmax(0,1fr)] gap-x-12 rounded-none bg-transparent p-0 md:max-lg:grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] lg:grid-cols-[repeat(2,minmax(0,1fr))]">
       {#each members as member (member.id)}
         <li>
           <MemberRow {member} showFollowedSince={followedSince} />

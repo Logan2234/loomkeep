@@ -42,7 +42,7 @@
     {placeholder}
     {value}
     oninput={(e) => oninput(e.currentTarget.value)}
-    class="input bg-hover border-transparent pl-10 text-ellipsis {layout.compact
+    class="input bg-hover border-transparent pl-10 text-ellipsis [&::-webkit-search-cancel-button]:hidden {layout.compact
       ? value
         ? 'pr-10'
         : ''

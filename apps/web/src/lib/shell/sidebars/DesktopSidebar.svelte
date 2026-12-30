@@ -226,7 +226,10 @@
   </a>
 {/snippet}
 
-<div class="flex min-h-svh">
+<div
+  class="flex min-h-svh {expanded
+    ? '[--menu-width:15rem]'
+    : '[--menu-width:4rem]'}">
   <aside
     data-menu
     class="group/menu sticky top-0 hidden h-svh shrink-0 flex-col overflow-hidden border-r border-transparent bg-transparent px-3 py-3 transition-[width] duration-200 md:flex

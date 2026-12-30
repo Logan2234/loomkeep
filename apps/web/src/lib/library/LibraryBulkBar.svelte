@@ -142,11 +142,11 @@
 {/snippet}
 
 <div
-  class="pointer-events-none fixed inset-x-3 bottom-20 z-50 flex justify-center md:inset-x-auto md:bottom-6">
+  class="pointer-events-none fixed inset-x-3 bottom-20 z-50 flex justify-center md:max-lg:right-8 md:max-lg:bottom-22 md:max-lg:left-[calc(var(--menu-width)+2rem)] lg:inset-x-auto lg:bottom-6">
   <div
     role="toolbar"
     aria-label={m.library_bulk_toolbar()}
-    class="bg-surface-2 pointer-events-auto w-full rounded-[18px] p-1.5 shadow-2xl shadow-black/45 md:flex md:w-auto md:items-center"
+    class="bg-surface-2 pointer-events-auto w-full rounded-[18px] p-1.5 shadow-2xl shadow-black/45 md:flex md:w-auto md:items-center md:max-lg:max-w-full md:max-lg:flex-wrap md:max-lg:justify-center"
     in:fly|global={{ y: 24, duration: reduced ? 0 : 260 }}
     out:fly={{ y: 24, duration: reduced ? 0 : 180 }}>
     <div class="flex items-center max-md:pt-1 max-md:pl-2.5">
@@ -167,7 +167,7 @@
       {/if}
       <span class="md:hidden">{@render exit()}</span>
     </div>
-    <span class="bg-fg/13 mx-1.5 h-6 w-px max-md:hidden" aria-hidden="true"
+    <span class="bg-fg/13 mx-1.5 h-6 w-px max-lg:hidden" aria-hidden="true"
     ></span>
     <div class="flex md:items-center">
       {@render action("flag", m.common_status(), statusItems)}

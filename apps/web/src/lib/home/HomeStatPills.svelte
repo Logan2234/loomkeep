@@ -32,11 +32,11 @@
   <div class="mb-3 flex items-center gap-2">
     <a
       href={profileHref()}
-      class="bg-surface hover:bg-surface-2 relative inline-flex h-9 items-center gap-2.5 rounded-full pr-3.5 pl-1 transition-colors"
+      class="bg-surface hover:bg-surface-2 relative inline-flex h-9 min-w-0 items-center gap-2.5 rounded-full pr-3.5 pl-1 transition-colors"
       aria-label={m.home_level_pill({ level: progress.level })}>
       {#key gain?.at}
         <span
-          class="bg-accent text-accent-fg font-display grid h-7 w-7 place-items-center rounded-full text-sm font-extrabold {gain
+          class="bg-accent text-accent-fg font-display grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-extrabold {gain
             ? 'bump'
             : ''}">
           {progress.level}
@@ -49,7 +49,9 @@
           class="bg-accent block h-full rounded-full [background-image:var(--season-progress,none)] transition-[width] duration-500 ease-out"
           style:width={`${level.share * 100}%`}></span>
       </span>
-      <span class="text-dim text-micro tabular-nums" aria-hidden="true">
+      <span
+        class="text-dim text-micro shrink-0 whitespace-nowrap tabular-nums"
+        aria-hidden="true">
         {m.gamification_level_xp_left({ xp: progress.xpToNext })}
       </span>
       <XpGain {gain} />
@@ -61,7 +63,7 @@
           : m.gamification_streak_days_many({ days: activity.streakDays })}
       <a
         href={profileHref()}
-        class="bg-surface hover:bg-surface-2 inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold tabular-nums transition-colors"
+        class="bg-surface hover:bg-surface-2 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap tabular-nums transition-colors"
         aria-label={streakLabel}
         title={streakLabel}>
         <Icon name="flame" class="text-accent h-4 w-4" />

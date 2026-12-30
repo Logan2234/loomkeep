@@ -11,7 +11,11 @@ const FIRST_ANGLE = 160;
 const SPREAD = 140;
 const MAX_RADIUS = 140;
 /** Half a domain's width, label included, kept inside the screen. */
-const HALF_ITEM = 52;
+const HALF_ITEM = 40;
+/** Past this many, an arc's outer domains would hide each other's names. */
+const MAX_ON_ARC = 4;
+/** The least a domain rises, so its name stays above the bar. */
+const MIN_RISE = 88;
 /** How close a finger has to come to a domain to pick it. */
 const PICK_DISTANCE = 46;
 
@@ -36,14 +40,19 @@ export function fanOrigin(
 }
 
 export function fanPoints(count: number, radius: number): FanPoint[] {
-  return Array.from({ length: count }, (_, i) => {
-    const angle =
-      ((FIRST_ANGLE - ((i + 0.5) * SPREAD) / count) * Math.PI) / 180;
-    return {
-      dx: Math.round(radius * Math.cos(angle)),
-      dy: Math.round(-radius * Math.sin(angle)),
-    };
-  });
+  const angleOf = (i: number) =>
+    ((FIRST_ANGLE - ((i + 0.5) * SPREAD) / count) * Math.PI) / 180;
+  const lift = Math.max(0, MIN_RISE - radius * Math.sin(angleOf(0)));
+  const reach = radius * COS_EDGE;
+
+  return Array.from({ length: count }, (_, i) => ({
+    dx: Math.round(
+      count > MAX_ON_ARC
+        ? reach * ((2 * i) / (count - 1) - 1)
+        : radius * Math.cos(angleOf(i)),
+    ),
+    dy: Math.round(-radius * Math.sin(angleOf(i)) - lift),
+  }));
 }
 
 /** The domain under a dragging finger, or -1. */

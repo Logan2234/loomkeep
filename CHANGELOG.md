@@ -87,6 +87,11 @@ started is not reconstructed.
   buttons no longer get cut off.
 - Windows with a form no longer have « Cancel »: closing them does the same. A
   restored review draft can be discarded from its window.
+- On a tablet, home, search and libraries fit beside an open sidebar, and the
+  selection bars stay clear of the messages button. On a small phone, home and
+  the search's selection bar no longer get cut off, nor do the domain names.
+- Libraries: the table view no longer makes the whole page slide sideways, and
+  the search field shows a single cross to clear it.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 

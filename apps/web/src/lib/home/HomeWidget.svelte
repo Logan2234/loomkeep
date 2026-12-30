@@ -26,7 +26,16 @@
   import ThisWeekWidget from "./widgets/ThisWeekWidget.svelte";
   import ToWatchWidget from "./widgets/ToWatchWidget.svelte";
 
-  let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
+  let {
+    widget,
+    size,
+    stacked = false,
+  }: {
+    widget: HomeWidgetBody;
+    size: BoxSize;
+    /** On a tablet too narrow for the grid: a block may grow. */
+    stacked?: boolean;
+  } = $props();
 </script>
 
 {#if widget.type === "toWatch"}
@@ -48,7 +57,7 @@
 {:else if widget.type === "activity"}
   <ActivityWidget {widget} {size} />
 {:else if widget.type === "quickLinks"}
-  <QuickLinksWidget {widget} {size} />
+  <QuickLinksWidget {widget} {size} {stacked} />
 {:else if widget.type === "myLists"}
   <MyListsWidget {widget} {size} />
 {:else if widget.type === "listContent"}

@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
   import FavoriteStar from "#lib/ui/FavoriteStar.svelte";
   import { TABLET_QUERY } from "#lib/constants/media-queries.js";
+  import { scrollHint } from "#lib/actions/scroll-hint.js";
 
   // The table and compact modes of LibraryBrowser. Below md a table doesn't
   // fit, so both render as rows: a thumbnail (table) or text only (compact)
@@ -291,8 +292,11 @@
 {/snippet}
 
 {#if wide.current}
+  <!-- Relative: the hidden labels would otherwise widen the whole page. The
+       edge fades go while a menu is open: they would cut it. -->
   <div
-    class="border-border -mx-2.5 overflow-x-auto rounded-xl border-0 bg-transparent">
+    use:scrollHint
+    class="border-border relative -mx-2.5 overflow-x-auto rounded-xl border-0 bg-transparent has-[[aria-expanded=true]]:mask-none!">
     <table class="w-full border-collapse text-sm">
       <thead>
         <tr>

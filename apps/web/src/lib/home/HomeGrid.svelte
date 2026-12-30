@@ -5,6 +5,7 @@
   // to show every link: a block made wide and short for a desktop would
   // otherwise hide most of them on a phone.
   import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
+  import { DESKTOP_QUERY } from "#lib/constants/media-queries.js";
   import { stackedJoints, stackOrder } from "#lib/home/grid.js";
   import {
     columnsToPixels,
@@ -18,10 +19,13 @@
   } from "#lib/home/widgets.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { HOME_GRID_COLUMNS } from "@loomkeep/shared/contracts";
+  import { MediaQuery } from "svelte/reactivity";
   import { fly } from "svelte/transition";
   import HomeWidget from "./HomeWidget.svelte";
 
   let { widgets }: { widgets: HomeWidgetBody[] } = $props();
+
+  const desktop = new MediaQuery(DESKTOP_QUERY);
 
   let width = $state(0);
   const placed = $derived(width >= HOME_GRID_MIN_WIDTH);
@@ -106,6 +110,7 @@
           in:fly|global={settle(widget.id)}>
           <HomeWidget
             {widget}
+            stacked={!desktop.current}
             size={{ width: grounded ? width - 2 * BLEED : width, height }} />
         </div>
       {/each}
