@@ -60,7 +60,7 @@
 {#snippet tile()}
   <button
     type="button"
-    class="tile flex w-full flex-col items-center rounded-2xl px-1 py-3 text-center"
+    class="tile flex w-full flex-col items-center rounded-2xl px-1 py-3 text-center max-[359px]:px-0"
     aria-haspopup="dialog"
     onclick={onselect}>
     <span class="medal-box">

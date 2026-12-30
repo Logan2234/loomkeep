@@ -53,7 +53,7 @@
     bind:this={segments[opt.value]}
     type="button"
     aria-pressed={on}
-    class="relative inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-3 py-1.25 text-sm font-semibold whitespace-nowrap shadow-none transition-[background-color,color,box-shadow,transform] after:absolute after:inset-x-0 after:-inset-y-1 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40 {on
+    class="relative inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-3 py-1.25 text-sm font-semibold whitespace-nowrap shadow-none transition-[background-color,color,box-shadow,transform] after:absolute after:inset-x-0 after:-inset-y-1 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-40 max-[379px]:px-2 max-[339px]:px-1.5 max-[339px]:text-[0.8125rem] {on
       ? `text-bg ${mark.place ? 'bg-transparent' : 'bg-fg'}`
       : 'text-soft hover:text-fg hover:bg-fg/7'}"
     disabled={opt.disabled || opt.locked}

@@ -208,7 +208,7 @@
 </script>
 
 {#snippet stat(value: string, label: string)}
-  <div class="figure-tile flex flex-col-reverse justify-end">
+  <div class="figure-tile flex flex-col-reverse justify-end max-[359px]:px-3">
     <dt class="text-dim text-sm">{label}</dt>
     <dd class="font-display text-3xl leading-tight font-extrabold">{value}</dd>
   </div>
@@ -250,7 +250,7 @@
 
   {#if stats}
     <div
-      class="-mt-2 mb-8 flex flex-col gap-7 md:mb-10 md:flex-row md:items-end md:justify-between md:gap-12">
+      class="-mt-2 mb-8 flex flex-col gap-7 md:mb-10 md:flex-row md:items-end md:justify-between md:gap-12 md:max-lg:flex-wrap md:max-lg:gap-y-7">
       <dl class="grid grid-cols-3 gap-3 md:flex">
         {@render stat(formatNumber(stats.count), m.reviews_stat_count())}
         {@render stat(stats.average, m.reviews_stat_average())}
@@ -258,7 +258,8 @@
           {@render stat(formatNumber(stats.public), m.reviews_stat_public())}
         {/if}
       </dl>
-      <div class="md:mr-14 md:w-95">
+      <div
+        class="md:mr-14 md:w-95 md:max-lg:max-w-95 md:max-lg:grow md:max-lg:basis-50">
         <RatingSpread
           ratings={inGroup.map((review) => review.rating)}
           picked={rating}
@@ -292,7 +293,7 @@
         {@render domainPills()}
       {/if}
       <div
-        class="flex min-w-0 flex-1 items-center gap-3 md:min-w-80 md:justify-end">
+        class="flex min-w-0 flex-1 items-center gap-3 max-[359px]:flex-wrap max-[359px]:*:first:basis-full md:min-w-80 md:justify-end">
         <LibrarySearchField
           value={search}
           oninput={(next) => (search = next)}
@@ -349,7 +350,7 @@
 
 {#if selected.length > 0}
   <div
-    class="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-bar-space)+0.5rem)] z-30 flex justify-center px-4 md:bottom-6"
+    class="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-bar-space)+0.5rem)] z-30 flex justify-center px-4 md:bottom-6 md:max-lg:sticky md:max-lg:pr-22"
     transition:fly={{ y: reduced ? 0 : 24, duration: reduced ? 0 : 220 }}>
     <div
       class="border-border bg-surface pointer-events-auto flex w-full max-w-2xl flex-wrap items-center gap-2 rounded-xl border px-4 py-2.5 shadow-2xl"

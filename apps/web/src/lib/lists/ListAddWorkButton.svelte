@@ -34,6 +34,15 @@
     trigger?.focus();
   }
 
+  const SCREEN_MARGIN = 16;
+  /** Slides the search back in where the button leaves it no room. */
+  function keepOnScreen(node: HTMLElement) {
+    if (placement !== "start" || !trigger) return;
+    const right = trigger.getBoundingClientRect().left + node.offsetWidth;
+    const room = document.documentElement.clientWidth - SCREEN_MARGIN;
+    if (right > room) node.style.left = `${room - right}px`;
+  }
+
   function onWindowKeydown(event: KeyboardEvent) {
     if (open && !layout.compact && event.key === "Escape") {
       event.preventDefault();
@@ -64,6 +73,7 @@
       aria-label={m.common_close()}
       onclick={close}></button>
     <div
+      use:keepOnScreen
       role="dialog"
       aria-label={m.list_add_work_title({ title })}
       data-escape-consumer

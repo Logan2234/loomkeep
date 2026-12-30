@@ -68,6 +68,10 @@ started is not reconstructed.
 - On a phone, tabs that go on past the edge fade there and open on the selected
   one. Follow requests, month names in statistics, the retention table of the
   privacy policy and the landing page's header no longer get cut off.
+- On a tablet, a list's page, « My lists », « My reviews » and achievements fit
+  beside an open sidebar, and adding a work to a list no longer opens off screen.
+- On a phone, the leaderboard's periods, achievements, and a list's filters and
+  buttons no longer get cut off.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 
