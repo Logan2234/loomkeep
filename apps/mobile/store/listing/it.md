@@ -1,6 +1,6 @@
 # Title
 
-Loomkeep: serie, libri, giochi
+Loomkeep: serie, film, giochi
 
 # Short description
 
