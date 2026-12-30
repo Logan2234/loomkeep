@@ -41,7 +41,7 @@ import { readHomeLayout, readHomePhoneLayout } from "../users/home-layout.util";
 import { preferencesOf } from "../users/preferences.util";
 import { assertNotSuspended, isSuspended } from "../users/suspension.util";
 import { randomUsernameSuffix, slugifyUsername } from "../users/username.util";
-import type { AuthTokens } from "./auth-tokens.types";
+import type { AuthTokens, RefreshedTokens } from "./auth-tokens.types";
 import { PersonalInvitationAcceptedEvent } from "./auth.events";
 import type { JwtPayload } from "./decorators/current-user.decorator";
 import type { LoginResponseDto } from "./dto/login-response.dto";
@@ -852,8 +852,13 @@ export class AuthService {
    * Rotates the refresh token in place: the presented one is consumed and the
    * session row is updated (new token/jti, bumped lastUsedAt) rather than
    * replaced, so the device keeps its identity and original createdAt.
+   *
+   * The token presented last stays good until its successor is presented:
+   * a phone that closes the app before saving the new cookie, or loses the
+   * answer, comes back with it. Only a token whose successor was used reads
+   * as stolen.
    */
-  async refresh(refreshToken: string): Promise<AuthTokens> {
+  async refresh(refreshToken: string): Promise<RefreshedTokens> {
     try {
       await this.jwtService.verifyAsync(refreshToken, {
         secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
@@ -872,10 +877,7 @@ export class AuthService {
     // spent credentials (SecurityEventService.purgeExpiredCredentials), not
     // here: a global DELETE on every rotation of every session.
     const tokenHash = sha256Hex(refreshToken);
-    const stored = await this.prisma.refreshToken.findUnique({
-      where: { tokenHash },
-      include: { user: true },
-    });
+    const stored = await this.findSession(tokenHash);
 
     if (!stored) {
       const consumed = await this.prisma.consumedRefreshToken.findUnique({
@@ -883,7 +885,7 @@ export class AuthService {
         select: { sessionId: true, createdAt: true },
       });
 
-      // Rotated a moment ago: another tab of the same browser, refreshing
+      // Consumed a moment ago: another tab of the same browser, refreshing
       // at the same instant — its new cookies are already this tab's too.
       if (
         consumed &&
@@ -919,10 +921,21 @@ export class AuthService {
     }
 
     const signed = await this.signTokens(stored.user, stored.id);
+
+    // Rotated a moment ago, most likely by another tab: rotating again would
+    // void the refresh cookie that tab just received.
+    if (
+      stored.tokenHash !== tokenHash &&
+      Date.now() - stored.lastUsedAt.getTime() < REFRESH_REUSE_GRACE_MS
+    ) {
+      return { accessToken: signed.accessToken };
+    }
+
     const rotated = await this.prisma.$transaction(async (tx) => {
       const update = await tx.refreshToken.updateMany({
-        where: { id: stored.id, tokenHash },
+        where: { id: stored.id, tokenHash: stored.tokenHash },
         data: {
+          previousTokenHash: tokenHash,
           tokenHash: sha256Hex(signed.refreshToken),
           jti: signed.jti,
           expiresAt: signed.expiresAt,
@@ -937,7 +950,7 @@ export class AuthService {
       await tx.consumedRefreshToken.create({
         data: {
           sessionId: stored.id,
-          tokenHash,
+          tokenHash: stored.tokenHash,
           expiresAt: stored.expiresAt,
         },
       });
@@ -948,12 +961,7 @@ export class AuthService {
       return true;
     });
 
-    if (!rotated) {
-      throw new AppException(
-        HttpStatus.CONFLICT,
-        ErrorCode.AuthRefreshSuperseded,
-      );
-    }
+    if (!rotated) return { accessToken: signed.accessToken };
 
     return {
       accessToken: signed.accessToken,
@@ -974,17 +982,23 @@ export class AuthService {
 
   /** Invalidates one refresh token (logout on the current device). */
   async logout(refreshToken: string): Promise<void> {
-    const tokenHash = sha256Hex(refreshToken);
-    const session = await this.prisma.refreshToken.findUnique({
-      where: { tokenHash },
-      select: { id: true },
-    });
-    await this.prisma.refreshToken.deleteMany({ where: { tokenHash } });
+    const session = await this.findSession(sha256Hex(refreshToken));
+    if (session) await this.endSession(session.id);
+  }
 
-    if (session) {
-      this.sessionCache.invalidate(session.id);
-      this.events.disconnectSession(session.id);
-    }
+  /** The session `tokenHash` opens, as its current token or the one before. */
+  private async findSession(tokenHash: string) {
+    const include = { user: true };
+    return (
+      (await this.prisma.refreshToken.findUnique({
+        where: { tokenHash },
+        include,
+      })) ??
+      (await this.prisma.refreshToken.findUnique({
+        where: { previousTokenHash: tokenHash },
+        include,
+      }))
+    );
   }
 
   /**

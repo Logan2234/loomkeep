@@ -72,9 +72,12 @@ started is not reconstructed.
 
 ### Fixed
 
-- Rewatching a series no longer leaves it in progress with episodes still ticked:
-  a second rewatch starts from nothing, « Rewatch » right after a viewing is
-  kept, and a series marked seen again all at once counts straight away.
+- Closing the app on a phone right after opening it, or losing the network at that
+  moment, no longer signs you out the next time.
+- Push notifications come back on by themselves when you sign in again on a device
+  that had them, instead of staying off after a session ended.
+- « First steps »: « Get started » now opens your library for finishing, rating or
+  commenting on a work, where it did nothing.
 - Emails can be unsubscribed from in one click again on an instance hosted with
   `docker-compose.prod.yml`, whose API was given a `localhost` address.
 - The server no longer stops answering at 06:00 UTC when every catalogue is
@@ -108,6 +111,9 @@ started is not reconstructed.
   the search's selection bar no longer get cut off, nor do the domain names.
 - Libraries: the table view no longer makes the whole page slide sideways, and
   the search field shows a single cross to clear it.
+- Rewatching a series no longer leaves it in progress with episodes still ticked:
+  a second rewatch starts from nothing, « Rewatch » right after a viewing is
+  kept, and a series marked seen again all at once counts straight away.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 
