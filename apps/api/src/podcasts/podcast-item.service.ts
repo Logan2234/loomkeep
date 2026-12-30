@@ -26,6 +26,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import type { PodcastDetails } from "./dto/podcast-detail-response.dto";
 import type { PodcastSummaryResponseDto } from "./dto/podcast-summary-response.dto";
+import { podcastCoverUrl } from "./podcast-cover.util";
 import {
   MAX_EPISODES,
   PodcastIndexProvider,
@@ -140,7 +141,9 @@ export class PodcastItemService {
     const cached = this.searches.get(key);
     if (cached) return cached;
 
-    const results = await this.podcastIndex.search(query);
+    const results = (await this.podcastIndex.search(query)).map(
+      withServedCover,
+    );
     this.searches.set(key, results);
     return results;
   }
@@ -173,7 +176,9 @@ export class PodcastItemService {
         }
 
         return shows.flatMap((show) =>
-          show.status === "fulfilled" && show.value ? [show.value] : [],
+          show.status === "fulfilled" && show.value
+            ? [withServedCover(show.value)]
+            : [],
         );
       },
     );
@@ -212,7 +217,7 @@ export class PodcastItemService {
           sourceId,
           title: item.title,
           author: item.author,
-          coverUrl: item.coverUrl,
+          coverUrl: podcastCoverUrl(item.coverUrl),
           overview: item.overview,
           genres: item.genres,
           language: item.language,
@@ -228,7 +233,10 @@ export class PodcastItemService {
       serial: _serial,
       ...rest
     } = await this.liveDetails(sourceId);
-    return { podcastItemId: null, details: { ...summary, ...rest } };
+    return {
+      podcastItemId: null,
+      details: { ...withServedCover(summary), ...rest },
+    };
   }
 
   /**
@@ -456,6 +464,14 @@ export class PodcastItemService {
     }
   }
 }
+
+/** What the app shows of a show, its cover from here rather than from its feed. */
+const withServedCover = (
+  summary: PodcastSummaryResponseDto,
+): PodcastSummaryResponseDto => ({
+  ...summary,
+  coverUrl: podcastCoverUrl(summary.coverUrl),
+});
 
 const hasChanged = (before: PodcastEpisode, after: ProviderPodcastEpisode) =>
   before.title !== after.title ||

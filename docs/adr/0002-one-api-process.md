@@ -17,6 +17,7 @@ partager entre deux répliques :
 | Tâches planifiées (`@Cron`, 19 jobs)                        | `@nestjs/schedule`, dans le processus         | Chaque réplique lance chaque job : digests et e-mails envoyés deux fois.                       |
 | Recherches, fiches et résumés Wikipédia musique (24 h)      | `MusicItemService` (`ExpiringCache`)          | Chaque réplique garde son cache : MusicBrainz et Wikipédia sont appelés une fois par réplique. |
 | Recherches, fiches et aperçus d'épisodes de podcasts (24 h) | `PodcastItemService` (`ExpiringCache`)        | Chaque réplique garde son cache : Podcast Index est appelé une fois par réplique.              |
+| Pochettes des podcasts (24 h, 1 000 au plus)                | `PodcastCoverService` (`ExpiringCache`)       | Chaque réplique garde son cache : une pochette est téléchargée une fois par réplique.          |
 | Albums studio d'un artiste (24 h, carte Discographie)       | `MusicArtistService.studio` (`ExpiringCache`) | Chaque réplique garde son cache : le catalogue ou MusicBrainz est lu une fois par réplique.    |
 | Catalogue MusicBrainz local prêt ou non (1 min)             | `LocalMusicBrainzCatalog.ready`               | Chaque réplique remarque la fin d'un import à sa minute près : rien de plus.                   |
 | Dernière alerte « e-mails en échec » (1 h)                  | `MailAlertService.lastAlertAt`                | Chaque réplique compte son heure : jusqu'à une alerte par heure et par réplique.               |

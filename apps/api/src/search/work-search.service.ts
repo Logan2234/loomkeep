@@ -11,6 +11,7 @@ import { IgdbProvider } from "../games/providers/igdb.provider";
 import { MediaProgressService } from "../media/media-progress.service";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { MusicItemService } from "../music/music-item.service";
+import { podcastCoverUrl } from "../podcasts/podcast-cover.util";
 import { PodcastItemService } from "../podcasts/podcast-item.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AgeGateService } from "../users/age-gate.service";
@@ -198,7 +199,8 @@ const toCandidate = (
     kind: row.kind as MessageWorkKind,
     title: row.title,
     by: row.by,
-    imageUrl: row.imageUrl,
+    imageUrl:
+      domain === "PODCASTS" ? podcastCoverUrl(row.imageUrl) : row.imageUrl,
     href: workHref(domain, row.kind, row.sourceId),
     year: row.year,
     isAdult: row.isAdult,

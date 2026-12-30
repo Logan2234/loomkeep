@@ -23,8 +23,7 @@ type Sources = Record<string, string[]>;
  * Where vite.config.ts lets catalog artwork come from: the catalogs' CDNs, and
  * YouTube's trailer thumbnails. Cover Art Archive and Open Library redirect to
  * archive.org's servers; artists' photos are Wikimedia Commons' own files.
- * `https:` is for podcasts' covers, which each feed hosts where it likes
- * (podcasts are in early access: serving them through the API would let it go).
+ * A podcast's cover, which its feed hosts where it likes, comes through the API.
  */
 export const CATALOG_IMAGE_SOURCES = [
   "https://image.tmdb.org",
@@ -35,7 +34,6 @@ export const CATALOG_IMAGE_SOURCES = [
   "https://*.archive.org",
   "https://i.ytimg.com",
   "https://upload.wikimedia.org",
-  "https:",
 ] as const;
 
 /**

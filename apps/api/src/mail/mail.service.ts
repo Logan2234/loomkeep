@@ -6,6 +6,7 @@ import type SMTPTransport from "nodemailer/lib/smtp-transport";
 import { AppException } from "../common/app.exception";
 import { resolveCopyLocale } from "../common/copy-locale.util";
 import { configuredSupportAddress } from "../common/instance-defaults";
+import { publicApiUrl } from "../common/public-api-url.util";
 import { primaryWebOrigin } from "../common/web-origin.util";
 import {
   instanceSetting,
@@ -115,10 +116,7 @@ export class MailService {
       get instanceName() {
         return instanceName();
       },
-      publicApiUrl: (process.env.PUBLIC_API_URL || `${webOrigin}/api`).replace(
-        /\/$/,
-        "",
-      ),
+      publicApiUrl: publicApiUrl(),
       umamiLinksBaseUrl: process.env.UMAMI_LINKS_BASE_URL || undefined,
     };
     this.layout = new MailLayout(this.layoutConfig);
