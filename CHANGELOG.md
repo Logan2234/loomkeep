@@ -52,6 +52,8 @@ started is not reconstructed.
 
 ### Changed
 
+- « Podcasts to listen to » is on the home page you haven't customised, once
+  podcasts are turned on.
 - Podcast covers come from your Loomkeep server: the sites hosting them no longer
   see your IP address. They load smaller, too.
 - Admin: an account's library opens as a grid of posters, and the links of its

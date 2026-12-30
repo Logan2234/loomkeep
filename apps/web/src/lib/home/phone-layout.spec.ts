@@ -30,6 +30,12 @@ describe("defaultPhoneLayout", () => {
     ]);
   });
 
+  it("has a shelf for podcasts once they are turned on", () => {
+    expect(
+      types(defaultPhoneLayout(gate([Domain.MUSIC, Domain.PODCASTS]))),
+    ).toEqual(["musicToListen", "podcastsToListen"]);
+  });
+
   it("leaves out the shelves of domains turned off", () => {
     expect(types(defaultPhoneLayout(gate([Domain.BOOKS])))).toEqual([
       "booksReading",
