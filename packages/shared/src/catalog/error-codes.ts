@@ -220,7 +220,6 @@ export const ErrorCode = {
   LibraryWatchBatchTooLarge: "library.watch_batch_too_large",
   LibraryEntryNotFound: "library.entry_not_found",
   LibraryEntryForbidden: "library.entry_forbidden",
-  LibraryReplayNotMovie: "library.replay_not_movie",
   LibraryRelistenNotListened: "library.relisten_not_listened",
   LibraryRewatchNotFinished: "library.rewatch_not_finished",
   LibraryMovieNotReleased: "library.movie_not_released",

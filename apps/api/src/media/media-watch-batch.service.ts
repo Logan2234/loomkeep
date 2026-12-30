@@ -92,7 +92,11 @@ export class MediaWatchBatchService {
         userId,
         watches.map((watch) => watch.id),
       );
-      await this.syncAfterWatchChange(userId, episodes);
+      await this.syncAfterWatchChange(
+        userId,
+        episodes,
+        watches.map((watch) => watch.episodeId),
+      );
       return {
         created: [],
         removed: watches.map(toRestoreBody),
@@ -231,7 +235,11 @@ export class MediaWatchBatchService {
         created.map((watch) => watch.id),
       ),
     );
-    await this.syncAfterWatchChange(userId, episodes);
+    await this.syncAfterWatchChange(
+      userId,
+      episodes,
+      toDelete.map((watch) => watch.episodeId),
+    );
   }
 
   /** The episodes, once the caller is known to track every work they're from. */
@@ -271,6 +279,7 @@ export class MediaWatchBatchService {
       seasonId: string;
       season: { mediaItemId: string; mediaItem: { type: MediaType } };
     }[],
+    unwatchedEpisodeIds: string[] = [],
   ): Promise<void> {
     await this.episodes.syncSeasonAndSeriesXp(
       userId,
@@ -285,6 +294,14 @@ export class MediaWatchBatchService {
 
     for (const [mediaItemId, type] of types) {
       await this.progress.syncFinishedAt(userId, mediaItemId, type);
+
+      if (unwatchedEpisodeIds.length > 0) {
+        await this.progress.reopenUndoneRewatch(
+          userId,
+          mediaItemId,
+          unwatchedEpisodeIds,
+        );
+      }
     }
 
     await this.progress.endFinishedRewatches(userId, [...types.keys()]);

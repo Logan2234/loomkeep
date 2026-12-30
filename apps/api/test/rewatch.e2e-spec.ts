@@ -3,6 +3,7 @@ import request from "supertest";
 import { App } from "supertest/types";
 import { MediaBrowseService } from "../src/media/media-browse.service";
 import { MediaDetailService } from "../src/media/media-detail.service";
+import { MediaEntryImportWriter } from "../src/media/media-entry-import.writer";
 import type { PrismaService } from "../src/prisma/prisma.service";
 import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
 
@@ -238,5 +239,222 @@ describe("Rewatch (e2e)", () => {
       .expect(201);
     expect(seen.body).toMatchObject({ status: "COMPLETED", rewatching: false });
     expect(seen.body.replays).toHaveLength(1);
+  });
+
+  describe("times seen", () => {
+    const entryOf = async (id: string) =>
+      (await get(`/api/media/entries/${id}`).expect(200)).body;
+
+    /** Sees the whole series again, started from its page. */
+    async function rewatch(entryId: string, episodeIds: string[]) {
+      await patch(`/api/media/entries/${entryId}`)
+        .send({ rewatching: true })
+        .expect(200);
+      await post("/api/media/episodes/watches/batch")
+        .send({ action: "watch", episodeIds })
+        .expect(200);
+    }
+
+    it("counts a rewatch once it reaches the end, and keeps it when a new season comes", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      expect(await entryOf(entryId)).toMatchObject({
+        timesSeen: 1,
+        replays: [],
+      });
+
+      await patch(`/api/media/entries/${entryId}`)
+        .send({ rewatching: true })
+        .expect(200);
+      expect((await entryOf(entryId)).timesSeen).toBe(1);
+
+      await post("/api/media/episodes/watches/batch")
+        .send({ action: "watch", episodeIds })
+        .expect(200);
+      const seenTwice = await entryOf(entryId);
+      expect(seenTwice.timesSeen).toBe(2);
+      expect(seenTwice.replays).toEqual([
+        { id: expect.any(String), finishedAt: expect.any(String) },
+      ]);
+
+      const { mediaItemId } = await prisma.mediaEntry.findUniqueOrThrow({
+        where: { id: entryId },
+      });
+      await prisma.season.create({
+        data: { mediaItemId, number: 2, episodes: { create: { number: 1 } } },
+      });
+      expect(await entryOf(entryId)).toMatchObject({
+        status: "WATCHING",
+        timesSeen: 2,
+      });
+    });
+
+    it("puts the rewatch back under way when its last episode is unticked", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      await rewatch(entryId, episodeIds);
+
+      await request(http)
+        .delete(`/api/media/episodes/${episodeIds[1]}/watches`)
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(await entryOf(entryId)).toMatchObject({
+        rewatching: true,
+        timesSeen: 1,
+        replays: [],
+        progress: { watchedEpisodes: 1, totalEpisodes: 2 },
+      });
+
+      await post(`/api/media/episodes/${episodeIds[1]}/watches`)
+        .send({})
+        .expect(201);
+      expect(await entryOf(entryId)).toMatchObject({
+        rewatching: false,
+        timesSeen: 2,
+      });
+    });
+
+    it("puts the rewatch back under way when a batch unticks or is undone", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      await patch(`/api/media/entries/${entryId}`)
+        .send({ rewatching: true })
+        .expect(200);
+      const batch = await post("/api/media/episodes/watches/batch")
+        .send({ action: "watch", episodeIds })
+        .expect(200);
+      expect((await entryOf(entryId)).timesSeen).toBe(2);
+
+      await post("/api/media/episodes/watches/undo")
+        .send({
+          deleteWatchIds: batch.body.created.map((w: { id: string }) => w.id),
+        })
+        .expect((res) => expect(res.status).toBeLessThan(300));
+      expect(await entryOf(entryId)).toMatchObject({
+        rewatching: true,
+        timesSeen: 1,
+        progress: { watchedEpisodes: 0 },
+      });
+    });
+
+    it("leaves a finished rewatch alone when an extra viewing goes", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      await rewatch(entryId, episodeIds);
+      await post("/api/media/episodes/watches/batch")
+        .send({ action: "rewatch", episodeIds: [episodeIds[0]] })
+        .expect(200);
+
+      await request(http)
+        .delete(`/api/media/episodes/${episodeIds[0]}/watches`)
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(await entryOf(entryId)).toMatchObject({
+        rewatching: false,
+        timesSeen: 2,
+      });
+    });
+
+    it("adds and removes a series' past rewatch by hand, without XP", async () => {
+      const { entryId } = await seed("SERIES", 2);
+      const xp = () => prisma.xpEntry.count({ where: { userId } });
+      const before = await xp();
+
+      const added = await post(`/api/media/entries/${entryId}/replays`)
+        .send({ finishedAt: "2015-06-01T12:00:00.000Z" })
+        .expect(201);
+      expect(added.body).toMatchObject({
+        status: "COMPLETED",
+        timesSeen: 2,
+        replays: [{ finishedAt: "2015-06-01T12:00:00.000Z" }],
+      });
+      expect(await xp()).toBe(before);
+
+      await request(http)
+        .delete(`/api/media/replays/${added.body.replays[0].id}`)
+        .set("Cookie", cookie)
+        .expect(204);
+      expect((await entryOf(entryId)).timesSeen).toBe(1);
+    });
+
+    it("refuses a past rewatch of a series never finished, or dated ahead", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      await post(`/api/media/entries/${entryId}/replays`)
+        .send({ finishedAt: "2999-01-01T00:00:00.000Z" })
+        .expect(400);
+
+      await prisma.episodeWatch.deleteMany({
+        where: { userId, episodeId: episodeIds[1] },
+      });
+      const refused = await post(`/api/media/entries/${entryId}/replays`)
+        .send({ finishedAt: "2015-06-01T12:00:00.000Z" })
+        .expect(409);
+      expect(refused.body.code).toBe("library.rewatch_not_finished");
+    });
+
+    it("hides another member's rewatch behind a 404", async () => {
+      const { entryId } = await seed("SERIES", 1);
+      const added = await post(`/api/media/entries/${entryId}/replays`)
+        .send({})
+        .expect(201);
+      const other = await request(http)
+        .post("/api/auth/register")
+        .send(e2eUser("e2e-rewatch-other"))
+        .expect(201);
+      const { body } = await request(http)
+        .get("/api/users/me")
+        .set("Cookie", authCookies(other))
+        .expect(200);
+      await prisma.user.update({
+        where: { id: body.id },
+        data: { enabledDomains: ["MEDIA"] },
+      });
+
+      await request(http)
+        .delete(`/api/media/replays/${added.body.replays[0].id}`)
+        .set("Cookie", authCookies(other))
+        .expect(404);
+    });
+
+    it("adds a film's past rewatch without XP, and leaves it to rewatch", async () => {
+      const { entryId } = await seed("MOVIE");
+      await patch(`/api/media/entries/${entryId}`)
+        .send({ rewatching: true })
+        .expect(200);
+      const before = await prisma.xpEntry.count({ where: { userId } });
+
+      const added = await post(`/api/media/entries/${entryId}/replays`)
+        .send({ finishedAt: "2015-06-01T12:00:00.000Z" })
+        .expect(201);
+      expect(added.body).toMatchObject({ rewatching: true, timesSeen: 2 });
+      expect(await prisma.xpEntry.count({ where: { userId } })).toBe(before);
+    });
+
+    it("counts a movie's replays", async () => {
+      const { entryId } = await seed("MOVIE");
+      expect((await entryOf(entryId)).timesSeen).toBe(1);
+      const seen = await post(`/api/media/entries/${entryId}/replays`)
+        .send({})
+        .expect(201);
+      expect(seen.body.timesSeen).toBe(2);
+    });
+
+    it("reads the rewatches out of imported viewings, once", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      const { mediaItemId } = await prisma.mediaEntry.findUniqueOrThrow({
+        where: { id: entryId },
+      });
+      const again = new Date("2026-01-05T20:00:00Z");
+      await prisma.episodeWatch.createMany({
+        data: episodeIds.map((episodeId) => ({
+          userId,
+          episodeId,
+          watchedAt: again,
+        })),
+      });
+      const writer = new MediaEntryImportWriter(prisma);
+      await writer.addSeriesRewatches(userId, mediaItemId);
+      await writer.addSeriesRewatches(userId, mediaItemId);
+
+      const entry = await entryOf(entryId);
+      expect(entry.timesSeen).toBe(2);
+      expect(entry.replays[0].finishedAt).toBe(again.toISOString());
+    });
   });
 });

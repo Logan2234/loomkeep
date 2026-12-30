@@ -37,10 +37,10 @@ const show = (
   seasons: [{ number, episodes }] as unknown as MediaDetailSeasonDto[],
 });
 
-const entry = (status: LibraryEntryDto["status"]) => ({
-  status,
-  rewatching: false,
-});
+const entry = (
+  status: LibraryEntryDto["status"],
+  over: Partial<Pick<LibraryEntryDto, "rewatching" | "timesSeen">> = {},
+) => ({ status, rewatching: false, timesSeen: 0, ...over });
 
 describe("seriesProgress", () => {
   it("says the time left and when it ends at the viewer's pace", () => {
@@ -121,6 +121,39 @@ describe("seriesProgress", () => {
       `${m.media_season_episode_count({ count: 2 })}, ${formatRuntime(60)}, ${m.work_took_months({ count: 5 })}.`,
     );
     expect(words).toMatchObject({ done: true, share: 1, waiting: 0 });
+  });
+
+  it("says how many times the show was already seen", () => {
+    const text = (...args: Parameters<typeof entry>) =>
+      seriesProgress(
+        show([episode(1, { watchedAt: "2026-12-01T20:00:00Z" }), episode(2)]),
+        entry(...args),
+        null,
+        NOW,
+      )!.text;
+
+    expect(text("WATCHING", { rewatching: true, timesSeen: 1 })).toContain(
+      m.work_already_seen_one(),
+    );
+    expect(text("WATCHING", { rewatching: true, timesSeen: 2 })).toContain(
+      m.work_already_seen_many({ count: 2 }),
+    );
+    const notStarted = seriesProgress(
+      show([episode(1), episode(2)]),
+      entry("WATCHING", { rewatching: true, timesSeen: 2 }),
+      null,
+      NOW,
+    )!;
+    expect(notStarted.text).toContain(m.work_already_seen_many({ count: 2 }));
+    expect(text("WATCHING")).not.toContain(m.work_already_seen_one());
+
+    const finished = seriesProgress(
+      show([episode(1, { watchedAt: "2026-12-01T20:00:00Z" })]),
+      entry("COMPLETED", { timesSeen: 3 }),
+      null,
+      NOW,
+    )!;
+    expect(finished.text).toContain(m.work_seen_times({ count: 3 }));
   });
 
   it("leaves specials out, and says nothing of a show without episodes", () => {

@@ -55,6 +55,15 @@ export class LibraryEntryResponseDto {
    */
   rewatching!: boolean;
 
-  /** Completed rewatches beyond the first, movies only, most recent first. */
+  /** When the rewatch under way began, null without one. */
+  rewatchStartedAt!: string | null;
+
+  /**
+   * How many times it was seen to the end. A series keeps its count while a new
+   * season is under way.
+   */
+  timesSeen!: number;
+
+  /** Completed rewatches beyond the first viewing, most recent first. */
   replays!: MovieReplayResponseDto[];
 }

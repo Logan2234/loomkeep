@@ -5,6 +5,8 @@ import {
   loanUpdate,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
+import { airedWhere } from "./airing-status.util";
+import { finishedRewatches } from "./rewatch.util";
 
 /** Four bound parameters per watch row (its id included): well under 65,535. */
 const WATCH_INSERT_CHUNK = 5000;
@@ -16,7 +18,7 @@ export type ImportedMediaEntryState = Awaited<
 
 /**
  * Every write an import makes to the media tables (MediaEntry, EpisodeWatch,
- * MovieReplay), kept here beside the library module that owns them. No side
+ * MovieReplay, SeriesRewatch), kept here beside the library module that owns them. No side
  * effect runs: an import earns its XP once, at the end (ImportJobService),
  * not per title.
  *
@@ -231,6 +233,33 @@ export class MediaEntryImportWriter {
     }
 
     return rows.length;
+  }
+
+  /**
+   * The rewatches a series' viewings add up to, once: a re-run of the same
+   * import adds none.
+   */
+  async addSeriesRewatches(userId: string, mediaItemId: string): Promise<void> {
+    const entry = await this.prisma.mediaEntry.findUnique({
+      where: { userId_mediaItemId: { userId, mediaItemId } },
+      select: {
+        id: true,
+        rewatchStartedAt: true,
+        _count: { select: { rewatches: true } },
+      },
+    });
+    if (!entry || entry.rewatchStartedAt || entry._count.rewatches > 0) return;
+
+    const episodes = await this.prisma.episode.findMany({
+      where: { season: { mediaItemId, number: { gt: 0 } }, ...airedWhere() },
+      select: { watches: { where: { userId }, select: { watchedAt: true } } },
+    });
+    const dates = finishedRewatches(
+      episodes.map((episode) => episode.watches.map((w) => w.watchedAt)),
+    );
+    await this.prisma.seriesRewatch.createMany({
+      data: dates.map((finishedAt) => ({ mediaEntryId: entry.id, finishedAt })),
+    });
   }
 
   /**

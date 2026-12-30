@@ -41,6 +41,7 @@ function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
       externalIds: [{ source: "TMDB", externalId: `tmdb-${id}` }],
     },
     replays: overrides.replays ?? [],
+    rewatches: overrides.rewatches ?? [],
   };
 }
 
@@ -280,9 +281,11 @@ describe("MediaLibraryService.unwatchSeason", () => {
         findMany: vi.fn().mockResolvedValue([]), // nothing left watched
       },
       mediaEntry: {
-        findUnique: vi
-          .fn()
-          .mockResolvedValue({ status: "COMPLETED", finishedAt: new Date() }),
+        findUnique: vi.fn().mockResolvedValue({
+          status: "COMPLETED",
+          finishedAt: new Date(),
+          rewatches: [],
+        }),
         findMany: vi.fn().mockResolvedValue([]),
         update: vi.fn().mockResolvedValue({}),
       },
@@ -341,7 +344,9 @@ describe("MediaLibraryService.unwatchSeason", () => {
           .mockResolvedValue([]),
       },
       mediaEntry: {
-        findUnique: vi.fn().mockResolvedValue({ status: "WATCHING" }),
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ status: "WATCHING", rewatches: [] }),
         findMany: vi.fn().mockResolvedValue([]),
         update: vi.fn().mockResolvedValue({}),
       },
@@ -385,7 +390,9 @@ describe("MediaLibraryService.unwatchSeason", () => {
         findMany: vi.fn().mockResolvedValue([]),
       },
       mediaEntry: {
-        findUnique: vi.fn().mockResolvedValue({ status: "WATCHING" }),
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ status: "WATCHING", rewatches: [] }),
         findMany: vi.fn().mockResolvedValue([]),
         update: vi.fn().mockResolvedValue({}),
       },
@@ -581,6 +588,7 @@ describe("MediaLibraryService — XP wiring", () => {
         externalIds: [],
       },
       replays: [],
+      rewatches: [],
       ...overrides,
     };
   }
@@ -898,6 +906,7 @@ describe("MediaLibraryService — XP wiring", () => {
         }),
         delete: vi.fn().mockResolvedValue({}),
       },
+      seriesRewatch: { findUnique: vi.fn().mockResolvedValue(null) },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
         findMany: vi.fn().mockResolvedValue([]),
@@ -1185,7 +1194,9 @@ describe("MediaLibraryService — bulk episode watches", () => {
         deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
       mediaEntry: {
-        findUnique: vi.fn().mockResolvedValue(tracked ? { id: "e" } : null),
+        findUnique: vi
+          .fn()
+          .mockResolvedValue(tracked ? { id: "e", rewatches: [] } : null),
         findMany: vi.fn().mockResolvedValue([]),
         update: vi.fn(),
       },

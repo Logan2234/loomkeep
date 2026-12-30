@@ -118,12 +118,12 @@ export const deleteLibraryEntry = (entryId: string): Promise<void> =>
     params: { id: entryId },
   });
 
-// Movies only.
-export const addLibraryReplay = (entryId: string) =>
+/** A rewatch: a film's that has just ended, or a past one of any title. */
+export const addLibraryReplay = (entryId: string, finishedAt?: string) =>
   typedRequest("/media/entries/{id}/replays", {
     method: "POST",
     params: { id: entryId },
-    body: {},
+    body: { finishedAt },
   });
 
 export const deleteLibraryReplay = (replayId: string): Promise<void> =>

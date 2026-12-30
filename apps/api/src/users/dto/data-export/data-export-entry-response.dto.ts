@@ -95,8 +95,8 @@ export class DataExportEntryResponseDto implements DataExportEntry {
   createdAt!: string;
 
   /**
-   * When each rewatch of a film ended.
+   * When each rewatch ended, null when undated.
    * @example ["2026-03-01T20:00:00.000Z"]
    */
-  replays!: string[];
+  replays!: (string | null)[];
 }

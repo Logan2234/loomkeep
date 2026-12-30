@@ -394,6 +394,11 @@ export class MediaEpisodesService {
       season.mediaItemId,
       season.mediaItem.type,
     );
+    await this.progress.reopenUndoneRewatch(
+      userId,
+      season.mediaItemId,
+      watches.map((w) => w.episodeId),
+    );
     return { removed: watches.map(toRestoreBody) };
   }
 
@@ -623,6 +628,11 @@ export class MediaEpisodesService {
       userId,
       latest.episode.season.mediaItemId,
       latest.episode.season.mediaItem.type,
+    );
+    await this.progress.reopenUndoneRewatch(
+      userId,
+      latest.episode.season.mediaItemId,
+      [episodeId],
     );
     return { removed: [toRestoreBody(latest)] };
   }

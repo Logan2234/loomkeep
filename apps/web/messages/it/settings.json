@@ -517,7 +517,7 @@
   "settings_delete_account_backups": "I backup si cancellano da soli entro 30 giorni e non servono mai a ripristinare un account eliminato.",
   "settings_delete_account_after_title": "Un'ultima email, poi il tuo indirizzo viene cancellato",
   "settings_delete_account_after_body": "La conferma prevista dal GDPR. Nessun altro messaggio seguirà.",
-  "settings_delete_account_movie_rewatches": "Rivisioni di film",
+  "settings_delete_account_movie_rewatches": "Nuove visioni",
   "settings_delete_account_game_playthroughs": "Partite",
   "settings_delete_account_game_sessions": "Sessioni di gioco",
   "settings_delete_account_book_readings": "Letture, riletture comprese",

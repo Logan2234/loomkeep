@@ -22,7 +22,7 @@ export function seriesProgress(
     MediaDetailDto,
     "type" | "runtimeMin" | "seasons" | "airingFinished"
   >,
-  entry: Pick<LibraryEntryDto, "status" | "rewatching">,
+  entry: Pick<LibraryEntryDto, "status" | "rewatching" | "timesSeen">,
   /** At the viewer's pace, YYYY-MM-DD. */
   estimatedEnd: string | null,
   now: Date,
@@ -57,10 +57,12 @@ export function seriesProgress(
     return {
       ...base,
       title: m.work_time_to_watch({ time: timeLabel(left) }),
-      text:
+      text: sentences(
         aired === 1
           ? m.work_episodes_one()
           : m.work_episodes_many({ count: aired }),
+        alreadySeen(entry),
+      ),
     };
   }
 
@@ -74,6 +76,7 @@ export function seriesProgress(
           (detail.airingFinished ? m.work_pace_finish : m.work_pace_caught_up)({
             date: dayLabel(estimatedEnd, now),
           }),
+        alreadySeen(entry),
       ),
     };
   }
@@ -102,7 +105,11 @@ export function seriesProgress(
         dates.length > 1 ? spanLabel(dates[0], dates.at(-1)!) : null,
       ]
         .filter(Boolean)
-        .join(", ")}.`,
+        .join(", ")}.${
+        entry.timesSeen > 1
+          ? ` ${m.work_seen_times({ count: entry.timesSeen })}.`
+          : ""
+      }`,
     };
   }
 
@@ -123,6 +130,15 @@ export function seriesProgress(
           })
         : m.work_next_unknown(),
   };
+}
+
+/** Seen again, or a new season of a show already seen more than once. */
+function alreadySeen(
+  entry: Pick<LibraryEntryDto, "rewatching" | "timesSeen">,
+): string | null {
+  if (entry.timesSeen > 1)
+    return m.work_already_seen_many({ count: entry.timesSeen });
+  return entry.rewatching ? m.work_already_seen_one() : null;
 }
 
 /** A film has no bar: seen, or how long it is. */

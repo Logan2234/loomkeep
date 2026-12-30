@@ -624,8 +624,7 @@
                 {itemView}
                 {selection}
                 size={posterSize}
-                narrow={filtersOpen && filtersBeside}
-                onToggleFavorite={toggleFavorite} />
+                narrow={filtersOpen && filtersBeside} />
             {:else if mode === "wall"}
               <LibraryWall
                 items={selection.shown}

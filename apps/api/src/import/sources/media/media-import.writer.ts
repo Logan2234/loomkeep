@@ -122,10 +122,8 @@ export class MediaImportWriter {
       }
     }
 
-    tally.episodesCreated += await this.entries.addSeriesWatches(
-      userId,
-      watches,
-    );
+    const added = await this.entries.addSeriesWatches(userId, watches);
+    tally.episodesCreated += added;
     await this.writeEpisodeRatings(userId, ratings);
 
     // Progress counts every watch the user has, not only this run's: a
@@ -150,6 +148,11 @@ export class MediaImportWriter {
         entryStatusFromProgress(watchedRegular.length, index.totalRegular),
       show,
     );
+
+    if (added > 0) {
+      await this.entries.addSeriesRewatches(userId, index.mediaItemId);
+    }
+
     await this.writeSeasonAndEpisodeRatings(userId, index.mediaItemId, show);
     if (status === "PLANNED") tally.showsWatchlist++;
     else tally.showsImported++;

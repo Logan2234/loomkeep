@@ -4,6 +4,7 @@ import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
 import { EntryWithMedia, toReplayDto } from "./media-entries.util";
 import { toMediaItemDto } from "./media-item.mapper";
+import { timesSeen } from "./rewatch.util";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
 
 export function toEntryDto(
@@ -23,6 +24,7 @@ export function toEntryDto(
   );
   // Movies have no episode watches: fall back to when it was marked finished.
   const lastWatchedAt = watchedAt ?? entry.finishedAt;
+  const replays = media.type === "MOVIE" ? entry.replays : entry.rewatches;
   return {
     id: entry.id,
     mediaItem: toMediaItemDto(media, translatedTitle),
@@ -42,9 +44,17 @@ export function toEntryDto(
     loanActive: isLoanActive(entry),
     episodeAlertsMuted: entry.episodeAlertsMuted,
     rewatching: !!entry.rewatchStartedAt,
+    rewatchStartedAt: entry.rewatchStartedAt?.toISOString() ?? null,
     ...(entry.movieReleaseReminderAt
       ? { movieReleaseAlertsEnabled: true }
       : {}),
-    replays: entry.replays.map(toReplayDto),
+    timesSeen: timesSeen({
+      type: media.type,
+      status,
+      rewatching: !!entry.rewatchStartedAt,
+      rewatches: replays.length,
+      watchedEpisodes: progress?.watchedEpisodes ?? 0,
+    }),
+    replays: replays.map(toReplayDto),
   };
 }

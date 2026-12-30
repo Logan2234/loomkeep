@@ -16,8 +16,11 @@ interface EntryTrackingMutationsOptions<TDetail, TChanges> {
   /** Patches the tracked entry (status, notes, ownership, favorite…). */
   update: (entryId: string, changes: TChanges) => Promise<unknown>;
   remove: (entryId: string) => Promise<unknown>;
-  /** Records a rewatch/reread/relisten. Omit for domains with no replay concept. */
-  addReplay?: (entryId: string) => Promise<unknown>;
+  /**
+   * Records a rewatch/reread/relisten, just now or at a past date. Omit for
+   * domains with no replay concept.
+   */
+  addReplay?: (entryId: string, finishedAt?: string) => Promise<unknown>;
   removeReplay?: (replayId: string) => Promise<unknown>;
 }
 
@@ -115,7 +118,8 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
   }
 
   const addReplayMut = createApiMutation(() => ({
-    mutate: () => opts.addReplay!(opts.entryId()!),
+    mutate: (finishedAt?: string) =>
+      opts.addReplay!(opts.entryId()!, finishedAt),
     invalidates: invalidate.libraryEntry(opts.detailKey()),
     errorToast: true,
   }));

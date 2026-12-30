@@ -118,7 +118,6 @@ const MESSAGES = {
     m.apierr_library_session_invalid_pages(),
   [ErrorCode.LibraryBookEditionRequired]: () =>
     m.apierr_library_book_edition_required(),
-  [ErrorCode.LibraryReplayNotMovie]: () => m.apierr_library_replay_not_movie(),
   [ErrorCode.LibraryRelistenNotListened]: () =>
     m.apierr_library_relisten_not_listened(),
   [ErrorCode.LibraryReplayNotFound]: () => m.apierr_library_replay_not_found(),

@@ -51,7 +51,7 @@
   import CastSection from "./CastSection.svelte";
   import EpisodesSection from "./EpisodesSection.svelte";
   import { movieProgress, seriesProgress } from "./media-progress";
-  import MovieReplays from "./MovieReplays.svelte";
+  import ViewingsBlock from "./ViewingsBlock.svelte";
   import SagaSection from "./SagaSection.svelte";
 
   // A film's, a series' or an anime's page. The route keeps the
@@ -76,6 +76,7 @@
     onPatch,
     onRemove,
     onAddReplay,
+    onAddPastReplay,
     onRemoveReplay,
     onToggleMovieAlerts,
     onToggleEpisodeAlerts,
@@ -96,6 +97,8 @@
     onPatch: (changes: Patch) => void;
     onRemove: () => void;
     onAddReplay: () => void;
+    /** A rewatch from before, by the date it ended. */
+    onAddPastReplay: (finishedAt: string) => void;
     onRemoveReplay: (id: string) => void;
     onToggleMovieAlerts: () => void;
     onToggleEpisodeAlerts: () => void;
@@ -543,10 +546,13 @@
             onChange={onPatch} />
         {/snippet}
         {#snippet extra()}
-          {#if isMovie && entry.replays.length > 0}
-            <MovieReplays
-              replays={entry.replays}
+          {#if entry.timesSeen > 0}
+            <ViewingsBlock
+              {entry}
+              {isMovie}
+              {now}
               disabled={saving}
+              onAdd={onAddPastReplay}
               onRemove={onRemoveReplay} />
           {/if}
         {/snippet}

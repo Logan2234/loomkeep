@@ -1,28 +1,28 @@
 <script lang="ts">
   // A library entry as a poster: its progress under it, then the title and
-  // one line that says the most useful thing about it (see card-line.ts). A
-  // pointer toggles the favorite from the poster, a finger through the
-  // long-press sheet. While selecting, the whole card picks the entry.
-  import FavoriteStar from "#lib/ui/FavoriteStar.svelte";
+  // one line that says the most useful thing about it (see card-line.ts).
+  // While selecting, the whole card picks the entry.
   import { cardBar, cardLine } from "#lib/library/card-line.js";
-  import type { LibraryItemView } from "#lib/library/library-view.js";
-  import { m } from "#lib/paraglide/messages.js";
+  import {
+    coverLabel,
+    isRewatched,
+    type LibraryItemView,
+  } from "#lib/library/library-view.js";
   import { formatRating } from "#lib/ui/format.js";
   import Icon from "../ui/Icon.svelte";
   import Poster from "../work/Poster.svelte";
   import CoverFrame from "../work/CoverFrame.svelte";
   import SelectionTick from "./SelectionTick.svelte";
+  import TimesSeen from "./TimesSeen.svelte";
   import WaitingBadge from "./WaitingBadge.svelte";
 
   let {
     item,
-    onToggleFavorite,
     selecting = false,
     selected = false,
     onSelect,
   }: {
     item: LibraryItemView;
-    onToggleFavorite: (next: boolean) => void;
     selecting?: boolean;
     selected?: boolean;
     /** `range` (Shift) also picks everything since the last one. */
@@ -36,7 +36,7 @@
 <div class="group relative isolate min-w-0">
   <a
     href={item.href}
-    aria-label={item.title}
+    aria-label={coverLabel(item)}
     role={selecting ? "button" : undefined}
     aria-pressed={selecting ? selected : undefined}
     class="block focus-visible:outline-none"
@@ -70,11 +70,10 @@
       {/if}
       {#if selecting}
         <SelectionTick on={selected} class="absolute top-2 right-2 h-7 w-7" />
-      {:else if item.favorite}
-        <span
-          class="text-btn absolute top-2 right-2 grid h-7 w-7 place-items-center rounded-full bg-black/70 md:hidden">
-          <Icon name="star" class="h-4 w-4 fill-current" />
-        </span>
+      {:else if isRewatched(item)}
+        <TimesSeen
+          count={item.timesSeen}
+          class="absolute top-2 right-2 h-7 rounded-full bg-black/70 px-2 text-xs text-white" />
       {/if}
     </div>
     <!-- The bar keeps its room when there is none, so titles line up. -->
@@ -90,8 +89,14 @@
           style="width: {bar.percent}%"></span>
       {/if}
     </span>
-    <span class="mt-1.5 block truncate text-sm leading-snug font-semibold">
-      {item.title}
+    <span
+      class="mt-1.5 flex items-center gap-1 text-sm leading-snug font-semibold">
+      {#if item.favorite}
+        <Icon
+          name="star"
+          class="text-accent h-3.5 w-3.5 shrink-0 fill-current" />
+      {/if}
+      <span class="truncate">{item.title}</span>
     </span>
     <span class="text-dim flex items-center gap-1 text-xs leading-snug">
       {#if line.icon}<Icon
@@ -105,22 +110,4 @@
       {/if}
     </span>
   </a>
-
-  {#if !selecting}
-    <button
-      type="button"
-      onclick={() => onToggleFavorite(!item.favorite)}
-      title={item.favorite
-        ? m.common_favorite_remove()
-        : m.common_favorite_add()}
-      aria-label={item.favorite
-        ? m.common_favorite_remove()
-        : m.common_favorite_add()}
-      aria-pressed={item.favorite}
-      class="absolute top-2 right-2 hidden h-8 w-8 place-items-center rounded-full bg-black/70 transition-[opacity,transform] duration-150 group-hover:opacity-100 focus-visible:opacity-100 active:scale-90 md:grid {item.favorite
-        ? 'text-btn'
-        : 'text-white opacity-0'}">
-      <FavoriteStar on={item.favorite} class="h-4 w-4" />
-    </button>
-  {/if}
 </div>

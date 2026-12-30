@@ -87,6 +87,9 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
         include: {
           mediaItem: { include: { externalIds: true } },
           replays: { orderBy: { finishedAt: "asc" } },
+          rewatches: {
+            orderBy: { finishedAt: { sort: "asc", nulls: "first" } },
+          },
         },
         orderBy: { createdAt: "asc" },
       }),
@@ -130,7 +133,9 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
         startedAt: entry.startedAt?.toISOString() ?? null,
         finishedAt: entry.finishedAt?.toISOString() ?? null,
         createdAt: entry.createdAt.toISOString(),
-        replays: entry.replays.map((replay) => replay.finishedAt.toISOString()),
+        replays: [...entry.replays, ...entry.rewatches].map(
+          (replay) => replay.finishedAt?.toISOString() ?? null,
+        ),
       })),
       episodeWatches: watches.map((watch) => {
         const media = watch.episode.season.mediaItem;

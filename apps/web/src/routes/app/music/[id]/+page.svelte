@@ -298,7 +298,7 @@
     onAdd={() => addMut.mutate()}
     onPatch={(changes) => patchMut.mutate(changes)}
     onRemove={entryTracking.remove}
-    onRelisten={() => addReplayMut.mutate()}
+    onRelisten={() => addReplayMut.mutate(undefined)}
     onRemoveRelisten={(relistenId) =>
       trackedEntry && listenRemovals.removeRelisten(trackedEntry, relistenId)}
     onRemoveFirstListen={() =>

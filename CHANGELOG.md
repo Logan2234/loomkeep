@@ -49,11 +49,19 @@ started is not reconstructed.
 - A podcast's statuses have their own names: « To discover », « Following »,
   « Finished » and « Stopped », in the statistics too. Adding one follows it at
   once, so that its new episodes count; « For later » keeps it to discover.
+- The video library counts what you have watched more than once: « 3× » on the
+  poster, for films, series and anime. A series counts once more each time a
+  rewatch reaches the end; past ones are read from your history and imports.
+- A film's or show's page lists every time you saw it, under « My tracking »,
+  where you can also add a past rewatch by its date (it earns no XP).
 
 ### Changed
 
 - Admin: an account's library opens as a grid of posters, and the links of its
   account page underline smoothly.
+- In every library's card view, a favorite's star stands before its title. The
+  star button that showed over the poster is gone: use the work's page, the table
+  view, a selection or, on a phone, a long press.
 - The posters of the statistics lists glow and come closer on hover, like
   everywhere else.
 
