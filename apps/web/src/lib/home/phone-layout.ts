@@ -21,6 +21,7 @@ const PHONE_DEFAULT: HomeWidgetType[] = [
   "gamesPlaying",
   "booksReading",
   "musicToListen",
+  "podcastsToListen",
   "thisWeek",
 ];
 

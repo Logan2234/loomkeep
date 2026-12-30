@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { canonicalExternalId } from "../common/external-id.util";
 import type { PodcastEntryResponseDto } from "./dto/podcast-entry-response.dto";
 import type { WaitingEpisodes } from "./podcast-backlog.queries";
+import { podcastCoverUrl } from "./podcast-cover.util";
 
 export const ENTRY_INCLUDE = {
   podcastItem: { include: { externalIds: true } },
@@ -24,7 +25,7 @@ export function toEntryDto(
       id: podcast.id,
       title: podcast.title,
       author: podcast.author,
-      coverUrl: podcast.coverUrl,
+      coverUrl: podcastCoverUrl(podcast.coverUrl),
       canonicalSource: podcast.canonicalSource as PodcastSource,
       sourceId: canonicalExternalId(podcast, podcast.externalIds),
     },

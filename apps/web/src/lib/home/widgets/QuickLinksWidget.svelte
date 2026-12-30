@@ -12,7 +12,11 @@
   import WidgetShell from "../WidgetShell.svelte";
   import { m } from "#lib/paraglide/messages.js";
 
-  let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
+  let {
+    widget,
+    size,
+    stacked = false,
+  }: { widget: HomeWidgetBody; size: BoxSize; stacked?: boolean } = $props();
 
   const links = $derived(
     resolveQuickLinks(
@@ -36,12 +40,15 @@
   const tileColumns = $derived(
     Math.max(
       1,
-      Math.min(links.length, Math.max(2, Math.floor(body.width / 125))),
+      Math.min(
+        links.length,
+        Math.max(2, Math.floor(body.width / (stacked ? 145 : 125))),
+      ),
     ),
   );
   const tileRows = $derived(Math.ceil(links.length / tileColumns));
   const tileHeight = $derived(
-    layout.compact
+    layout.compact || stacked
       ? 68
       : Math.min(
           84,

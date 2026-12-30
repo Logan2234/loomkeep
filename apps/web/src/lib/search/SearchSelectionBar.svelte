@@ -80,7 +80,7 @@
 </script>
 
 <div
-  class="pointer-events-none fixed inset-x-3 bottom-20 z-50 flex justify-center md:bottom-6">
+  class="pointer-events-none fixed inset-x-3 bottom-20 z-50 flex justify-center md:max-lg:right-8 md:max-lg:bottom-22 md:max-lg:left-[calc(var(--menu-width)+2rem)] lg:bottom-6">
   <div
     role="toolbar"
     aria-label={m.search_selection_toolbar()}
@@ -113,7 +113,7 @@
           {onkeydown}
           onclick={toggle}>
           <Icon name="list" class="h-4 w-4" />
-          {m.search_selection_list()}
+          <span class="max-[359px]:sr-only">{m.search_selection_list()}</span>
         </button>
       {/snippet}
       {#snippet children({ close })}

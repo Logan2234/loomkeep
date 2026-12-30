@@ -45,9 +45,38 @@ describe("defaultHomeLayout", () => {
     expect(music[0]).toMatchObject({ x: 0, w: 8 });
   });
 
+  it("gives podcasts their block, the columns still ending together", () => {
+    const page = (social: boolean, domains: Domain[]) =>
+      defaultHomeLayout(gate(domains, social, true));
+    const bottoms = (social: boolean, domains: Domain[]) =>
+      [0, 8].map((x) =>
+        Math.max(
+          ...page(social, domains)
+            .filter((w) => w.type !== "quickLinks" && w.x >= 8 === (x === 8))
+            .map((w) => w.y + w.h),
+        ),
+      );
+    const podcasts = [...ALL, Domain.PODCASTS];
+
+    expect(page(true, ALL).map((w) => w.type)).not.toContain(
+      "podcastsToListen",
+    );
+    expect(bottoms(true, podcasts)).toEqual([24, 24]);
+    expect(
+      page(false, podcasts)
+        .filter((w) => w.type.endsWith("ToListen"))
+        .map(({ type, x, w }) => [type, x, w]),
+    ).toEqual([
+      ["musicToListen", 0, 4],
+      ["podcastsToListen", 4, 4],
+    ]);
+  });
+
   it("keeps every widget within its size bounds, whatever is on", () => {
-    for (let mask = 0; mask < 1 << ALL.length; mask++) {
-      const domains = ALL.filter((_, i) => mask & (1 << i));
+    const every = [...ALL, Domain.PODCASTS];
+
+    for (let mask = 0; mask < 1 << every.length; mask++) {
+      const domains = every.filter((_, i) => mask & (1 << i));
 
       for (const social of [false, true]) {
         for (const w of defaultHomeLayout(gate(domains, social, true))) {

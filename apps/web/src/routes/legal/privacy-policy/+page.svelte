@@ -15,7 +15,7 @@
   </header>
 
   <article class="legal-document">
-    <p><em>Dernière mise à jour : 28/12/2026</em></p>
+    <p><em>Dernière mise à jour : 30/12/2026</em></p>
     <p>
       La présente politique explique comment Loomkeep traite les données
       personnelles des utilisateurs de l'instance officielle accessible à
@@ -414,9 +414,10 @@
       active.
     </p>
     <p>
-      Les couvertures des podcasts, en accès anticipé, sont chargées de la même
-      façon depuis l'hébergeur que l'éditeur de chaque podcast a choisi, qui
-      reçoit donc lui aussi l'adresse IP du visiteur.
+      Les couvertures des podcasts font exception : l'éditeur de chaque podcast
+      choisit son hébergeur, si bien que les serveurs de Loomkeep les récupèrent
+      et les transmettent eux-mêmes. Ces hébergeurs ne reçoivent pas l'adresse
+      IP du visiteur.
     </p>
     <p>
       Les miniatures des bandes-annonces et des extraits sont chargées de la

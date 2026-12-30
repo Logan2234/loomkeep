@@ -645,7 +645,7 @@
 <!-- Follows the page from below: the title and the blocks stay as the home
        shows them, and "Done" is always at hand. -->
 <div
-  class="pointer-events-none sticky bottom-6 z-40 mt-8 flex justify-center"
+  class="pointer-events-none sticky bottom-6 z-40 mt-8 flex justify-center md:max-lg:bottom-22"
   in:fly={{ y: 24, duration: reduced ? 0 : 200 }}>
   <div
     role="toolbar"

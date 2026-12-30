@@ -129,7 +129,7 @@
       <div
         class="grid gap-x-14 gap-y-8 {best && others.length === 0
           ? ''
-          : 'md:grid-cols-2'} md:items-end">
+          : 'lg:grid-cols-2'} md:items-end">
         {#if best}
           <div in:fade={{ duration: reduced ? 0 : 220 }}>
             <BestResult
@@ -186,7 +186,8 @@
       </div>
     {/if}
 
-    <div class="grid gap-x-14 gap-y-8 md:grid-cols-2">
+    <div
+      class="grid gap-x-14 gap-y-8 md:max-lg:grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] lg:grid-cols-2">
       {#each list as shelf (shelf.domain)}
         {@const domain = DOMAINS[shelf.domain]}
         <section

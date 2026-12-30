@@ -5,6 +5,7 @@ import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
 import { canonicalExternalId } from "../../common/external-id.util";
 import { ValidationException } from "../../common/validation.exception";
+import { podcastCoverUrl } from "../../podcasts/podcast-cover.util";
 import { PrismaService } from "../../prisma/prisma.service";
 import { type ApiV1Domain, type ApiV1HistoryEventType } from "./api-v1.types";
 import type { ApiV1HistoryEventResponseDto } from "./dto/api-v1-history-event-response.dto";
@@ -672,7 +673,10 @@ export class HistoryV1Service {
             date: listenedAt,
             entryId: episode.podcastItem.entries[0].id,
             work: podcastWork(
-              withSourceId(episode.podcastItem),
+              withSourceId({
+                ...episode.podcastItem,
+                coverUrl: podcastCoverUrl(episode.podcastItem.coverUrl),
+              }),
               this.webOrigin,
             ),
             episode: {

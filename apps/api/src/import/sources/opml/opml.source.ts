@@ -1,6 +1,7 @@
 import { Domain, PodcastSource, PodcastStatus } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import type { PodcastSummaryResponseDto } from "../../../podcasts/dto/podcast-summary-response.dto";
+import { podcastCoverUrl } from "../../../podcasts/podcast-cover.util";
 import { PodcastEntryImportWriter } from "../../../podcasts/podcast-entry-import.writer";
 import { PodcastItemService } from "../../../podcasts/podcast-item.service";
 import { PodcastIndexProvider } from "../../../podcasts/providers/podcast-index.provider";
@@ -200,18 +201,19 @@ function toItem(
   show: PodcastSummaryResponseDto | null,
   flags: { alreadyInLibrary: boolean; apiError: boolean },
 ): ImportPlanItemResponseDto {
+  const coverUrl = podcastCoverUrl(show?.coverUrl ?? null);
   return {
     key,
     title: show?.title ?? feed.title,
     sourceTitle: feed.title,
     context: { kind: "podcast", author: show?.author ?? null },
-    coverUrl: show?.coverUrl ?? null,
+    coverUrl,
     match: show && {
       source: show.source,
       sourceId: show.sourceId,
       title: show.title,
       year: null,
-      coverUrl: show.coverUrl,
+      coverUrl,
     },
     include: show !== null && !flags.alreadyInLibrary,
     alreadyInLibrary: flags.alreadyInLibrary,

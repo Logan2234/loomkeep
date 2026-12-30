@@ -57,6 +57,10 @@ started is not reconstructed.
 
 ### Changed
 
+- « Podcasts to listen to » is on the home page you haven't customised, once
+  podcasts are turned on.
+- Podcast covers come from your Loomkeep server: the sites hosting them no longer
+  see your IP address. They load smaller, too.
 - Admin: an account's library opens as a grid of posters, and the links of its
   account page underline smoothly.
 - In every library's card view, a favorite's star stands before its title. The
@@ -93,6 +97,11 @@ started is not reconstructed.
   buttons no longer get cut off.
 - Windows with a form no longer have « Cancel »: closing them does the same. A
   restored review draft can be discarded from its window.
+- On a tablet, home, search and libraries fit beside an open sidebar, and the
+  selection bars stay clear of the messages button. On a small phone, home and
+  the search's selection bar no longer get cut off, nor do the domain names.
+- Libraries: the table view no longer makes the whole page slide sideways, and
+  the search field shows a single cross to clear it.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 

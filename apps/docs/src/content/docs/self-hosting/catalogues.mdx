@@ -48,6 +48,10 @@ single quotes (`PODCASTINDEX_API_SECRET='…'`): it can hold a `$`, which Docker
 Compose would read as a variable. Set `API_CONTACT` too: it
 names your instance in every call.
 
+Each podcast hosts its cover where it likes. Your API downloads them, over https
+and from public addresses only, and serves them itself: it needs outgoing access
+to the internet for that, and no visitor's address reaches those sites.
+
 ## Open Library and MusicBrainz
 
 Both ask callers to identify themselves. Set `API_CONTACT` to an email
