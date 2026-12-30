@@ -1,6 +1,6 @@
 # Title
 
-Loomkeep: shows, films, games
+Loomkeep: media tracker
 
 # Short description
 
