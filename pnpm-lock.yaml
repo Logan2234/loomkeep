@@ -423,14 +423,14 @@ importers:
         specifier: ^0.43.4
         version: 0.43.4(astro@7.5.3(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(supports-color@10.2.2)(typescript@6.0.3)
       '@fontsource-variable/bricolage-grotesque':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource-variable/hanken-grotesk':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/space-mono':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@loomkeep/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -523,14 +523,14 @@ importers:
         specifier: ^6.44.5
         version: 6.44.5
       '@fontsource-variable/bricolage-grotesque':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource-variable/hanken-grotesk':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/space-mono':
-        specifier: ^6.0.0
-        version: 6.0.0
+        specifier: ^6.0.1
+        version: 6.0.1
       '@loomkeep/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -541,8 +541,8 @@ importers:
         specifier: ^14.2.0
         version: 14.2.0
       '@tanstack/svelte-query':
-        specifier: ^6.4.13
-        version: 6.4.13(svelte@5.63.0(@typescript-eslint/types@8.76.0))
+        specifier: ^6.4.15
+        version: 6.4.15(svelte@5.63.0(@typescript-eslint/types@8.76.0))
       qr-scanner:
         specifier: ^1.4.2
         version: 1.4.2
@@ -1460,14 +1460,14 @@ packages:
     peerDependencies:
       vue: '>=3.3.0'
 
-  '@fontsource-variable/bricolage-grotesque@6.0.0':
-    resolution: {integrity: sha512-9A6haun74vEn924iMR46VtYZMO1wtHG3RLl6UK4g1Wd+1PP2ZIYzDz8do2VvQ75+12tywg4o8qHcCMIh9G4NIg==}
+  '@fontsource-variable/bricolage-grotesque@6.0.1':
+    resolution: {integrity: sha512-329Nr6FZzTYvsL07LhjmZIGAgT+ep3sDwHl1OAIyYPZ8HN7SAWDSIJili++NNrrNRYxFGKhnTHHq5lbvlOvYRA==}
 
-  '@fontsource-variable/hanken-grotesk@6.0.0':
-    resolution: {integrity: sha512-sVO95FnG5UXGia0PJbsV6Gcu5UDbvlSMWw9kBfS2QLZinXQUIdTikhVhK9xZMR7yU61C+nTSFd62bDMJvKbYQg==}
+  '@fontsource-variable/hanken-grotesk@6.0.1':
+    resolution: {integrity: sha512-UEqBEkKoF7NM4wkTRtBJYsZAXkqSqa38mwwrQ0dY69eccSXn4m52SxEp7fPezRdn1u93+sv7DgLQHWBJQClyEg==}
 
-  '@fontsource/space-mono@6.0.0':
-    resolution: {integrity: sha512-gwL/cN6um1agd+wAeK4l1q5zKyOvgPeZ64bAxBWzgTMYswoACEyvXHnEtq+vA8XYAaHsTUSk8K/4byhNUNeAgw==}
+  '@fontsource/space-mono@6.0.1':
+    resolution: {integrity: sha512-nGO8IzWRprRnL1EuolgRSycvjPeGSmli3AkEr88lF2L5/eAVcHDOKjAq4oIdQ4YTYDWGUebWUZZxynC+JK4+Gg==}
 
   '@formatjs/fast-memoize@3.1.8':
     resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
@@ -3879,11 +3879,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/query-core@5.108.10':
-    resolution: {integrity: sha512-/zvNRtTcdAwooC1zwUYbKBGS+/hEb2cBDqYK7fNjVIa4MiNlURN6LL4Eagb3ZQexJoIGcgSq8j2rW4SyFMFGEg==}
+  '@tanstack/query-core@5.109.0':
+    resolution: {integrity: sha512-D4HU6uqb2+PQfew0sr2nPJNrN3r10DNohrrlRoqaPXu8UznIt0VlIpfVRAlihfnmt3J0clIc/inD5qja5c2Weg==}
 
-  '@tanstack/svelte-query@6.4.13':
-    resolution: {integrity: sha512-CHmiCfrxCNgGk8chksf+E9OV+7EwdgS+OJE19iSz/6mSDkqk2gBg1blAsw6pAcJsAqWhQs6GaVnReJkKKsqSZA==}
+  '@tanstack/svelte-query@6.4.15':
+    resolution: {integrity: sha512-e6Pn9/cH9IgBd7pTTwchcn7GmyQY6ItpldNsiOsgbk6UufL3oH0t+Hqb/HjIg9L2ZROhGfaHDRuF33Xb1rNvIQ==}
     peerDependencies:
       svelte: ^5.25.0
 
@@ -9654,11 +9654,11 @@ snapshots:
       '@floating-ui/utils': 0.2.12
       vue: 3.5.47(typescript@6.0.3)
 
-  '@fontsource-variable/bricolage-grotesque@6.0.0': {}
+  '@fontsource-variable/bricolage-grotesque@6.0.1': {}
 
-  '@fontsource-variable/hanken-grotesk@6.0.0': {}
+  '@fontsource-variable/hanken-grotesk@6.0.1': {}
 
-  '@fontsource/space-mono@6.0.0': {}
+  '@fontsource/space-mono@6.0.1': {}
 
   '@formatjs/fast-memoize@3.1.8': {}
 
@@ -12013,11 +12013,11 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
 
-  '@tanstack/query-core@5.108.10': {}
+  '@tanstack/query-core@5.109.0': {}
 
-  '@tanstack/svelte-query@6.4.13(svelte@5.63.0(@typescript-eslint/types@8.76.0))':
+  '@tanstack/svelte-query@6.4.15(svelte@5.63.0(@typescript-eslint/types@8.76.0))':
     dependencies:
-      '@tanstack/query-core': 5.108.10
+      '@tanstack/query-core': 5.109.0
       svelte: 5.63.0(@typescript-eslint/types@8.76.0)
 
   '@tanstack/virtual-core@3.19.13': {}
