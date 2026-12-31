@@ -138,6 +138,9 @@ started is not reconstructed.
 - Adding a work shared to Loomkeep no longer makes the page slide sideways.
 - Settings: on a phone or a tablet, an import's titles, unavailable sources,
   your email address and an API key's expiry date now read in full.
+- Admin: on a tablet, the lists of jobs, imports, newsletters, services and
+  cached titles read again beside an open menu. On a phone, the statistics no
+  longer run off the screen.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 

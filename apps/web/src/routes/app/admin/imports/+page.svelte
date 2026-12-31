@@ -337,9 +337,9 @@
     <ul class="data-list">
       {#each runs as run (run.id)}
         <li
-          class="border-border relative flex min-h-14 items-center gap-4 border-b py-2 last:border-b-0">
+          class="border-border @container relative flex min-h-14 items-center gap-4 border-b py-2 last:border-b-0">
           <div
-            class="grid min-w-0 flex-1 items-center gap-x-4 text-[0.9375rem] md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.3fr)_5rem_7rem]">
+            class="grid min-w-0 flex-1 items-center gap-x-4 text-[0.9375rem] @min-[660px]:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.3fr)_5rem_7rem]">
             <!-- The whole line opens the details; the account link sits above it. -->
             <button
               type="button"
@@ -354,7 +354,7 @@
                 {STATUS_LABELS[run.status]}, {m.admin_imports_details()}
               </span>
             </button>
-            <span class="text-soft truncate max-md:pl-5.5">
+            <span class="text-soft truncate pl-5.5 @min-[660px]:pl-0">
               {#if run.userId && run.identifier}
                 <a
                   href="/app/admin/users?q={encodeURIComponent(run.identifier)}"
@@ -367,15 +367,19 @@
               {/if}
             </span>
             <span
-              class="wrap-anywhere max-md:pl-5.5 {run.status === 'FAILURE'
+              class="pl-5.5 wrap-anywhere @min-[660px]:pl-0 {run.status ===
+              'FAILURE'
                 ? 'text-danger'
                 : 'text-soft'}">
               {outcome(run)}{#if run.overwrite}<span class="text-accent">
                   , {m.admin_imports_overwrite().toLowerCase()}
                 </span>{/if}
             </span>
-            <span class="text-dim max-md:hidden">{durationLabel(run)}</span>
-            <span class="text-dim max-md:pl-5.5 md:text-right">
+            <span class="text-dim hidden @min-[660px]:block">
+              {durationLabel(run)}
+            </span>
+            <span
+              class="text-dim pl-5.5 @min-[660px]:pl-0 @min-[660px]:text-right">
               <time
                 datetime={run.startedAt}
                 title={formatDateTime(run.startedAt)}>

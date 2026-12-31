@@ -150,10 +150,10 @@
   {:else if sends.length}
     <ul class="data-list divide-border divide-y">
       {#each sends as send (send.id)}
-        <li class="flex items-center gap-2">
+        <li class="@container flex items-center gap-2">
           <button
             type="button"
-            class="hover:bg-surface-2 -mx-2.5 grid min-h-16 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 rounded-[10px] px-2.5 py-2 text-left transition-colors md:grid-cols-[auto_minmax(0,1fr)_12rem_10rem]"
+            class="hover:bg-surface-2 -mx-2.5 grid min-h-16 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 rounded-[10px] px-2.5 py-2 text-left transition-colors @min-[560px]:grid-cols-[auto_minmax(0,1fr)_12rem_10rem]"
             onclick={() => (previewed = send)}>
             <span
               class="h-2.5 w-2.5 rounded-full {troubled(send)
@@ -164,7 +164,7 @@
               <span class="block font-semibold wrap-break-word">
                 {send.title}
               </span>
-              <span class="text-soft block text-sm md:hidden">
+              <span class="text-soft block text-sm @min-[560px]:hidden">
                 {m.admin_newsletter_sent_line({
                   date: formatDateTime(send.sentAt),
                   recipients: recipients(send.recipientCount),
@@ -172,11 +172,11 @@
                 {@render troubles(send)}
               </span>
             </span>
-            <span class="text-soft text-[0.95rem] max-md:hidden">
+            <span class="text-soft hidden text-[0.95rem] @min-[560px]:block">
               {recipients(send.recipientCount)}
               {@render troubles(send)}
             </span>
-            <span class="text-soft text-[0.95rem] max-md:hidden">
+            <span class="text-soft hidden text-[0.95rem] @min-[560px]:block">
               {formatDateTime(send.sentAt)}
             </span>
             <span class="sr-only">{m.admin_newsletter_preview_open()}</span>

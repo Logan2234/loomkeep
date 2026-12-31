@@ -6,6 +6,7 @@
 
   import { auth } from "#lib/auth/auth.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import { slide } from "svelte/transition";
@@ -37,6 +38,9 @@
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { createLatestEmailPreviewRequest } from "./email-preview";
+
+  // The templates sit beside the preview, unless an open menu takes that room.
+  const split = $derived(!layout.oneColumn);
 
   const templatesQuery = createApiQuery(() => ({
     key: keys.admin.emailTemplates(),
@@ -210,10 +214,10 @@
     </Banner>
   {/if}
 
-  <div class="grid gap-6 md:grid-cols-[220px_1fr]">
+  <div class="grid gap-6 {split ? 'md:grid-cols-[220px_1fr]' : ''}">
     <div>
       <!-- Mobile: a dropdown instead of an ugly horizontal scroll strip. -->
-      <div class="md:hidden">
+      <div class={split ? "md:hidden" : ""}>
         <Combobox
           label={m.admin_communications_template()}
           searchable
@@ -230,7 +234,7 @@
 
       <input
         type="search"
-        class="input mb-3 hidden md:block"
+        class="input mb-3 hidden {split ? 'md:block' : ''}"
         enterkeyhint="search"
         aria-label={m.admin_communications_template()}
         placeholder={m.common_search()}
@@ -238,7 +242,7 @@
       <!-- Desktop: the full vertical list. -->
       <nav
         aria-label={m.admin_communications_template()}
-        class="hidden space-y-5 md:block">
+        class="hidden space-y-5 {split ? 'md:block' : ''}">
         {#each filteredGroups as group (group.label)}
           <section>
             <h3 class="text-dim mb-2 px-3 text-xs font-semibold">

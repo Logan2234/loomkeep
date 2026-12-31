@@ -97,7 +97,8 @@
   {/each}
 </div>
 
-<div class="mt-11 grid gap-3.5 gap-x-11 gap-y-11 lg:grid-cols-3">
+<div
+  class="mt-11 grid grid-cols-[minmax(0,1fr)] gap-3.5 gap-x-11 gap-y-11 lg:grid-cols-3">
   <StatsCard
     title={m.admin_social_reports_title()}
     description={m.admin_social_moderation()}
