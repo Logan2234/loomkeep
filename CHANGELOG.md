@@ -55,9 +55,12 @@ started is not reconstructed.
 - A film's or show's page lists every time you saw it, under « My tracking »,
   where you can also add a past rewatch by its date (it earns no XP).
   A new season no longer moves the date you first finished the show.
+- The search page, while its field is empty, ends on a link to « What you already
+  know », the deck that fills your library one swipe at a time.
 
 ### Changed
 
+- On the search page, « Trending this week » now comes before « In cinemas ».
 - « Podcasts to listen to » is on the home page you haven't customised, once
   podcasts are turned on.
 - Podcast covers come from your Loomkeep server: the sites hosting them no longer
