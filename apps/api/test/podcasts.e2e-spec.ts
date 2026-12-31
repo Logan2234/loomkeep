@@ -759,6 +759,10 @@ describe("Podcasts (e2e)", () => {
     const forget = async () => {
       const old = new Date(Date.now() - 60 * 24 * HOUR);
       const show = { podcastItem: { title: "Radiolab" } };
+      await prisma.podcastEntry.updateMany({
+        where: show,
+        data: { status: "DROPPED" },
+      });
       await prisma.podcastEpisode.deleteMany({
         where: { ...show, publishedAt: { gt: old } },
       });

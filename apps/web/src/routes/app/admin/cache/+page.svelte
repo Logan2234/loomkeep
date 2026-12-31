@@ -295,7 +295,7 @@
     <ul class="data-list">
       {#each items as item (item.id)}
         <li
-          class="border-border flex min-h-17 items-center gap-4 border-b py-2 last:border-b-0">
+          class="border-border @container flex min-h-17 items-center gap-4 border-b py-2 last:border-b-0">
           <a
             href={item.detailPath}
             class="group flex min-w-0 flex-1 items-center gap-4">
@@ -313,7 +313,7 @@
               </span>
             {/if}
             <span
-              class="grid min-w-0 flex-1 items-center gap-x-4 md:grid-cols-[minmax(0,1fr)_11rem_9rem]">
+              class="grid min-w-0 flex-1 items-center gap-x-4 @min-[660px]:grid-cols-[minmax(0,1fr)_11rem_9rem]">
               <span
                 class="group-hover:text-accent truncate font-semibold transition-colors">
                 {item.title}

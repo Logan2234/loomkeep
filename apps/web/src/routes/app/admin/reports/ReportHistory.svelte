@@ -92,7 +92,7 @@
     <ul class="data-list">
       {#each historyQuery.data as report (report.id)}
         {@const open = openId === report.id}
-        <li class="border-border border-b last:border-b-0">
+        <li class="border-border @container border-b last:border-b-0">
           <button
             type="button"
             aria-expanded={open}
@@ -100,7 +100,7 @@
             onclick={() => (openId = open ? null : report.id)}
             class="fold-row flex min-h-14 w-full items-center gap-4 py-2 text-left">
             <span
-              class="grid min-w-0 flex-1 items-center gap-x-4 md:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_7rem]">
+              class="grid min-w-0 flex-1 items-center gap-x-4 @min-[560px]:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_7rem]">
               <span class="flex items-center gap-3 font-semibold">
                 <span
                   class="h-2.5 w-2.5 shrink-0 rounded-full {report.status ===
@@ -109,7 +109,8 @@
                     : 'bg-dim'}"></span>
                 {REPORT_STATUS_LABELS[report.status]}
               </span>
-              <span class="text-soft truncate text-[0.9375rem] max-md:pl-5.5">
+              <span
+                class="text-soft truncate pl-5.5 text-[0.9375rem] @min-[560px]:pl-0">
                 {report.targetOwner
                   ? m.admin_reports_handled_line({
                       target: REPORT_TARGET_LABELS[report.targetType],
@@ -117,14 +118,15 @@
                     })
                   : REPORT_TARGET_LABELS[report.targetType]}
               </span>
-              <span class="text-soft truncate text-[0.9375rem] max-md:pl-5.5">
+              <span
+                class="text-soft truncate pl-5.5 text-[0.9375rem] @min-[560px]:pl-0">
                 {m.admin_reports_reported_by()}
                 {report.reporter
                   ? `@${report.reporter.username}`
                   : m.admin_reports_deleted_user()}
               </span>
               <span
-                class="text-dim text-[0.9375rem] max-md:pl-5.5 md:text-right">
+                class="text-dim pl-5.5 text-[0.9375rem] @min-[560px]:pl-0 @min-[560px]:text-right">
                 {formatDate(
                   report.resolvedAt ?? report.createdAt,
                   DATE_MEDIUM_OPTIONS,

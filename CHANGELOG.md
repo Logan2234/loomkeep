@@ -59,9 +59,12 @@ started is not reconstructed.
 - « Rewatching » is a status of its own for series and anime, with its filter.
   Start one from the show's page, a long press or a selection; finish it early
   and it counts, stop it and it doesn't. A season out meanwhile isn't part of it.
+- The search page, while its field is empty, ends on a link to « What you already
+  know », the deck that fills your library one swipe at a time.
 
 ### Changed
 
+- On the search page, « Trending this week » now comes before « In cinemas ».
 - « Podcasts to listen to » is on the home page you haven't customised, once
   podcasts are turned on.
 - Podcast covers come from your Loomkeep server: the sites hosting them no longer
@@ -146,6 +149,11 @@ started is not reconstructed.
   sign-in and sign-up forms no longer stretch across it. On a phone, the starter
   deck's card is larger, and takes the whole width once turned over.
 - Adding a work shared to Loomkeep no longer makes the page slide sideways.
+- Settings: on a phone or a tablet, an import's titles, unavailable sources,
+  your email address and an API key's expiry date now read in full.
+- Admin: on a tablet, the lists of jobs, imports, newsletters, services and
+  cached titles read again beside an open menu. On a phone, the statistics no
+  longer run off the screen.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 

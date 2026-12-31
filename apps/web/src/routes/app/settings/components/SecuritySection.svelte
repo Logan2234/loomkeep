@@ -243,7 +243,11 @@
         <div class="min-w-0">
           <p class="text-soft text-sm">{m.common_email()}</p>
           <p class="flex items-center gap-1.5 font-semibold">
-            <span class="truncate">{auth.user.email}</span>
+            <span class="truncate wrap-anywhere max-lg:whitespace-normal">
+              {auth.user.email.split("@")[0]}<wbr />@{auth.user.email.split(
+                "@",
+              )[1]}
+            </span>
             {#if auth.user.emailVerified}
               <span
                 class="text-success shrink-0"
@@ -331,7 +335,8 @@
           <span class="block font-semibold">
             {m.settings_sessions_title()}
           </span>
-          <span class="text-dim block truncate text-sm">
+          <span
+            class="text-dim block truncate text-sm max-lg:whitespace-normal">
             {sessionsPreview ?? m.settings_open_sessions_description()}
           </span>
         </span>
@@ -348,7 +353,8 @@
           <span class="block font-semibold">
             {m.settings_activity_title()}
           </span>
-          <span class="text-dim block truncate text-sm">
+          <span
+            class="text-dim block truncate text-sm max-lg:whitespace-normal">
             {m.settings_activity_description()}
           </span>
         </span>

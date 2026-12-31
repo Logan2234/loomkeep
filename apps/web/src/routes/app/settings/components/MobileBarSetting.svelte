@@ -127,7 +127,8 @@
             </span>
           {/if}
           <Icon name={item.icon} class="text-soft h-5 w-5 shrink-0" />
-          <span class="min-w-0 flex-1 truncate font-semibold">
+          <span
+            class="min-w-0 flex-1 truncate font-semibold max-lg:whitespace-normal">
             {item.label}
             {#if locked}
               <span class="text-dim ml-1 text-xs font-normal">

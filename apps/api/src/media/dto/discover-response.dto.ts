@@ -4,8 +4,8 @@ import { ApiProperty } from "@nestjs/swagger";
 export const DISCOVER_SHELVES = [
   "new",
   "popular",
-  "cinema",
   "trending",
+  "cinema",
 ] as const;
 export type DiscoverShelf = (typeof DISCOVER_SHELVES)[number];
 
@@ -16,7 +16,7 @@ export class DiscoverResponseDto {
 
   /**
    * Whether one of the user's services is listed in that country: without
-   * one, only the cinema and trending shelves.
+   * one, only the trending and cinema shelves.
    */
   hasServices!: boolean;
 

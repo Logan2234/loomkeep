@@ -175,8 +175,8 @@ describe("Search page discovery shelves", () => {
           region: "FR",
           hasServices,
           shelves: hasServices
-            ? ["new", "popular", "cinema", "trending"]
-            : ["cinema", "trending"],
+            ? ["new", "popular", "trending", "cinema"]
+            : ["trending", "cinema"],
         });
       }),
       http.get(apiUrl("/media/discover/:shelf"), ({ params }) =>
@@ -289,7 +289,46 @@ describe("Search page discovery shelves", () => {
     ).toBeNull();
   });
 
-  it("shows nothing and asks nothing when the user turned video off", async () => {
+  it("ends on the starter deck, under the shelves, until a search starts", async () => {
+    serve(true);
+    visit("/app/search");
+    renderWithQuery(SearchPage, {});
+
+    const starter = await screen.findByRole("link", {
+      name: new RegExp(m.starter_title()),
+    });
+    expect(starter.getAttribute("href")).toBe("/app/starter");
+    const lastShelf = screen.getByRole("heading", {
+      name: m.search_discover_cinema_title(),
+    });
+    expect(
+      lastShelf.compareDocumentPosition(starter) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    await fireEvent.input(screen.getByRole("searchbox"), {
+      target: { value: "dune" },
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("link", { name: new RegExp(m.starter_title()) }),
+      ).toBeNull(),
+    );
+  });
+
+  it("opens the starter deck on the tab's domain", async () => {
+    serve(true);
+    visit("/app/search?type=BOOKS");
+    renderWithQuery(SearchPage, {});
+
+    const starter = await screen.findByRole("link", {
+      name: new RegExp(m.starter_title()),
+    });
+    expect(starter.getAttribute("href")).toBe("/app/starter?domain=BOOKS");
+  });
+
+  it("shows no shelf but keeps the starter deck when the user turned video off", async () => {
     serve(true);
     auth.user = {
       id: "user-1",
@@ -305,6 +344,9 @@ describe("Search page discovery shelves", () => {
         name: m.search_discover_trending_title(),
       }),
     ).toBeNull();
+    expect(
+      screen.getByRole("link", { name: new RegExp(m.starter_title()) }),
+    ).toBeTruthy();
   });
 
   it("shows nothing and asks nothing when the instance doesn't offer video", async () => {

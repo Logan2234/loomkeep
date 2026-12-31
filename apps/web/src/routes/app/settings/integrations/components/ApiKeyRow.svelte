@@ -58,7 +58,7 @@
           </span>
         {/if}
       </span>
-      <span class="text-dim truncate text-sm">
+      <span class="text-dim truncate text-sm max-lg:whitespace-normal">
         {summary} ·
         <span
           class:text-warning={status === "soon"}
