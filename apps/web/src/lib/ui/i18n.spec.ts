@@ -4,7 +4,7 @@ import { libComponents } from "#lib/test/lib-source.js";
 import { parse } from "svelte/compiler";
 import { describe, expect, it } from "vitest";
 import { POSSESSION_STATUS_LABEL } from "../stats/possession-labels";
-import { STATS_DOMAIN_LABEL, STATUS_BUCKET_LABEL } from "../stats/stats-domain";
+import { STATS_DOMAIN_LABEL, statusBucketLabel } from "../stats/stats-domain";
 
 const textAttributes = new Set([
   "title",
@@ -93,14 +93,14 @@ describe("shared component translations", () => {
         expect(STATS_DOMAIN_LABEL.BOOKS).toBe(
           locale === "fr" ? "Livres" : "Books",
         );
-        expect(STATUS_BUCKET_LABEL.PLANNED).toBe(
-          locale === "fr" ? "À faire" : "To do",
+        expect(statusBucketLabel("BOOKS", "PLANNED")).toBe(
+          locale === "fr" ? "À lire" : "To read",
         );
-        expect(STATUS_BUCKET_LABEL.IN_PROGRESS).toBe(
-          locale === "fr" ? "En cours" : "In progress",
+        expect(statusBucketLabel("BOOKS", "IN_PROGRESS")).toBe(
+          locale === "fr" ? "En lecture" : "Reading",
         );
-        expect(STATUS_BUCKET_LABEL.DONE).toBe(
-          locale === "fr" ? "Terminé" : "Completed",
+        expect(statusBucketLabel("BOOKS", "DONE")).toBe(
+          locale === "fr" ? "Lu" : "Read",
         );
         expect(POSSESSION_STATUS_LABEL.BORROWED).toBe(
           locale === "fr" ? "Emprunté" : "Borrowed",

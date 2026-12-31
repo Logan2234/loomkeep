@@ -176,7 +176,8 @@
   }
 
   // The sticky tabs sit under the page's own sticky action bar, whose height
-  // changes as it wraps.
+  // changes as it wraps. They tuck 1px behind it: at a fractional zoom the two
+  // round apart, and the episodes would show through the seam.
   let actionBarHeight = $state(0);
   $effect(() => {
     const bar = document.querySelector<HTMLElement>("[data-action-bar]");
@@ -511,7 +512,7 @@
   <div
     bind:this={tabsEl}
     class="bg-bg sticky z-15 -mx-1 px-1 py-1.5"
-    style="top: calc(env(safe-area-inset-top) + {actionBarHeight}px)">
+    style="top: calc(env(safe-area-inset-top) + {actionBarHeight}px - 1px)">
     <div class="flex items-center gap-4">
       <div class="min-w-0 flex-1">
         <SeasonPicker

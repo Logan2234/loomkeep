@@ -192,7 +192,19 @@
         {#if catalogQuery.error}
           <p class="text-danger mt-4 text-sm">{catalogQuery.error}</p>
         {:else if !catalog}
-          <p class="timecode mt-4 text-xs">{m.common_loading()}</p>
+          <div role="status" aria-busy="true">
+            <span class="sr-only">{m.common_loading()}</span>
+            <div
+              aria-hidden="true"
+              class="setting-panel mt-3 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2 gap-x-1 gap-y-3 p-3">
+              {#each { length: FEATURED_COUNT } as _, i (i)}
+                <div class="grid justify-items-center gap-2.5 px-1 py-2">
+                  <div class="skeleton h-16 w-16 rounded-[17px]"></div>
+                  <div class="skeleton h-3.5 w-3/5 rounded"></div>
+                </div>
+              {/each}
+            </div>
+          </div>
         {:else}
           <div
             class="setting-panel mt-3 grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2 gap-x-1 gap-y-3 p-3">

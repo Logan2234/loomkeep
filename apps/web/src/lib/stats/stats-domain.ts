@@ -1,11 +1,15 @@
 import { DOMAINS } from "#lib/constants/domains.js";
-import { PODCAST_STATUS_LABELS } from "#lib/constants/status-labels.js";
-import { m } from "#lib/paraglide/messages.js";
+import {
+  BOOK_STATUS_LABELS,
+  GAME_STATUS_LABELS,
+  MEDIA_STATUS_META,
+  MUSIC_STATUS_LABELS,
+  PODCAST_STATUS_LABELS,
+} from "#lib/constants/status-labels.js";
 import type {
   StatsDomain,
   StatsStatusBucket,
 } from "@loomkeep/shared/contracts";
-import type { PodcastStatus } from "@loomkeep/shared/enums";
 
 export const STATS_DOMAIN_LABEL: Record<StatsDomain, string> = {
   get MEDIA() {
@@ -33,35 +37,47 @@ export const STATUS_BUCKET_ORDER: StatsStatusBucket[] = [
   "DONE",
   "DROPPED",
 ];
-export const STATUS_BUCKET_LABEL: Record<StatsStatusBucket, string> = {
-  get PLANNED() {
-    return m.library_status_planned();
+/** Each domain's steps in its own words, as in its library. */
+const DOMAIN_BUCKET_LABEL: Record<
+  StatsDomain,
+  Record<StatsStatusBucket, () => string>
+> = {
+  MEDIA: {
+    PLANNED: () => MEDIA_STATUS_META.PLANNED.label,
+    IN_PROGRESS: () => MEDIA_STATUS_META.WATCHING.label,
+    DONE: () => MEDIA_STATUS_META.COMPLETED.label,
+    DROPPED: () => MEDIA_STATUS_META.DROPPED.label,
   },
-  get IN_PROGRESS() {
-    return m.library_status_in_progress();
+  GAMES: {
+    PLANNED: () => GAME_STATUS_LABELS.BACKLOG,
+    IN_PROGRESS: () => GAME_STATUS_LABELS.PLAYING,
+    DONE: () => GAME_STATUS_LABELS.COMPLETED,
+    DROPPED: () => GAME_STATUS_LABELS.DROPPED,
   },
-  get DONE() {
-    return m.library_status_completed();
+  BOOKS: {
+    PLANNED: () => BOOK_STATUS_LABELS.TO_READ,
+    IN_PROGRESS: () => BOOK_STATUS_LABELS.READING,
+    DONE: () => BOOK_STATUS_LABELS.READ,
+    DROPPED: () => BOOK_STATUS_LABELS.DROPPED,
   },
-  get DROPPED() {
-    return m.library_status_dropped();
+  MUSIC: {
+    PLANNED: () => MUSIC_STATUS_LABELS.TO_LISTEN,
+    IN_PROGRESS: () => MUSIC_STATUS_LABELS.LISTENING,
+    DONE: () => MUSIC_STATUS_LABELS.LISTENED,
+    DROPPED: () => MUSIC_STATUS_LABELS.DROPPED,
+  },
+  PODCASTS: {
+    PLANNED: () => PODCAST_STATUS_LABELS.TO_LISTEN,
+    IN_PROGRESS: () => PODCAST_STATUS_LABELS.LISTENING,
+    DONE: () => PODCAST_STATUS_LABELS.LISTENED,
+    DROPPED: () => PODCAST_STATUS_LABELS.DROPPED,
   },
 };
-/** A podcast's steps in its own words, as in its library. */
-const PODCAST_BUCKET_STATUS = {
-  PLANNED: "TO_LISTEN",
-  IN_PROGRESS: "LISTENING",
-  DONE: "LISTENED",
-  DROPPED: "DROPPED",
-} satisfies Record<StatsStatusBucket, PodcastStatus>;
 
 export const statusBucketLabel = (
   domain: StatsDomain,
   bucket: StatsStatusBucket,
-): string =>
-  domain === "PODCASTS"
-    ? PODCAST_STATUS_LABELS[PODCAST_BUCKET_STATUS[bucket]]
-    : STATUS_BUCKET_LABEL[bucket];
+): string => DOMAIN_BUCKET_LABEL[domain][bucket]();
 
 export const STATUS_BUCKET_COLOR: Record<StatsStatusBucket, string> = {
   PLANNED: "var(--dim)",

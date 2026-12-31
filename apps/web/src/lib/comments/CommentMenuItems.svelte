@@ -31,7 +31,7 @@
     <button
       role="menuitem"
       class="menu-item {danger
-        ? 'menu-item-danger border-border border-t'
+        ? 'menu-item-danger border-border not-first:border-t'
         : ''}"
       onclick={() => {
         // Before closing: in the sheet, that forgets the comment acted on.

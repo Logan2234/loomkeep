@@ -138,6 +138,14 @@ started is not reconstructed.
 - Adding a work shared to Loomkeep no longer makes the page slide sideways.
 - Settings: on a phone or a tablet, an import's titles, unavailable sources,
   your email address and an API key's expiry date now read in full.
+- Libraries: filtering by ownership now filters the works, on the page and in a
+  saved view's home block, and so does « Fill in » from your statistics.
+- Statistics: each domain's progress uses its library's own words (« To read »,
+  « Reading », « Read »…).
+- « View all » beside a row of covers, your profile's lists for one, can be clicked
+  over its whole height.
+- « My services » shows its layout while loading; no stray line above a menu's only
+  action, nor episodes showing through under a series' title bar.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 
