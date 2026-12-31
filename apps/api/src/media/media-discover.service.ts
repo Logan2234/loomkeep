@@ -27,7 +27,7 @@ export class MediaDiscoverService {
     return {
       region,
       hasServices,
-      shelves: hasServices ? [...DISCOVER_SHELVES] : ["cinema", "trending"],
+      shelves: hasServices ? [...DISCOVER_SHELVES] : ["trending", "cinema"],
     };
   }
 

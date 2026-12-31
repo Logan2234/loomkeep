@@ -39,6 +39,7 @@
   import PodcastSearchPanel from "#lib/search/PodcastSearchPanel.svelte";
   import DiscoverShelves from "#lib/search/discover/DiscoverShelves.svelte";
   import QuickAddPanel from "#lib/library/QuickAddPanel.svelte";
+  import StarterLink from "#lib/starter/StarterLink.svelte";
   import SearchSelectionBar from "#lib/search/SearchSelectionBar.svelte";
   import ScanIsbnModal from "#lib/books/ScanIsbnModal.svelte";
   import { DOMAINS, DOMAIN_IDS } from "#lib/constants/domains.js";
@@ -55,6 +56,7 @@
     setSearchSelection,
   } from "#lib/search/search-selection.svelte.js";
   import { isPastedLink } from "#lib/share/share-link.js";
+  import { STARTER_DOMAINS } from "@loomkeep/shared/catalog";
   import { Domain, type MediaType } from "@loomkeep/shared/enums";
   import { tick, untrack } from "svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
@@ -131,6 +133,9 @@
       (domain === ALL || domain === Domain.MEDIA) &&
       isDomainEnabled(Domain.MEDIA),
   );
+
+  // The tab's own deck; none on "Tout", where the starter page picks.
+  const starterDomain = $derived(STARTER_DOMAINS.find((d) => d === domain));
 
   // If the active domain gets disabled (or was never enabled), fall back to the
   // first enabled one so the panel below always matches a visible tab — and
@@ -383,7 +388,7 @@
         class={showDiscover ? "mb-8" : ""} />
     {/if}
     {#if showDiscover}
-      <DiscoverShelves />
+      <DiscoverShelves {starterDomain} />
     {/if}
   {:else if pastedLink && pastedWork}
     {#key pastedHref}
@@ -484,6 +489,12 @@
       {#if domain === ALL && hasMembersTab}
         <MembersShelf {query} onshowall={() => (domain = MEMBERS)} />
       {/if}
+    </div>
+  {/if}
+
+  {#if (domain === ALL || starterDomain) && !query.trim() && !showDiscover}
+    <div class="mt-8">
+      <StarterLink domain={starterDomain} />
     </div>
   {/if}
 </div>
