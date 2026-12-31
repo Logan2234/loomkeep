@@ -173,7 +173,7 @@
 {:else}
   <div class="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center">
     {#if primary || secondary}
-      <div class="flex gap-2.5">
+      <div class="flex gap-2.5 max-md:flex-wrap">
         {#if primary}{@render main(primary)}{/if}
         {@render secondary?.({ bar })}
       </div>

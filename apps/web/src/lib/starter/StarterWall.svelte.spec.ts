@@ -1,4 +1,5 @@
 import type { StarterCardDto } from "#lib/api/generated/contracts.js";
+import { SIDEWAYS_PHONE_QUERY } from "#lib/constants/media-queries.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -244,5 +245,22 @@ describe("StarterWall", () => {
         `0 ${m.starter_tally_seen_media()}, 1 ${m.starter_tally_want_media()}. ${m.starter_next_bronze({ lot: 3 })}.`,
       ),
     ).toBeTruthy();
+  });
+
+  it("names the work beside the card on a phone on its side", async () => {
+    const real = window.matchMedia.bind(window);
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+      const list = real(query);
+      if (query.includes(SIDEWAYS_PHONE_QUERY))
+        Object.defineProperty(list, "matches", { value: true });
+      return list;
+    });
+    stubDeck();
+    renderWithQuery(StarterWall, { onfinish: vi.fn() });
+
+    expect(
+      await screen.findByRole("heading", { name: "Inception 1" }),
+    ).toBeTruthy();
+    spy.mockRestore();
   });
 });

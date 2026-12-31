@@ -66,6 +66,8 @@
   import { USER_LIMITS } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import type { Snippet } from "svelte";
+  import { SIDEWAYS_PHONE_QUERY } from "#lib/constants/media-queries.js";
+  import { MediaQuery } from "svelte/reactivity";
   import { backOut } from "svelte/easing";
   import { scale } from "svelte/transition";
   import Avatar from "../ui/Avatar.svelte";
@@ -136,6 +138,7 @@
 
   const stepId = $derived(STEPS[Math.min(activeIndex, STEPS.length - 1)].id);
   const reduced = prefersReducedMotion();
+  const sideways = new MediaQuery(SIDEWAYS_PHONE_QUERY);
 
   const queryClient = useQueryClient();
 
@@ -748,9 +751,13 @@
       {/each}
     </div>
   {:else if stepId === "starter"}
-    {@render title(m.starter_entry_title(), m.starter_lead())}
+    {#if !sideways.current}
+      {@render title(m.starter_entry_title(), m.starter_lead())}
+    {/if}
     <div
-      class="h-[min(62dvh,36rem)] w-full max-w-sm md:h-[min(64dvh,40rem)] md:max-w-3xl max-md:[@media(max-height:800px)]:h-[calc(100dvh-13.25rem)]">
+      class={sideways.current
+        ? "h-[calc(100dvh-10.5rem)] min-h-46"
+        : "h-[min(62dvh,36rem)] w-full max-w-sm md:h-[min(64dvh,40rem)] md:max-w-3xl max-md:[@media(max-height:800px)]:h-[calc(100dvh-13.25rem)]"}>
       <StarterWall aside onfinish={() => activeIndex++} />
     </div>
   {:else if stepId === "profile"}

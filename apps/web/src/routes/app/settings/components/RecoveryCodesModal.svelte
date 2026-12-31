@@ -82,14 +82,14 @@
     </p>
     <!-- One click selects every code, ready to copy; the numbers stay out. -->
     <ol
-      class="bg-surface-2 grid grid-cols-2 gap-x-5 gap-y-3 rounded-2xl px-5 py-4 select-all max-sm:px-4">
+      class="bg-surface-2 grid gap-x-5 gap-y-3 rounded-2xl px-5 py-4 select-all max-sm:px-4 min-[390px]:grid-cols-2">
       {#each codes as code, i (code)}
         <li class="flex items-baseline gap-2.5">
           <span class="text-dim w-3 text-xs select-none" aria-hidden="true">
             {i + 1}
           </span>
           <span
-            class="font-semibold tracking-wide tabular-nums sm:text-[1.0625rem]">
+            class="font-semibold tracking-wide whitespace-nowrap tabular-nums sm:text-[1.0625rem]">
             {groupCode(code)}
           </span>
         </li>

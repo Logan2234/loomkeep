@@ -141,6 +141,8 @@ started is not reconstructed.
 - Admin: on a tablet, the lists of jobs, imports, newsletters, services and
   cached titles read again beside an open menu. On a phone, the statistics no
   longer run off the screen.
+- On a phone held sideways, the starter deck shows its cards again, and the
+  alerts tab no longer covers a conversation's send button.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 
