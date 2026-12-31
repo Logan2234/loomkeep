@@ -389,8 +389,12 @@
     {#if finished}
       {@render done()}
     {:else}
-      <!-- A poster's shape, as tall as the room allows. -->
-      <div class="relative mx-auto aspect-[2/3] h-full max-w-full">
+      <!-- A poster's shape, as tall as the room allows. On a phone, a card
+           turned over takes the whole width: its back is there to be read. -->
+      <div
+        class="relative mx-auto aspect-[2/3] h-full max-w-full {flipped
+          ? 'max-md:aspect-auto'
+          : ''}">
         {#each [...visible].reverse() as item, i (key(item))}
           {@const depth = visible.length - 1 - i}
           {@const top = depth === 0}

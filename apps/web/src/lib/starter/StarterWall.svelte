@@ -507,9 +507,9 @@
         {/snippet}
         {#snippet caption(work)}
           <div
-            class="pt-8 text-center [@media(max-height:600px)]:pt-6 {aside
-              ? 'md:hidden'
-              : ''}">
+            class="pt-8 text-center {work.coverUrl
+              ? 'max-md:[@media(max-height:800px)]:sr-only'
+              : ''} {aside ? 'md:hidden' : ''}">
             <p
               class="font-display truncate text-xl leading-tight font-bold md:text-2xl">
               {work.title}
@@ -615,7 +615,7 @@
   {#if current && answered < current.length}
     {#if coarse}
       <p
-        class="text-dim pt-2 text-center text-xs [@media(max-height:600px)]:hidden {aside
+        class="text-dim pt-2 text-center text-xs [@media(max-height:800px)]:hidden {aside
           ? 'md:col-start-2 md:row-start-4 md:pt-6 md:text-left'
           : ''}">
         {m.starter_hint_touch()}

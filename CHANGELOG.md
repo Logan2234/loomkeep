@@ -111,8 +111,8 @@ started is not reconstructed.
 - A game's usual lengths no longer overlap under its progress bar.
 - A book's pages per day use your language's decimal separator.
 - On a tablet, the welcome tour and the starter deck fit the screen, and the
-  sign-in and sign-up forms no longer stretch across it. On a small phone, the
-  starter deck's card and answers are all in view.
+  sign-in and sign-up forms no longer stretch across it. On a phone, the starter
+  deck's card is larger, and takes the whole width once turned over.
 - Adding a work shared to Loomkeep no longer makes the page slide sideways.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta

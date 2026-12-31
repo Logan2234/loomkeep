@@ -17,8 +17,8 @@
   const initialDomain =
     asked && STARTER_DOMAINS.includes(asked) ? asked : undefined;
 
-  // The smallest phones: the card needs the room of the lead.
-  const short = new MediaQuery("(max-height: 600px)");
+  // A short phone: the card needs the room of the lead.
+  const short = new MediaQuery("(max-height: 800px)");
 
   // Nothing to deal without video, games or books: the page is unreachable.
   $effect(() => {

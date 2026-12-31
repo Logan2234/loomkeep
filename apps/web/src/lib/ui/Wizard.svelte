@@ -322,7 +322,7 @@
           <p
             class="text-dim grid h-10 place-items-center text-center text-xs {hint
               ? ''
-              : '[@media(max-height:600px)]:hidden'}">
+              : '[@media(max-height:800px)]:hidden'}">
             {#if typeof hint === "function"}{@render hint()}{:else}{hint ??
                 ""}{/if}
           </p>
