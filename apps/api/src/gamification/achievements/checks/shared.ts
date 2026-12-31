@@ -144,12 +144,9 @@ export async function movieWatchTimestamps(
     }),
   ]);
 
-  return [
-    ...movieFirstWatches
-      .map((w) => w.finishedAt)
-      .filter((date): date is Date => date !== null),
-    ...movieReplays.map((w) => w.finishedAt),
-  ];
+  return [...movieFirstWatches, ...movieReplays]
+    .map((w) => w.finishedAt)
+    .filter((date): date is Date => date !== null);
 }
 
 /**

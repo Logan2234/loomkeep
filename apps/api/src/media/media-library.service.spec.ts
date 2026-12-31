@@ -14,6 +14,11 @@ import { AgeGateService } from "../users/age-gate.service";
 import { compareMediaEntries } from "./media-entries.util";
 import type { MediaItemService } from "./media-item.service";
 
+// Its own spec covers what it computes, and the rewatch e2e what it writes.
+vi.mock("./series-state.writer", () => ({
+  changeSeriesState: vi.fn().mockResolvedValue(true),
+}));
+
 function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
   const id = (overrides.id as string) ?? "entry-1";
   return {
@@ -29,6 +34,8 @@ function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
     ownershipStatus: "NONE",
     loans: [],
     ownershipSource: null,
+    watchedEpisodes: overrides.watchedEpisodes ?? 0,
+    rewatchStartedAt: null,
     createdAt: overrides.createdAt ?? new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: overrides.updatedAt ?? new Date("2026-01-01T00:00:00.000Z"),
     mediaItem: {
@@ -38,6 +45,7 @@ function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
       coverUrl: null,
       canonicalSource: "TMDB",
       status: overrides.airingStatus ?? "Ended",
+      episodeCount: overrides.episodeCount ?? 0,
       externalIds: [{ source: "TMDB", externalId: `tmdb-${id}` }],
     },
     replays: overrides.replays ?? [],
@@ -75,7 +83,10 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
       .mockResolvedValueOnce({});
 
     const prisma = {
-      mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      mediaItem: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ type: "MOVIE" }),
+      },
       mediaEntry: { findUnique, update },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
@@ -128,7 +139,10 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
     });
 
     const prisma = {
-      mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      mediaItem: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ type: "MOVIE" }),
+      },
       mediaEntry: { findUnique, update },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
@@ -621,7 +635,10 @@ describe("MediaLibraryService — XP wiring", () => {
       .mockResolvedValue(entryRow({ status: "COMPLETED", type: "MOVIE" }));
     const count = vi.fn().mockResolvedValue(1);
     const prisma = {
-      mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      mediaItem: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ type: "MOVIE" }),
+      },
       mediaEntry: { findUnique, upsert, count },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
@@ -706,7 +723,10 @@ describe("MediaLibraryService — XP wiring", () => {
       .mockResolvedValue(entryRow({ status: "COMPLETED", type: "MOVIE" }));
     const count = vi.fn().mockResolvedValue(1);
     const prisma = {
-      mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      mediaItem: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ type: "MOVIE" }),
+      },
       mediaEntry: { findUnique, upsert, count },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
@@ -765,7 +785,10 @@ describe("MediaLibraryService — XP wiring", () => {
       .fn()
       .mockResolvedValue(entryRow({ status: "COMPLETED", type: "MOVIE" }));
     const prisma = {
-      mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      mediaItem: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ type: "MOVIE" }),
+      },
       mediaEntry: { findUnique, update },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
@@ -811,7 +834,10 @@ describe("MediaLibraryService — XP wiring", () => {
       .fn()
       .mockResolvedValue(entryRow({ status: "PLANNED", type: "MOVIE" }));
     const prisma = {
-      mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      mediaItem: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ type: "MOVIE" }),
+      },
       mediaEntry: { findUnique, update },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
@@ -854,7 +880,10 @@ describe("MediaLibraryService — XP wiring", () => {
       .mockResolvedValueOnce({ status: "PLANNED", finishedAt: null });
     const upsert = vi.fn().mockResolvedValue(entryRow({ status: "PLANNED" }));
     const prisma = {
-      mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      mediaItem: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ type: "MOVIE" }),
+      },
       mediaEntry: { findUnique, upsert, count: vi.fn() },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
@@ -1361,6 +1390,8 @@ describe("MediaBrowseService.getPile", () => {
         type: "SERIES",
         status: "WATCHING",
         title: "Severance",
+        watchedEpisodes: 1,
+        episodeCount: 3,
       }),
       makeRow({
         id: "dune",
@@ -1393,10 +1424,14 @@ describe("MediaBrowseService.getPile", () => {
         );
       },
     );
-    const episodeFindMany = vi.fn().mockResolvedValue([
-      { runtimeMin: 50, season: { mediaItemId: "media-severance" } },
-      { runtimeMin: null, season: { mediaItemId: "media-severance" } },
-    ]);
+    const episodeFindMany = vi
+      .fn()
+      // announcedEpisodes
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([
+        { runtimeMin: 50, season: { mediaItemId: "media-severance" } },
+        { runtimeMin: null, season: { mediaItemId: "media-severance" } },
+      ]);
     const prisma = {
       mediaEntry: { findMany },
       episode: { findMany: episodeFindMany },
@@ -1442,7 +1477,7 @@ describe("MediaBrowseService.getPile", () => {
       counted: 2,
       estimated: true,
     });
-    const [[query]] = episodeFindMany.mock.calls;
+    const [, [query]] = episodeFindMany.mock.calls;
     expect(query.where.season).toEqual({
       number: { not: 0 },
       mediaItemId: { in: ["media-severance"] },
@@ -1481,13 +1516,15 @@ describe("MediaLibraryService.bulkUpdate", () => {
   type OnePass = {
     markWatchedIfNew: (...args: unknown[]) => Promise<void>;
     syncFinishedAt: (...args: unknown[]) => Promise<Date | null>;
-    endFinishedRewatches: (...args: unknown[]) => Promise<void>;
     publishFinishedSeasons: (...args: unknown[]) => Promise<void>;
   };
 
   function serviceWith(entries: object[], episodes: object[]) {
     const prisma = {
-      mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      mediaItem: {
+        findUnique: vi.fn().mockResolvedValue(null),
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ type: "MOVIE" }),
+      },
       mediaEntry: {
         findMany: vi
           .fn()
@@ -1500,7 +1537,13 @@ describe("MediaLibraryService.bulkUpdate", () => {
         // rewatchStartedAt
         findUnique: vi.fn().mockResolvedValue({ rewatchStartedAt: null }),
       },
-      episode: { findMany: vi.fn().mockResolvedValue(episodes) },
+      episode: {
+        findMany: vi
+          .fn()
+          // announcedEpisodes
+          .mockResolvedValueOnce([])
+          .mockResolvedValue(episodes),
+      },
       // watchedEpisodeIds: nothing watched yet
       episodeWatch: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
@@ -1528,7 +1571,6 @@ describe("MediaLibraryService.bulkUpdate", () => {
     const syncFinished = vi
       .spyOn(progress, "syncFinishedAt")
       .mockResolvedValue(null);
-    vi.spyOn(progress, "endFinishedRewatches").mockResolvedValue(undefined);
     const milestones = vi
       .spyOn(episodeWatches, "publishFinishedSeasons")
       .mockResolvedValue(undefined);
@@ -1542,14 +1584,21 @@ describe("MediaLibraryService.bulkUpdate", () => {
     };
   }
 
-  const entry = (id: string, type: string, status: string) => ({
+  const entry = (
+    id: string,
+    type: string,
+    status: string,
+    watchedEpisodes = 0,
+  ) => ({
     id,
     mediaItemId: `${id}-item`,
     status,
+    watchedEpisodes,
+    rewatchStartedAt: null,
     favorite: false,
     ownershipStatus: "NONE",
     loans: [],
-    mediaItem: { type },
+    mediaItem: { id: `${id}-item`, type, status: null, episodeCount: 1 },
   });
 
   // Season by season, a long series cost a full watch-and-sync round per
@@ -1602,7 +1651,7 @@ describe("MediaLibraryService.bulkUpdate", () => {
         {
           ...upcoming,
           mediaItem: {
-            type: "MOVIE",
+            ...upcoming.mediaItem,
             status: "Planned",
             movieReleaseDates: [],
           },
@@ -1641,7 +1690,7 @@ describe("MediaLibraryService.bulkUpdate", () => {
 
   it("leaves a series already caught up alone", async () => {
     const { service, markWatched } = serviceWith(
-      [entry("show", "ANIME", "UP_TO_DATE")],
+      [entry("show", "ANIME", "WATCHING", 1)],
       [{ id: "e1", airDate: null }],
     );
 
@@ -1653,12 +1702,49 @@ describe("MediaLibraryService.bulkUpdate", () => {
     expect(markWatched).not.toHaveBeenCalled();
     expect(result).toEqual({ updated: 0, skipped: 1, next: null });
   });
+
+  it("puts back in progress a dropped series it completes", async () => {
+    const { service, updateEntry, markWatched } = serviceWith(
+      [entry("show", "SERIES", "DROPPED")],
+      [{ id: "e1", airDate: null }],
+    );
+
+    await service.bulkUpdate("user-1", { ids: ["show"], status: "COMPLETED" });
+
+    expect(updateEntry).toHaveBeenCalledWith("user-1", "show", {
+      status: "WATCHING",
+    });
+    expect(markWatched).toHaveBeenCalledOnce();
+  });
+
+  it("rewatches the series caught up with alone, films passed over", async () => {
+    const { service, updateEntry } = serviceWith(
+      [
+        entry("seen", "SERIES", "WATCHING", 1),
+        entry("started", "ANIME", "WATCHING"),
+        entry("dropped", "SERIES", "DROPPED", 1),
+        entry("movie", "MOVIE", "COMPLETED"),
+      ],
+      [],
+    );
+
+    const result = await service.bulkUpdate("user-1", {
+      ids: ["seen", "started", "dropped", "movie"],
+      status: "REWATCHING",
+    });
+
+    expect(updateEntry).toHaveBeenCalledExactlyOnceWith("user-1", "seen", {
+      status: "REWATCHING",
+    });
+    expect(result).toEqual({ updated: 1, skipped: 3, next: null });
+  });
 });
 
 describe("MediaBrowseService.trackedStatuses", () => {
   it("lists every tracked work by catalogue id with its effective status, from its stored progress", async () => {
     const queryRaw = vi.fn().mockResolvedValue([]);
     const prisma = {
+      episode: { findMany: vi.fn().mockResolvedValue([]) },
       mediaEntry: {
         findMany: vi.fn().mockResolvedValue([
           {

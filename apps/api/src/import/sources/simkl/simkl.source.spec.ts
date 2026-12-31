@@ -13,6 +13,11 @@ import { ImportRunService } from "../../import-run.service";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { SimklImportSource } from "./simkl.source";
 
+// Its own spec covers what it computes, and the rewatch e2e what it writes.
+vi.mock("../../../media/series-state.writer", () => ({
+  changeSeriesState: vi.fn().mockResolvedValue(true),
+}));
+
 const originalFetch = global.fetch;
 
 function makeService(env: Record<string, string> = {}) {

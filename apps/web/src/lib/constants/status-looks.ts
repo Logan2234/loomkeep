@@ -14,6 +14,7 @@ export const STATUS_LOOKS: Record<
   MEDIA: {
     PLANNED: { tone: "idle", icon: "tv" },
     WATCHING: { tone: "active", icon: "play" },
+    REWATCHING: { tone: "active", icon: "refresh" },
     UP_TO_DATE: { tone: "done", icon: "calendar" },
     COMPLETED: { tone: "done", icon: "check" },
     DROPPED: { tone: "dropped", icon: "x" },

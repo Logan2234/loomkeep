@@ -87,10 +87,11 @@ function featuredShows() {
   server.use(
     http.get(apiUrl("/media"), ({ request }) =>
       HttpResponse.json({
-        items:
-          new URL(request.url).searchParams.get("status") === "WATCHING"
-            ? [show("1", "Silo", 6), show("2", "Andor", 1)]
-            : [],
+        items: new URL(request.url).searchParams
+          .getAll("status")
+          .includes("REWATCHING")
+          ? [show("1", "Silo", 6), show("2", "Andor", 1)]
+          : [],
         hasMore: false,
       }),
     ),

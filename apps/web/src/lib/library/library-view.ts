@@ -122,6 +122,11 @@ export interface LibraryItemView {
   /** Episodes waiting: a light count on the cover, and `byline` stands out. */
   waiting?: number;
   status: SelectOption & { cls: string };
+  /**
+   * What its status can be changed to, the one it has included: a series only
+   * goes where its episodes let it. Every bulk status when left out.
+   */
+  statusChoices?: SelectOption[];
   /** The ownership status value ("NONE" when unset), for its inline menu. */
   ownership: string;
   ownershipSource: string | null;
@@ -221,9 +226,17 @@ type BulkUpdateOf<Status extends string, Ownership extends string> = Omit<
   "status" | "ownershipStatus"
 > & { status?: Status; ownershipStatus?: Ownership };
 
+interface BulkStatusOption<T extends string = string> extends SelectOption<T> {
+  /**
+   * Said of an option only some works can take (see `statusChoices`): how many
+   * of those picked, or null when they aren't all loaded.
+   */
+  hint?: (picked: { eligible: number; count: number } | null) => string;
+}
+
 /** A library's bulk actions, wired to its domain's endpoints. */
 export interface LibraryBulkActions {
-  statusOptions: SelectOption[];
+  statusOptions: BulkStatusOption[];
   /** Empty where a work can't be owned: a podcast. */
   ownershipOptions: SelectOption[];
   /** Presets offered in a submenu of their ownership status. */
@@ -243,7 +256,7 @@ export function bulkActions<Status extends string, Ownership extends string>(
   > & {
     // The books' and games' pages also offer their "paused" filter here, which
     // the bulk endpoints refuse (BG-46 in docs/audit-refacto.md).
-    statusOptions: SelectOption<Status | typeof SESSION_FILTER_PAUSED>[];
+    statusOptions: BulkStatusOption<Status | typeof SESSION_FILTER_PAUSED>[];
     ownershipOptions: SelectOption<Ownership>[];
     update: (
       dto: BulkUpdateOf<Status, Ownership>,

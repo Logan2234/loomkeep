@@ -96,6 +96,26 @@ function firstInRun(
   return null;
 }
 
+/**
+ * What the viewing under way is made of: during a rewatch, the episodes seen
+ * before it began, as the API counts it; a season out since comes after.
+ */
+export function viewingSeasons(
+  seasons: MediaDetailSeasonDto[],
+  entry: Pick<LibraryEntryDto, "rewatching" | "rewatchStartedAt"> | null,
+): MediaDetailSeasonDto[] {
+  const startedAt = entry?.rewatching && entry.rewatchStartedAt;
+  if (!startedAt) return seasons;
+  return seasons.map((season) => ({
+    ...season,
+    episodes: season.episodes.filter((episode) =>
+      episode.watches.some(
+        ({ watchedAt }) => !watchedAt || watchedAt < startedAt,
+      ),
+    ),
+  }));
+}
+
 /** The first aired, unwatched episode of the regular run. */
 export const nextUpEpisode = (seasons: MediaDetailSeasonDto[], now: Date) =>
   firstInRun(seasons, (e) => !e.seen && isAired(e, now));
@@ -106,7 +126,7 @@ export const nextUpEpisode = (seasons: MediaDetailSeasonDto[], now: Date) =>
  */
 export function upNextEpisode(
   seasons: MediaDetailSeasonDto[],
-  entry: Pick<LibraryEntryDto, "rewatching" | "progress">,
+  entry: Pick<LibraryEntryDto, "rewatching" | "rewatchStartedAt" | "progress">,
   now: Date,
   marking?: ReadonlySet<string>,
 ): RunEpisode | null {
@@ -114,7 +134,8 @@ export function upNextEpisode(
   const id = entry.progress?.nextEpisode?.episodeId;
   if (!id) return null;
   // Just marked here, before the API picked another.
-  if (marking?.has(id)) return nextUpEpisode(seasons, now);
+  if (marking?.has(id))
+    return nextUpEpisode(viewingSeasons(seasons, entry), now);
   return firstInRun(seasons, (e) => e.id === id);
 }
 

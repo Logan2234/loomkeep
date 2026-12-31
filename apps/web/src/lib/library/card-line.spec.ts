@@ -57,6 +57,22 @@ describe("cardLine", () => {
     expect(cardBar(upToDate)).toBeNull();
   });
 
+  it("says a series is being rewatched, and how far", () => {
+    const again = status("REWATCHING", "Rewatching");
+    expect(cardLine(work({ status: again, position, rating: 9 }))).toEqual({
+      icon: "refresh",
+      text: m.library_card_on_hold({
+        status: "Rewatching",
+        position: position.short,
+      }),
+    });
+    expect(cardLine(work({ status: again })).text).toBe("Rewatching");
+    expect(cardBar(work({ status: again, progress: half }))).toEqual({
+      percent: 50,
+      stopped: false,
+    });
+  });
+
   it("keeps the rating of a work under way that counts nothing", () => {
     expect(
       cardLine(

@@ -50,7 +50,8 @@ interface Library {
   music?: MusicSpec[];
 }
 
-const { COMPLETED, WATCHING, PLANNED, DROPPED, UP_TO_DATE } = EntryStatus;
+const { COMPLETED, WATCHING, PLANNED, DROPPED, UP_TO_DATE, REWATCHING } =
+  EntryStatus;
 const netflix: Options["own"] = [OwnershipStatus.STREAMING, "Netflix"];
 const steam: Options["own"] = [OwnershipStatus.DIGITAL, "Steam"];
 const paper: Options["own"] = [OwnershipStatus.PHYSICAL];
@@ -465,6 +466,7 @@ async function addMedia(
   const count = {
     [COMPLETED]: aired.length,
     [UP_TO_DATE]: aired.length,
+    [REWATCHING]: aired.length,
     [WATCHING]: Math.round(aired.length * (options.progress ?? 0.5)),
     [DROPPED]: Math.min(3, aired.length),
     [PLANNED]: 0,

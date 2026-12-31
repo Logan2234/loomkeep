@@ -5,10 +5,10 @@ import { deriveStatus } from "./status.util";
 // its cases against this module's own re-export.
 
 describe("deriveStatus", () => {
-  const progress = (watched: number, total: number) => ({
-    watchedEpisodes: watched,
-    totalEpisodes: total,
-    nextEpisode: null,
+  const progress = (watched: number, total: number, announced = 0) => ({
+    watched,
+    total,
+    left: total - watched - announced,
   });
 
   describe("manual overrides win", () => {
@@ -25,10 +25,13 @@ describe("deriveStatus", () => {
   });
 
   describe("rewatching", () => {
-    it("puts a completed series back to WATCHING", () => {
+    it("is REWATCHING for a series, a new season out or not", () => {
       expect(
         deriveStatus("SERIES", progress(10, 10), true, "COMPLETED", true),
-      ).toBe("WATCHING");
+      ).toBe("REWATCHING");
+      expect(
+        deriveStatus("SERIES", progress(10, 12), true, "COMPLETED", true),
+      ).toBe("REWATCHING");
     });
     it("puts a seen movie back to PLANNED", () => {
       expect(deriveStatus("MOVIE", null, false, "COMPLETED", true)).toBe(
@@ -72,6 +75,17 @@ describe("deriveStatus", () => {
     it("is UP_TO_DATE when fully watched but still airing", () => {
       expect(deriveStatus("SERIES", progress(10, 10), false, "PLANNED")).toBe(
         "UP_TO_DATE",
+      );
+    });
+    it("is UP_TO_DATE with only announced episodes left, whatever the show says", () => {
+      expect(deriveStatus("SERIES", progress(8, 10, 2), false, "PLANNED")).toBe(
+        "UP_TO_DATE",
+      );
+      expect(deriveStatus("SERIES", progress(8, 10, 2), true, "PLANNED")).toBe(
+        "UP_TO_DATE",
+      );
+      expect(deriveStatus("SERIES", progress(8, 10, 1), false, "PLANNED")).toBe(
+        "WATCHING",
       );
     });
     it("is COMPLETED when fully watched and finished airing", () => {

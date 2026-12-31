@@ -5,9 +5,9 @@ import {
   loanUpdate,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
-import { airedWhere } from "./airing-status.util";
-import { rememberFirstFinish } from "./first-finish.util";
-import { finishedRewatches } from "./rewatch.util";
+import { readHistory } from "./series-state.util";
+import { changeSeriesState } from "./series-state.writer";
+import { STATUS_SELECT } from "./status.util";
 
 /** Four bound parameters per watch row (its id included): well under 65,535. */
 const WATCH_INSERT_CHUNK = 5000;
@@ -34,9 +34,7 @@ export class MediaEntryImportWriter {
     return this.prisma.mediaEntry.findUnique({
       where: { userId_mediaItemId: { userId, mediaItemId } },
       select: {
-        status: true,
-        watchedEpisodes: true,
-        mediaItem: { select: { type: true, status: true, episodeCount: true } },
+        ...STATUS_SELECT,
         notes: true,
         startedAt: true,
         finishedAt: true,
@@ -244,40 +242,7 @@ export class MediaEntryImportWriter {
     userId: string,
     mediaItemId: string,
   ): Promise<void> {
-    const entry = await this.prisma.mediaEntry.findUnique({
-      where: { userId_mediaItemId: { userId, mediaItemId } },
-      select: {
-        id: true,
-        finishedOnce: true,
-        rewatchStartedAt: true,
-        _count: { select: { rewatches: true } },
-      },
-    });
-    if (!entry) return;
-
-    const episodes = await this.prisma.episode.findMany({
-      where: { season: { mediaItemId, number: { gt: 0 } }, ...airedWhere() },
-      select: { watches: { where: { userId }, select: { watchedAt: true } } },
-    });
-    const viewings = episodes.map((episode) =>
-      episode.watches.map((w) => w.watchedAt),
-    );
-
-    if (!entry.rewatchStartedAt && entry._count.rewatches === 0) {
-      await this.prisma.seriesRewatch.createMany({
-        data: finishedRewatches(viewings).map(({ finishedAt }) => ({
-          mediaEntryId: entry.id,
-          finishedAt,
-        })),
-      });
-    }
-
-    const seenThrough =
-      viewings.length > 0 && viewings.every((dates) => dates.length > 0);
-
-    if (seenThrough && !entry.finishedOnce) {
-      await rememberFirstFinish(this.prisma, userId, mediaItemId);
-    }
+    await changeSeriesState(this.prisma, userId, mediaItemId, readHistory);
   }
 
   /**

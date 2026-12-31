@@ -152,7 +152,7 @@ export class OnThisDayService {
           for (const movie of movies) {
             const at = inWindow(movie.finishedAt)
               ? movie.finishedAt
-              : movie.replays[0]!.finishedAt;
+              : movie.replays[0]!.finishedAt!;
             push(
               Domain.MEDIA,
               mediaWork(movie.mediaItem, movie.user.locale),

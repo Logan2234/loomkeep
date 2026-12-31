@@ -66,6 +66,7 @@ const ROW_STATUS = {
 const SERIES_STATUS = {
   PLANNED: () => m.library_status_planned(),
   WATCHING: () => m.library_status_in_progress(),
+  REWATCHING: () => m.media_status_rewatching(),
   UP_TO_DATE: () => m.media_status_caught_up(),
   COMPLETED: () => m.library_status_completed(),
   DROPPED: () => m.library_status_dropped(),

@@ -242,7 +242,12 @@ export class WorkFriendsService {
       }),
       this.prisma.mediaEntry.findMany({
         where: { mediaItemId: itemId, userId: { in: userIds } },
-        select: { userId: true, status: true, updatedAt: true },
+        select: {
+          userId: true,
+          status: true,
+          updatedAt: true,
+          rewatchStartedAt: true,
+        },
       }),
     ]);
     const byUser = new Map<string, Progress>();
@@ -255,7 +260,13 @@ export class WorkFriendsService {
         byUser.set(
           e.userId,
           blank(
-            deriveStatus(type, null, false, e.status as EntryStatus),
+            deriveStatus(
+              type,
+              null,
+              false,
+              e.status as EntryStatus,
+              !!e.rewatchStartedAt,
+            ),
             e.updatedAt,
           ),
         );
@@ -265,8 +276,13 @@ export class WorkFriendsService {
     }
 
     const [seasonRows, watchRows] = await Promise.all([
-      this.prisma.$queryRaw<{ number: number; episodes: bigint }[]>`
-        SELECT s.number, COUNT(e.id) AS episodes
+      this.prisma.$queryRaw<
+        { number: number; episodes: bigint; aired: bigint }[]
+      >`
+        SELECT s.number, COUNT(e.id) AS episodes,
+               COUNT(e.id) FILTER (
+                 WHERE e."airDate" IS NULL OR e."airDate" <= NOW()
+               ) AS aired
         FROM "Season" s
         JOIN "Episode" e ON e."seasonId" = s.id
         WHERE s."mediaItemId" = ${itemId} AND s.number > 0
@@ -277,17 +293,26 @@ export class WorkFriendsService {
         {
           userId: string;
           watched: bigint;
+          airedWatched: bigint;
           furthest: number | null;
           lastWatchedAt: Date | null;
         }[]
       >`
         SELECT w."userId",
                COUNT(DISTINCT w."episodeId") AS watched,
-               MAX(s.number * ${EPISODE_KEY} + e.number) AS furthest,
+               COUNT(DISTINCT w."episodeId") FILTER (
+                 WHERE e."airDate" IS NULL OR e."airDate" <= NOW()
+               ) AS "airedWatched",
+               MAX(s.number * ${EPISODE_KEY} + e.number) FILTER (
+                 WHERE me."rewatchStartedAt" IS NULL
+                    OR w."watchedAt" >= me."rewatchStartedAt"
+               ) AS furthest,
                MAX(w."watchedAt") AS "lastWatchedAt"
         FROM "EpisodeWatch" w
         JOIN "Episode" e ON e.id = w."episodeId"
         JOIN "Season" s ON s.id = e."seasonId"
+        JOIN "MediaEntry" me
+          ON me."userId" = w."userId" AND me."mediaItemId" = s."mediaItemId"
         WHERE s."mediaItemId" = ${itemId}
           AND s.number > 0
           AND w."userId" = ANY(${entries.map((e) => e.userId)})
@@ -296,6 +321,7 @@ export class WorkFriendsService {
     ]);
     const seasons = seasonRows.map((s) => Number(s.episodes));
     const total = seasons.reduce((sum, n) => sum + n, 0);
+    const aired = seasonRows.reduce((sum, s) => sum + Number(s.aired), 0);
     const watches = new Map(watchRows.map((w) => [w.userId, w]));
     const airingFinished = normalizeAiringFinished(item.status);
 
@@ -306,13 +332,14 @@ export class WorkFriendsService {
         type,
         total > 0
           ? {
-              watchedEpisodes: Number(w?.watched ?? 0),
-              totalEpisodes: total,
-              nextEpisode: null,
+              watched: Number(w?.watched ?? 0),
+              left: aired - Number(w?.airedWatched ?? 0),
+              total,
             }
           : null,
         airingFinished,
         e.status as EntryStatus,
+        !!e.rewatchStartedAt,
       );
       const updatedAt =
         w?.lastWatchedAt && w.lastWatchedAt > e.updatedAt

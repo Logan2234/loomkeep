@@ -9,7 +9,7 @@ import { airedWhere } from "../../../media/airing-status.util";
 import { MediaEntryImportWriter } from "../../../media/media-entry-import.writer";
 import { MediaItemService } from "../../../media/media-item.service";
 import { assertMediaReleased } from "../../../media/movie-release.util";
-import { materializedStatus } from "../../../media/status.util";
+import { announcedEpisodes, entryStatus } from "../../../media/status.util";
 import { PrismaService } from "../../../prisma/prisma.service";
 import {
   entryStatusFromProgress,
@@ -380,7 +380,11 @@ export class MediaImportWriter {
     // The status the library shows: a series' stored one stays PLANNED
     // whatever was watched, and a dropped row would undo a finished show.
     const status = furthestStatus(
-      existing && materializedStatus(existing),
+      existing &&
+        entryStatus(
+          existing,
+          await announcedEpisodes(this.prisma, userId, [ref.mediaItemId]),
+        ),
       incoming,
     );
     const inferredWindow = watchWindow(show, status === "COMPLETED");
@@ -390,7 +394,8 @@ export class MediaImportWriter {
     // something the user set manually in the app.
     const favorite = show.favorite === true;
     await this.entries.mergeSeries(userId, ref.mediaItemId, existing, {
-      status,
+      // Never stored: it follows from the rewatch, which an import leaves.
+      status: status === "REWATCHING" ? "COMPLETED" : status,
       startedAt,
       finishedAt,
       favorite,

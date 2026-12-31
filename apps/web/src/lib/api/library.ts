@@ -104,7 +104,11 @@ export const updateLibraryEntry = (
       | "movieReleaseAlertsEnabled"
       | "rewatching"
     >
-  > & { loanReturned?: boolean; rewatchFromWatchId?: string },
+  > & {
+    loanReturned?: boolean;
+    rewatchFromWatchId?: string;
+    rewatchDone?: boolean;
+  },
 ) =>
   typedRequest("/media/entries/{id}", {
     method: "PATCH",
@@ -118,8 +122,11 @@ export const deleteLibraryEntry = (entryId: string): Promise<void> =>
     params: { id: entryId },
   });
 
-/** A rewatch: a film's that has just ended, or a past one of any title. */
-export const addLibraryReplay = (entryId: string, finishedAt?: string) =>
+/**
+ * A rewatch: a film's that has just ended, or a past one of any title, null
+ * when nobody remembers when.
+ */
+export const addLibraryReplay = (entryId: string, finishedAt?: string | null) =>
   typedRequest("/media/entries/{id}/replays", {
     method: "POST",
     params: { id: entryId },

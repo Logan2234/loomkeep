@@ -20,7 +20,7 @@ interface EntryTrackingMutationsOptions<TDetail, TChanges> {
    * Records a rewatch/reread/relisten, just now or at a past date. Omit for
    * domains with no replay concept.
    */
-  addReplay?: (entryId: string, finishedAt?: string) => Promise<unknown>;
+  addReplay?: (entryId: string, finishedAt?: string | null) => Promise<unknown>;
   removeReplay?: (replayId: string) => Promise<unknown>;
 }
 
@@ -118,7 +118,7 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
   }
 
   const addReplayMut = createApiMutation(() => ({
-    mutate: (finishedAt?: string) =>
+    mutate: (finishedAt?: string | null) =>
       opts.addReplay!(opts.entryId()!, finishedAt),
     invalidates: invalidate.libraryEntry(opts.detailKey()),
     errorToast: true,

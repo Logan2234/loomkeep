@@ -157,7 +157,7 @@
       </button>
     {/snippet}
     {#snippet children({ close })}
-      {#each edit!.statusOptions.filter((option) => !item.upcoming || option.value !== "COMPLETED") as option (option.value)}
+      {#each (item.statusChoices ?? edit!.statusOptions).filter((option) => !item.upcoming || option.value !== "COMPLETED") as option (option.value)}
         <button
           role="menuitem"
           class="menu-item"

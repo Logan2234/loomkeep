@@ -20,14 +20,9 @@ function make(
     mediaEntry: { findMany: vi.fn().mockResolvedValue(rows.series ?? []) },
     bookEntry: { findMany: vi.fn().mockResolvedValue(rows.books ?? []) },
     gameEntry: { findMany: vi.fn().mockResolvedValue(rows.games ?? []) },
-    episode: { count: vi.fn().mockResolvedValue(4) },
-    // Every series has an aired episode left to watch.
-    season: {
-      findMany: vi.fn(async () =>
-        (rows.series ?? []).map((row) => ({
-          mediaItemId: (row as { mediaItemId: string }).mediaItemId,
-        })),
-      ),
+    episode: {
+      count: vi.fn().mockResolvedValue(4),
+      findMany: vi.fn().mockResolvedValue([]),
     },
   } as unknown as PrismaService;
   const mail = { send: vi.fn() } as unknown as MailService;

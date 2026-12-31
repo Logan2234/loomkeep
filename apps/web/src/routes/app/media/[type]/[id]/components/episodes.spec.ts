@@ -251,6 +251,7 @@ describe("rewatch", () => {
   it("takes the API's next episode while rewatching", () => {
     const entry = {
       rewatching: true,
+      rewatchStartedAt: null,
       progress: {
         watchedEpisodes: 1,
         totalEpisodes: 2,
@@ -265,7 +266,11 @@ describe("rewatch", () => {
     };
     expect(upNextEpisode(seen, entry, NOW)?.episode.id).toBe("s1e2");
     expect(
-      upNextEpisode(seen, { rewatching: false, progress: null }, NOW),
+      upNextEpisode(
+        seen,
+        { rewatching: false, rewatchStartedAt: null, progress: null },
+        NOW,
+      ),
     ).toBeNull();
     // Marked, the API not having picked another yet.
     const marking = new Set(["s1e2"]);

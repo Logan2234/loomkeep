@@ -180,6 +180,7 @@ const SEGMENT_COLORS: Record<EntryStatus, string> = {
   COMPLETED: "bg-success",
   UP_TO_DATE: "bg-success",
   WATCHING: "bg-accent",
+  REWATCHING: "bg-success",
   PLANNED: "bg-dim/55",
   DROPPED: "bg-danger",
 };
@@ -211,8 +212,11 @@ export const mediaSagaMember = (x: SagaMemberDto): SagaMemberView => ({
   meta: sagaMemberMeta(x),
   position: null,
   upcoming: x.upcoming,
-  // A work still airing that you're caught up on counts as seen.
-  seen: x.status === "COMPLETED" || x.status === "UP_TO_DATE",
+  // So does a work still airing that you're caught up on, or one seen again.
+  seen:
+    x.status === "COMPLETED" ||
+    x.status === "UP_TO_DATE" ||
+    x.status === "REWATCHING",
   dropped: x.status === "DROPPED",
   segmentClass: sagaSegmentClass(x),
   badge: x.status ? { domain: "MEDIA", status: x.status } : null,

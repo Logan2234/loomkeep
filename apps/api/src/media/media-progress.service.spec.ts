@@ -11,6 +11,7 @@ function makeService(seen: string[]) {
     mediaItem: {
       findUnique: vi.fn().mockResolvedValue({ sagaKey: "TMDB:726871" }),
     },
+    episode: { findMany: vi.fn().mockResolvedValue([]) },
     saga: {
       findUnique: vi.fn().mockResolvedValue({
         title: "Dune",

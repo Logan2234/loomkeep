@@ -33,6 +33,7 @@
 
   import { useQueryClient } from "@tanstack/svelte-query";
   import MediaPage from "./components/MediaPage.svelte";
+  import { viewingSeasons } from "./components/episodes";
 
   // Brand-ish colors per rating source (no official logos — those are
   // trademarked). Literal classes so Tailwind picks them up.
@@ -158,8 +159,13 @@
       (detail?.type === "ANIME" && isAnimeUnaired(detail.airingStatus)),
   );
   const estimatedCompletionDate = $derived(
-    detail && !isMovie && entry?.status === "WATCHING"
-      ? mediaCompletionEstimate(detail, auth.user?.timezone ?? "UTC")
+    detail &&
+      !isMovie &&
+      (entry?.status === "WATCHING" || entry?.status === "REWATCHING")
+      ? mediaCompletionEstimate(
+          { ...detail, seasons: viewingSeasons(detail.seasons, entry) },
+          auth.user?.timezone ?? "UTC",
+        )
       : null,
   );
 

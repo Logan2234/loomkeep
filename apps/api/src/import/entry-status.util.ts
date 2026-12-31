@@ -16,6 +16,7 @@ const STATUS_RANK: Record<EntryStatus, number> = {
   WATCHING: 1,
   DROPPED: 1,
   UP_TO_DATE: 2,
+  REWATCHING: 2,
   COMPLETED: 2,
 };
 

@@ -37,7 +37,7 @@ function finishedOn(iso: string): string {
   });
 }
 
-function stoppedLine(status: string, item: LibraryItemView): string {
+function statusLine(status: string, item: LibraryItemView): string {
   const position = item.position?.short;
   return position ? m.library_card_on_hold({ status, position }) : status;
 }
@@ -56,12 +56,11 @@ export function cardLine(item: LibraryItemView): CardLine {
     };
   }
 
-  if (stage === "dropped")
-    return { text: stoppedLine(item.status.label, item) };
+  if (stage === "dropped") return { text: statusLine(item.status.label, item) };
   if (item.onHold)
     return {
       icon: item.onHold === "ghost" ? "ghost" : "pause",
-      text: stoppedLine(
+      text: statusLine(
         item.onHold === "ghost"
           ? m.media_status_ghost()
           : m.media_status_paused(),
@@ -71,6 +70,8 @@ export function cardLine(item: LibraryItemView): CardLine {
   // Seen in full so far: the count says nothing more.
   if (item.status.value === "UP_TO_DATE")
     return { text: item.status.label, rating: item.rating ?? undefined };
+  if (item.status.value === "REWATCHING")
+    return { icon: "refresh", text: statusLine(item.status.label, item) };
   return {
     text:
       item.position?.text ??

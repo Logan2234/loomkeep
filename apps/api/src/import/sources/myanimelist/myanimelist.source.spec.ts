@@ -5,6 +5,11 @@ import { MyAnimeListMatchResolver } from "./myanimelist-match-resolver";
 import { parseMyAnimeListXml } from "./myanimelist.parser";
 import { MyAnimeListImportSource } from "./myanimelist.source";
 
+// Its own spec covers what it computes, and the rewatch e2e what it writes.
+vi.mock("../../../media/series-state.writer", () => ({
+  changeSeriesState: vi.fn().mockResolvedValue(true),
+}));
+
 const EXPORT = `<?xml version="1.0" encoding="UTF-8"?>
 <myanimelist>
   <myinfo><user_export_type>1</user_export_type></myinfo>

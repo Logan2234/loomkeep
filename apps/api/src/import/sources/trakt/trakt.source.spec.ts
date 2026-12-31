@@ -8,6 +8,11 @@ import { ImportRunService } from "../../import-run.service";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { TraktImportSource } from "./trakt.source";
 
+// Its own spec covers what it computes, and the rewatch e2e what it writes.
+vi.mock("../../../media/series-state.writer", () => ({
+  changeSeriesState: vi.fn().mockResolvedValue(true),
+}));
+
 const HISTORY = JSON.stringify([
   {
     watched_at: "2026-07-01T20:49:00.000Z",

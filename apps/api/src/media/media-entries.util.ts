@@ -3,7 +3,6 @@ import { type MediaSortKey } from "@loomkeep/shared/contracts";
 import { EntryStatus, MediaType } from "@loomkeep/shared/enums";
 import { progressPercent } from "@loomkeep/shared/rules";
 import { DAY_MS } from "../common/date.util";
-import { nextInRewatch } from "./rewatch.util";
 
 import { HttpStatus } from "@nestjs/common";
 import type { MovieReplay, Prisma, SeriesRewatch } from "@prisma/client";
@@ -13,19 +12,19 @@ import type { ListEntriesFilters as SharedListEntriesFilters } from "../work/ent
 
 import { LOAN_INCLUDE } from "../work/entry-loan.util";
 import type { SagaStatusReader } from "../work/saga-progress.util";
-import { isAired } from "./airing-status.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { MediaItemResponseDto } from "./dto/media-item-response.dto";
 import type { SagaMemberResponseDto } from "./dto/media-saga-response.dto";
 import type { MovieReplayResponseDto } from "./dto/movie-replay-response.dto";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
+import type { EpisodeCounts } from "./status.util";
 
 // Reused include: entries always need the media + its external IDs (sourceId),
 // plus their rewatches (a film's replays or a series'), most recent first.
 export const ENTRY_INCLUDE = {
   mediaItem: { include: { externalIds: true } },
   ...LOAN_INCLUDE,
-  replays: { orderBy: { finishedAt: "desc" } },
+  replays: { orderBy: { finishedAt: { sort: "desc", nulls: "last" } } },
   rewatches: { orderBy: { finishedAt: { sort: "desc", nulls: "last" } } },
 } satisfies Prisma.MediaEntryInclude;
 
@@ -34,9 +33,19 @@ export type EntryWithMedia = Prisma.MediaEntryGetPayload<{
   include: typeof ENTRY_INCLUDE;
 }>;
 
+/** Where a user stands in one work. */
+export interface Viewing {
+  /** Of the rewatch under way if there is one, over what it covers. */
+  progress: ProgressResponseDto | null;
+  /** Of the whole series, for its status. */
+  counts: EpisodeCounts | null;
+  lastWatchedAt: Date | null;
+}
+
 // Order used by the "Statut" sort.
 const MEDIA_STATUS_SORT_ORDER: EntryStatus[] = [
   "WATCHING",
+  "REWATCHING",
   "PLANNED",
   "UP_TO_DATE",
   "COMPLETED",
@@ -97,6 +106,7 @@ export const MEDIA_ROW_SELECT = {
   rewatchStartedAt: true,
   mediaItem: {
     select: {
+      id: true,
       type: true,
       status: true,
       title: true,
@@ -162,23 +172,6 @@ export const inViewing = (
 ): Prisma.EpisodeWatchWhereInput =>
   rewatchStartedAt ? { watchedAt: { gte: rewatchStartedAt } } : {};
 
-/**
- * The episode to watch next among the regular run, in airing order: the first
- * aired one not watched (a null airDate treated as available), or during a rewatch the one following the last episode seen
- * again — `watchedIds` then holds only the viewings since the rewatch began.
- */
-export function nextEpisodeOf<E extends { id: string; airDate: Date | null }>(
-  run: E[],
-  watchedIds: Set<string>,
-  rewatching: boolean,
-  now: Date,
-): E | null {
-  const aired = run.filter((e) => isAired(e, now));
-  return rewatching
-    ? nextInRewatch(aired, (e) => watchedIds.has(e.id))
-    : (aired.find((e) => !watchedIds.has(e.id)) ?? null);
-}
-
 // Base comparator per criterion (its natural order); `order: "asc"` negates it.
 export function compareMediaEntries(
   sort: MediaSortKey,
@@ -240,11 +233,14 @@ export function toReplayDto(
   };
 }
 
-/** A film or an anime: one caught up on, still airing, counts as seen. */
+/** A film or an anime: one caught up on or being seen again counts as seen. */
 export const MEDIA_SAGA_STATUS: SagaStatusReader<
   Pick<SagaMemberResponseDto, "status" | "upcoming">
 > = {
-  isSeen: (m) => m.status === "COMPLETED" || m.status === "UP_TO_DATE",
+  isSeen: (m) =>
+    m.status === "COMPLETED" ||
+    m.status === "UP_TO_DATE" ||
+    m.status === "REWATCHING",
   isDropped: (m) => m.status === "DROPPED",
   isUpcoming: (m) => m.upcoming,
 };

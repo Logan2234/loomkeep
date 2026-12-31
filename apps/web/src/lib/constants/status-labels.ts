@@ -28,6 +28,12 @@ export const MEDIA_STATUS_META: Record<
     },
     cls: "bg-accent text-accent-fg",
   },
+  REWATCHING: {
+    get label() {
+      return m.media_status_rewatching();
+    },
+    cls: "border border-accent text-accent",
+  },
   UP_TO_DATE: {
     get label() {
       return m.media_status_caught_up();
@@ -54,6 +60,9 @@ export const MEDIA_STATUS_DESC: Record<EntryStatus, string> = {
   },
   get WATCHING() {
     return m.media_status_watching_hint();
+  },
+  get REWATCHING() {
+    return m.media_status_rewatching_hint();
   },
   get UP_TO_DATE() {
     return m.media_status_caught_up_hint();
@@ -356,6 +365,7 @@ export const PODCAST_STATUS_DESC: Record<PodcastStatus, string> = {
 
 export const MEDIA_STATUS_ORDER = [
   "WATCHING",
+  "REWATCHING",
   "PLANNED",
   "UP_TO_DATE",
   "COMPLETED",
@@ -377,6 +387,7 @@ export function mediaFilterLabel(status: MediaFilterStatus): string {
 export const LIBRARY_UNPICKED_STATUSES = {
   MEDIA: [
     "WATCHING",
+    "REWATCHING",
     "PLANNED",
     "DORMANT",
     "GHOST",

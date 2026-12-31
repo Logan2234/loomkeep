@@ -30,6 +30,7 @@ describe("DomainRegistry", () => {
     const empty = { findMany: () => Promise.resolve([]) };
     const merged = await domainRegistry({
       mediaEntry: empty,
+      episode: empty,
       episodeWatch: empty,
       gameEntry: empty,
       bookEntry: empty,

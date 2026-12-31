@@ -16,6 +16,7 @@ import type {
 export function bucketizeEntryStatus(status: EntryStatus): StatsStatusBucket {
   switch (status) {
     case "WATCHING":
+    case "REWATCHING":
       return "IN_PROGRESS";
     case "COMPLETED":
     case "UP_TO_DATE":

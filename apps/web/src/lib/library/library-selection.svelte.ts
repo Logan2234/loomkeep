@@ -52,6 +52,11 @@ export class LibrarySelectionState<T> implements LibrarySelection<T> {
     () => this.shown.length > 0 && this.shown.every((e) => this.#isPicked(e)),
   );
 
+  /** The entries picked, null when some aren't loaded. */
+  readonly picked = $derived.by(() =>
+    this.allMatching ? null : this.shown.filter((e) => this.#isPicked(e)),
+  );
+
   /** Every loaded entry is picked, and the filters match more. */
   readonly moreMatching = $derived.by(
     () => this.#everyLoaded && this.#total() > this.shown.length,

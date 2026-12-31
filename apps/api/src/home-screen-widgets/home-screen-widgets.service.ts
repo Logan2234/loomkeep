@@ -196,7 +196,7 @@ export class HomeScreenWidgetsService {
     lang?: string,
   ): Promise<HomeScreenWidgetShowDto[]> {
     const { items } = await this.mediaBrowse.listEntries(userId, {
-      statuses: ["WATCHING"],
+      statuses: ["WATCHING", "REWATCHING"],
       types: ["SERIES", "ANIME"],
       page: 1,
       limit: SHOWS_SCANNED,

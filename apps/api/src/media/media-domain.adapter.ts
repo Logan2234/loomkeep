@@ -14,7 +14,7 @@ import { itemHref } from "../work/item-href.util";
 import { bucketizeEntryStatus } from "../work/status-bucket.util";
 import type { DataExportEntry, DataExportWatch } from "./media-export.types";
 import { LOCALIZED_TITLE_SELECT, localizedTitle } from "./media-title.queries";
-import { materializedStatus } from "./status.util";
+import { announcedEpisodes, entryStatus } from "./status.util";
 
 /** The media library, as the modules that read every domain see it. */
 @Injectable()
@@ -37,6 +37,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       select: {
         status: true,
         watchedEpisodes: true,
+        rewatchStartedAt: true,
         favorite: true,
         ownershipStatus: true,
         user: { select: { locale: true } },
@@ -55,8 +56,10 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       },
     });
 
+    const announced = await announcedEpisodes(this.prisma, userId);
+
     return entries.map((e) => ({
-      bucket: bucketizeEntryStatus(materializedStatus(e)),
+      bucket: bucketizeEntryStatus(entryStatus(e, announced)),
       favorite: e.favorite,
       ownershipStatus: e.ownershipStatus,
       releaseDate: e.mediaItem.releaseDate,
@@ -86,7 +89,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
         where: { userId },
         include: {
           mediaItem: { include: { externalIds: true } },
-          replays: { orderBy: { finishedAt: "asc" } },
+          replays: { orderBy: { finishedAt: { sort: "asc", nulls: "first" } } },
           rewatches: {
             orderBy: { finishedAt: { sort: "asc", nulls: "first" } },
           },
@@ -114,6 +117,8 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       entries.map((e) => e.mediaItemId),
     );
 
+    const announced = await announcedEpisodes(this.prisma, userId);
+
     return {
       library: entries.map((entry) => ({
         media: {
@@ -126,7 +131,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
           ),
           externalIds: toExternalIdDtos(entry.mediaItem.externalIds),
         },
-        status: materializedStatus(entry),
+        status: entryStatus(entry, announced),
         rating: ratings.get(entry.mediaItemId) ?? null,
         notes: entry.notes,
         favorite: entry.favorite,
@@ -167,6 +172,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       entries.map((e) => e.mediaItemId),
     );
 
+    const announced = await announcedEpisodes(this.prisma, userId);
     return toCsv([
       [
         "Title",
@@ -185,7 +191,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       ...entries.map((e) => [
         e.mediaItem.title,
         e.mediaItem.type,
-        materializedStatus(e),
+        entryStatus(e, announced),
         ratings.get(e.mediaItemId) ?? null,
         e.notes,
         e.favorite ? "true" : "false",
