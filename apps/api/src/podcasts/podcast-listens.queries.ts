@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
+import { LATE_FROM } from "./podcast-backlog.queries";
 
 /** Listens counted together; `seconds` adds up those whose length is known. */
 export interface ListenTotals {
@@ -113,8 +114,7 @@ export async function releaseListening(
           SELECT 1 FROM "PodcastEntry" entry
           WHERE entry."userId" = ${userId}
             AND entry."podcastItemId" = episode."podcastItemId"
-            AND episode."publishedAt" >=
-              COALESCE(entry."startedAt", entry."createdAt")
+            AND episode."publishedAt" >= ${LATE_FROM}
         )
       GROUP BY episode."id"
       HAVING BOOL_AND(listen."listenedAt" IS NOT NULL)

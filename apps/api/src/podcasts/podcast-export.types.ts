@@ -17,6 +17,7 @@ export interface DataExportPodcastEntry {
   favorite: boolean;
   favoriteEpisodes: string[];
   startedAt: string | null;
+  resumedAt: string | null;
   finishedAt: string | null;
   createdAt: string;
 }

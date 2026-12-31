@@ -43,7 +43,9 @@ jamais un album déjà suivi).
   Podcast Index n'en donne que les 1 000 derniers : une lecture complète, une
   fois par semaine, retire ceux qu'il ne liste plus et que personne n'a
   écoutés, jamais ceux qui sont hors de sa portée. Entre deux, seuls les
-  30 derniers jours sont relus.
+  30 derniers jours sont relus. Un épisode sort sans prévenir : chaque heure,
+  un appel groupé (20 podcasts) dit lesquels ont du nouveau, et seuls ceux-là
+  sont relus.
 - `QuotaTrackerService` compte chaque appel, et Admin alerte à l'approche
   d'une limite quotidienne.
 
@@ -83,7 +85,7 @@ de la bibliothèque agrégeait `Season × Episode × EpisodeWatch`.
   commentaire `///` sur chaque champ du schéma).
 
 Les podcasts n'ont pas de compteur : leur retard (épisodes sortis depuis le
-début du suivi, non écoutés) dépend de l'entrée et ne se trie pas, donc
+début du suivi ou sa reprise, non écoutés) dépend de l'entrée et ne se trie pas, donc
 `podcast-backlog.queries.ts` le compte pour les seules entrées affichées.
 
 ### 4. `WorkTarget` pour les cibles d'œuvre

@@ -5,6 +5,7 @@ import type {
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { toast } from "#lib/ui/toast-store.svelte.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -55,7 +56,7 @@ const DETAIL: PodcastDetailDto = {
   entry: ENTRY,
 };
 
-function renderPage(detail: PodcastDetailDto) {
+function renderPage(detail: PodcastDetailDto, episodesSetAside = 0) {
   const patches: unknown[] = [];
   server.use(
     http.get(apiUrl("/podcasts/podcast_index/guid-1"), () =>
@@ -86,7 +87,7 @@ function renderPage(detail: PodcastDetailDto) {
     http.get(apiUrl("/reviews/*"), () => HttpResponse.json(null)),
     http.patch(apiUrl("/podcasts/entries/entry"), async ({ request }) => {
       patches.push(await request.json());
-      return HttpResponse.json(ENTRY);
+      return HttpResponse.json({ ...ENTRY, episodesSetAside });
     }),
   );
   renderWithQuery(Page, {});
@@ -141,4 +142,23 @@ it("offers a note, not an ownership no podcast has", async () => {
     await screen.findByRole("button", { name: m.tracking_write_note() }),
   ).toBeTruthy();
   expect(screen.queryByText(m.tracking_add_ownership())).toBeNull();
+});
+
+it("offers to count what a show brought out while it was left aside", async () => {
+  const patches = renderPage(
+    { ...DETAIL, entry: { ...ENTRY, status: "DROPPED" } },
+    12,
+  );
+
+  await userEvent.click(
+    (await screen.findAllByRole("button", { name: m.common_follow() }))[0],
+  );
+  const message = m.podcast_set_aside_many({ count: 12 });
+  await waitFor(() =>
+    expect(toast.items.map((item) => item.message)).toContain(message),
+  );
+  toast.selectAction(toast.items.find((item) => item.message === message)!.id);
+  await waitFor(() =>
+    expect(patches).toEqual([{ status: "LISTENING" }, { countMissed: true }]),
+  );
 });

@@ -133,6 +133,9 @@ model PodcastEntry {
   // the episodes out since then are.
   episodeAlertsAt DateTime?
   startedAt     DateTime?
+  // When a show left aside was taken up again: only the episodes out since
+  // then wait. startedAt keeps the first day.
+  resumedAt     DateTime?
   finishedAt    DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt

@@ -85,6 +85,12 @@ export class DataExportPodcastEntryResponseDto implements DataExportPodcastEntry
   startedAt!: string | null;
 
   /**
+   * When it was last taken up again, after being left aside.
+   * @example "2026-11-05T08:10:00.000Z"
+   */
+  resumedAt!: string | null;
+
+  /**
    * When it was finished.
    * @example "2026-08-30T22:40:00.000Z"
    */

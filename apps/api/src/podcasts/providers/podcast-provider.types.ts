@@ -38,3 +38,9 @@ export interface ProviderPodcastFeeds {
   summary: PodcastSummaryResponseDto;
   feedUrls: string[];
 }
+
+export interface ProviderPodcastEpisodes {
+  episodes: ProviderPodcastEpisode[];
+  /** False when the source stopped at its limit: older ones may exist. */
+  complete: boolean;
+}

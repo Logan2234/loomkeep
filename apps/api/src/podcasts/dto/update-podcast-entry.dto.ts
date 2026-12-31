@@ -16,6 +16,11 @@ export class UpdatePodcastEntryDto extends EntryBaseDto {
   @IsDateString()
   finishedAt?: string | null;
 
+  /** Count the episodes out while the show was left aside as waiting too. */
+  @IsOptional()
+  @IsBoolean()
+  countMissed?: boolean;
+
   /** Tell the user of the episodes out from now on, in their release summary. */
   @IsOptional()
   @IsBoolean()

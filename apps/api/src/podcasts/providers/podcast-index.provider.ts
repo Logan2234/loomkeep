@@ -13,6 +13,7 @@ import type { PodcastSummaryResponseDto } from "../dto/podcast-summary-response.
 import type {
   ProviderPodcastDetails,
   ProviderPodcastEpisode,
+  ProviderPodcastEpisodes,
   ProviderPodcastFeeds,
 } from "./podcast-provider.types";
 
@@ -21,13 +22,19 @@ export const PODCAST_INDEX_API_URL = "https://api.podcastindex.org/api/1.0";
 const MAX_SEARCH_RESULTS = 40;
 
 /** The most episodes one call returns, the newest ones: nothing reaches further back. */
-export const MAX_EPISODES = 1000;
+const MAX_EPISODES = 1000;
 
 /**
  * The `podcast:medium` values that are shows. The index also lists music
  * albums, audiobooks, newsletters… A feed naming none is a podcast.
  */
 const SHOW_MEDIA = new Set(["podcast", "video"]);
+
+/**
+ * How many shows one grouped call asks for. Undocumented: asked for 50 to 200,
+ * the index answered 26 and said nothing of the others (31/12/2026).
+ */
+export const MAX_SHOWS_PER_CALL = 20;
 
 /** What the feeds of a language call it: the index matches the tag as written. */
 const FEED_LANGUAGES: Record<string, string> = {
@@ -211,14 +218,33 @@ export class PodcastIndexProvider {
   }
 
   /**
+   * When the newest episode of each show came out, {@link MAX_SHOWS_PER_CALL}
+   * shows at most. One the index doesn't answer for is absent.
+   */
+  async newestEpisodeDates(guids: string[]): Promise<Map<string, Date>> {
+    const { feeds } = await this.get<{ feeds?: PodcastIndexFeed[] }>(
+      "/podcasts/batch/byguid",
+      {},
+      guids,
+    );
+    return new Map(
+      (feeds ?? []).flatMap(({ podcastGuid, newestItemPubdate }) =>
+        podcastGuid && newestItemPubdate
+          ? [[podcastGuid, new Date(newestItemPubdate * 1000)] as const]
+          : [],
+      ),
+    );
+  }
+
+  /**
    * The show's newest episodes, `since` a date if given. One dated ahead
    * isn't out: a later sync brings it.
    */
   async getEpisodes(
     guid: string,
     { max = MAX_EPISODES, since }: { max?: number; since?: Date } = {},
-  ): Promise<ProviderPodcastEpisode[]> {
-    const { items } = await this.get<{ items?: PodcastIndexEpisode[] }>(
+  ): Promise<ProviderPodcastEpisodes> {
+    const { items = [] } = await this.get<{ items?: PodcastIndexEpisode[] }>(
       "/episodes/bypodcastguid",
       {
         guid,
@@ -229,7 +255,7 @@ export class PodcastIndexProvider {
     const now = new Date();
     const episodes = new Map<string, ProviderPodcastEpisode>();
 
-    for (const item of items ?? []) {
+    for (const item of items) {
       const episode = toEpisode(item);
       // A feed can use one guid twice, which would be one episode to us.
       if (!episode || episode.publishedAt > now || episodes.has(episode.guid))
@@ -237,17 +263,31 @@ export class PodcastIndexProvider {
       episodes.set(episode.guid, episode);
     }
 
-    return [...episodes.values()];
+    return {
+      episodes: [...episodes.values()],
+      // Counted before the unusable ones are left out: the index stopped at
+      // its limit all the same.
+      complete: items.length < max,
+    };
   }
 
-  private get<T>(path: string, params: Record<string, string>): Promise<T> {
+  /** `body`: for the calls that read a list, which take it by POST. */
+  private get<T>(
+    path: string,
+    params: Record<string, string>,
+    body?: string[],
+  ): Promise<T> {
     const url = new URL(`${PODCAST_INDEX_API_URL}${path}`);
     url.search = new URLSearchParams(params).toString();
     return this.client.fetchJson<T>(url, {
-      headers: podcastIndexAuthHeaders(
-        this.config.get<string>("PODCASTINDEX_API_KEY") ?? "",
-        this.config.get<string>("PODCASTINDEX_API_SECRET") ?? "",
-      ),
+      ...(body && { method: "POST", body: JSON.stringify(body) }),
+      headers: {
+        ...(body && { "Content-Type": "application/json" }),
+        ...podcastIndexAuthHeaders(
+          this.config.get<string>("PODCASTINDEX_API_KEY") ?? "",
+          this.config.get<string>("PODCASTINDEX_API_SECRET") ?? "",
+        ),
+      },
     });
   }
 }

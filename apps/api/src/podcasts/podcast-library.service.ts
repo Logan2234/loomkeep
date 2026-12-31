@@ -13,7 +13,7 @@ import {
 } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type { Prisma } from "@prisma/client";
+import type { PodcastEntry, Prisma } from "@prisma/client";
 import { toDateOrNull } from "../common/date.util";
 import { parseEnumList } from "../common/parse-enum-param.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
@@ -56,6 +56,7 @@ import type { PodcastBacklogResponseDto } from "./dto/podcast-backlog-response.d
 import type { PodcastDetailResponseDto } from "./dto/podcast-detail-response.dto";
 import type {
   PodcastEntryResponseDto,
+  PodcastEntryUpdateResponseDto,
   PodcastToListenResponseDto,
 } from "./dto/podcast-entry-response.dto";
 import { UpdatePodcastEntryDto } from "./dto/update-podcast-entry.dto";
@@ -229,7 +230,7 @@ export class PodcastLibraryService {
     userId: string,
     entryId: string,
     dto: UpdatePodcastEntryDto,
-  ): Promise<PodcastEntryResponseDto> {
+  ): Promise<PodcastEntryUpdateResponseDto> {
     const before = await this.assertEntryOwnership(userId, entryId);
     const entry = await this.prisma.podcastEntry.update({
       where: { id: entryId },
@@ -244,18 +245,37 @@ export class PodcastLibraryService {
         ...(dto.finishedAt === undefined
           ? {}
           : { finishedAt: toDateOrNull(dto.finishedAt) }),
-        episodeAlertsAt:
-          dto.episodeAlertsEnabled === undefined
-            ? undefined
-            : dto.episodeAlertsEnabled
-              ? (before.episodeAlertsAt ?? new Date())
-              : null,
+        ...(dto.countMissed && { resumedAt: null }),
+        ...(dto.episodeAlertsEnabled === undefined
+          ? {}
+          : {
+              episodeAlertsAt: dto.episodeAlertsEnabled
+                ? (before.episodeAlertsAt ?? new Date())
+                : null,
+            }),
       },
       include: ENTRY_INCLUDE,
     });
 
     await this.publishWrite(userId, entry, before);
-    return this.afterWrite(userId, entry, dto.rating);
+    const resumed = entry.resumedAt?.getTime() !== before.resumedAt?.getTime();
+    const [updated, episodesSetAside] = await Promise.all([
+      this.afterWrite(userId, entry, dto.rating),
+      resumed && entry.resumedAt ? this.countMissed(entry, entry.resumedAt) : 0,
+    ]);
+    return { ...updated, episodesSetAside };
+  }
+
+  /** The episodes that came out while a show was left aside, still unheard. */
+  private countMissed(entry: PodcastEntry, resumedAt: Date): Promise<number> {
+    return this.prisma.podcastEpisode.count({
+      where: {
+        podcastItemId: entry.podcastItemId,
+        type: { not: "TRAILER" },
+        publishedAt: { gte: entry.startedAt ?? entry.createdAt, lt: resumedAt },
+        listens: { none: { userId: entry.userId } },
+      },
+    });
   }
 
   private async afterWrite(
@@ -633,13 +653,32 @@ export class PodcastLibraryService {
   }
 }
 
-/** A status dates its own milestone the first time it is reached. */
+/**
+ * A status dates its own milestone the first time it is reached. A show left
+ * aside starts afresh when taken up again: what came out meanwhile would read
+ * as hundreds late, and be told of. One finished goes on: a new season waits.
+ */
 function statusDates(
   status: PodcastStatus | undefined,
-  before: { startedAt: Date | null; finishedAt: Date | null } | null,
-): { startedAt?: Date; finishedAt?: Date } {
+  before: PodcastEntry | null,
+): Partial<
+  Pick<
+    PodcastEntry,
+    "startedAt" | "finishedAt" | "resumedAt" | "episodeAlertsAt"
+  >
+> {
+  const now = new Date();
   if (status === PodcastStatus.LISTENING && !before?.startedAt)
-    return { startedAt: new Date() };
+    return { startedAt: now };
+
+  if (
+    status === PodcastStatus.LISTENING &&
+    (before?.status === PodcastStatus.DROPPED ||
+      before?.status === PodcastStatus.TO_LISTEN)
+  ) {
+    return { resumedAt: now, episodeAlertsAt: before.episodeAlertsAt && now };
+  }
+
   if (status === PodcastStatus.LISTENED && !before?.finishedAt)
     return { finishedAt: new Date() };
   return {};

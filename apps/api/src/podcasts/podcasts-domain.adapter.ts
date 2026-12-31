@@ -108,6 +108,7 @@ export class PodcastsDomainAdapter implements DomainAdapter<"PODCASTS"> {
           ({ episode }) => episode.title,
         ),
         startedAt: entry.startedAt?.toISOString() ?? null,
+        resumedAt: entry.resumedAt?.toISOString() ?? null,
         finishedAt: entry.finishedAt?.toISOString() ?? null,
         createdAt: entry.createdAt.toISOString(),
       })),

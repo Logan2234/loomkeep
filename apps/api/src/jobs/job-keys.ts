@@ -9,6 +9,7 @@ export const JOB_KEYS = {
   BOOKS_REFRESH_STALE: "books.refreshStale",
   MUSIC_REFRESH_STALE: "music.refreshStale",
   PODCASTS_REFRESH_STALE: "podcasts.refreshStale",
+  PODCASTS_NEW_EPISODES: "podcasts.newEpisodes",
   REPORTS_DIGEST: "reports.digest",
   BACKUP: "backup.run",
   INACTIVE_ACCOUNTS_SCAN: "users.inactiveAccountsScan",

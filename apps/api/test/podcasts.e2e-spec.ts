@@ -81,7 +81,7 @@ describe("Podcasts (e2e)", () => {
       serial: false,
     });
     getEpisodes = vi.spyOn(provider, "getEpisodes");
-    getEpisodes.mockResolvedValue(EPISODES);
+    getEpisodes.mockResolvedValue({ episodes: EPISODES, complete: false });
     const user = e2eUser("podcasts");
     cookie = authCookies(
       await request(http).post("/api/auth/register").send(user).expect(201),
@@ -408,7 +408,10 @@ describe("Podcasts (e2e)", () => {
       const item = await prisma.podcastItem.findFirstOrThrow({
         where: { title: "Radiolab" },
       });
-      getEpisodes.mockResolvedValue(EPISODES.slice(2));
+      getEpisodes.mockResolvedValue({
+        episodes: EPISODES.slice(2),
+        complete: true,
+      });
       await service.forceRefresh(item.id);
 
       const newest = (await get(LIST)).body.items;
@@ -436,9 +439,10 @@ describe("Podcasts (e2e)", () => {
       });
       expect((await progress()).favorites).toBe(1);
 
-      getEpisodes.mockResolvedValue(
-        EPISODES.filter(({ number }) => number! < 996),
-      );
+      getEpisodes.mockResolvedValue({
+        episodes: EPISODES.filter(({ number }) => number! < 996),
+        complete: true,
+      });
       const { podcastItemId } = await prisma.podcastEntry.findUniqueOrThrow({
         where: { id: entryId },
       });
@@ -670,6 +674,52 @@ describe("Podcasts (e2e)", () => {
       }),
       expect.objectContaining({ episodeTitle: "Episode 1000" }),
     ]);
+  });
+
+  it("starts afresh a show taken up again, unless what it missed counts too", async () => {
+    const patch = async (body: object) =>
+      (
+        await request(http)
+          .patch(`/api/podcasts/entries/${entryId}`)
+          .set("Cookie", cookie)
+          .send(body)
+          .expect(200)
+      ).body;
+    const startedAt = new Date(Date.now() - 40.5 * 24 * HOUR).toISOString();
+    await patch({ status: "DROPPED", startedAt });
+    const { id: podcastItemId } = await prisma.podcastItem.findFirstOrThrow({
+      where: { title: "Radiolab" },
+    });
+    const missed = await prisma.podcastEpisode.count({
+      where: {
+        podcastItemId,
+        publishedAt: { gte: startedAt },
+        listens: { none: { userId } },
+      },
+    });
+    expect(missed).toBeGreaterThan(20);
+
+    const back = await patch({ status: "LISTENING" });
+    expect(back).toMatchObject({
+      episodesToListen: 0,
+      episodesSetAside: missed,
+      // Its page still says since when it is followed.
+      startedAt,
+    });
+    const { wave, next } = (await get(`${PATH}/progress`)).body;
+    expect(wave.some((bar: { waiting: boolean }) => bar.waiting)).toBe(false);
+    expect(next).toBeNull();
+
+    expect(await patch({ countMissed: true })).toMatchObject({
+      episodesToListen: missed,
+      episodesSetAside: 0,
+    });
+    // A finished show goes on: its new season waits.
+    await patch({ status: "LISTENED" });
+    expect(await patch({ status: "LISTENING" })).toMatchObject({
+      episodesToListen: missed,
+      episodesSetAside: 0,
+    });
   });
 
   it("changes and removes in bulk what a filter shows", async () => {

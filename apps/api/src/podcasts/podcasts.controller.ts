@@ -46,6 +46,7 @@ import {
 } from "./dto/podcast-entries-query.dto";
 import {
   PodcastEntryResponseDto,
+  PodcastEntryUpdateResponseDto,
   PodcastToListenResponseDto,
 } from "./dto/podcast-entry-response.dto";
 import { PodcastEpisodesResponseDto } from "./dto/podcast-episode-response.dto";
@@ -142,12 +143,12 @@ export class PodcastsController {
   }
 
   @Patch("entries/:id")
-  @ApiOkResponse({ type: PodcastEntryResponseDto })
+  @ApiOkResponse({ type: PodcastEntryUpdateResponseDto })
   updateEntry(
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: UpdatePodcastEntryDto,
-  ): Promise<PodcastEntryResponseDto> {
+  ): Promise<PodcastEntryUpdateResponseDto> {
     return this.library.updateEntry(user.sub, entryId, dto);
   }
 
