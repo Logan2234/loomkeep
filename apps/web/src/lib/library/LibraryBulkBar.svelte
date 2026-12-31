@@ -48,10 +48,12 @@
   const ACTION =
     "hover:bg-(--surface-2-hover) flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl pt-2 pb-1.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-[background-color,transform] active:scale-95 disabled:pointer-events-none disabled:opacity-40 md:h-10.5 md:flex-none md:flex-row md:justify-center md:gap-2 md:px-3 md:py-0 md:text-[0.9375rem]";
 
-  const eligibleFor = (status: string) =>
+  // The works already there have nothing to change.
+  const eligibleFor = (target: string) =>
     picked?.filter(
-      ({ statusChoices }) =>
-        !statusChoices || statusChoices.some(({ value }) => value === status),
+      ({ status, statusChoices }) =>
+        status.value !== target &&
+        (!statusChoices || statusChoices.some(({ value }) => value === target)),
     ).length ?? null;
 
   const listsQuery = createApiQuery(() => ({

@@ -53,8 +53,12 @@ started is not reconstructed.
   poster, for films, series and anime. A series counts once more each time a
   rewatch reaches the end; past ones are read from your history and imports.
 - A film's or show's page lists every time you saw it, under « My tracking »,
-  where you can also add a past rewatch by its date (it earns no XP).
+  where you can also add a past rewatch, by its date or without one (it earns no
+  XP).
   A new season no longer moves the date you first finished the show.
+- « Rewatching » is a status of its own for series and anime, with its filter.
+  Start one from the show's page, a long press or a selection; finish it early
+  and it counts, stop it and it doesn't. A season out meanwhile isn't part of it.
 
 ### Changed
 
@@ -64,6 +68,12 @@ started is not reconstructed.
   see your IP address. They load smaller, too.
 - Admin: an account's library opens as a grid of posters, and the links of its
   account page underline smoothly.
+- A show whose every episode out is seen is « Caught up », even with others
+  announced: it no longer stays « In progress » until they air.
+- Dropping a show while rewatching it stops the rewatch only, and one you have
+  completed can't be dropped any more.
+- Public API: a series being rewatched has the status `REWATCHING`, in the phase
+  `IN_PROGRESS`, where it was `WATCHING`.
 - In every library's card view, a favorite's star stands before its title. The
   star button that showed over the poster is gone: use the work's page, the table
   view, a selection or, on a phone, a long press.

@@ -25,7 +25,7 @@ export interface StateEpisode {
   viewings: readonly (Date | null)[];
 }
 
-export interface StateRewatch {
+interface StateRewatch {
   /** Null until it is saved. */
   id: string | null;
   /**
@@ -75,7 +75,7 @@ export const isCaughtUp = (episodes: readonly StateEpisode[]): boolean =>
  * viewings. Null when one is unseen or undated, or when a rewatch ended no
  * later: an import dates every viewing of an episode by the last one.
  */
-export function firstFinish(
+function firstFinish(
   viewings: readonly (readonly (Date | null)[])[],
   rewatches: readonly (Date | null)[],
 ): Date | null {

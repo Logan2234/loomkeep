@@ -278,8 +278,8 @@ describe("Loomkeep API (e2e)", () => {
       .get(`/api/media/entries/${entryId}`)
       .set("Cookie", sessionCookies)
       .expect(200);
-    // Episode 3 still unwatched (unaired) → WATCHING, not COMPLETED.
-    expect(entry.body.status).toBe("WATCHING");
+    // Only episode 3 left, not aired yet → UP_TO_DATE, not COMPLETED.
+    expect(entry.body.status).toBe("UP_TO_DATE");
   });
 
   it("rejects marking an unaired episode as watched, directly or via watch-through", async () => {
@@ -385,7 +385,7 @@ describe("Loomkeep API (e2e)", () => {
     expect(response.body.airingFinished).toBe(true);
     expect(response.body.seasons[0].episodes[0].watchCount).toBeGreaterThan(0);
     expect(response.body.entry).not.toBeNull();
-    expect(response.body.entry.status).toBe("WATCHING");
+    expect(response.body.entry.status).toBe("UP_TO_DATE");
   });
 
   it("keeps a manual dropped override until the user resumes", async () => {
@@ -412,7 +412,7 @@ describe("Loomkeep API (e2e)", () => {
       .get(`/api/media/entries/${entryId}`)
       .set("Cookie", sessionCookies)
       .expect(200);
-    expect(resumed.body.status).toBe("WATCHING");
+    expect(resumed.body.status).toBe("UP_TO_DATE");
   });
 
   it("marks episodes through a chosen one, excluding specials", async () => {
@@ -453,7 +453,7 @@ describe("Loomkeep API (e2e)", () => {
       watchedEpisodes: 2,
       totalEpisodes: 3,
     });
-    expect(entry.body.status).toBe("WATCHING");
+    expect(entry.body.status).toBe("UP_TO_DATE");
 
     // Undo watching episode 2 → back to 1 watched.
     await request(http)

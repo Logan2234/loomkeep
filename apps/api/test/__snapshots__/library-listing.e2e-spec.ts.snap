@@ -27,6 +27,7 @@ exports[`Library listing (e2e) > counts each status of the media library as its 
   "DROPPED": 1,
   "GHOST": 1,
   "PLANNED": 4,
+  "REWATCHING": 0,
   "UP_TO_DATE": 1,
   "WATCHING": 2,
 }

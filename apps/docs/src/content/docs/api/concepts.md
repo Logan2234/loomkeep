@@ -34,13 +34,13 @@ across domains, which is also what `?phase=` filters on:
 | Phase         | Video                     | Games       | Books     | Music, podcasts |
 | ------------- | ------------------------- | ----------- | --------- | --------------- |
 | `PLANNED`     | `PLANNED`                 | `BACKLOG`   | `TO_READ` | `TO_LISTEN`     |
-| `IN_PROGRESS` | `WATCHING`                | `PLAYING`   | `READING` | `LISTENING`     |
+| `IN_PROGRESS` | `WATCHING`, `REWATCHING`  | `PLAYING`   | `READING` | `LISTENING`     |
 | `DONE`        | `COMPLETED`, `UP_TO_DATE` | `COMPLETED` | `READ`    | `LISTENED`      |
 | `DROPPED`     | `DROPPED`                 | `DROPPED`   | `DROPPED` | `DROPPED`       |
 
 Video statuses follow from what you have watched; only `DROPPED` is set by
-hand. `UP_TO_DATE` is a series or anime you have caught up with while it is
-still airing.
+hand. `UP_TO_DATE` is a series or anime whose every episode out has been seen,
+more being expected; `REWATCHING` is one being seen again.
 
 ## History and cycles
 
