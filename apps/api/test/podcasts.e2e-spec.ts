@@ -213,6 +213,22 @@ describe("Podcasts (e2e)", () => {
     await request(http).get("/api/podcast-covers").expect(404);
   });
 
+  it("counts no episode of a show that has none, rather than not knowing", async () => {
+    await prisma.podcastItem.create({
+      data: {
+        canonicalSource: "PODCAST_INDEX",
+        title: "Empty",
+        episodesSyncedAt: new Date(),
+        externalIds: {
+          create: { source: "PODCAST_INDEX", externalId: "empty" },
+        },
+      },
+    });
+
+    const { body } = await get("/api/podcasts/podcast_index/empty/progress");
+    expect(body).toMatchObject({ wave: [], total: 0, hasEarlier: false });
+  });
+
   describe("episodes", () => {
     const LIST = `${PATH}/episodes`;
     const progress = async () => (await get(`${PATH}/progress`)).body;

@@ -63,6 +63,8 @@ started is not reconstructed.
 
 ### Fixed
 
+- Podcasts: the page of a show that stopped says since when, instead of promising
+  its next episode, and one without any episode is no longer « Up to date ».
 - Podcasts: accents and quotes no longer show as codes in titles and
   descriptions, a page without a cover shows a tile in its place, as an album's
   does now, and a cover that can't be had no longer slows the others down.

@@ -71,7 +71,11 @@ export class PodcastProgressService {
       entry?.status === PodcastStatus.LISTENING
         ? (entry.startedAt ?? entry.createdAt)
         : null;
-    const { heard = 0, total = null } = progress.get(item.id) ?? {};
+    // A show without an episode has no row.
+    const { heard, total } = progress.get(item.id) ?? {
+      heard: 0,
+      total: item.hasOlderEpisodes ? null : 0,
+    };
 
     return {
       wave: newest

@@ -227,10 +227,17 @@ export class PodcastIndexProvider {
       },
     );
     const now = new Date();
-    return (items ?? []).flatMap((item) => {
+    const episodes = new Map<string, ProviderPodcastEpisode>();
+
+    for (const item of items ?? []) {
       const episode = toEpisode(item);
-      return episode && episode.publishedAt <= now ? [episode] : [];
-    });
+      // A feed can use one guid twice, which would be one episode to us.
+      if (!episode || episode.publishedAt > now || episodes.has(episode.guid))
+        continue;
+      episodes.set(episode.guid, episode);
+    }
+
+    return [...episodes.values()];
   }
 
   private get<T>(path: string, params: Record<string, string>): Promise<T> {

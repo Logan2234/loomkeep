@@ -38,6 +38,7 @@
 
   const episodes = $derived(layout.compact ? wave.slice(-BARS_ON_PHONE) : wave);
   const fades = $derived(hasEarlier || episodes.length < wave.length);
+  const timed = $derived(episodes.some((episode) => episode.durationSec));
   const heights = $derived(barHeights(episodes));
   const heard = $derived(
     episodes.map((episode) => isHeard(episode.id, episode.heard)),
@@ -123,7 +124,8 @@
   </div>
   <div class="mt-1 flex min-h-11 items-center gap-3 text-sm">
     <p class="text-dim line-clamp-2 min-w-0" aria-hidden={!!caption}>
-      {caption ?? m.podcast_wave_hint()}
+      {caption ??
+        (timed ? m.podcast_wave_hint() : m.podcast_wave_hint_untimed())}
     </p>
     {#if tracked && pointed && at >= 0}
       <button

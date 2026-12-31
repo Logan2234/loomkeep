@@ -46,7 +46,7 @@
   import PodcastEpisodes from "./PodcastEpisodes.svelte";
   import { podcastFacts } from "./podcast-facts";
   import { podcastProgress, usualSeconds } from "./podcast-progress";
-  import { podcastRhythm } from "./podcast-rhythm";
+  import { podcastRhythm, silentSince } from "./podcast-rhythm";
 
   // A podcast's page. The route keeps the show and the entry's mutations; this
   // reads where the viewer stands in it, and lays it all out.
@@ -330,6 +330,7 @@
       next={progress.next}
       {caughtUp}
       usualDay={rhythm?.weekday ?? null}
+      silentSince={silentSince(progress.wave, now)}
       coverUrl={detail.coverUrl}
       language={detail.language}
       {listening}

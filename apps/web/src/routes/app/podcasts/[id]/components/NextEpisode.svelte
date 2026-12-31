@@ -6,6 +6,7 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import Poster from "#lib/work/Poster.svelte";
   import { fly } from "svelte/transition";
+  import { formatDate, MONTH_YEAR_OPTIONS } from "#lib/ui/format.js";
   import { episodeFacts } from "./episode-label";
   import type { EpisodeListening } from "./episode-listening.svelte";
 
@@ -14,6 +15,7 @@
     next,
     caughtUp,
     usualDay,
+    silentSince,
     coverUrl,
     language,
     listening,
@@ -23,6 +25,8 @@
     caughtUp: boolean;
     /** The day its episodes come out, when they keep to one. */
     usualDay: string | null;
+    /** When its last episode came out (ISO), for a show gone quiet. */
+    silentSince: string | null;
     coverUrl: string | null;
     language: string | null;
     listening: EpisodeListening;
@@ -101,9 +105,13 @@
         {m.podcast_nothing_waiting()}
       </p>
       <p class="text-soft text-sm">
-        {usualDay
-          ? m.podcast_nothing_waiting_day({ day: usualDay })
-          : m.podcast_nothing_waiting_hint()}
+        {silentSince
+          ? m.podcast_nothing_waiting_since({
+              date: formatDate(silentSince, MONTH_YEAR_OPTIONS),
+            })
+          : usualDay
+            ? m.podcast_nothing_waiting_day({ day: usualDay })
+            : m.podcast_nothing_waiting_hint()}
       </p>
     </div>
   </section>
