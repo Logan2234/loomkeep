@@ -3,7 +3,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { formatRuntime } from "#lib/ui/format.js";
 import { describe, expect, it } from "vitest";
 import { barHeights, podcastProgress } from "./podcast-progress";
-import { podcastRhythm } from "./podcast-rhythm";
+import { podcastRhythm, silentSince } from "./podcast-rhythm";
 
 const episode = (publishedAt: string, durationSec: number | null = 1800) => ({
   id: publishedAt,
@@ -65,6 +65,12 @@ describe("podcastProgress", () => {
     );
   });
 
+  it("says a show without an episode is empty, not up to date", () => {
+    expect(podcastProgress({ ...PROGRESS, total: 0 }, LISTENING, null)).toEqual(
+      { title: m.podcast_episodes_empty(), text: null, done: false },
+    );
+  });
+
   it("gives no count for a show the source cuts short", () => {
     expect(
       podcastProgress({ ...PROGRESS, total: null }, null, null).title,
@@ -119,5 +125,18 @@ describe("podcastRhythm", () => {
     expect(podcastRhythm(every(7, 3), NOW)).toBeNull();
     expect(podcastRhythm(every(60), NOW)).toBeNull();
     expect(podcastRhythm(every(7, 8, "2026-11-01T12:00:00Z"), NOW)).toBeNull();
+  });
+});
+
+describe("silentSince", () => {
+  const now = new Date("2026-12-31T12:00:00Z");
+
+  it("dates the last episode of a show gone quiet for half a year", () => {
+    const last = "2026-05-01T12:00:00Z";
+    expect(
+      silentSince([episode("2026-04-01T12:00:00Z"), episode(last)], now),
+    ).toBe(last);
+    expect(silentSince([episode("2026-09-01T12:00:00Z")], now)).toBeNull();
+    expect(silentSince([], now)).toBeNull();
   });
 });

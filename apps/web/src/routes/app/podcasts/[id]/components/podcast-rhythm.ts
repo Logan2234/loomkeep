@@ -64,3 +64,18 @@ function usualWeekday(days: Date[]): string | null {
   )[0];
   return same.length >= days.length * 0.75 ? name : null;
 }
+
+/** Past a summer break or a pause between two seasons. */
+const SILENCE_DAYS = 180;
+
+/** When a show that has gone quiet last came out (ISO); null for any other. */
+export function silentSince(
+  wave: Pick<PodcastProgressDto["wave"][number], "publishedAt">[],
+  now: Date,
+): string | null {
+  const last = wave.at(-1)?.publishedAt;
+  return last &&
+    now.getTime() - new Date(last).getTime() > SILENCE_DAYS * DAY_MS
+    ? last
+    : null;
+}

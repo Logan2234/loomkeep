@@ -38,6 +38,23 @@ function setup(body: unknown) {
 }
 
 describe("PodcastIndexProvider", () => {
+  it("keeps one episode of each guid", async () => {
+    const item = { title: "One", datePublished: 1_700_000_000, guid: "a" };
+    const { provider } = setup({
+      items: [
+        { ...item, id: 1 },
+        { ...item, id: 2, title: "One again" },
+        { ...item, id: 3, guid: "b" },
+      ],
+    });
+
+    const episodes = await provider.getEpisodes("guid");
+    expect(episodes.map(({ guid, title }) => [guid, title])).toEqual([
+      ["a", "One"],
+      ["b", "One"],
+    ]);
+  });
+
   it("reads the HTML entities of a title, an author and a description", async () => {
     const { provider } = setup({
       feeds: [

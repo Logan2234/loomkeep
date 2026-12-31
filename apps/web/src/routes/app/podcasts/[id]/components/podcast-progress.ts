@@ -29,11 +29,13 @@ export function podcastProgress(
         ? m.podcast_heard_one({ count: 1 })
         : m.podcast_heard_many({ count: heard });
   const totalTitle =
-    total === null
-      ? m.podcast_episodes_latest()
-      : total === 1
-        ? m.podcast_episode_total_one({ count: 1 })
-        : m.podcast_episode_total_many({ count: total });
+    total === 0
+      ? m.podcast_episodes_empty()
+      : total === null
+        ? m.podcast_episodes_latest()
+        : total === 1
+          ? m.podcast_episode_total_one({ count: 1 })
+          : m.podcast_episode_total_many({ count: total });
 
   switch (entry?.status) {
     case "DROPPED":
@@ -64,7 +66,7 @@ export function podcastProgress(
         };
       }
 
-      if (!progress.next) {
+      if (!progress.next && total !== 0) {
         return {
           title: m.podcast_episodes_caught_up(),
           text: heardText,

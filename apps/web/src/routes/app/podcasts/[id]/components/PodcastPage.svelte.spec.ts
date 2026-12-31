@@ -354,3 +354,25 @@ describe("PodcastPage", () => {
     ).toBeNull();
   });
 });
+
+it("doesn't promise the next episode of a show that stopped", async () => {
+  setup({}, FOLLOWED, {
+    heard: 1,
+    wave: [
+      waveEpisode("a", {
+        heard: true,
+        publishedAt: "2022-11-21T15:00:00Z",
+        durationSec: null,
+      }),
+    ],
+  });
+
+  expect(
+    await screen.findByText(
+      m.podcast_nothing_waiting_since({ date: "November 2022" }),
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByText(m.podcast_nothing_waiting_hint())).toBeNull();
+  // No length is known: the bars' height says nothing.
+  expect(screen.getByText(m.podcast_wave_hint_untimed())).toBeTruthy();
+});

@@ -96,7 +96,7 @@
     <div class="min-w-0 flex-1">
       <button
         type="button"
-        class="hover:text-accent text-left leading-snug font-semibold break-words transition-colors {heard
+        class="hover:text-accent max-w-full text-left leading-snug font-semibold break-words transition-colors {heard
           ? 'text-dim'
           : ''}"
         lang={language ?? undefined}
