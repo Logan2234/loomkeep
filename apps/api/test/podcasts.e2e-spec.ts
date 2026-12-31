@@ -752,4 +752,38 @@ describe("Podcasts (e2e)", () => {
     ).toBe(0);
     expect(await prisma.podcastListen.count({ where: { userId } })).toBe(0);
   });
+
+  it("reads again a show nobody followed for a while, opened or followed again", async () => {
+    getEpisodes.mockResolvedValue({ episodes: EPISODES, complete: false });
+
+    const forget = async () => {
+      const old = new Date(Date.now() - 60 * 24 * HOUR);
+      const show = { podcastItem: { title: "Radiolab" } };
+      await prisma.podcastEpisode.deleteMany({
+        where: { ...show, publishedAt: { gt: old } },
+      });
+      await prisma.podcastItem.updateMany({
+        where: { title: "Radiolab" },
+        data: { lastSyncedAt: old, episodesSyncedAt: old },
+      });
+    };
+
+    const newest = async () =>
+      (await get(`${PATH}/episodes`)).body.items[0].title;
+
+    await forget();
+    expect(await newest()).toBe("Episode 1000");
+
+    await forget();
+    await request(http)
+      .put("/api/podcasts")
+      .set("Cookie", cookie)
+      .send({
+        source: "PODCAST_INDEX",
+        sourceId: GUID,
+        status: "LISTENING",
+      })
+      .expect(200);
+    expect(await newest()).toBe("Episode 1000");
+  });
 });

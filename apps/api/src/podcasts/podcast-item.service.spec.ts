@@ -59,6 +59,7 @@ function makeService(
     staleItems?: unknown[];
     getEpisodes?: Mock;
     storedEpisodes?: unknown[];
+    stored?: unknown;
     newestStored?: unknown[];
     newestEpisodeDates?: Mock;
     config?: Record<string, string>;
@@ -68,6 +69,7 @@ function makeService(
     create: vi.fn().mockResolvedValue({ id: "created" }),
     update: vi.fn().mockResolvedValue({ id: "updated" }),
     findMany: vi.fn().mockResolvedValue(overrides.staleItems ?? []),
+    findFirst: vi.fn().mockResolvedValue(overrides.stored ?? null),
     findUniqueOrThrow: vi.fn(({ where }: { where: { id: string } }) =>
       Promise.resolve({
         id: where.id,
@@ -195,6 +197,51 @@ describe("PodcastItemService.upsertFromSource", () => {
         "guid-1",
       ),
     ).rejects.toThrow("down");
+  });
+});
+
+describe("PodcastItemService.withEpisodes", () => {
+  const HOUR = 3_600_000;
+  const stored = (over: object = {}) => ({
+    id: "item",
+    episodesSyncedAt: new Date(0),
+    lastSyncedAt: new Date(Date.now() - 48 * HOUR),
+    syncFailedAt: null,
+    ...over,
+  });
+
+  it("leaves the source alone while the stored copy is fresh", async () => {
+    const { service, getDetails, getEpisodes } = makeService({
+      stored: stored({ lastSyncedAt: new Date() }),
+    });
+
+    await service.withEpisodes("PODCAST_INDEX", "guid");
+    expect(getDetails).not.toHaveBeenCalled();
+    expect(getEpisodes).not.toHaveBeenCalled();
+  });
+
+  it("serves the stale copy during an outage, without asking again at each view", async () => {
+    const getEpisodes = vi.fn().mockRejectedValue(new Error("down"));
+    const { service, podcastItem } = makeService({
+      stored: stored(),
+      getEpisodes,
+    });
+
+    await expect(
+      service.withEpisodes("PODCAST_INDEX", "guid"),
+    ).resolves.toMatchObject({ id: "item" });
+    // Its failure alone is written: it isn't fresh.
+    expect(podcastItem.update.mock.calls).toEqual([
+      [{ where: { id: "item" }, data: { syncFailedAt: expect.any(Date) } }],
+    ]);
+
+    getEpisodes.mockClear();
+    const after = makeService({
+      stored: stored({ syncFailedAt: new Date(Date.now() - 0.5 * HOUR) }),
+      getEpisodes,
+    });
+    await after.service.withEpisodes("PODCAST_INDEX", "guid");
+    expect(getEpisodes).not.toHaveBeenCalled();
   });
 });
 

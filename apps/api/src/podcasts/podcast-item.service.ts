@@ -12,7 +12,7 @@ import {
   type RefreshOutcome,
   summarizeRefresh,
 } from "../common/catalog-sync.util";
-import { DAY_MS } from "../common/date.util";
+import { DAY_MS, HOUR_MS } from "../common/date.util";
 import { ExpiringCache } from "../common/expiring-cache.util";
 import { canonicalExternalId } from "../common/external-id.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
@@ -46,6 +46,9 @@ const EPISODES_FULL_SYNC_MS = 7 * DAY_MS;
 
 /** How far back a refresh between two full reads looks, for late corrections. */
 const EPISODES_RECENT_MS = 30 * DAY_MS;
+
+/** After a failed read, how long a show's page goes without asking again. */
+const RETRY_AFTER_MS = HOUR_MS;
 
 /** Enough to tell what an untracked show is like. */
 export const PREVIEW_EPISODES = 20;
@@ -284,9 +287,9 @@ export class PodcastItemService {
   }
 
   /**
-   * The show's page: the stored copy when someone tracks it, which the
-   * refresh job keeps current, else the live one, persisting nothing — a
-   * previewed show must not enter the on-demand cache.
+   * The show's page: the stored copy when there is one, which the refresh job
+   * or {@link withEpisodes} keeps current, else the live one, persisting
+   * nothing — a previewed show must not enter the on-demand cache.
    */
   async getDetails(
     source: PodcastSource,
@@ -346,22 +349,8 @@ export class PodcastItemService {
       return existingRef.podcastItem;
     }
 
-    let details: ProviderPodcastDetails;
-
-    try {
-      details = await this.liveDetails(sourceId);
-    } catch (err) {
-      // A provider outage mustn't block tracking a work the cache already
-      // holds: the stale copy serves until the next refresh.
-      if (!existingRef) throw err;
-      this.logger.warn(
-        `Podcast Index ${sourceId} unavailable, serving the cached copy`,
-        err,
-      );
-      return existingRef.podcastItem;
-    }
-
-    return this.persistDetails(source, details);
+    if (existingRef) return this.refreshOrKeep(existingRef.podcastItem);
+    return this.persistDetails(source, await this.liveDetails(sourceId));
   }
 
   /** Persist a show from details already fetched (create or refresh). */
@@ -427,8 +416,29 @@ export class PodcastItemService {
   }
 
   /**
-   * The stored show, its episodes read from the source the first time; null
-   * for one nobody tracks.
+   * The show read again, or its stored copy when the source fails: an outage
+   * mustn't block tracking or opening a work the cache already holds.
+   */
+  private async refreshOrKeep(item: PodcastItem): Promise<PodcastItem> {
+    try {
+      return await this.refresh(item.id, false);
+    } catch (err) {
+      this.logger.warn(
+        `Podcast ${item.id} can't be read again, serving the cached copy`,
+        err,
+      );
+      await this.prisma.podcastItem.update({
+        where: { id: item.id },
+        data: { syncFailedAt: new Date() },
+      });
+      return item;
+    }
+  }
+
+  /**
+   * The stored show with its episodes; null for one nobody ever tracked. They
+   * are read from the source the first time, and again when the jobs left the
+   * show alone since: they only follow those someone listens to.
    */
   async withEpisodes(
     source: PodcastSource,
@@ -439,10 +449,19 @@ export class PodcastItemService {
         where: { externalIds: { some: { source, externalId: sourceId } } },
       });
     const item = await itemOf();
-    if (!item || item.episodesSyncedAt) return item;
+    if (!item) return null;
 
-    await this.syncEpisodes(item, sourceId);
-    return itemOf();
+    if (!item.episodesSyncedAt) {
+      await this.syncEpisodes(item, sourceId);
+      return itemOf();
+    }
+
+    const failedLately =
+      item.syncFailedAt &&
+      item.syncFailedAt.getTime() > Date.now() - RETRY_AFTER_MS;
+    return isCatalogFresh(item.lastSyncedAt) || failedLately
+      ? item
+      : this.refreshOrKeep(item);
   }
 
   /** Re-sync from the canonical source, bypassing the TTL (admin). */
@@ -466,12 +485,10 @@ export class PodcastItemService {
       );
     }
 
-    const refreshed = await this.persistDetails(
-      item.canonicalSource as PodcastSource,
-      await this.podcastIndex.getDetails(sourceId),
-    );
+    const details = await this.podcastIndex.getDetails(sourceId);
     await this.syncEpisodes(item, sourceId, allEpisodes);
-    return refreshed;
+    // Last: it marks the show as fresh, episodes included.
+    return this.persistDetails(item.canonicalSource as PodcastSource, details);
   }
 
   /**
