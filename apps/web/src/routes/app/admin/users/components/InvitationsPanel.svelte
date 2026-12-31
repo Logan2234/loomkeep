@@ -276,7 +276,7 @@
       <li
         animate:flip={{ duration: reduced ? 0 : 160 }}
         in:fade|global={{ duration: reduced ? 0 : 140 }}
-        class="flex items-start gap-3 px-4 py-3.5 transition-opacity {invitation.status ===
+        class="flex items-start gap-3 px-4 py-3.5 transition-opacity max-[359px]:flex-wrap {invitation.status ===
           'revoked' || invitation.status === 'expired'
           ? 'opacity-100 '
           : ''}">
@@ -285,9 +285,10 @@
           <Icon name={invitation.email ? "mail" : "link"} class="h-4 w-4" />
         </span>
 
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 flex-1 max-[359px]:basis-[calc(100%-3.5rem)]">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span class="text-fg truncate font-semibold">
+            <span
+              class="text-fg truncate font-semibold max-lg:wrap-anywhere max-lg:whitespace-normal">
               {invitation.email ??
                 invitation.label ??
                 m.admin_invitations_shared_link()}
@@ -337,7 +338,7 @@
 
         {#if renewable(invitation)}
           <div
-            class="flex shrink-0 items-center gap-1"
+            class="flex shrink-0 items-center gap-1 max-[359px]:ml-auto"
             role="group"
             aria-label={m.admin_invitations_actions()}>
             <button
