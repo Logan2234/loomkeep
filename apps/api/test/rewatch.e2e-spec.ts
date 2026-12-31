@@ -35,6 +35,9 @@ describe("Rewatch (e2e)", () => {
         canonicalSource: "TMDB",
         title: `Rewatch ${type}`,
         status: type === "MOVIE" ? "Released" : "Ended",
+        // Known, so that adding it again doesn't ask the stubbed catalogue.
+        movieReleaseDates: type === "MOVIE" ? [] : undefined,
+        lastSyncedAt: new Date(),
         externalIds: {
           create: { source: "TMDB", externalId: `rw-${seeded}`, type },
         },
@@ -784,6 +787,59 @@ describe("Rewatch (e2e)", () => {
         status: "COMPLETED",
         timesSeen: 2,
       });
+    });
+
+    it("counts a film to see again once marked seen, from its page or the search", async () => {
+      const { entryId } = await seed("MOVIE");
+      const again = () => change(entryId, { rewatching: true }).expect(200);
+
+      expect((await again()).body).toMatchObject({
+        status: "PLANNED",
+        rewatching: true,
+        timesSeen: 1,
+      });
+      expect(
+        (await change(entryId, { status: "COMPLETED" }).expect(200)).body,
+      ).toMatchObject({ status: "COMPLETED", rewatching: false, timesSeen: 2 });
+
+      await again();
+      const { mediaItem } = await entryOf(entryId);
+      await request(http)
+        .put("/api/media")
+        .set("Cookie", cookie)
+        .send({
+          source: "TMDB",
+          sourceId: mediaItem.sourceId,
+          type: "MOVIE",
+          status: "COMPLETED",
+        })
+        .expect(200);
+      expect(await entryOf(entryId)).toMatchObject({
+        status: "COMPLETED",
+        rewatching: false,
+        timesSeen: 3,
+      });
+      // Marked seen while it already is: not once more.
+      await change(entryId, { status: "COMPLETED" }).expect(200);
+      expect((await entryOf(entryId)).timesSeen).toBe(3);
+    });
+
+    it("gives up seeing a film again, not the film, when dropped", async () => {
+      const { entryId } = await seed("MOVIE");
+      await change(entryId, { rewatching: true }).expect(200);
+      expect((await change(entryId, { status: "DROPPED" })).body).toMatchObject(
+        {
+          status: "COMPLETED",
+          rewatching: false,
+          timesSeen: 1,
+        },
+      );
+    });
+
+    it("only sees again a film already seen", async () => {
+      const { entryId } = await seed("MOVIE");
+      await change(entryId, { status: "PLANNED" }).expect(200);
+      await change(entryId, { rewatching: true }).expect(409);
     });
 
     it("adds a past rewatch nobody can date, of a film as of a series", async () => {
