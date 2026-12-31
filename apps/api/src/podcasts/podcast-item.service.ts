@@ -41,6 +41,10 @@ import type {
 // at a time, 200 a run, four runs a day.
 const MAX_REFRESHED_PER_RUN = 200;
 
+// As lazy as the books' and albums' refresh: it only brings corrections, new
+// episodes come with the hourly check.
+const BACKGROUND_SYNC_TTL_MS = 7 * DAY_MS;
+
 /** Between two full reads of a show's episodes, a refresh asks only for the recent ones. */
 const EPISODES_FULL_SYNC_MS = 7 * DAY_MS;
 
@@ -93,7 +97,7 @@ export class PodcastItemService {
     private readonly config: ConfigService,
   ) {}
 
-  /** Every 6h: re-sync tracked shows whose cache is over a day old. */
+  /** Every 6h: re-sync tracked shows whose cache is older than a week. */
   @Cron("0 2-23/6 * * *", { name: JOB_KEYS.PODCASTS_REFRESH_STALE })
   async refreshStale(): Promise<number | JobSkipped> {
     if (!isDomainOffered(this.config, Domain.PODCASTS)) return 0;
@@ -106,11 +110,12 @@ export class PodcastItemService {
   }
 
   private async runRefreshStale(): Promise<RefreshOutcome> {
-    const staleBefore = new Date(Date.now() - CATALOG_SYNC_TTL_MS);
+    const staleBefore = new Date(Date.now() - BACKGROUND_SYNC_TTL_MS);
+    const failedBefore = new Date(Date.now() - CATALOG_SYNC_TTL_MS);
     const items = await this.prisma.podcastItem.findMany({
       where: {
         lastSyncedAt: { lt: staleBefore },
-        AND: [notFailedSince(staleBefore)],
+        AND: [notFailedSince(failedBefore)],
         entries: { some: { status: { not: "DROPPED" } } },
       },
       orderBy: { lastSyncedAt: "asc" },
@@ -141,8 +146,8 @@ export class PodcastItemService {
 
   /**
    * Every hour, before the release scan: an episode comes out unannounced,
-   * and the refresh above would bring it a day late. One call tells which of
-   * several shows have news, and only those are read.
+   * and the refresh above would bring it up to a week late. One call tells
+   * which of several shows have news, and only those are read.
    */
   @Cron("45 * * * *", { name: JOB_KEYS.PODCASTS_NEW_EPISODES })
   async checkNewEpisodes(): Promise<number | JobSkipped> {
@@ -165,12 +170,7 @@ export class PodcastItemService {
   private async runCheckNewEpisodes() {
     const items = await this.prisma.podcastItem.findMany({
       where: { entries: { some: { status: { not: "DROPPED" } } } },
-      select: {
-        id: true,
-        episodesSyncedAt: true,
-        canonicalSource: true,
-        externalIds: true,
-      },
+      include: { externalIds: true },
     });
     const newestStored = new Map(
       (
@@ -204,8 +204,13 @@ export class PodcastItemService {
 
       for (const show of shows) {
         const newest = dates.get(show.sourceId);
+
         if (newest) outcome.checked++;
-        else outcome.unanswered++;
+        else {
+          outcome.unanswered++;
+          await this.refreshUnanswered(show);
+        }
+
         if (!newest || !hasNews(show, newest, newestStored.get(show.id)))
           continue;
 
@@ -225,6 +230,17 @@ export class PodcastItemService {
 
     if (outcome.checked === 0 && lastError) throw lastError;
     return outcome;
+  }
+
+  /**
+   * A show the grouped call says nothing of is read on its own, once a day:
+   * its news would else wait for the weekly refresh.
+   */
+  private async refreshUnanswered(item: PodcastItem): Promise<void> {
+    const failedToday =
+      item.syncFailedAt !== null && isCatalogFresh(item.syncFailedAt);
+    if (isCatalogFresh(item.lastSyncedAt) || failedToday) return;
+    await this.refreshOrKeep(item);
   }
 
   /** Throws when the provider fails: an outage must not read as "no result". */
@@ -447,6 +463,11 @@ export class PodcastItemService {
     const itemOf = () =>
       this.prisma.podcastItem.findFirst({
         where: { externalIds: { some: { source, externalId: sourceId } } },
+        include: {
+          _count: {
+            select: { entries: { where: { status: { not: "DROPPED" } } } },
+          },
+        },
       });
     const item = await itemOf();
     if (!item) return null;
@@ -459,7 +480,8 @@ export class PodcastItemService {
     const failedLately =
       item.syncFailedAt &&
       item.syncFailedAt.getTime() > Date.now() - RETRY_AFTER_MS;
-    return isCatalogFresh(item.lastSyncedAt) || failedLately
+    const followed = item._count.entries > 0;
+    return followed || isCatalogFresh(item.lastSyncedAt) || failedLately
       ? item
       : this.refreshOrKeep(item);
   }

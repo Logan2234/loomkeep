@@ -45,7 +45,8 @@ jamais un album déjà suivi).
   écoutés, jamais ceux qui sont hors de sa portée. Entre deux, seuls les
   30 derniers jours sont relus. Un épisode sort sans prévenir : chaque heure,
   un appel groupé (20 podcasts) dit lesquels ont du nouveau, et seuls ceux-là
-  sont relus. Un podcast que plus personne ne suit n'est relu qu'à l'ouverture
+  sont relus ; un podcast sur lequel l'appel ne dit rien est relu seul, une
+  fois par jour. Un podcast que plus personne ne suit n'est relu qu'à l'ouverture
   de sa fiche ou à son ajout, si sa copie a plus de 24 h.
 - `QuotaTrackerService` compte chaque appel, et Admin alerte à l'approche
   d'une limite quotidienne.
