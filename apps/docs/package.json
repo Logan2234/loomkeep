@@ -12,9 +12,9 @@
   "dependencies": {
     "@loomkeep/shared": "workspace:*",
     "@astrojs/starlight": "^0.43.4",
-    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
-    "@fontsource-variable/hanken-grotesk": "^6.0.0",
-    "@fontsource/space-mono": "^6.0.0",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource/space-mono": "^6.0.1",
     "@scalar/api-reference": "^1.89.0",
     "@scalar/astro": "^0.4.51",
     "astro": "^7.5.3",
