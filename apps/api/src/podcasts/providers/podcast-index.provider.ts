@@ -4,7 +4,7 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createHash } from "node:crypto";
 import { AppException } from "../../common/app.exception";
-import { stripTags } from "../../common/text.util";
+import { decodeHtmlEntities, stripTags } from "../../common/text.util";
 import {
   type ProviderHttpClient,
   ProviderHttpService,
@@ -264,13 +264,13 @@ const isLiveShow = (feed: PodcastIndexFeed) =>
   !feed.dead && (!feed.medium || SHOW_MEDIA.has(feed.medium));
 
 function toSummary(feed: PodcastIndexFeed): PodcastSummaryResponseDto | null {
-  const title = feed.title?.trim();
+  const title = toLine(feed.title);
   if (!feed.podcastGuid || !title) return null;
   return {
     source: PodcastSource.PODCAST_INDEX,
     sourceId: feed.podcastGuid,
     title,
-    author: feed.author?.trim() || feed.ownerName?.trim() || null,
+    author: toLine(feed.author) || toLine(feed.ownerName) || null,
     coverUrl: toHttpUrl(feed.artwork || feed.image),
   };
 }
@@ -285,7 +285,7 @@ const toCount = (value: number | null | undefined): number | null =>
   Number.isInteger(value) && value! > 0 && value! <= MAX_INT ? value! : null;
 
 function toEpisode(item: PodcastIndexEpisode): ProviderPodcastEpisode | null {
-  const title = item.title?.trim();
+  const title = toLine(item.title);
   if (!title || !item.datePublished) return null;
   return {
     guid: item.guid?.trim() || String(item.id),
@@ -319,25 +319,16 @@ function toHttpUrl(value: string | null | undefined): string | null {
   }
 }
 
-const HTML_ENTITIES: Record<string, string> = {
-  "&nbsp;": " ",
-  "&lt;": "<",
-  "&gt;": ">",
-  "&quot;": '"',
-  "&#39;": "'",
-  "&apos;": "'",
-  "&rsquo;": "’",
-  "&amp;": "&",
-};
+/** A feed's title or name: plain text, but often escaped as HTML. */
+const toLine = (value: string | null | undefined) =>
+  value && decodeHtmlEntities(value).trim();
 
 /** A feed's description, often HTML, as the text the page shows. */
 function toPlainText(html: string | null | undefined): string | null {
   if (!html) return null;
-  const text = stripTags(html.replace(/<\/p>/gi, "\n"), { brToNewline: true })
-    .replace(
-      /&(?:nbsp|lt|gt|quot|#39|apos|rsquo|amp);/g,
-      (e) => HTML_ENTITIES[e],
-    )
+  const text = decodeHtmlEntities(
+    stripTags(html.replace(/<\/p>/gi, "\n"), { brToNewline: true }),
+  )
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   return text || null;

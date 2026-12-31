@@ -15,6 +15,9 @@ const DOWNLOAD_TIMEOUT_MS = 10_000;
 /** A library page asks for dozens at once, each a few megabytes once decoded. */
 const MAX_AT_ONCE = 6;
 
+/** Long enough for a page and its reloads not to wait on a dead host each time. */
+const FAILURE_KEPT_MS = 15 * 60 * 1000;
+
 const KEPT_MS = 24 * 60 * 60 * 1000;
 /** About 50 KB each. */
 const MAX_KEPT = 1000;
@@ -29,15 +32,19 @@ export class PodcastCoverService {
 
   private readonly logger = new Logger(PodcastCoverService.name);
   private readonly covers = new ExpiringCache<Buffer>(KEPT_MS, MAX_KEPT);
+  private readonly failed = new ExpiringCache<true>(FAILURE_KEPT_MS, MAX_KEPT);
   private readonly limited = createLimiter(MAX_AT_ONCE);
 
   /** A JPEG, which every mail client and widget reads; null when the feed's can't be had. */
   async getCover(feedUrl: string): Promise<Buffer | null> {
+    if (this.failed.get(feedUrl)) return null;
+
     try {
       return await this.covers.getOrLoad(feedUrl, () =>
         this.limited(() => this.fetchCover(feedUrl)),
       );
     } catch (err) {
+      this.failed.set(feedUrl, true);
       this.logger.warn(
         `No cover from ${URL.parse(feedUrl)?.hostname}: ${(err as Error).message}`,
       );

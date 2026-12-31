@@ -63,6 +63,9 @@ started is not reconstructed.
 
 ### Fixed
 
+- Podcasts: accents and quotes no longer show as codes in titles and
+  descriptions, a page without a cover shows a tile in its place, as an album's
+  does now, and a cover that can't be had no longer slows the others down.
 - Closing the app on a phone right after opening it, or losing the network at that
   moment, no longer signs you out the next time.
 - Push notifications come back on by themselves when you sign in again on a device

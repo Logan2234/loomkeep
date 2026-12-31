@@ -1,10 +1,17 @@
+import { Logger } from "@nestjs/common";
 import sharp from "sharp";
-import { toCover } from "./podcast-cover.service";
+import { downloadPublicFile } from "../common/public-download.util";
+import { makeConfig } from "../test-utils/stubs";
+import { PodcastCoverService, toCover } from "./podcast-cover.service";
 import {
   podcastCoverUrl,
   readPodcastCoverToken,
   savedCoverUrl,
 } from "./podcast-cover.util";
+
+vi.mock("../common/public-download.util", () => ({
+  downloadPublicFile: vi.fn().mockRejectedValue(new Error("Answered 404")),
+}));
 
 describe("podcast covers", () => {
   beforeEach(() => {
@@ -80,5 +87,14 @@ describe("podcast covers", () => {
         ),
       ),
     ).rejects.toThrow("Not a picture");
+  });
+
+  it("leaves a cover that can't be had alone for a while", async () => {
+    const covers = new PodcastCoverService(makeConfig({}));
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+
+    expect(await covers.getCover("https://feeds.example/gone.jpg")).toBeNull();
+    expect(await covers.getCover("https://feeds.example/gone.jpg")).toBeNull();
+    expect(downloadPublicFile).toHaveBeenCalledTimes(1);
   });
 });

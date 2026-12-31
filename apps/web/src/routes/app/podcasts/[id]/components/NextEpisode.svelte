@@ -4,6 +4,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import Poster from "#lib/work/Poster.svelte";
   import { fly } from "svelte/transition";
   import { episodeFacts } from "./episode-label";
   import type { EpisodeListening } from "./episode-listening.svelte";
@@ -43,11 +44,14 @@
       <div in:fly={{ x: reduced ? 0 : 18, duration: reduced ? 0 : 240 }}>
         <div class="flex gap-3.5">
           {#if coverUrl}
-            <img
+            <Poster
               src={coverUrl}
+              title=""
               alt=""
-              class="h-16 w-16 shrink-0 rounded-lg object-cover"
-              decoding="async" />
+              caption={false}
+              square
+              containerClass="w-16 shrink-0"
+              class="rounded-lg" />
           {/if}
           <div class="min-w-0">
             <p class="text-dim text-sm">{m.media_episode_next()}</p>
