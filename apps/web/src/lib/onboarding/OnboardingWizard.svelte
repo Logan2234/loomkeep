@@ -78,6 +78,7 @@
   import Switch from "../ui/Switch.svelte";
   import ThemePreview from "../shell/ThemePreview.svelte";
   import Wizard from "../ui/Wizard.svelte";
+  import { isCoarsePointer } from "../ui/pointer.js";
   import AcquisitionSourcePrompt from "./AcquisitionSourcePrompt.svelte";
   import { deriveStepViews, stepLabel } from "./onboarding-checklist";
   import Wordmark from "#lib/ui/Wordmark.svelte";
@@ -141,7 +142,9 @@
   const hint = $derived.by((): string | Snippet | undefined => {
     switch (stepId) {
       case "welcome":
-        return layout.compact ? m.onboarding_hint_swipe() : arrowKeysHint;
+        return layout.compact || isCoarsePointer()
+          ? m.onboarding_hint_swipe()
+          : arrowKeysHint;
       case "domains":
         if (pickedCount === 0) return m.onboarding_domains_none();
         return pickedCount > 1
@@ -623,11 +626,17 @@
 
 {#snippet title(text: string, lead: string)}
   <h2
-    class="font-display mb-2.5 text-[1.875rem] leading-[1.05] font-extrabold tracking-tight md:mb-3 md:text-5xl">
+    class="font-display mb-2.5 text-[1.875rem] leading-[1.05] font-extrabold tracking-tight md:mb-3 md:text-5xl {stepId ===
+    'starter'
+      ? 'max-[359px]:text-xl max-md:[@media(max-height:800px)]:text-2xl'
+      : ''}">
     {text}
   </h2>
   <p
-    class="text-dim mb-6 max-w-xl text-[0.95rem] leading-relaxed md:mb-8 md:text-lg">
+    class="text-dim mb-6 max-w-xl text-[0.95rem] leading-relaxed md:mb-8 md:text-lg {stepId ===
+    'starter'
+      ? '[@media(max-height:800px)]:hidden'
+      : ''}">
     {lead}
   </p>
 {/snippet}
@@ -651,7 +660,7 @@
     <div class="lg:grid lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] lg:gap-12">
       <div>
         <div
-          class="relative -mx-5 -mt-3 mb-5 h-44 lg:hidden"
+          class="relative -mx-5 -mt-3 mb-5 h-44 md:-mx-16 md:h-60 lg:hidden"
           aria-hidden="true">
           <div
             class="absolute inset-0 overflow-hidden mask-[linear-gradient(to_bottom,black_40%,transparent)]">
@@ -682,7 +691,7 @@
             </li>
           {/each}
         </ul>
-        <div class="md:hidden">{@render youngProject()}</div>
+        <div class="lg:hidden">{@render youngProject()}</div>
       </div>
       <div
         class="relative -mt-14 -mr-16 -mb-8 hidden overflow-hidden mask-[linear-gradient(to_right,transparent,black_25%,black_80%,transparent),linear-gradient(to_bottom,transparent,black_12%,black_75%,transparent)] mask-intersect lg:block"
@@ -741,7 +750,7 @@
   {:else if stepId === "starter"}
     {@render title(m.starter_entry_title(), m.starter_lead())}
     <div
-      class="h-[min(62dvh,36rem)] w-full max-w-sm md:h-[min(64dvh,40rem)] md:max-w-3xl">
+      class="h-[min(62dvh,36rem)] w-full max-w-sm md:h-[min(64dvh,40rem)] md:max-w-3xl max-md:[@media(max-height:800px)]:h-[calc(100dvh-13.25rem)]">
       <StarterWall aside onfinish={() => activeIndex++} />
     </div>
   {:else if stepId === "profile"}
@@ -1087,7 +1096,7 @@
   drop: string,
 )}
   <div
-    class="absolute -top-14 -left-8 flex -rotate-8 gap-2 select-none lg:-top-24 lg:gap-3">
+    class="absolute -top-14 -left-8 flex -rotate-8 gap-2 select-none md:max-lg:origin-top-left md:max-lg:scale-185 lg:-top-24 lg:gap-3">
     {#each wallColumns(columns, perColumn) as column, c (c)}
       <div class="flex flex-col gap-2 lg:gap-3 {c % 2 ? drop : ''}">
         {#each column as cover, r (r)}

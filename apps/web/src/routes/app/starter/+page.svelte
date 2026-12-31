@@ -10,11 +10,15 @@
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
 
   const asked = page.url.searchParams.get("domain") as StarterDomain | null;
   const initialDomain =
     asked && STARTER_DOMAINS.includes(asked) ? asked : undefined;
+
+  // A short phone: the card needs the room of the lead.
+  const short = new MediaQuery("(max-height: 800px)");
 
   // Nothing to deal without video, games or books: the page is unreachable.
   $effect(() => {
@@ -34,11 +38,11 @@
     backInHistory
     icon="sparkles"
     title={m.starter_title()}
-    subtitle={m.starter_lead()} />
+    subtitle={short.current ? undefined : m.starter_lead()} />
   <div class="min-h-0 w-full flex-1">
     <StarterWall
       {initialDomain}
-      aside={true}
+      aside={layout.compact || !layout.oneColumn}
       backdrop
       onfinish={() => goto("/app")} />
   </div>

@@ -161,10 +161,10 @@
   </aside>
 
   <div
-    class="lg:bg-surface relative isolate flex min-h-svh w-full flex-col px-5 pt-12 pb-2 lg:w-[32.5rem] lg:shrink-0 lg:justify-center lg:px-16 lg:py-20 lg:pb-28">
+    class="lg:bg-surface relative isolate flex min-h-svh w-full flex-col px-5 pt-12 pb-2 md:max-lg:mx-auto md:max-lg:max-w-md md:max-lg:justify-center lg:w-[32.5rem] lg:shrink-0 lg:justify-center lg:px-16 lg:py-20 lg:pb-28">
     {#if phoneWall}
       <div
-        class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 overflow-hidden [mask-image:linear-gradient(#000_25%,transparent)] lg:hidden">
+        class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 overflow-hidden [mask-image:linear-gradient(#000_25%,transparent)] md:inset-x-[calc(50%-50vw)] lg:hidden">
         {@render wall()}
         <div class="auth-phone-scrim" aria-hidden="true"></div>
       </div>
@@ -181,7 +181,7 @@
     {/if}
     <!-- Thumb-sized fields on a phone, as the rest of the app's forms. -->
     <div
-      class="lg:[&_.input]:bg-bg grid flex-1 lg:flex-none [&_.input]:h-13 [&_.input]:text-base lg:[&_.input]:h-12 lg:[&_.input]:text-sm">
+      class="lg:[&_.input]:bg-bg grid flex-1 md:flex-none [&_.input]:h-13 [&_.input]:text-base lg:[&_.input]:h-12 lg:[&_.input]:text-sm">
       <!-- No exit: the page leaving would hold its height for a moment and
            shift everything around the one arriving. -->
       {#key page}

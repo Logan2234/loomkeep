@@ -377,17 +377,24 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
   bind:this={root}
-  class="deck flex h-full min-h-0 flex-col"
+  class="deck @container flex h-full min-h-0 flex-col"
   role="group"
   aria-label={label}
   tabindex="-1"
   onkeydown={onKeydown}>
-  <div class="relative min-h-0 flex-1">
+  <!-- On a tablet, no taller than the shape allows: the buttons stay under
+       the card. -->
+  <div
+    class="relative min-h-0 flex-1 {finished ? '' : 'max-lg:max-h-[150cqw]'}">
     {#if finished}
       {@render done()}
     {:else}
-      <!-- A poster's shape, as tall as the room allows. -->
-      <div class="relative mx-auto aspect-[2/3] h-full max-w-full">
+      <!-- A poster's shape, as tall as the room allows. On a phone, a card
+           turned over takes the whole width: its back is there to be read. -->
+      <div
+        class="relative mx-auto aspect-[2/3] h-full max-w-full {flipped
+          ? 'max-md:aspect-auto'
+          : ''}">
         {#each [...visible].reverse() as item, i (key(item))}
           {@const depth = visible.length - 1 - i}
           {@const top = depth === 0}

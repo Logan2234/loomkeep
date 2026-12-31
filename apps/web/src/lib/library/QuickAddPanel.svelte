@@ -251,9 +251,10 @@
 {#if stage}
   <section class="relative isolate" aria-live="polite">
     {#if view?.coverUrl}
-      <!-- As behind a work's page: its cover, out of focus. -->
+      <!-- As behind a work's page: its cover, out of focus. It stops at the
+           page's right edge, which it would otherwise push out. -->
       <div
-        class="glow pointer-events-none absolute -inset-x-20 -top-20 -z-10 h-110 overflow-hidden md:-inset-x-60"
+        class="glow pointer-events-none absolute -inset-x-20 -top-20 -z-10 h-110 overflow-hidden md:right-[max(-240px,calc(50%-(100vw-var(--menu-width,0px)-1rem)/2))] md:-left-60"
         aria-hidden="true">
         <img
           src={view.coverUrl}

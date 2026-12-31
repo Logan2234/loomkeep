@@ -42,7 +42,7 @@
      * (e.g. the last step's "Vers l'import"). */
     additionalAction?: { label: string; onClick: () => void };
     /** Fills its container: a step rail on desktop, one tab per step and
-     * swipeable steps on a phone, the footer pinned to the bottom. */
+     * swipeable steps on a phone or a tablet, the footer pinned to the bottom. */
     fullscreen?: boolean;
     /** A short line beside the footer's buttons (fullscreen only). */
     hint?: string | Snippet;
@@ -215,7 +215,7 @@
     </div>
   {:else if fullscreen}
     <aside
-      class="border-border bg-surface hidden w-72 shrink-0 flex-col border-r-0 border-dashed px-6 pt-8 pb-7 md:flex">
+      class="border-border bg-surface hidden w-72 shrink-0 flex-col border-r-0 border-dashed px-6 pt-8 pb-7 lg:flex">
       {@render asideHeader?.()}
       <nav bind:this={nav} class="relative flex flex-col gap-0.5">
         {#if highlight}
@@ -236,7 +236,7 @@
     </aside>
 
     <div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <div class="shrink-0 pt-[env(safe-area-inset-top)] md:hidden">
+      <div class="shrink-0 pt-[env(safe-area-inset-top)] lg:hidden">
         <div class="flex h-14 items-center gap-2.5 pr-5 pl-1.5">
           <button
             type="button"
@@ -276,7 +276,7 @@
         </div>
       </div>
       {#if topAction}
-        <div class="absolute top-5 right-6 z-10 hidden md:block">
+        <div class="absolute top-5 right-6 z-10 hidden lg:block">
           {@render topAction()}
         </div>
       {/if}
@@ -288,7 +288,7 @@
         onpointerdown={onPointerDown}
         onpointerup={onPointerUp}
         onpointercancel={() => (swipeStart = null)}>
-        <div class="grid px-5 pt-3 pb-6 md:px-16 md:pt-14 md:pb-8">
+        <div class="grid px-5 pt-3 pb-6 md:px-16 md:pb-8 lg:pt-14">
           {#key currentIndex}
             <div
               class="min-w-0 [grid-area:1/1]"
@@ -301,7 +301,7 @@
       </div>
 
       <div
-        class="flex shrink-0 flex-col gap-1 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
+        class="flex shrink-0 flex-col gap-1 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:mx-auto md:w-full md:max-w-md lg:hidden">
         <button
           type="button"
           class="btn btn-primary h-13 w-full {isLast
@@ -319,7 +319,10 @@
             {additionalAction.label}
           </button>
         {:else}
-          <p class="text-dim grid h-10 place-items-center text-center text-xs">
+          <p
+            class="text-dim grid h-10 place-items-center text-center text-xs {hint
+              ? ''
+              : '[@media(max-height:800px)]:hidden'}">
             {#if typeof hint === "function"}{@render hint()}{:else}{hint ??
                 ""}{/if}
           </p>
@@ -327,7 +330,7 @@
       </div>
 
       <div
-        class="border-border relative hidden h-21 shrink-0 items-center gap-4 border-t-0 border-dashed px-16 md:flex">
+        class="border-border relative hidden h-21 shrink-0 items-center gap-4 border-t-0 border-dashed px-16 lg:flex">
         <button
           type="button"
           class="btn btn-ghost transition-opacity duration-200 {showBack
