@@ -46,7 +46,8 @@
       {@render stepNumber(1)}
       <div class="min-w-0 flex-1">
         <p class="leading-7 font-semibold">{m.settings_mfa_totp_scan()}</p>
-        <div class="mt-2 flex items-center gap-4">
+        <div
+          class="mt-2 flex items-center gap-4 max-[359px]:flex-col max-[359px]:items-start max-[359px]:gap-2">
           <QrCode text={otpauthUri} class="h-34 w-34 shrink-0 p-2!" />
           <p class="text-soft text-sm">{m.settings_mfa_totp_scan_apps()}</p>
         </div>

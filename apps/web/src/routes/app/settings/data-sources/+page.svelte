@@ -1,5 +1,6 @@
 <script lang="ts">
   import { isDomainOffered } from "#lib/work/domain-availability.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import {
     IGDB_API,
@@ -117,7 +118,11 @@
             anchor={anchorOf(p.name)}
             title={p.name}
             detail={p.brings}
-            note={p.brand === "tmdb" ? p.notice : undefined}
+            note={p.brand === "tmdb"
+              ? p.notice
+              : layout.compact
+                ? p.license
+                : undefined}
             href={p.href}>
             {#snippet mark()}
               {#if p.brand}
@@ -130,9 +135,8 @@
               {/if}
             {/snippet}
             {#snippet aside()}
-              {#if p.license}
-                <span
-                  class="text-dim shrink-0 text-right text-sm max-sm:max-w-20">
+              {#if p.license && !layout.compact}
+                <span class="text-dim shrink-0 text-right text-sm">
                   {p.license}
                 </span>
               {/if}

@@ -324,7 +324,7 @@
               {#each FACETS as f (f.id)}
                 <th
                   scope="col"
-                  class="text-dim pr-2 pb-1 text-left font-semibold">
+                  class="text-dim pr-2 pb-1 text-left font-semibold last:max-sm:pr-0">
                   {f.label}
                 </th>
               {/each}
@@ -333,11 +333,13 @@
           <tbody>
             {#if visibleDomainEntries.length > 1}
               <tr class="border-border border-b-0">
-                <th scope="row" class="py-2 pr-3 text-left font-semibold">
+                <th
+                  scope="row"
+                  class="py-2 pr-3 text-left font-semibold max-[359px]:pr-1.5">
                   {m.settings_privacy_all_domains()}
                 </th>
                 {#each FACETS as f (f.id)}
-                  <td class="py-2 pr-2">
+                  <td class="py-2 pr-2 last:max-sm:pr-0">
                     {@render audienceCombobox(
                       `${m.settings_privacy_all_domains()} · ${f.label}`,
                       commonAudience(audienceOf, visibleDomainIds, f.id),
@@ -349,11 +351,13 @@
             {/if}
             {#each visibleDomainEntries as [domainId, domainInfo] (domainId)}
               <tr>
-                <th scope="row" class="py-2 pr-3 text-left font-semibold">
+                <th
+                  scope="row"
+                  class="py-2 pr-3 text-left font-semibold max-[359px]:pr-1.5">
                   {domainInfo.label}
                 </th>
                 {#each FACETS as f (f.id)}
-                  <td class="py-2 pr-2">
+                  <td class="py-2 pr-2 last:max-sm:pr-0">
                     {@render audienceCombobox(
                       `${domainInfo.label} · ${f.label}`,
                       audienceOf(domainId, f.id),
@@ -485,7 +489,7 @@
         <span class="block font-semibold">
           {m.settings_data_overview_title()}
         </span>
-        <span class="text-dim block truncate text-sm">
+        <span class="text-dim block truncate text-sm max-lg:whitespace-normal">
           {m.settings_data_overview_link_description()}
         </span>
       </span>

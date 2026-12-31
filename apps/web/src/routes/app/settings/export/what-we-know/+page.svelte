@@ -83,7 +83,7 @@
   friends: Snippet,
 )}
   <tr>
-    <th scope="row" class="py-3 pr-3 text-left font-normal">
+    <th scope="row" class="py-3 pr-3 text-left font-normal max-[359px]:pr-1">
       <span class="block font-semibold">{label}</span>
       {#if hint}<span class="text-dim block text-sm">{hint}</span>{/if}
       {#if count !== null}
@@ -92,8 +92,8 @@
         </span>
       {/if}
     </th>
-    <td class="px-2 py-3 text-center">{@render members()}</td>
-    <td class="px-2 py-3 text-center">{@render friends()}</td>
+    <td class="px-2 py-3 text-center max-[359px]:px-1">{@render members()}</td>
+    <td class="px-2 py-3 text-center max-[359px]:px-1">{@render friends()}</td>
     <td class="timecode hidden py-3 pl-3 text-right text-sm md:table-cell">
       {count === null ? "" : formatNumber(count)}
     </td>
@@ -154,15 +154,21 @@
             <table class="w-full text-sm md:text-base">
               <thead>
                 <tr class="border-border text-dim border-b-0">
-                  <th scope="col" class="text-dim py-2 pr-3 text-left text-sm">
+                  <th
+                    scope="col"
+                    class="text-dim py-2 pr-3 text-left text-sm max-[359px]:pr-1">
                     <span class="sr-only">
                       {m.settings_data_overview_col_data()}
                     </span>
                   </th>
-                  <th scope="col" class="px-2 py-2 text-center text-sm">
+                  <th
+                    scope="col"
+                    class="px-2 py-2 text-center text-sm max-[359px]:px-1">
                     {m.settings_data_overview_col_members()}
                   </th>
-                  <th scope="col" class="px-2 py-2 text-center text-sm">
+                  <th
+                    scope="col"
+                    class="px-2 py-2 text-center text-sm max-[359px]:px-1">
                     {m.common_friends()}
                   </th>
                   <th scope="col" class="hidden md:table-cell">

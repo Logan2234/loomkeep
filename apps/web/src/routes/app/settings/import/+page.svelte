@@ -203,22 +203,28 @@
       class="bg-surface flex items-center gap-3.5 rounded-[14px] border border-transparent p-3.5 opacity-60">
       {@render sourceMark(source.type, domain, "text-dim")}
       <span class="flex-1">
-        <span class="flex items-center gap-2 font-semibold">
+        <span class="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
           {source.label}
           {#if source.newBadgeKey && isFeatureNew(source.newBadgeKey)}
             <NewBadge />
           {/if}
+          <span class="contents lg:hidden">{@render offBadge(source)}</span>
         </span>
         <span class="text-soft block text-sm leading-snug">
           {source.description}
         </span>
       </span>
-      <span
-        class="bg-surface-2 text-dim rounded-full px-2.5 py-0.5 text-xs font-semibold">
-        {source.comingSoon ? m.common_coming_soon() : m.common_unavailable()}
-      </span>
+      <!-- Beside the name on a phone or a tablet, where it would squeeze it. -->
+      <span class="hidden lg:contents">{@render offBadge(source)}</span>
     </div>
   {/if}
+{/snippet}
+
+{#snippet offBadge(source: ImportSourceDescriptor)}
+  <span
+    class="bg-surface-2 text-dim rounded-full px-2.5 py-0.5 text-xs font-semibold">
+    {source.comingSoon ? m.common_coming_soon() : m.common_unavailable()}
+  </span>
 {/snippet}
 
 {#snippet sourceMark(type: ImportSource, domain: Domain | null, tone: string)}

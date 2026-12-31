@@ -120,7 +120,8 @@
           <span class="block font-semibold">
             {m.settings_data_overview_title()}
           </span>
-          <span class="text-dim block truncate text-sm">
+          <span
+            class="text-dim block truncate text-sm max-lg:whitespace-normal">
             {m.settings_data_overview_link_description()}
           </span>
         </span>
