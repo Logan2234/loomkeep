@@ -517,7 +517,7 @@
   "settings_delete_account_backups": "Backups erase themselves within 30 days and are never used to restore a deleted account.",
   "settings_delete_account_after_title": "One last email, then your address is erased",
   "settings_delete_account_after_body": "The confirmation the GDPR calls for. No other message will follow.",
-  "settings_delete_account_movie_rewatches": "Film rewatches",
+  "settings_delete_account_movie_rewatches": "Rewatches",
   "settings_delete_account_game_playthroughs": "Game playthroughs",
   "settings_delete_account_game_sessions": "Game sessions",
   "settings_delete_account_book_readings": "Readings, rereads included",

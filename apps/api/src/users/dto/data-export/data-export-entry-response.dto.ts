@@ -89,14 +89,20 @@ export class DataExportEntryResponseDto implements DataExportEntry {
   finishedAt!: string | null;
 
   /**
+   * When a series was first finished, before any new season; null for a film.
+   * @example "2025-03-14T20:00:00.000Z"
+   */
+  firstFinishedAt!: string | null;
+
+  /**
    * When it was added to the library.
    * @example "2026-03-14T09:26:53.000Z"
    */
   createdAt!: string;
 
   /**
-   * When each rewatch of a film ended.
+   * When each rewatch ended, null when undated.
    * @example ["2026-03-01T20:00:00.000Z"]
    */
-  replays!: string[];
+  replays!: (string | null)[];
 }

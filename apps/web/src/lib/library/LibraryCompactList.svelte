@@ -2,9 +2,10 @@
   // The compact mode: titles alone, on as many columns as fit, each with
   // where it stands at the end of its line.
   import { cardLine } from "#lib/library/card-line.js";
-  import type {
-    LibraryItemView,
-    LibrarySelection,
+  import {
+    isRewatched,
+    type LibraryItemView,
+    type LibrarySelection,
   } from "#lib/library/library-view.js";
   import { formatRating } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -13,6 +14,7 @@
   import { fade } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
   import SelectionTick from "./SelectionTick.svelte";
+  import TimesSeen from "./TimesSeen.svelte";
 
   let {
     items,
@@ -62,6 +64,9 @@
             name="star"
             class="text-accent h-3.5 w-3.5 shrink-0 fill-current" />
           <span class="sr-only">{m.common_favorite()}</span>
+        {/if}
+        {#if isRewatched(item)}
+          <TimesSeen count={item.timesSeen} class="text-soft text-xs" />
         {/if}
         <span
           class="text-dim ml-auto flex max-w-1/2 shrink-0 items-center gap-1 pl-2">

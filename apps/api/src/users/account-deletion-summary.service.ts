@@ -30,6 +30,9 @@ export class AccountDeletionSummaryService {
       movieRewatches: this.prisma.movieReplay.count({
         where: { mediaEntry: own },
       }),
+      seriesRewatches: this.prisma.seriesRewatch.count({
+        where: { mediaEntry: own },
+      }),
       games: this.prisma.gameEntry.count({ where: own }),
       gamePlaythroughs: this.prisma.gamePlaythrough.count({
         where: { gameEntry: own },
@@ -127,7 +130,10 @@ export class AccountDeletionSummaryService {
       deleted: [
         { category: "LIBRARY", count: rows.library },
         { category: "EPISODE_WATCHES", count: rows.episodeWatches },
-        { category: "MOVIE_REWATCHES", count: rows.movieRewatches },
+        {
+          category: "MOVIE_REWATCHES",
+          count: rows.movieRewatches + rows.seriesRewatches,
+        },
         { category: "GAMES", count: rows.games },
         { category: "GAME_PLAYTHROUGHS", count: rows.gamePlaythroughs },
         { category: "GAME_SESSIONS", count: rows.gameSessions },

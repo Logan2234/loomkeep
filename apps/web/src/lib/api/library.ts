@@ -104,7 +104,7 @@ export const updateLibraryEntry = (
       | "movieReleaseAlertsEnabled"
       | "rewatching"
     >
-  > & { loanReturned?: boolean },
+  > & { loanReturned?: boolean; rewatchFromWatchId?: string },
 ) =>
   typedRequest("/media/entries/{id}", {
     method: "PATCH",
@@ -118,12 +118,12 @@ export const deleteLibraryEntry = (entryId: string): Promise<void> =>
     params: { id: entryId },
   });
 
-// Movies only.
-export const addLibraryReplay = (entryId: string) =>
+/** A rewatch: a film's that has just ended, or a past one of any title. */
+export const addLibraryReplay = (entryId: string, finishedAt?: string) =>
   typedRequest("/media/entries/{id}/replays", {
     method: "POST",
     params: { id: entryId },
-    body: {},
+    body: { finishedAt },
   });
 
 export const deleteLibraryReplay = (replayId: string): Promise<void> =>
@@ -132,11 +132,12 @@ export const deleteLibraryReplay = (replayId: string): Promise<void> =>
     params: { id: replayId },
   });
 
-export const watchEpisode = (episodeId: string) =>
+/** `again`: an episode already ticked, seen once more on purpose. */
+export const watchEpisode = (episodeId: string, again = false) =>
   typedRequest("/media/episodes/{episodeId}/watches", {
     method: "POST",
     params: { episodeId },
-    body: {},
+    body: { again },
   });
 
 /** Mark every not-yet-watched episode of a season as watched. */

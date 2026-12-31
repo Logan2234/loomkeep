@@ -24,8 +24,10 @@ import { LOAN_INCLUDE } from "../work/entry-loan.util";
 import { completedSagaWorks } from "../work/saga-progress.util";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
 
+import { airedWhere } from "./airing-status.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
+import { rememberFirstFinish } from "./first-finish.util";
 import {
   EntryWithMedia,
   materializedProgress,
@@ -34,6 +36,7 @@ import {
   seenInViewing,
 } from "./media-entries.util";
 import { toEntryDto } from "./media-entry.mapper";
+import { finishedRewatches } from "./rewatch.util";
 
 /** Where a user stands in one work. */
 interface Viewing {
@@ -69,7 +72,7 @@ export class MediaProgressService {
   ): Promise<Date | null> {
     const entry = await this.prisma.mediaEntry.findUnique({
       where: { userId_mediaItemId: { userId, mediaItemId } },
-      select: { status: true, finishedAt: true },
+      select: { status: true, finishedAt: true, finishedOnce: true },
     });
     if (!entry) return null;
 
@@ -84,6 +87,9 @@ export class MediaProgressService {
         progress.totalEpisodes > 0 &&
         progress.watchedEpisodes >= progress.totalEpisodes;
     }
+
+    if (finished && type !== "MOVIE" && !entry.finishedOnce)
+      await rememberFirstFinish(this.prisma, userId, mediaItemId);
 
     if (finished === !!entry.finishedAt) return entry.finishedAt;
 
@@ -119,7 +125,11 @@ export class MediaProgressService {
     return entry?.rewatchStartedAt ?? null;
   }
 
-  /** A series' rewatch is over once every aired episode was seen again. */
+  /**
+   * A series' rewatch is over once every aired episode was seen again. Closing
+   * it counts one more time seen, only for the caller that did close it: two
+   * requests may both see the last episode ticked.
+   */
   async endFinishedRewatches(
     userId: string,
     mediaItemIds: string[],
@@ -131,7 +141,12 @@ export class MediaProgressService {
         rewatchStartedAt: { not: null },
         mediaItem: { type: { not: MediaType.MOVIE } },
       },
-      select: { id: true, mediaItemId: true, rewatchStartedAt: true },
+      select: {
+        id: true,
+        mediaItemId: true,
+        rewatchStartedAt: true,
+        lastWatchedAt: true,
+      },
     });
 
     for (const entry of entries) {
@@ -142,21 +157,170 @@ export class MediaProgressService {
       );
 
       if (progress && !progress.nextEpisode) {
-        await this.prisma.mediaEntry.update({
-          where: { id: entry.id },
-          data: { rewatchStartedAt: null },
+        const startedAt = entry.rewatchStartedAt;
+        await this.prisma.$transaction(async (tx) => {
+          const closed = await tx.mediaEntry.updateMany({
+            where: { id: entry.id, rewatchStartedAt: startedAt },
+            data: { rewatchStartedAt: null },
+          });
+          if (closed.count === 0) return;
+
+          await tx.seriesRewatch.create({
+            data: {
+              mediaEntryId: entry.id,
+              startedAt,
+              finishedAt: entry.lastWatchedAt ?? new Date(),
+            },
+          });
         });
       }
     }
   }
 
   /**
+   * What unticking episodes takes back. One left without any viewing means the
+   * series is no longer seen to the end: neither the times it was counted nor a
+   * rewatch stand. Otherwise, a rewatch that had ended may go on.
+   */
+  async undoFinishes(
+    userId: string,
+    mediaItemId: string,
+    unwatchedEpisodeIds: string[],
+  ): Promise<void> {
+    const entry = await this.prisma.mediaEntry.findUnique({
+      where: { userId_mediaItemId: { userId, mediaItemId } },
+      select: {
+        id: true,
+        finishedOnce: true,
+        firstFinishedAt: true,
+        rewatchStartedAt: true,
+        rewatches: { select: { finishedAt: true } },
+      },
+    });
+    if (!entry) return;
+
+    // An episode out since the series was first finished says nothing of it.
+    const finishes = [
+      entry.firstFinishedAt,
+      ...entry.rewatches.map((rewatch) => rewatch.finishedAt),
+    ].flatMap((date) => date?.getTime() ?? []);
+    const unseen = await this.prisma.episode.count({
+      where: {
+        id: { in: unwatchedEpisodeIds },
+        season: { number: { gt: 0 } },
+        ...airedWhere(
+          finishes.length > 0 ? new Date(Math.min(...finishes)) : new Date(),
+        ),
+        watches: { none: { userId } },
+      },
+    });
+
+    if (unseen === 0) {
+      return this.takeBackRewatches(userId, entry, unwatchedEpisodeIds);
+    }
+
+    if (!entry.finishedOnce && !entry.rewatchStartedAt) return;
+
+    await this.prisma.$transaction([
+      // The ones added by hand or imported have no start: they stay.
+      this.prisma.seriesRewatch.deleteMany({
+        where: { mediaEntryId: entry.id, startedAt: { not: null } },
+      }),
+      this.prisma.mediaEntry.update({
+        where: { id: entry.id },
+        data: {
+          finishedOnce: false,
+          firstFinishedAt: null,
+          rewatchStartedAt: null,
+        },
+      }),
+    ]);
+  }
+
+  /**
+   * Counts again the rewatches `undoFinishes` dropped, once the viewings that
+   * made them are back and the series is seen to the end again.
+   */
+  async recoverRewatches(userId: string, mediaItemId: string): Promise<void> {
+    const entry = await this.prisma.mediaEntry.findUnique({
+      where: { userId_mediaItemId: { userId, mediaItemId } },
+      select: {
+        id: true,
+        finishedOnce: true,
+        _count: { select: { rewatches: true } },
+      },
+    });
+    if (!entry?.finishedOnce) return;
+
+    const episodes = await this.prisma.episode.findMany({
+      where: { season: { mediaItemId, number: { gt: 0 } }, ...airedWhere() },
+      select: { watches: { where: { userId }, select: { watchedAt: true } } },
+    });
+    const missing = finishedRewatches(
+      episodes.map((episode) => episode.watches.map((w) => w.watchedAt)),
+    ).slice(entry._count.rewatches);
+    await this.prisma.seriesRewatch.createMany({
+      data: missing.map((rewatch) => ({ mediaEntryId: entry.id, ...rewatch })),
+    });
+  }
+
+  /**
+   * Unticking an episode of a rewatch that had ended takes that rewatch back:
+   * an episode out by its end no longer has a viewing between its start and the
+   * next one's. The latest goes on from where it stood, unless another is under
+   * way; an older one no longer counts.
+   */
+  private async takeBackRewatches(
+    userId: string,
+    entry: { id: string; rewatchStartedAt: Date | null },
+    unwatchedEpisodeIds: string[],
+  ): Promise<void> {
+    // Added by hand or imported: no telling which viewings were its own.
+    const rewatches = await this.prisma.seriesRewatch.findMany({
+      where: { mediaEntryId: entry.id, startedAt: { not: null } },
+      orderBy: { startedAt: "desc" },
+    });
+    let nextStart = entry.rewatchStartedAt;
+
+    for (const { id, startedAt, finishedAt } of rewatches) {
+      const undone = await this.prisma.episode.count({
+        where: {
+          id: { in: unwatchedEpisodeIds },
+          season: { number: { gt: 0 } },
+          ...airedWhere(finishedAt ?? undefined),
+          watches: {
+            none: {
+              userId,
+              watchedAt: { gte: startedAt!, lt: nextStart ?? undefined },
+            },
+          },
+        },
+      });
+
+      if (undone > 0) {
+        await this.prisma.$transaction([
+          this.prisma.seriesRewatch.deleteMany({ where: { id } }),
+          ...(nextStart
+            ? []
+            : [
+                this.prisma.mediaEntry.update({
+                  where: { id: entry.id },
+                  data: { rewatchStartedAt: startedAt },
+                }),
+              ]),
+        ]);
+      }
+
+      nextStart = startedAt;
+    }
+  }
+
+  /**
    * The rewatch column an update writes: unchanged when not asked, cleared on
    * stop, kept when already rewatching. Only a title seen to the end starts
-   * one. A series' rewatch begins with the viewing that prompted it when its
-   * latest viewing saw an episode again (the page asks right after one), and
-   * right now otherwise: "season watched" writes a whole run with one
-   * timestamp, which would otherwise count as already seen again.
+   * one: from the viewing that prompted it when the caller names it, right now
+   * otherwise. Never guessed from the latest viewing, which may be the end of
+   * the previous rewatch: its episodes would count as already seen again.
    */
   async rewatchStartedAtFor(
     userId: string,
@@ -164,10 +328,10 @@ export class MediaProgressService {
       mediaItemId: string;
       status: EntryStatus;
       watchedEpisodes: number;
-      lastWatchedAt: Date | null;
       rewatchStartedAt: Date | null;
     },
     rewatching: boolean | undefined,
+    fromWatchId: string | undefined,
   ): Promise<Date | null | undefined> {
     if (rewatching === undefined) return undefined;
     if (!rewatching) return null;
@@ -191,26 +355,44 @@ export class MediaProgressService {
       );
     }
 
-    const latest = entry.lastWatchedAt;
-    if (mediaItem.type === "MOVIE" || !latest) return new Date();
+    if (mediaItem.type === "MOVIE" || !fromWatchId) return new Date();
 
-    const latestViewings = await this.prisma.episodeWatch.findMany({
+    const from = await this.prisma.episodeWatch.findFirst({
       where: {
+        id: fromWatchId,
         userId,
-        watchedAt: latest,
         episode: { season: { mediaItemId: entry.mediaItemId } },
       },
-      select: { episodeId: true },
+      select: { watchedAt: true },
     });
-    // An undated (imported) viewing predates every dated one.
-    const seenBefore = await this.prisma.episodeWatch.count({
+    if (!from?.watchedAt) return new Date();
+
+    // A viewing of the first time round isn't one of a rewatch: from there,
+    // first viewings would count as seen again.
+    const firstTime = await this.prisma.episode.count({
       where: {
-        userId,
-        episodeId: { in: latestViewings.map((w) => w.episodeId) },
-        OR: [{ watchedAt: { lt: latest } }, { watchedAt: null }],
+        season: { mediaItemId: entry.mediaItemId, number: { gt: 0 } },
+        ...airedWhere(),
+        watches: {
+          none: {
+            userId,
+            OR: [{ watchedAt: null }, { watchedAt: { lt: from.watchedAt } }],
+          },
+        },
       },
     });
-    return seenBefore > 0 ? latest : new Date();
+    if (firstTime > 0) return new Date();
+
+    // Already part of a rewatch that ended: confirming it twice, or late,
+    // neither counts it again nor starts another.
+    const counted = await this.prisma.seriesRewatch.count({
+      where: {
+        mediaEntry: { userId, mediaItemId: entry.mediaItemId },
+        startedAt: { lte: from.watchedAt },
+        finishedAt: { gte: from.watchedAt },
+      },
+    });
+    return counted > 0 ? null : from.watchedAt;
   }
 
   assertEntryOwnership(userId: string, entryId: string) {

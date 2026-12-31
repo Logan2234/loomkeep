@@ -22,9 +22,10 @@ export interface DataExportEntry {
   favorite: boolean;
   startedAt: string | null;
   finishedAt: string | null;
+  firstFinishedAt: string | null;
   createdAt: string;
   /** When each rewatch of a film ended. */
-  replays: string[];
+  replays: (string | null)[];
 }
 
 export interface DataExportWatch {

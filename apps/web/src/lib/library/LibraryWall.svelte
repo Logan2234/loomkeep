@@ -2,10 +2,12 @@
   // The wall mode of LibraryBrowser: posters only, many per row. The title
   // and status show on hover or focus; a hairline at the bottom carries the
   // progress, so nothing but the artwork takes room.
-  import type {
-    LibraryItemView,
-    LibraryPosterSize,
-    LibrarySelection,
+  import {
+    coverLabel,
+    isRewatched,
+    type LibraryItemView,
+    type LibraryPosterSize,
+    type LibrarySelection,
   } from "#lib/library/library-view.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { cardBar, cardLine } from "#lib/library/card-line.js";
@@ -15,6 +17,7 @@
   import Poster from "../work/Poster.svelte";
   import PosterGlow from "../work/PosterGlow.svelte";
   import SelectionTick from "./SelectionTick.svelte";
+  import TimesSeen from "./TimesSeen.svelte";
   import WaitingBadge from "./WaitingBadge.svelte";
 
   let {
@@ -62,7 +65,7 @@
     <a
       href={item.href}
       class="group relative isolate block rounded-lg focus-visible:outline-none"
-      aria-label={item.title}
+      aria-label={coverLabel(item)}
       role={selection.active ? "button" : undefined}
       aria-pressed={selection.active ? on : undefined}
       data-library-item={keyOf(entry)}
@@ -103,6 +106,15 @@
         {/if}
         {#if selection.active}
           <SelectionTick {on} class="absolute top-2 right-2 h-6 w-6" />
+        {:else if isRewatched(item)}
+          <!-- No title to stand by here: the star joins the count. -->
+          <span
+            class="text-micro absolute top-1.5 right-1.5 flex h-6 items-center gap-1 rounded-full bg-black/70 px-1.5 text-white">
+            {#if item.favorite}
+              <Icon name="star" class="text-btn h-3.5 w-3.5 fill-current" />
+            {/if}
+            <TimesSeen count={item.timesSeen} />
+          </span>
         {:else if item.favorite}
           <span
             class="text-accent absolute top-1.5 right-1.5 drop-shadow-[0_1px_2px_rgba(0,0,0,.6)]">

@@ -41,6 +41,7 @@ function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
       externalIds: [{ source: "TMDB", externalId: `tmdb-${id}` }],
     },
     replays: overrides.replays ?? [],
+    rewatches: overrides.rewatches ?? [],
   };
 }
 
@@ -169,6 +170,7 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
     };
 
     const prisma = {
+      seriesRewatch: { findMany: vi.fn().mockResolvedValue([]) },
       episode: {
         findUnique: vi.fn().mockResolvedValue(episode),
         findMany: vi.fn().mockResolvedValue([
@@ -177,12 +179,14 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
             number: 1,
             airDate: null,
             season: { number: 1, mediaItemId: "media-1" },
+            watches: [],
           },
           {
             id: "ep2",
             number: 2,
             airDate: null,
             season: { number: 1, mediaItemId: "media-1" },
+            watches: [],
           },
         ]),
       },
@@ -258,6 +262,7 @@ describe("MediaLibraryService.unwatchSeason", () => {
 
     const deleteMany = vi.fn().mockResolvedValue({ count: 2 });
     const prisma = {
+      seriesRewatch: { findMany: vi.fn().mockResolvedValue([]) },
       season: {
         findUnique: vi.fn().mockResolvedValue({
           mediaItemId: "media-1",
@@ -268,6 +273,8 @@ describe("MediaLibraryService.unwatchSeason", () => {
         findMany: vi.fn().mockResolvedValue([]),
       },
       episode: {
+        count: vi.fn().mockResolvedValue(0),
+        findUnique: vi.fn().mockResolvedValue(null),
         findMany: vi
           .fn()
           // unwatchSeason's own lookup (season's episode ids)
@@ -280,9 +287,11 @@ describe("MediaLibraryService.unwatchSeason", () => {
         findMany: vi.fn().mockResolvedValue([]), // nothing left watched
       },
       mediaEntry: {
-        findUnique: vi
-          .fn()
-          .mockResolvedValue({ status: "COMPLETED", finishedAt: new Date() }),
+        findUnique: vi.fn().mockResolvedValue({
+          status: "COMPLETED",
+          finishedAt: new Date(),
+          rewatches: [],
+        }),
         findMany: vi.fn().mockResolvedValue([]),
         update: vi.fn().mockResolvedValue({}),
       },
@@ -316,6 +325,7 @@ describe("MediaLibraryService.unwatchSeason", () => {
   it("returns the viewings it removed, with their dates, so they can be restored", async () => {
     const watchedAt = new Date("2026-03-01T20:00:00.000Z");
     const prisma = {
+      seriesRewatch: { findMany: vi.fn().mockResolvedValue([]) },
       season: {
         findUnique: vi.fn().mockResolvedValue({
           mediaItemId: "media-1",
@@ -324,6 +334,8 @@ describe("MediaLibraryService.unwatchSeason", () => {
         findMany: vi.fn().mockResolvedValue([]),
       },
       episode: {
+        count: vi.fn().mockResolvedValue(0),
+        findUnique: vi.fn().mockResolvedValue(null),
         findMany: vi
           .fn()
           .mockResolvedValue([
@@ -341,7 +353,9 @@ describe("MediaLibraryService.unwatchSeason", () => {
           .mockResolvedValue([]),
       },
       mediaEntry: {
-        findUnique: vi.fn().mockResolvedValue({ status: "WATCHING" }),
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ status: "WATCHING", rewatches: [] }),
         findMany: vi.fn().mockResolvedValue([]),
         update: vi.fn().mockResolvedValue({}),
       },
@@ -369,8 +383,13 @@ describe("MediaLibraryService.unwatchSeason", () => {
   it("returns the one viewing unwatching an episode removed", async () => {
     const watchedAt = new Date("2026-03-01T20:00:00.000Z");
     const prisma = {
+      seriesRewatch: { findMany: vi.fn().mockResolvedValue([]) },
       season: { findMany: vi.fn().mockResolvedValue([]) },
-      episode: { findMany: vi.fn().mockResolvedValue([]) },
+      episode: {
+        findMany: vi.fn().mockResolvedValue([]),
+        count: vi.fn().mockResolvedValue(0),
+        findUnique: vi.fn().mockResolvedValue(null),
+      },
       episodeWatch: {
         findFirst: vi.fn().mockResolvedValue({
           id: "w1",
@@ -385,7 +404,9 @@ describe("MediaLibraryService.unwatchSeason", () => {
         findMany: vi.fn().mockResolvedValue([]),
       },
       mediaEntry: {
-        findUnique: vi.fn().mockResolvedValue({ status: "WATCHING" }),
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ status: "WATCHING", rewatches: [] }),
         findMany: vi.fn().mockResolvedValue([]),
         update: vi.fn().mockResolvedValue({}),
       },
@@ -409,6 +430,7 @@ describe("MediaLibraryService.unwatchSeason", () => {
 
   it("throws when the season doesn't exist", async () => {
     const prisma = {
+      seriesRewatch: { findMany: vi.fn().mockResolvedValue([]) },
       season: { findUnique: vi.fn().mockResolvedValue(null) },
     } as unknown as PrismaService;
     const service = mediaFacade(
@@ -581,6 +603,7 @@ describe("MediaLibraryService — XP wiring", () => {
         externalIds: [],
       },
       replays: [],
+      rewatches: [],
       ...overrides,
     };
   }
@@ -898,6 +921,7 @@ describe("MediaLibraryService — XP wiring", () => {
         }),
         delete: vi.fn().mockResolvedValue({}),
       },
+      seriesRewatch: { findUnique: vi.fn().mockResolvedValue(null) },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
         findMany: vi.fn().mockResolvedValue([]),
@@ -946,6 +970,7 @@ describe("MediaLibraryService — XP wiring", () => {
       season: { mediaItemId: "media-1", mediaItem: { type: "SERIES" } },
     };
     const prisma = {
+      seriesRewatch: { findMany: vi.fn().mockResolvedValue([]) },
       episode: {
         findUnique: vi.fn().mockResolvedValue(episode),
         findMany: vi.fn().mockResolvedValue([
@@ -954,12 +979,14 @@ describe("MediaLibraryService — XP wiring", () => {
             number: 1,
             airDate: null,
             season: { number: 1, mediaItemId: "media-1" },
+            watches: [],
           },
           {
             id: "ep2",
             number: 2,
             airDate: null,
             season: { number: 1, mediaItemId: "media-1" },
+            watches: [],
           },
         ]),
         count: vi.fn().mockResolvedValue(2),
@@ -1151,6 +1178,7 @@ describe("MediaLibraryService — bulk episode watches", () => {
     id,
     airDate,
     seasonId: "season-1",
+    watches: [],
     season: { mediaItemId: "media-1", mediaItem: { type: "SERIES" } },
   });
 
@@ -1174,6 +1202,7 @@ describe("MediaLibraryService — bulk episode watches", () => {
       ),
     );
     const prisma = {
+      seriesRewatch: { findMany: vi.fn().mockResolvedValue([]) },
       episode: {
         findMany: vi.fn().mockResolvedValue(episodes),
         count: vi.fn().mockResolvedValue(1),
@@ -1185,7 +1214,9 @@ describe("MediaLibraryService — bulk episode watches", () => {
         deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
       mediaEntry: {
-        findUnique: vi.fn().mockResolvedValue(tracked ? { id: "e" } : null),
+        findUnique: vi
+          .fn()
+          .mockResolvedValue(tracked ? { id: "e", rewatches: [] } : null),
         findMany: vi.fn().mockResolvedValue([]),
         update: vi.fn(),
       },

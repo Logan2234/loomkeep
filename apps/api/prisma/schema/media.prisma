@@ -275,6 +275,11 @@ model MediaEntry {
   favorite               Boolean         @default(false)
   startedAt              DateTime?
   finishedAt             DateTime?
+  // Series/anime only. `finishedAt` goes when a new season is started and comes
+  // back once it is caught up with: these remember the first time the series was
+  // seen to the end. The date is null when nothing says it (undated viewings).
+  finishedOnce           Boolean         @default(false)
+  firstFinishedAt        DateTime?
   // Source and loans follow the rules of entry-loan.util.ts; the source one
   // is enforced by the *_ownershipSource_check constraint on all four entry
   // tables (written in SQL in the migration).
@@ -306,6 +311,7 @@ model MediaEntry {
   // with it (docs/adr/0003-data-model.md).
   mediaItem MediaItem     @relation(fields: [mediaItemId], references: [id], onDelete: Restrict)
   replays   MovieReplay[]
+  rewatches SeriesRewatch[]
   loans     Loan[]
 
   @@unique([userId, mediaItemId])
@@ -314,12 +320,28 @@ model MediaEntry {
 }
 
 // One row per completed replay, beyond the entry's own first completion —
-// Movies only: series/anime rewatches
-// are tracked per-episode via EpisodeWatch instead.
+// Movies only: a series' are in SeriesRewatch.
 model MovieReplay {
   id           String   @id @default(cuid())
   mediaEntryId String
   finishedAt   DateTime @default(now())
+
+  mediaEntry MediaEntry @relation(fields: [mediaEntryId], references: [id], onDelete: Cascade)
+
+  @@index([mediaEntryId])
+}
+
+// A series or anime seen again to the end, beyond the first time. Its episodes'
+// own viewings are in EpisodeWatch; this keeps the count when a new season,
+// seen once, comes after.
+model SeriesRewatch {
+  id           String    @id @default(cuid())
+  mediaEntryId String
+  // Null when added by hand or read from an import. Lets the rewatch go on
+  // when one of its episodes is unticked.
+  startedAt    DateTime?
+  // Null when nothing says when: undated viewings of an import.
+  finishedAt   DateTime?
 
   mediaEntry MediaEntry @relation(fields: [mediaEntryId], references: [id], onDelete: Cascade)
 

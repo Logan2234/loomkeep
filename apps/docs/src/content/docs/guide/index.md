@@ -50,7 +50,10 @@ means you have seen every episode of a show that is still airing. Only
 Watching a film again, replaying a game or rereading a book starts a new
 **cycle**: the first viewing, playthrough or reading stays in your history,
 and the new one is counted separately. For series, each episode keeps every
-time you watched it.
+time you watched it, and the series counts once more each time a rewatch
+reaches the end. The library shows how many times on the poster (**3×**), and
+the title's page lists them all under **My tracking**, where you can add a past
+one.
 
 While you rewatch a series, its card shows how far the rewatch has got, but
 the library's **Progress** sort and the **Paused** and **Ghost** filters

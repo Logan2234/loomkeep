@@ -92,7 +92,11 @@ export class MediaWatchBatchService {
         userId,
         watches.map((watch) => watch.id),
       );
-      await this.syncAfterWatchChange(userId, episodes);
+      await this.syncAfterWatchChange(
+        userId,
+        episodes,
+        watches.map((watch) => watch.episodeId),
+      );
       return {
         created: [],
         removed: watches.map(toRestoreBody),
@@ -205,6 +209,18 @@ export class MediaWatchBatchService {
 
     restore.forEach((row) => assertWatchDateNotFuture(row.watchedAt, now));
 
+    // The series that taking these viewings away had left unfinished.
+    const forgotten = (
+      await this.prisma.mediaEntry.findMany({
+        where: {
+          userId,
+          finishedOnce: false,
+          mediaItemId: { in: episodes.map((e) => e.season.mediaItemId) },
+        },
+        select: { mediaItemId: true },
+      })
+    ).map((entry) => entry.mediaItemId);
+
     const [, created] = await this.prisma.$transaction([
       this.prisma.episodeWatch.deleteMany({
         where: { id: { in: toDelete.map((watch) => watch.id) } },
@@ -231,7 +247,17 @@ export class MediaWatchBatchService {
         created.map((watch) => watch.id),
       ),
     );
-    await this.syncAfterWatchChange(userId, episodes);
+    await this.syncAfterWatchChange(
+      userId,
+      episodes,
+      toDelete.map((watch) => watch.episodeId),
+    );
+
+    if (restore.length > 0) {
+      for (const mediaItemId of forgotten) {
+        await this.progress.recoverRewatches(userId, mediaItemId);
+      }
+    }
   }
 
   /** The episodes, once the caller is known to track every work they're from. */
@@ -271,6 +297,7 @@ export class MediaWatchBatchService {
       seasonId: string;
       season: { mediaItemId: string; mediaItem: { type: MediaType } };
     }[],
+    unwatchedEpisodeIds: string[] = [],
   ): Promise<void> {
     await this.episodes.syncSeasonAndSeriesXp(
       userId,
@@ -285,6 +312,14 @@ export class MediaWatchBatchService {
 
     for (const [mediaItemId, type] of types) {
       await this.progress.syncFinishedAt(userId, mediaItemId, type);
+
+      if (unwatchedEpisodeIds.length > 0) {
+        await this.progress.undoFinishes(
+          userId,
+          mediaItemId,
+          unwatchedEpisodeIds,
+        );
+      }
     }
 
     await this.progress.endFinishedRewatches(userId, [...types.keys()]);

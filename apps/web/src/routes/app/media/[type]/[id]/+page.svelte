@@ -111,7 +111,7 @@
     update: (id, changes: Parameters<typeof updateLibraryEntry>[1]) =>
       updateLibraryEntry(id, changes),
     remove: (id) => deleteLibraryEntry(id),
-    addReplay: (id) => addLibraryReplay(id),
+    addReplay: (id, finishedAt) => addLibraryReplay(id, finishedAt),
     removeReplay: (replayId) => deleteLibraryReplay(replayId),
   });
   const { addMut, patchMut, addReplayMut, removeReplayMut } = entryTracking;
@@ -214,7 +214,11 @@
   <MediaPage
     {detail}
     extras={extras ?? undefined}
-    entry={entry && { ...entry, replays }}
+    entry={entry && {
+      ...entry,
+      replays,
+      timesSeen: entry.timesSeen - (entry.replays.length - replays.length),
+    }}
     {upcoming}
     estimatedEnd={estimatedCompletionDate}
     saving={saving || movieAlertsMut.loading}
@@ -227,8 +231,9 @@
     onRemove={entryTracking.remove}
     onAddReplay={() => {
       tapFeedback();
-      addReplayMut.mutate();
+      addReplayMut.mutate(undefined);
     }}
+    onAddPastReplay={(finishedAt) => addReplayMut.mutate(finishedAt)}
     onRemoveReplay={entryTracking.removeReplay}
     onToggleMovieAlerts={() =>
       movieAlertsMut.mutate(!entry?.movieReleaseAlertsEnabled)}

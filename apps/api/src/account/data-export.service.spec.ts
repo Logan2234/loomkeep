@@ -611,6 +611,7 @@ describe("DataExportService.buildExport", () => {
         finishedAt: null,
         createdAt: new Date("2026-02-01T00:00:00.000Z"),
         replays: [{ finishedAt: new Date("2026-03-01T20:00:00.000Z") }],
+        rewatches: [{ finishedAt: null }],
       },
     ]);
     (prisma.activityEvent.findMany as Mock).mockResolvedValue([
@@ -656,7 +657,7 @@ describe("DataExportService.buildExport", () => {
 
     const data = await service.buildExport("user-1");
 
-    expect(data.library[0].replays).toEqual(["2026-03-01T20:00:00.000Z"]);
+    expect(data.library[0].replays).toEqual(["2026-03-01T20:00:00.000Z", null]);
     expect(data.account.acquisitionSource).toBe("OTHER");
     expect(data.accountRecord).toMatchObject({
       acquisitionSourceOther: "A podcast",

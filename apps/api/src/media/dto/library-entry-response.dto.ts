@@ -15,6 +15,12 @@ export class LibraryEntryResponseDto {
   startedAt!: string | null;
   finishedAt!: string | null;
 
+  /**
+   * The first time it was seen to the end, null when nothing says when. Unlike
+   * `finishedAt`, a series' new season leaves it alone.
+   */
+  firstFinishedAt!: string | null;
+
   /** When the entry was added to the library (ISO). */
   createdAt!: string;
 
@@ -55,6 +61,15 @@ export class LibraryEntryResponseDto {
    */
   rewatching!: boolean;
 
-  /** Completed rewatches beyond the first, movies only, most recent first. */
+  /** When the rewatch under way began, null without one. */
+  rewatchStartedAt!: string | null;
+
+  /**
+   * How many times it was seen to the end. A series keeps its count while a new
+   * season is under way.
+   */
+  timesSeen!: number;
+
+  /** Completed rewatches beyond the first viewing, most recent first. */
   replays!: MovieReplayResponseDto[];
 }

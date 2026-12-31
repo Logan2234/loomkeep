@@ -84,7 +84,8 @@ export function createEpisodeWatch({
   let catchup = $state<{ episodeId: string; skipped: string[] } | null>(null);
   let declinedCatchup = $state(false);
   // Seeing a finished show's episode again: is the whole show being rewatched?
-  let rewatchPrompt = $state<{ count: number } | null>(null);
+  // `watchId` is the viewing it would start from.
+  let rewatchPrompt = $state<{ count: number; watchId: string } | null>(null);
 
   function createWatchMutation<V, R>(
     mutate: (variables: V) => Promise<R>,
@@ -104,6 +105,12 @@ export function createEpisodeWatch({
   const show = (ids: string[]) => ids.forEach((id) => marking.add(id));
   const putBack = (ids: string[]) => ids.forEach((id) => marking.delete(id));
 
+  /** The reloaded data has the last word on what was being marked. */
+  async function settle(ids: string[]) {
+    await reload();
+    putBack(ids);
+  }
+
   const undoMut = createWatchMutation(
     (body: UndoBody) => undoEpisodeWatches(body),
     async () => {
@@ -122,13 +129,19 @@ export function createEpisodeWatch({
   }
 
   const markMut = createWatchMutation(
-    ({ episodeId }: { episodeId: string; seenBefore: boolean }) =>
-      watchEpisode(episodeId),
-    async (_data, { seenBefore }) => {
+    ({
+      episodeId,
+      again,
+    }: {
+      episodeId: string;
+      seenBefore: boolean;
+      again: boolean;
+    }) => watchEpisode(episodeId, again),
+    async (watch, { episodeId, seenBefore }) => {
       const ask = asksRewatch(entry(), seenBefore);
       onMarked();
-      await reload();
-      if (ask) rewatchPrompt = { count: 1 };
+      await settle([episodeId]);
+      if (ask) rewatchPrompt = { count: 1, watchId: watch.id };
     },
     (_error, { episodeId }) => putBack([episodeId]),
   );
@@ -142,13 +155,13 @@ export function createEpisodeWatch({
   const catchupMut = createWatchMutation(
     ({ episodeId }: { episodeId: string; skipped: string[] }) =>
       watchThrough(episodeId),
-    () => reload(),
+    (_data, { episodeId, skipped }) => settle([...skipped, episodeId]),
     (_error, { episodeId, skipped }) => putBack([...skipped, episodeId]),
   );
   const markSeasonMut = createWatchMutation(
     ({ seasonId }: { seasonId: string; ids: string[] }) =>
       watchSeason(seasonId),
-    () => reload(),
+    (_data, { ids }) => settle(ids),
     (_error, { ids }) => putBack(ids),
   );
   const unmarkSeasonMut = createWatchMutation(
@@ -184,11 +197,13 @@ export function createEpisodeWatch({
           ? { restore: result.removed }
           : { deleteWatchIds: result.created.map((w) => w.id) },
       );
-      if (ask && touched > 0) rewatchPrompt = { count: touched };
+      if (ask && touched > 0)
+        rewatchPrompt = { count: touched, watchId: result.created[0].id };
     },
   );
-  const rewatchMut = createWatchMutation<void, unknown>(
-    () => updateLibraryEntry(entry()!.id, { rewatching: true }),
+  const rewatchMut = createWatchMutation(
+    (rewatchFromWatchId: string) =>
+      updateLibraryEntry(entry()!.id, { rewatching: true, rewatchFromWatchId }),
     async () => {
       rewatchPrompt = null;
       await reload();
@@ -196,12 +211,16 @@ export function createEpisodeWatch({
   );
 
   function mark(episodeId: string) {
-    const seenBefore = seasons().some((s) =>
-      s.episodes.some((e) => e.id === episodeId && e.watchCount > 0),
-    );
+    const episode = seasons()
+      .flatMap((s) => s.episodes)
+      .find((e) => e.id === episodeId);
     show([episodeId]);
     onMarking(episodeId);
-    markMut.mutate({ episodeId, seenBefore });
+    markMut.mutate({
+      episodeId,
+      seenBefore: !!episode && episode.watchCount > 0,
+      again: !!episode?.seen,
+    });
   }
 
   return {
@@ -293,7 +312,9 @@ export function createEpisodeWatch({
     get rewatchBusy() {
       return rewatchMut.loading;
     },
-    startRewatch: () => rewatchMut.mutate(),
+    startRewatch() {
+      if (rewatchPrompt) rewatchMut.mutate(rewatchPrompt.watchId);
+    },
     dismissRewatch: () => (rewatchPrompt = null),
   };
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
   // What a long press on a library entry opens on a phone: the shortcuts a
-  // pointer finds on hover (favorite) or in the table (status, rating), and
-  // the way into selection mode.
+  // pointer finds in the table (favorite, status, rating), and the way into
+  // selection mode.
   import type { LibraryItemView } from "#lib/library/library-view.js";
   import { cardLine } from "#lib/library/card-line.js";
   import { m } from "#lib/paraglide/messages.js";

@@ -715,6 +715,18 @@ describe("EpisodesSection", () => {
       expect(toast.items).toHaveLength(0);
     });
 
+    it("shows an episode as the reloaded data has it, not as it was marked", async () => {
+      const { props, user } = renderSection([season(1, [1])]);
+      props.reload.mockImplementation(async () => {
+        props.seasons = [season(1, [1])];
+      });
+
+      await user.click(barMark("S1 E2"));
+
+      await waitFor(() => expect(props.reload).toHaveBeenCalled());
+      await waitFor(() => expect(watchedTick("S1 E2")).toBeNull());
+    });
+
     it("brings the row into view rather than opening its details", async () => {
       const { user } = renderSection([season(1, [1, 2, 3]), season(2)]);
       await openSeason(user, 1);
@@ -758,9 +770,17 @@ describe("EpisodesSection", () => {
       expect(toast.items).toHaveLength(0);
     });
 
-    it("asks whether a finished show is being rewatched, and starts it on yes", async () => {
+    it("asks whether a finished show is being rewatched, and starts it from that viewing on yes", async () => {
       const patches: unknown[] = [];
+      const watches: unknown[] = [];
       server.use(
+        http.post(
+          apiUrl("/media/episodes/:id/watches"),
+          async ({ request }) => {
+            watches.push(await request.json());
+            return HttpResponse.json({ id: "again" });
+          },
+        ),
         http.patch(apiUrl("/media/entries/:id"), async ({ request }) => {
           patches.push(await request.json());
           return HttpResponse.json({});
@@ -785,7 +805,13 @@ describe("EpisodesSection", () => {
         }),
       );
 
-      await waitFor(() => expect(patches).toEqual([{ rewatching: true }]));
+      await waitFor(() =>
+        expect(patches).toEqual([
+          { rewatching: true, rewatchFromWatchId: "again" },
+        ]),
+      );
+      // On purpose: never taken for the first viewing sent twice.
+      expect(watches).toEqual([{ again: true }]);
     });
 
     it("doesn't ask again while a rewatch is on", async () => {

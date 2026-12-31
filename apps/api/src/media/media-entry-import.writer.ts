@@ -5,6 +5,9 @@ import {
   loanUpdate,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
+import { airedWhere } from "./airing-status.util";
+import { rememberFirstFinish } from "./first-finish.util";
+import { finishedRewatches } from "./rewatch.util";
 
 /** Four bound parameters per watch row (its id included): well under 65,535. */
 const WATCH_INSERT_CHUNK = 5000;
@@ -16,7 +19,7 @@ export type ImportedMediaEntryState = Awaited<
 
 /**
  * Every write an import makes to the media tables (MediaEntry, EpisodeWatch,
- * MovieReplay), kept here beside the library module that owns them. No side
+ * MovieReplay, SeriesRewatch), kept here beside the library module that owns them. No side
  * effect runs: an import earns its XP once, at the end (ImportJobService),
  * not per title.
  *
@@ -231,6 +234,50 @@ export class MediaEntryImportWriter {
     }
 
     return rows.length;
+  }
+
+  /**
+   * The times a series was seen to the end, read from its viewings: the first
+   * one, then its rewatches. Once: a re-run of the same import adds none.
+   */
+  async recordSeriesFinishes(
+    userId: string,
+    mediaItemId: string,
+  ): Promise<void> {
+    const entry = await this.prisma.mediaEntry.findUnique({
+      where: { userId_mediaItemId: { userId, mediaItemId } },
+      select: {
+        id: true,
+        finishedOnce: true,
+        rewatchStartedAt: true,
+        _count: { select: { rewatches: true } },
+      },
+    });
+    if (!entry) return;
+
+    const episodes = await this.prisma.episode.findMany({
+      where: { season: { mediaItemId, number: { gt: 0 } }, ...airedWhere() },
+      select: { watches: { where: { userId }, select: { watchedAt: true } } },
+    });
+    const viewings = episodes.map((episode) =>
+      episode.watches.map((w) => w.watchedAt),
+    );
+
+    if (!entry.rewatchStartedAt && entry._count.rewatches === 0) {
+      await this.prisma.seriesRewatch.createMany({
+        data: finishedRewatches(viewings).map(({ finishedAt }) => ({
+          mediaEntryId: entry.id,
+          finishedAt,
+        })),
+      });
+    }
+
+    const seenThrough =
+      viewings.length > 0 && viewings.every((dates) => dates.length > 0);
+
+    if (seenThrough && !entry.finishedOnce) {
+      await rememberFirstFinish(this.prisma, userId, mediaItemId);
+    }
   }
 
   /**

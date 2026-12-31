@@ -111,6 +111,7 @@
     reviewTarget: { type: "MEDIA", id: entry.mediaItem.id },
     rating: entry.rating,
     favorite: entry.favorite,
+    timesSeen: entry.timesSeen,
     progress: entry.progress
       ? {
           percent: progressPercent(entry.progress),

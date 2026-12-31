@@ -803,6 +803,7 @@ describe("UsersService — deletionSummary", () => {
       mediaEntry: { count: vi.fn().mockResolvedValue(0) },
       episodeWatch: { count: vi.fn().mockResolvedValue(0) },
       movieReplay: { count: vi.fn().mockResolvedValue(0) },
+      seriesRewatch: { count: vi.fn().mockResolvedValue(0) },
       gameEntry: { count: vi.fn().mockResolvedValue(0) },
       gamePlaythrough: { count: vi.fn().mockResolvedValue(0) },
       gameSession: { count: vi.fn().mockResolvedValue(0) },

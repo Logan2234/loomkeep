@@ -6,7 +6,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,7 +38,9 @@ const entry = (over: Partial<LibraryEntryDto>) =>
     favorite: false,
     notes: null,
     replays: [],
+    timesSeen: 0,
     rewatching: false,
+    rewatchStartedAt: null,
     ownershipStatus: "NONE",
     ownershipSource: null,
     lentOut: false,
@@ -65,6 +67,7 @@ function renderPage(over: Partial<LibraryEntryDto> | null, upcoming = false) {
     onPatch: vi.fn(),
     onRemove: vi.fn(),
     onAddReplay: vi.fn(),
+    onAddPastReplay: vi.fn(),
     onRemoveReplay: vi.fn(),
     onToggleMovieAlerts: vi.fn(),
     onToggleEpisodeAlerts: vi.fn(),
@@ -111,6 +114,32 @@ describe("a film's page", () => {
     });
     await user.click(button(m.work_seen_again()));
     expect(onAddReplay).toHaveBeenCalledOnce();
+  });
+
+  it("lists the viewings, each rewatch removable, and adds a past one", async () => {
+    const { onAddPastReplay, onRemoveReplay, user } = renderPage({
+      status: "COMPLETED",
+      firstFinishedAt: "2018-08-18T12:00:00",
+      replays: [{ id: "again", finishedAt: "2022-02-05T12:00:00" }],
+      timesSeen: 2,
+    });
+    expect(screen.getByText(m.media_viewing_first())).toBeTruthy();
+    await user.click(button(m.media_delete_rewatch()));
+    expect(onRemoveReplay).toHaveBeenCalledWith("again");
+
+    await user.click(button(m.media_rewatch_add_past()));
+    // Beside the reviews' own "Add": this one waits for its date.
+    const add = screen
+      .getAllByRole<HTMLButtonElement>("button", { name: m.common_add() })
+      .find((candidate) => candidate.disabled)!;
+    await fireEvent.input(
+      screen.getAllByLabelText(m.media_rewatch_past_date())[0],
+      { target: { value: "2015-06-01" } },
+    );
+    await user.click(add);
+    expect(onAddPastReplay).toHaveBeenCalledWith(
+      new Date("2015-06-01T12:00:00").toISOString(),
+    );
   });
 
   it("changes the status from its pill", async () => {

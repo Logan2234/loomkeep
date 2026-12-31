@@ -6,7 +6,7 @@ import { DAY_MS } from "../common/date.util";
 import { nextInRewatch } from "./rewatch.util";
 
 import { HttpStatus } from "@nestjs/common";
-import type { MovieReplay, Prisma } from "@prisma/client";
+import type { MovieReplay, Prisma, SeriesRewatch } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
 import type { ListEntriesFilters as SharedListEntriesFilters } from "../work/entry-lifecycle.util";
@@ -21,11 +21,12 @@ import type { MovieReplayResponseDto } from "./dto/movie-replay-response.dto";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
 
 // Reused include: entries always need the media + its external IDs (sourceId),
-// plus their replay history (movies only in practice), most recent first.
+// plus their rewatches (a film's replays or a series'), most recent first.
 export const ENTRY_INCLUDE = {
   mediaItem: { include: { externalIds: true } },
   ...LOAN_INCLUDE,
   replays: { orderBy: { finishedAt: "desc" } },
+  rewatches: { orderBy: { finishedAt: { sort: "desc", nulls: "last" } } },
 } satisfies Prisma.MediaEntryInclude;
 
 /** MediaEntry joined with its media and the media's external IDs. */
@@ -230,8 +231,13 @@ export const NO_COMMUNITY_RATING = {
   myRating: null,
 } as const;
 
-export function toReplayDto(replay: MovieReplay): MovieReplayResponseDto {
-  return { id: replay.id, finishedAt: replay.finishedAt.toISOString() };
+export function toReplayDto(
+  replay: MovieReplay | SeriesRewatch,
+): MovieReplayResponseDto {
+  return {
+    id: replay.id,
+    finishedAt: replay.finishedAt?.toISOString() ?? null,
+  };
 }
 
 /** A film or an anime: one caught up on, still airing, counts as seen. */

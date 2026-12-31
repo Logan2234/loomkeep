@@ -8,11 +8,12 @@
   // with the status, rating and progress on one line.
   import { goto } from "$app/navigation";
   import { formatRating, joinMeta } from "#lib/ui/format.js";
-  import type {
-    LibraryColumn,
-    LibraryInlineEdit,
-    LibraryItemView,
-    LibrarySelection,
+  import {
+    isRewatched,
+    type LibraryColumn,
+    type LibraryInlineEdit,
+    type LibraryItemView,
+    type LibrarySelection,
   } from "#lib/library/library-view.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -24,6 +25,7 @@
   import Icon from "../ui/Icon.svelte";
   import OwnershipMenuItems from "./OwnershipMenuItems.svelte";
   import Poster from "../work/Poster.svelte";
+  import TimesSeen from "./TimesSeen.svelte";
 
   let {
     items,
@@ -395,6 +397,11 @@
                         class="hover:text-accent font-semibold transition-colors focus-visible:outline-none">
                         {item.title}
                       </a>
+                      {#if isRewatched(item)}
+                        <TimesSeen
+                          count={item.timesSeen}
+                          class="text-soft ml-1.5 text-xs" />
+                      {/if}
                       {#if item.subtitle}
                         <span class="text-dim block text-xs">
                           {item.subtitle}
@@ -487,8 +494,13 @@
             class="block truncate text-sm font-semibold after:absolute after:inset-0 focus-visible:outline-none">
             {item.title}
           </a>
-          <p class="text-dim truncate font-mono text-xs">
-            {joinMeta(item.subtitle, cardLine(item).text)}
+          <p class="text-dim flex items-center gap-1.5 font-mono text-xs">
+            <span class="truncate">
+              {joinMeta(item.subtitle, cardLine(item).text)}
+            </span>
+            {#if isRewatched(item)}
+              <TimesSeen count={item.timesSeen} class="text-soft" />
+            {/if}
           </p>
 
           {#if bar}

@@ -49,6 +49,12 @@ started is not reconstructed.
 - A podcast's statuses have their own names: « To discover », « Following »,
   « Finished » and « Stopped », in the statistics too. Adding one follows it at
   once, so that its new episodes count; « For later » keeps it to discover.
+- The video library counts what you have watched more than once: « 3× » on the
+  poster, for films, series and anime. A series counts once more each time a
+  rewatch reaches the end; past ones are read from your history and imports.
+- A film's or show's page lists every time you saw it, under « My tracking »,
+  where you can also add a past rewatch by its date (it earns no XP).
+  A new season no longer moves the date you first finished the show.
 
 ### Changed
 
@@ -58,6 +64,9 @@ started is not reconstructed.
   see your IP address. They load smaller, too.
 - Admin: an account's library opens as a grid of posters, and the links of its
   account page underline smoothly.
+- In every library's card view, a favorite's star stands before its title. The
+  star button that showed over the poster is gone: use the work's page, the table
+  view, a selection or, on a phone, a long press.
 - The posters of the statistics lists glow and come closer on hover, like
   everywhere else.
 
@@ -90,6 +99,9 @@ started is not reconstructed.
   those of UTC.
 - Search: adding selected results to a list no longer adds them to your library
   too, as from a work's own page.
+- Rewatching a series no longer leaves it in progress with episodes still ticked:
+  a second rewatch starts from nothing, « Rewatch » right after a viewing is
+  kept, and a series marked seen again all at once counts straight away.
 - Podcasts now appear in the admin's domain filter, account libraries and
   catalogue statistics.
 - A domain the instance doesn't offer no longer shows in the calendar, the

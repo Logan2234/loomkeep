@@ -29,6 +29,7 @@ function makeService(overrides: Record<string, unknown> = {}) {
     loans: [],
     ownershipSource: null,
     replays: [],
+    rewatches: [],
   };
   const update = vi.fn().mockResolvedValue(row);
   const upsert = vi.fn().mockResolvedValue(row);

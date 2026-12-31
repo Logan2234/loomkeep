@@ -50,7 +50,7 @@ import type {
 } from "../work/dto/bulk-entries.dto";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import { MediaBrowseService } from "./media-browse.service";
-import { ENTRY_INCLUDE } from "./media-entries.util";
+import { assertWatchDateNotFuture, ENTRY_INCLUDE } from "./media-entries.util";
 import { MediaEpisodesService } from "./media-episodes.service";
 import { MediaProgressService } from "./media-progress.service";
 
@@ -323,6 +323,7 @@ export class MediaLibraryService {
           userId,
           owned,
           dto.rewatching,
+          dto.rewatchFromWatchId,
         ),
       },
       include: ENTRY_INCLUDE,
@@ -371,6 +372,12 @@ export class MediaLibraryService {
     }
 
     this.events.emitToUser(userId, RealtimeEvent.ONBOARDING_UPDATED);
+
+    if (dto.rewatching) {
+      // Every episode may already have been marked seen again.
+      await this.progress.endFinishedRewatches(userId, [entry.mediaItemId]);
+      return this.mediaBrowse.getEntry(userId, entryId);
+    }
 
     return this.progress.entryDto(
       userId,
@@ -480,9 +487,10 @@ export class MediaLibraryService {
   }
 
   /**
-   * Log a completed rewatch (a completion beyond the entry's first one).
-   * Movies only — series/anime rewatches are tracked per-episode via
-   * EpisodeWatch instead.
+   * Log a completed rewatch (a completion beyond the entry's first one). A
+   * series' own rewatches are counted as they end (`endFinishedRewatches`):
+   * here the viewer adds one from before. A dated one, whatever the type, is
+   * history put straight: no XP, nothing in the feed.
    */
   async addReplay(
     userId: string,
@@ -490,17 +498,14 @@ export class MediaLibraryService {
     dto: AddMovieReplayDto,
   ): Promise<LibraryEntryResponseDto> {
     const entry = await this.progress.assertEntryOwnership(userId, entryId);
+    assertWatchDateNotFuture(dto.finishedAt);
     const media = await this.prisma.mediaItem.findUniqueOrThrow({
       where: { id: entry.mediaItemId },
       select: { type: true },
     });
 
-    if (media.type !== "MOVIE") {
-      throw new AppException(
-        HttpStatus.BAD_REQUEST,
-        ErrorCode.LibraryReplayNotMovie,
-      );
-    }
+    if (media.type !== "MOVIE")
+      return this.addSeriesRewatch(userId, entry, dto);
 
     await assertMediaReleased(this.prisma, entry.mediaItemId);
 
@@ -510,6 +515,8 @@ export class MediaLibraryService {
         finishedAt: dto.finishedAt ? new Date(dto.finishedAt) : undefined,
       },
     });
+    if (dto.finishedAt) return this.mediaBrowse.getEntry(userId, entryId);
+
     await this.eventBus.emitAsync(
       FilmReplayLoggedEvent.NAME,
       new FilmReplayLoggedEvent(userId, replay.id, entry.mediaItemId),
@@ -525,7 +532,48 @@ export class MediaLibraryService {
     return this.mediaBrowse.getEntry(userId, entryId);
   }
 
+  private async addSeriesRewatch(
+    userId: string,
+    entry: { id: string },
+    dto: AddMovieReplayDto,
+  ): Promise<LibraryEntryResponseDto> {
+    const { timesSeen } = await this.mediaBrowse.getEntry(userId, entry.id);
+
+    if (timesSeen === 0) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.LibraryRewatchNotFinished,
+      );
+    }
+
+    await this.prisma.seriesRewatch.create({
+      data: {
+        mediaEntryId: entry.id,
+        finishedAt: dto.finishedAt ? new Date(dto.finishedAt) : new Date(),
+      },
+    });
+    return this.mediaBrowse.getEntry(userId, entry.id);
+  }
+
+  /** A film's replay, or a series' rewatch. */
   async deleteReplay(userId: string, replayId: string): Promise<void> {
+    const rewatch = await this.prisma.seriesRewatch.findUnique({
+      where: { id: replayId },
+      select: { mediaEntry: { select: { userId: true } } },
+    });
+
+    if (rewatch) {
+      return deleteOwnedReplay({
+        userId,
+        replayId,
+        // A series' rewatch earns nothing by itself.
+        revoke: () => Promise.resolve(),
+        findOwnerId: () => Promise.resolve(rewatch.mediaEntry.userId),
+        remove: () =>
+          this.prisma.seriesRewatch.delete({ where: { id: replayId } }),
+      });
+    }
+
     await deleteOwnedReplay({
       userId,
       replayId,

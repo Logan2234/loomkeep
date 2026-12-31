@@ -18,7 +18,6 @@
     selection,
     size,
     narrow,
-    onToggleFavorite,
   }: {
     items: T[];
     keyOf: (entry: T) => string;
@@ -27,7 +26,6 @@
     size: LibraryPosterSize;
     /** The filters are open beside the works. */
     narrow: boolean;
-    onToggleFavorite: (entry: T, next: boolean) => void;
   } = $props();
 
   const reduced = prefersReducedMotion();
@@ -44,7 +42,6 @@
       out:fade={{ duration: reduced ? 0 : 100 }}>
       <LibraryCard
         item={itemView(entry)}
-        onToggleFavorite={(next) => onToggleFavorite(entry, next)}
         selecting={selection.active}
         selected={on}
         onSelect={(range) => selection.toggle(entry, range)} />

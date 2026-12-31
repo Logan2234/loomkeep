@@ -129,6 +129,8 @@ export interface LibraryItemView {
   reviewTarget: { type: WorkTargetType; id: string };
   rating: number | null;
   favorite: boolean;
+  /** Seen to the end that many times; shown from the second one. */
+  timesSeen?: number;
   progress: {
     percent: number;
     label: string;
@@ -143,6 +145,21 @@ export interface LibraryItemView {
   byline?: string | null;
   finishedAt: string | null;
   releaseYear: number | null;
+}
+
+/** What a cover drawn alone is called: its title, then what its corner shows. */
+export function coverLabel(item: LibraryItemView): string {
+  return joinMeta(
+    item.title,
+    item.favorite ? m.common_favorite() : null,
+    isRewatched(item) ? m.work_seen_times({ count: item.timesSeen }) : null,
+  );
+}
+
+export function isRewatched(
+  item: LibraryItemView,
+): item is LibraryItemView & { timesSeen: number } {
+  return (item.timesSeen ?? 0) > 1;
 }
 
 /**

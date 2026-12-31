@@ -219,6 +219,14 @@ export class MediaEpisodesService {
       userId,
       episodeId,
       dto.watchedAt ? new Date(dto.watchedAt) : new Date(),
+      dto.again
+        ? null
+        : inViewing(
+            await this.progress.rewatchStartedAt(
+              userId,
+              episode.season.mediaItemId,
+            ),
+          ),
     );
     await this.eventBus.emitAsync(
       EpisodesWatchedEvent.NAME,
@@ -260,25 +268,31 @@ export class MediaEpisodesService {
    * A viewing of the same episode dated within a few seconds of this one is
    * the same tap sent twice (a double tap, a retry after a lost response),
    * not a rewatch: it is answered with the viewing already logged. The lock
-   * covers two copies arriving together.
+   * covers two copies arriving together. `among` narrows the viewings it may
+   * repeat (those of the rewatch under way); null when it is known to be a new
+   * one.
    */
   private async createWatchUnlessReplayed(
     userId: string,
     episodeId: string,
     watchedAt: Date,
+    among: Prisma.EpisodeWatchWhereInput | null,
   ): Promise<{ watch: EpisodeWatch; replayed: boolean }> {
     return this.prisma.$transaction(async (tx) => {
       await lockFor(tx, userId, episodeId);
-      const replayed = await tx.episodeWatch.findFirst({
-        where: {
-          userId,
-          episodeId,
-          watchedAt: {
-            gte: new Date(watchedAt.getTime() - REPLAY_WINDOW_MS),
-            lte: new Date(watchedAt.getTime() + REPLAY_WINDOW_MS),
+      const replayed =
+        among &&
+        (await tx.episodeWatch.findFirst({
+          where: {
+            userId,
+            episodeId,
+            watchedAt: {
+              gte: new Date(watchedAt.getTime() - REPLAY_WINDOW_MS),
+              lte: new Date(watchedAt.getTime() + REPLAY_WINDOW_MS),
+            },
+            AND: among,
           },
-        },
-      });
+        }));
       if (replayed) return { watch: replayed, replayed: true };
 
       const watch = await tx.episodeWatch.create({
@@ -393,6 +407,11 @@ export class MediaEpisodesService {
       userId,
       season.mediaItemId,
       season.mediaItem.type,
+    );
+    await this.progress.undoFinishes(
+      userId,
+      season.mediaItemId,
+      watches.map((w) => w.episodeId),
     );
     return { removed: watches.map(toRestoreBody) };
   }
@@ -587,13 +606,28 @@ export class MediaEpisodesService {
   /**
    * Undo watching an episode: removes the user's most recent watch for it
    * (so it decrements a rewatch count, and unwatches the episode at one watch).
+   * During a rewatch, only one seen since it began.
    */
   async unwatchEpisode(
     userId: string,
     episodeId: string,
   ): Promise<RemovedEpisodeWatchesResponseDto> {
+    const media = await this.prisma.episode.findUnique({
+      where: { id: episodeId },
+      select: { season: { select: { mediaItemId: true } } },
+    });
     const latest = await this.prisma.episodeWatch.findFirst({
-      where: { userId, episodeId },
+      where: {
+        userId,
+        episodeId,
+        ...inViewing(
+          media &&
+            (await this.progress.rewatchStartedAt(
+              userId,
+              media.season.mediaItemId,
+            )),
+        ),
+      },
       orderBy: { watchedAt: { sort: "desc", nulls: "last" } },
       include: {
         episode: {
@@ -623,6 +657,11 @@ export class MediaEpisodesService {
       userId,
       latest.episode.season.mediaItemId,
       latest.episode.season.mediaItem.type,
+    );
+    await this.progress.undoFinishes(
+      userId,
+      latest.episode.season.mediaItemId,
+      [episodeId],
     );
     return { removed: [toRestoreBody(latest)] };
   }
