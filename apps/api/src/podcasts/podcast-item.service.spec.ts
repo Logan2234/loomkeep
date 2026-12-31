@@ -207,12 +207,16 @@ describe("PodcastItemService.withEpisodes", () => {
     episodesSyncedAt: new Date(0),
     lastSyncedAt: new Date(Date.now() - 48 * HOUR),
     syncFailedAt: null,
+    _count: { entries: 0 },
     ...over,
   });
 
-  it("leaves the source alone while the stored copy is fresh", async () => {
+  it.each([
+    ["is fresh", { lastSyncedAt: new Date() }],
+    ["is the jobs' to keep, someone following it", { _count: { entries: 1 } }],
+  ])("leaves the source alone while the stored copy %s", async (_, over) => {
     const { service, getDetails, getEpisodes } = makeService({
-      stored: stored({ lastSyncedAt: new Date() }),
+      stored: stored(over),
     });
 
     await service.withEpisodes("PODCAST_INDEX", "guid");
@@ -246,6 +250,16 @@ describe("PodcastItemService.withEpisodes", () => {
 });
 
 describe("PodcastItemService.refreshStale", () => {
+  it("reads a show again once a week", async () => {
+    const { service, podcastItem } = makeService();
+
+    await service.refreshStale();
+    const { lastSyncedAt } = podcastItem.findMany.mock.calls[0][0].where;
+    expect((Date.now() - lastSyncedAt.lt.getTime()) / 86_400_000).toBeCloseTo(
+      7,
+    );
+  });
+
   it("goes on past a show that fails, and sets it aside", async () => {
     const getDetails = vi.fn((id: string) =>
       id === "gone"
@@ -289,6 +303,8 @@ describe("PodcastItemService.checkNewEpisodes", () => {
   const show = (id: string) => ({
     id,
     episodesSyncedAt: hoursAgo(30),
+    lastSyncedAt: hoursAgo(30),
+    syncFailedAt: null as Date | null,
     canonicalSource: "PODCAST_INDEX",
     externalIds: [{ source: "PODCAST_INDEX", externalId: `guid-${id}` }],
   });
@@ -305,8 +321,8 @@ describe("PodcastItemService.checkNewEpisodes", () => {
       ["guid-ahead", hoursAgo(-5)],
     ]);
     const { service, getEpisodes, podcastItem } = makeService({
-      staleItems: ["news", "quiet", "ahead", "unknown"].map(show),
-      newestStored: ["news", "quiet", "ahead", "unknown"].map((id) =>
+      staleItems: ["news", "quiet", "ahead"].map(show),
+      newestStored: ["news", "quiet", "ahead"].map((id) =>
         stored(id, hoursAgo(50)),
       ),
       newestEpisodeDates: vi.fn().mockResolvedValue(dates),
@@ -340,6 +356,25 @@ describe("PodcastItemService.checkNewEpisodes", () => {
       20, 1,
     ]);
     expect(getEpisodes).toHaveBeenCalledOnce();
+  });
+
+  it("reads itself, once a day, a show the index says nothing of", async () => {
+    const { service, getDetails, podcastItem } = makeService({
+      staleItems: [
+        show("silent"),
+        { ...show("read-today"), lastSyncedAt: hoursAgo(5) },
+        { ...show("failed-today"), syncFailedAt: hoursAgo(5) },
+      ],
+      newestEpisodeDates: vi.fn().mockResolvedValue(new Map()),
+      getDetails: vi.fn().mockRejectedValue(new Error("gone")),
+    });
+
+    await expect(service.checkNewEpisodes()).resolves.toBe(0);
+    expect(getDetails.mock.calls).toEqual([["silent"]]);
+    expect(podcastItem.update).toHaveBeenCalledWith({
+      where: { id: "silent" },
+      data: { syncFailedAt: expect.any(Date) },
+    });
   });
 
   it("fails the run when no call answers", async () => {
