@@ -377,12 +377,15 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
   bind:this={root}
-  class="deck flex h-full min-h-0 flex-col"
+  class="deck @container flex h-full min-h-0 flex-col"
   role="group"
   aria-label={label}
   tabindex="-1"
   onkeydown={onKeydown}>
-  <div class="relative min-h-0 flex-1">
+  <!-- On a tablet, no taller than the shape allows: the buttons stay under
+       the card. -->
+  <div
+    class="relative min-h-0 flex-1 {finished ? '' : 'max-lg:max-h-[150cqw]'}">
     {#if finished}
       {@render done()}
     {:else}

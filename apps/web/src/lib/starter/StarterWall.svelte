@@ -361,7 +361,7 @@
   {/if}
   {#if domains.length > 1}
     <div
-      class="mb-3 flex justify-center gap-2 {aside
+      class="mb-3 flex justify-center gap-2 max-[359px]:gap-1.5 {aside
         ? 'md:bg-surface/70 md:col-start-2 md:row-start-3 md:flex-col md:justify-start md:gap-0 md:rounded-2xl md:p-1'
         : ''}"
       role="tablist">
@@ -372,7 +372,7 @@
           role="tab"
           aria-selected={d === domain}
           title={DOMAINS[d].label}
-          class="flex items-center justify-center gap-1.5 rounded-[11px] border border-transparent px-3.5 py-2 text-sm text-[0.9375rem] font-semibold transition-colors duration-150 {aside
+          class="flex items-center justify-center gap-1.5 rounded-[11px] border border-transparent px-3.5 py-2 text-sm text-[0.9375rem] font-semibold transition-colors duration-150 max-[359px]:px-2.5 {aside
             ? 'md:min-h-11.5 md:justify-start md:gap-3 md:text-base'
             : ''} {d === domain
             ? 'bg-fg text-bg'
@@ -506,7 +506,10 @@
           </div>
         {/snippet}
         {#snippet caption(work)}
-          <div class="pt-4 text-center {aside ? 'md:hidden' : ''}">
+          <div
+            class="pt-8 text-center [@media(max-height:600px)]:pt-6 {aside
+              ? 'md:hidden'
+              : ''}">
             <p
               class="font-display truncate text-xl leading-tight font-bold md:text-2xl">
               {work.title}
@@ -612,8 +615,8 @@
   {#if current && answered < current.length}
     {#if coarse}
       <p
-        class="text-dim pt-2 text-center text-xs {aside
-          ? 'md:col-start-2 md:row-start-3 md:text-left'
+        class="text-dim pt-2 text-center text-xs [@media(max-height:600px)]:hidden {aside
+          ? 'md:col-start-2 md:row-start-4 md:pt-6 md:text-left'
           : ''}">
         {m.starter_hint_touch()}
       </p>
