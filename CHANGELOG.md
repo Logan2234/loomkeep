@@ -63,6 +63,14 @@ started is not reconstructed.
 
 ### Fixed
 
+- Podcasts: a new episode shows up, and is notified, within about an hour of the
+  catalogue having it, instead of a day.
+- Podcasts: a show nobody had followed for a while is brought up to date as soon as
+  you open it or follow it, instead of showing old episodes for a day.
+- Podcasts: following again a show you had stopped starts afresh, instead of
+  counting everything it brought out meanwhile; « Keep » counts it all the same.
+- Podcasts: the oldest episodes of a show with more than 1,000 are no longer
+  dropped by mistake.
 - Podcasts: the page of a show that stopped says since when, instead of promising
   its next episode, and one without any episode is no longer « Up to date ».
 - Podcasts: accents and quotes no longer show as codes in titles and

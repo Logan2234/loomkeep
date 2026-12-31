@@ -8,7 +8,7 @@ import type { PodcastEntry, PodcastItem, Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import type { PodcastEpisodeResponseDto } from "./dto/podcast-episode-response.dto";
 import type { PodcastProgressResponseDto } from "./dto/podcast-progress-response.dto";
-import { waitingEpisodes } from "./podcast-backlog.queries";
+import { lateFrom, waitingEpisodes } from "./podcast-backlog.queries";
 import { toMinutes } from "./podcast-entry.mapper";
 import {
   activityOf,
@@ -67,10 +67,8 @@ export class PodcastProgressService {
           shows.get(entry.id),
         ),
     ]);
-    const lateFrom =
-      entry?.status === PodcastStatus.LISTENING
-        ? (entry.startedAt ?? entry.createdAt)
-        : null;
+    const waitingFrom =
+      entry?.status === PodcastStatus.LISTENING ? lateFrom(entry) : null;
     // A show without an episode has no row.
     const { heard, total } = progress.get(item.id) ?? {
       heard: 0,
@@ -86,7 +84,9 @@ export class PodcastProgressService {
           publishedAt: publishedAt.toISOString(),
           heard: own.length > 0,
           waiting:
-            own.length === 0 && lateFrom !== null && publishedAt >= lateFrom,
+            own.length === 0 &&
+            waitingFrom !== null &&
+            publishedAt >= waitingFrom,
         })),
       hasEarlier: newest.length > WAVE_EPISODES || item.hasOlderEpisodes,
       total,
@@ -155,9 +155,7 @@ export class PodcastProgressService {
       orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
       select: { publishedAt: true },
     });
-    const from = item.serial
-      ? last?.publishedAt
-      : last && (entry.startedAt ?? entry.createdAt);
+    const from = item.serial ? last?.publishedAt : last && lateFrom(entry);
     const order = item.serial ? "asc" : "desc";
     const next: EpisodeWithActivity | null =
       await this.prisma.podcastEpisode.findFirst({

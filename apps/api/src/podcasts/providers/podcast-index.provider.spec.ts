@@ -38,6 +38,42 @@ function setup(body: unknown) {
 }
 
 describe("PodcastIndexProvider", () => {
+  it("knows the index stopped at its limit, an unusable episode in the lot", async () => {
+    const item = { title: "One", datePublished: 1_700_000_000 };
+    const { provider } = setup({
+      items: [
+        { ...item, id: 1 },
+        { ...item, id: 2, title: "" },
+      ],
+    });
+
+    expect(await provider.getEpisodes("guid", { max: 2 })).toMatchObject({
+      episodes: [{ title: "One" }],
+      complete: false,
+    });
+    expect(await provider.getEpisodes("guid", { max: 3 })).toMatchObject({
+      complete: true,
+    });
+  });
+
+  it("asks for several shows' newest episode in one call", async () => {
+    const { provider, fetchMock } = setup({
+      feeds: [
+        { podcastGuid: "a", newestItemPubdate: 1_700_000_000 },
+        { podcastGuid: "b", newestItemPubdate: null },
+      ],
+    });
+
+    expect(await provider.newestEpisodeDates(["a", "b", "c"])).toEqual(
+      new Map([["a", new Date("2023-11-14T22:13:20.000Z")]]),
+    );
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      method: "POST",
+      body: '["a","b","c"]',
+      headers: { "Content-Type": "application/json", "X-Auth-Key": "KEY" },
+    });
+  });
+
   it("keeps one episode of each guid", async () => {
     const item = { title: "One", datePublished: 1_700_000_000, guid: "a" };
     const { provider } = setup({
@@ -48,7 +84,7 @@ describe("PodcastIndexProvider", () => {
       ],
     });
 
-    const episodes = await provider.getEpisodes("guid");
+    const { episodes } = await provider.getEpisodes("guid");
     expect(episodes.map(({ guid, title }) => [guid, title])).toEqual([
       ["a", "One"],
       ["b", "One"],
@@ -75,7 +111,7 @@ describe("PodcastIndexProvider", () => {
         },
       ],
     });
-    expect(await other.getEpisodes("guid")).toMatchObject([
+    expect((await other.getEpisodes("guid")).episodes).toMatchObject([
       { title: "Q&A", overview: "À suivre…" },
     ]);
   });
@@ -253,7 +289,7 @@ describe("PodcastIndexProvider", () => {
       ],
     });
 
-    const episodes = await provider.getEpisodes("guid", {
+    const { episodes } = await provider.getEpisodes("guid", {
       since: new Date("2026-12-01T00:00:00Z"),
     });
 

@@ -94,6 +94,8 @@ export class AdminJobsController {
       [JOB_KEYS.BOOKS_REFRESH_STALE]: () => this.bookItems.refreshStale(),
       [JOB_KEYS.MUSIC_REFRESH_STALE]: () => this.musicItems.refreshStale(),
       [JOB_KEYS.PODCASTS_REFRESH_STALE]: () => this.podcastItems.refreshStale(),
+      [JOB_KEYS.PODCASTS_NEW_EPISODES]: () =>
+        this.podcastItems.checkNewEpisodes(),
       [JOB_KEYS.REPORTS_DIGEST]: () => this.reports.sendDailyDigest(),
       [JOB_KEYS.BACKUP]: () => this.backup.runScheduled(),
       [JOB_KEYS.INACTIVE_ACCOUNTS_SCAN]: () => this.inactiveAccount.scan(),

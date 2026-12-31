@@ -19,11 +19,16 @@ export class PodcastEntryResponseDto {
   /** The user is told of new episodes, in their release summary. */
   episodeAlertsEnabled!: boolean;
 
-  /** Episodes out since the show was started and not heard yet; 0 unless it is being listened to. */
+  /** Episodes out since the show was started, or taken up again, and not heard yet; 0 unless it is being listened to. */
   episodesToListen!: number;
 
   /** How long they last; null when nothing waits or no length is known. */
   waitingMin!: number | null;
+}
+
+export class PodcastEntryUpdateResponseDto extends PodcastEntryResponseDto {
+  /** Unheard episodes that no longer wait, the show having just been taken up again. */
+  episodesSetAside!: number;
 }
 
 /** A show with episodes waiting, and the latest of them. */

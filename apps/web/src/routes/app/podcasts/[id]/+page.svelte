@@ -1,6 +1,8 @@
 <script lang="ts">
   import { page } from "$app/state";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
+  import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import {
     deletePodcastEntry,
     getPodcastDetail,
@@ -16,6 +18,7 @@
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import { buildGallery } from "#lib/ui/gallery.js";
   import Lightbox from "#lib/ui/Lightbox.svelte";
+  import { toast } from "#lib/ui/toast-store.svelte.js";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import PodcastPage from "./components/PodcastPage.svelte";
 
@@ -46,11 +49,37 @@
         sourceId: d.sourceId,
         status: addAs,
       }),
-    update: (entryId, changes: Parameters<typeof updatePodcastEntry>[1]) =>
-      updatePodcastEntry(entryId, changes),
+    update: async (
+      entryId,
+      changes: Parameters<typeof updatePodcastEntry>[1],
+    ) => {
+      const { episodesSetAside } = await updatePodcastEntry(entryId, changes);
+      if (episodesSetAside > 0) offerMissed(entryId, episodesSetAside);
+    },
     remove: deletePodcastEntry,
   });
   const { addMut, patchMut } = tracking;
+
+  // Taken up again, a show starts afresh: the way back to all it brought out
+  // meanwhile. The toast can outlive the page: it names its own entry.
+  const countMissedMut = createApiMutation(() => ({
+    mutate: (entryId: string) =>
+      updatePodcastEntry(entryId, { countMissed: true }),
+    invalidates: invalidate.libraryEntry(detailKey),
+    errorToast: true,
+  }));
+  function offerMissed(entryId: string, count: number) {
+    toast.action(
+      count === 1
+        ? m.podcast_set_aside_one()
+        : m.podcast_set_aside_many({ count }),
+      {
+        label: m.podcast_set_aside_keep(),
+        onSelect: () => countMissedMut.mutate(entryId),
+      },
+    );
+  }
+
   // The tracking mutations hide an entry while its removal can be undone.
   const entry = $derived.by(() => tracking.shown(detail?.entry));
   const saving = $derived(addMut.loading || patchMut.loading);

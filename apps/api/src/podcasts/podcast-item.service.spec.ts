@@ -42,6 +42,12 @@ const episode = (
   url: null,
 });
 
+/** What the source answers. */
+const read = (episodes: ProviderPodcastEpisode[], complete = true) => ({
+  episodes,
+  complete,
+});
+
 const KEYS = { PODCASTINDEX_API_KEY: "key", PODCASTINDEX_API_SECRET: "secret" };
 
 function makeService(
@@ -50,9 +56,12 @@ function makeService(
     getDetails?: Mock;
     search?: Mock;
     getShowOfFeed?: Mock;
-    staleItems?: { id: string }[];
+    staleItems?: unknown[];
     getEpisodes?: Mock;
     storedEpisodes?: unknown[];
+    stored?: unknown;
+    newestStored?: unknown[];
+    newestEpisodeDates?: Mock;
     config?: Record<string, string>;
   } = {},
 ) {
@@ -60,6 +69,7 @@ function makeService(
     create: vi.fn().mockResolvedValue({ id: "created" }),
     update: vi.fn().mockResolvedValue({ id: "updated" }),
     findMany: vi.fn().mockResolvedValue(overrides.staleItems ?? []),
+    findFirst: vi.fn().mockResolvedValue(overrides.stored ?? null),
     findUniqueOrThrow: vi.fn(({ where }: { where: { id: string } }) =>
       Promise.resolve({
         id: where.id,
@@ -71,11 +81,15 @@ function makeService(
   };
   const podcastEpisode = {
     findMany: vi.fn().mockResolvedValue(overrides.storedEpisodes ?? []),
-    createMany: vi.fn(),
+    createMany: vi.fn(({ data }: { data: unknown[] }) =>
+      Promise.resolve({ count: data.length }),
+    ),
+    groupBy: vi.fn().mockResolvedValue(overrides.newestStored ?? []),
     update: vi.fn(),
     deleteMany: vi.fn(),
   };
-  const getEpisodes = overrides.getEpisodes ?? vi.fn().mockResolvedValue([]);
+  const getEpisodes =
+    overrides.getEpisodes ?? vi.fn().mockResolvedValue(read([]));
   const prisma = {
     podcastItem,
     podcastEpisode,
@@ -89,6 +103,7 @@ function makeService(
     {
       getDetails,
       getEpisodes,
+      newestEpisodeDates: overrides.newestEpisodeDates,
       search: overrides.search,
       trendingFeedIds: vi.fn().mockResolvedValue([1, 2, 3]),
       getShowOfFeed: overrides.getShowOfFeed,
@@ -185,6 +200,51 @@ describe("PodcastItemService.upsertFromSource", () => {
   });
 });
 
+describe("PodcastItemService.withEpisodes", () => {
+  const HOUR = 3_600_000;
+  const stored = (over: object = {}) => ({
+    id: "item",
+    episodesSyncedAt: new Date(0),
+    lastSyncedAt: new Date(Date.now() - 48 * HOUR),
+    syncFailedAt: null,
+    ...over,
+  });
+
+  it("leaves the source alone while the stored copy is fresh", async () => {
+    const { service, getDetails, getEpisodes } = makeService({
+      stored: stored({ lastSyncedAt: new Date() }),
+    });
+
+    await service.withEpisodes("PODCAST_INDEX", "guid");
+    expect(getDetails).not.toHaveBeenCalled();
+    expect(getEpisodes).not.toHaveBeenCalled();
+  });
+
+  it("serves the stale copy during an outage, without asking again at each view", async () => {
+    const getEpisodes = vi.fn().mockRejectedValue(new Error("down"));
+    const { service, podcastItem } = makeService({
+      stored: stored(),
+      getEpisodes,
+    });
+
+    await expect(
+      service.withEpisodes("PODCAST_INDEX", "guid"),
+    ).resolves.toMatchObject({ id: "item" });
+    // Its failure alone is written: it isn't fresh.
+    expect(podcastItem.update.mock.calls).toEqual([
+      [{ where: { id: "item" }, data: { syncFailedAt: expect.any(Date) } }],
+    ]);
+
+    getEpisodes.mockClear();
+    const after = makeService({
+      stored: stored({ syncFailedAt: new Date(Date.now() - 0.5 * HOUR) }),
+      getEpisodes,
+    });
+    await after.service.withEpisodes("PODCAST_INDEX", "guid");
+    expect(getEpisodes).not.toHaveBeenCalled();
+  });
+});
+
 describe("PodcastItemService.refreshStale", () => {
   it("goes on past a show that fails, and sets it aside", async () => {
     const getDetails = vi.fn((id: string) =>
@@ -224,12 +284,82 @@ describe("PodcastItemService.refreshStale", () => {
   });
 });
 
+describe("PodcastItemService.checkNewEpisodes", () => {
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+  const show = (id: string) => ({
+    id,
+    episodesSyncedAt: hoursAgo(30),
+    canonicalSource: "PODCAST_INDEX",
+    externalIds: [{ source: "PODCAST_INDEX", externalId: `guid-${id}` }],
+  });
+  const stored = (id: string, publishedAt: Date) => ({
+    podcastItemId: id,
+    _max: { publishedAt },
+  });
+
+  it("reads only the shows with an episode out since the last one stored", async () => {
+    const dates = new Map([
+      ["guid-news", hoursAgo(1)],
+      ["guid-quiet", hoursAgo(50)],
+      // Announced, not out.
+      ["guid-ahead", hoursAgo(-5)],
+    ]);
+    const { service, getEpisodes, podcastItem } = makeService({
+      staleItems: ["news", "quiet", "ahead", "unknown"].map(show),
+      newestStored: ["news", "quiet", "ahead", "unknown"].map((id) =>
+        stored(id, hoursAgo(50)),
+      ),
+      newestEpisodeDates: vi.fn().mockResolvedValue(dates),
+      getEpisodes: vi.fn().mockResolvedValue(read([episode("new")])),
+    });
+
+    await expect(service.checkNewEpisodes()).resolves.toBe(1);
+    expect(getEpisodes.mock.calls.map(([guid]) => guid)).toEqual(["guid-news"]);
+    expect(podcastItem.update).toHaveBeenCalledWith({
+      where: { id: "news" },
+      data: { latestEpisodeAt: dates.get("guid-news") },
+    });
+  });
+
+  it("asks for a few shows at a time, and goes on past a call that fails", async () => {
+    const newestEpisodeDates = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("down"))
+      .mockImplementation(
+        async (guids: string[]) =>
+          new Map(guids.map((guid) => [guid, hoursAgo(1)])),
+      );
+    const { service, getEpisodes } = makeService({
+      staleItems: Array.from({ length: 21 }, (_, i) => show(String(i))),
+      newestEpisodeDates,
+      getEpisodes: vi.fn().mockResolvedValue(read([episode("new")])),
+    });
+
+    await expect(service.checkNewEpisodes()).resolves.toBe(1);
+    expect(newestEpisodeDates.mock.calls.map(([g]) => g.length)).toEqual([
+      20, 1,
+    ]);
+    expect(getEpisodes).toHaveBeenCalledOnce();
+  });
+
+  it("fails the run when no call answers", async () => {
+    const { service } = makeService({
+      staleItems: [show("a")],
+      newestEpisodeDates: vi.fn().mockRejectedValue(new Error("down")),
+    });
+
+    await expect(service.checkNewEpisodes()).rejects.toThrow("down");
+  });
+});
+
 describe("PodcastItemService.syncEpisodes", () => {
   const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
 
   it("reads every episode at first, and drops the ones withdrawn unheard", async () => {
     const { service, podcastItem, podcastEpisode, getEpisodes } = makeService({
-      getEpisodes: vi.fn().mockResolvedValue([episode("b"), episode("a")]),
+      getEpisodes: vi
+        .fn()
+        .mockResolvedValue(read([episode("b"), episode("a")])),
       storedEpisodes: [{ id: "row-a", ...episode("a") }],
     });
 
@@ -261,7 +391,7 @@ describe("PodcastItemService.syncEpisodes", () => {
       episode(String(i), new Date(Date.UTC(2026, 0, 1000 - i)).toISOString()),
     );
     const { service, podcastItem, podcastEpisode } = makeService({
-      getEpisodes: vi.fn().mockResolvedValue(all),
+      getEpisodes: vi.fn().mockResolvedValue(read(all, false)),
     });
 
     await service.syncEpisodes({ id: "item", episodesSyncedAt: null }, "guid");
@@ -278,7 +408,7 @@ describe("PodcastItemService.syncEpisodes", () => {
     const { service, podcastItem, podcastEpisode, getEpisodes } = makeService({
       getEpisodes: vi
         .fn()
-        .mockResolvedValue([{ ...episode("a"), title: "Renamed" }]),
+        .mockResolvedValue(read([{ ...episode("a"), title: "Renamed" }])),
       storedEpisodes: [{ id: "row-a", ...episode("a") }],
     });
 

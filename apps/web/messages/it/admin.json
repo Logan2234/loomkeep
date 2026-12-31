@@ -967,6 +967,8 @@
   "admin_announcement_removed": "Banner rimosso.",
   "admin_job_podcasts_refresh": "Aggiornamento podcast",
   "admin_job_podcasts_refresh_description": "Aggiorna i metadati dei podcast con dati nella cache obsoleti.",
+  "admin_job_podcasts_new_episodes": "Nuovi episodi dei podcast",
+  "admin_job_podcasts_new_episodes_description": "Ogni ora chiede al catalogo quali podcast seguiti hanno un nuovo episodio, e rilegge solo quelli.",
   "admin_service_down": "{name} non risponde",
   "admin_service_missing": "{name} non è configurato",
   "admin_job_failed": "{name} non è riuscito",
