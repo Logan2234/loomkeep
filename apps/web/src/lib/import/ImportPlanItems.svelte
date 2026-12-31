@@ -114,6 +114,15 @@
     onChange={(v) => statuses.set(item.key, v[0] ?? statusOptions[0].value)} />
 {/snippet}
 
+{#snippet matchButton(item: ImportPlanItemDto)}
+  <button
+    type="button"
+    class="btn btn-ghost btn-sm shrink-0"
+    onclick={() => search.toggle(item, matchOf(item))}>
+    {m.import_match()}
+  </button>
+{/snippet}
+
 <ul class="mt-1">
   {#each items as item (item.key)}
     {@const match = matchOf(item)}
@@ -166,8 +175,11 @@
               {facts.join(" · ")}
             </p>
           {/if}
-          {#if statusOptions.length > 0 && layout.compact}
-            <div class="mt-2">{@render status(item)}</div>
+          {#if layout.compact && (statusOptions.length > 0 || !match)}
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              {#if statusOptions.length > 0}{@render status(item)}{/if}
+              {#if !match}{@render matchButton(item)}{/if}
+            </div>
           {/if}
         </div>
         {#if marks.rating !== null}
@@ -178,12 +190,7 @@
           </span>
         {/if}
         {#if !match}
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm shrink-0"
-            onclick={() => search.toggle(item, match)}>
-            {m.import_match()}
-          </button>
+          {#if !layout.compact}{@render matchButton(item)}{/if}
         {:else if layout.compact}
           <button
             type="button"

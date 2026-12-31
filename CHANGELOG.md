@@ -136,6 +136,8 @@ started is not reconstructed.
   sign-in and sign-up forms no longer stretch across it. On a phone, the starter
   deck's card is larger, and takes the whole width once turned over.
 - Adding a work shared to Loomkeep no longer makes the page slide sideways.
+- Settings: on a phone or a tablet, an import's titles, unavailable sources,
+  your email address and an API key's expiry date now read in full.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 
