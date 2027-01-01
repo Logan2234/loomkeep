@@ -363,9 +363,9 @@ export type BookOwnershipStatus =
  *
  * DROPPED is the only user-set status (a manual "I quit, won't return"
  * override); the others are derived at read time from watch progress + airing
- * status (see `LibraryService.deriveStatus`). UP_TO_DATE ("caught up") applies
- * to series/anime that are fully watched but still airing — it is never
- * persisted. A WATCHING entry left untouched for a while reads as "dormant"
+ * status (see `deriveStatus`). UP_TO_DATE ("caught up") applies to series/anime
+ * whose every episode out is seen, more being expected; REWATCHING to those
+ * seen again from the start. Neither is ever persisted. A WATCHING entry left untouched for a while reads as "dormant"
  * (see `isDormant`), a derived signal — not a status.
  */
 export const EntryStatus = {
@@ -374,6 +374,7 @@ export const EntryStatus = {
   PLANNED: "PLANNED",
   DROPPED: "DROPPED",
   UP_TO_DATE: "UP_TO_DATE",
+  REWATCHING: "REWATCHING",
 } as const;
 
 export type EntryStatus = (typeof EntryStatus)[keyof typeof EntryStatus];

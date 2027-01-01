@@ -51,6 +51,7 @@
   import CastSection from "./CastSection.svelte";
   import EpisodesSection from "./EpisodesSection.svelte";
   import { movieProgress, seriesProgress } from "./media-progress";
+  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import ViewingsBlock from "./ViewingsBlock.svelte";
   import SagaSection from "./SagaSection.svelte";
 
@@ -97,8 +98,8 @@
     onPatch: (changes: Patch) => void;
     onRemove: () => void;
     onAddReplay: () => void;
-    /** A rewatch from before, by the date it ended. */
-    onAddPastReplay: (finishedAt: string) => void;
+    /** A rewatch from before, by the date it ended, null when unknown. */
+    onAddPastReplay: (finishedAt: string | null) => void;
     onRemoveReplay: (id: string) => void;
     onToggleMovieAlerts: () => void;
     onToggleEpisodeAlerts: () => void;
@@ -113,6 +114,7 @@
   const now = new Date();
 
   let passed = $state(false);
+  let stoppingRewatch = $state(false);
   let gleams = $state(0);
   let episodes = $state<ReturnType<typeof EpisodesSection>>();
   const next = $derived(episodes?.upNext() ?? null);
@@ -246,24 +248,47 @@
         onSelect: () => onPatch({ status: "DROPPED" }),
       });
     }
-    if (entry.rewatching) {
-      actions.push({
-        label: isMovie ? m.media_rewatch_movie_stop() : m.media_rewatch_stop(),
-        icon: "x",
-        onSelect: () => onPatch({ rewatching: false }),
-      });
-    } else if (finished) {
-      actions.push({
-        label: isMovie ? m.media_rewatch_movie_start() : m.media_rewatch(),
+    if (isMovie) {
+      if (entry.rewatching) {
+        actions.push({
+          label: m.media_rewatch_movie_stop(),
+          icon: "x",
+          onSelect: () => onPatch({ rewatching: false }),
+        });
+      } else if (finished) {
+        actions.push(
+          {
+            label: m.media_rewatch_movie_start(),
+            icon: "refresh",
+            onSelect: () => onPatch({ rewatching: true }),
+          },
+          {
+            label: m.media_mark_unwatched(),
+            icon: "x",
+            onSelect: () => onPatch({ status: "PLANNED" }),
+          },
+        );
+      }
+    } else if (entry.rewatching) {
+      actions.push(
+        {
+          label: m.media_rewatch_finish(),
+          icon: "check",
+          hint: m.media_rewatch_finish_hint(),
+          onSelect: () => onPatch({ rewatching: false, rewatchDone: true }),
+        },
+        {
+          label: m.media_rewatch_stop(),
+          icon: "x",
+          onSelect: () => (stoppingRewatch = true),
+        },
+      );
+    } else if (entry.status === "UP_TO_DATE") {
+      // Completed, it is the page's main action; here that one is the alerts.
+      actions.unshift({
+        label: m.media_rewatch(),
         icon: "refresh",
         onSelect: () => onPatch({ rewatching: true }),
-      });
-    }
-    if (isMovie && finished) {
-      actions.push({
-        label: m.media_mark_unwatched(),
-        icon: "x",
-        onSelect: () => onPatch({ status: "PLANNED" }),
       });
     }
     return actions;
@@ -316,7 +341,9 @@
           : m.media_status_paused()
         : isMovie && finished
           ? m.media_episode_watched()
-          : MEDIA_STATUS_META[entry.status].label
+          : isMovie && entry.rewatching
+            ? m.media_movie_rewatching()
+            : MEDIA_STATUS_META[entry.status].label
       : "",
   );
 
@@ -718,3 +745,17 @@
     {/if}
   </footer>
 </div>
+
+{#if stoppingRewatch}
+  <ConfirmationModal
+    title={m.media_rewatch_stop_title()}
+    icon="refresh"
+    message={m.media_rewatch_stop_message()}
+    confirmLabel={m.media_rewatch_stop()}
+    cancelLabel={m.common_cancel()}
+    onConfirm={() => {
+      stoppingRewatch = false;
+      onPatch({ rewatching: false });
+    }}
+    onCancel={() => (stoppingRewatch = false)} />
+{/if}

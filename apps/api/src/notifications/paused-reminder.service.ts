@@ -17,10 +17,7 @@ import {
   LOCALIZED_TITLE_SELECT,
   localizedTitle,
 } from "../media/media-title.queries";
-import {
-  materializedStatus,
-  withEpisodeLeftToWatch,
-} from "../media/status.util";
+import { announcedEpisodes, entryStatus } from "../media/status.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { notSuspended } from "../users/suspension.util";
 import { itemHref } from "../work/item-href.util";
@@ -207,9 +204,11 @@ export class PausedReminderService {
           mediaItemId: true,
           status: true,
           watchedEpisodes: true,
+          rewatchStartedAt: true,
           lastWatchedAt: true,
           mediaItem: {
             select: {
+              id: true,
               ...LOCALIZED_TITLE_SELECT,
               coverUrl: true,
               type: true,
@@ -254,17 +253,14 @@ export class PausedReminderService {
 
     // In progress the way the library derives it: the stored status says
     // nothing about what was watched.
-    const inProgress = started.filter(
-      (entry) => materializedStatus(entry) === "WATCHING",
-    );
-    const leftToWatch = await withEpisodeLeftToWatch(
+    const announced = await announcedEpisodes(
       this.prisma,
       userId,
-      inProgress.map((entry) => entry.mediaItemId),
+      started.map((entry) => entry.mediaItemId),
       now,
     );
-    const series = inProgress.filter((entry) =>
-      leftToWatch.has(entry.mediaItemId),
+    const series = started.filter(
+      (entry) => entryStatus(entry, announced) === "WATCHING",
     );
 
     const daysSince = (date: Date) =>

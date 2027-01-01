@@ -39,10 +39,44 @@ const show = (
 
 const entry = (
   status: LibraryEntryDto["status"],
-  over: Partial<Pick<LibraryEntryDto, "rewatching" | "timesSeen">> = {},
-) => ({ status, rewatching: false, timesSeen: 0, ...over });
+  over: Partial<
+    Pick<LibraryEntryDto, "rewatching" | "rewatchStartedAt" | "timesSeen">
+  > = {},
+) => ({
+  status,
+  rewatching: false,
+  rewatchStartedAt: null,
+  timesSeen: 0,
+  ...over,
+});
 
 describe("seriesProgress", () => {
+  it("counts a rewatch over what was seen when it began, a new season apart", () => {
+    const began = "2026-12-10T20:00:00Z";
+    const before = "2025-01-01T20:00:00Z";
+    const seenAgain = episode(1, { watchedAt: before });
+    seenAgain.watches.push({
+      id: "again",
+      episodeId: "e1",
+      watchedAt: began,
+    });
+    const notYet = { ...episode(2, { watchedAt: before }), seen: false };
+    const words = seriesProgress(
+      show([seenAgain, notYet, episode(3)]),
+      entry("REWATCHING", {
+        rewatching: true,
+        rewatchStartedAt: began,
+        timesSeen: 1,
+      }),
+      null,
+      NOW,
+    )!;
+    expect(words.share).toBe(0.5);
+    expect(words.text).toContain(
+      m.work_episodes_watched_one({ watched: 1, total: 2 }),
+    );
+  });
+
   it("says the time left and when it ends at the viewer's pace", () => {
     const words = seriesProgress(
       show([
@@ -132,15 +166,15 @@ describe("seriesProgress", () => {
         NOW,
       )!.text;
 
-    expect(text("WATCHING", { rewatching: true, timesSeen: 1 })).toContain(
+    expect(text("REWATCHING", { rewatching: true, timesSeen: 1 })).toContain(
       m.work_already_seen_one(),
     );
-    expect(text("WATCHING", { rewatching: true, timesSeen: 2 })).toContain(
+    expect(text("REWATCHING", { rewatching: true, timesSeen: 2 })).toContain(
       m.work_already_seen_many({ count: 2 }),
     );
     const notStarted = seriesProgress(
       show([episode(1), episode(2)]),
-      entry("WATCHING", { rewatching: true, timesSeen: 2 }),
+      entry("REWATCHING", { rewatching: true, timesSeen: 2 }),
       null,
       NOW,
     )!;

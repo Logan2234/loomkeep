@@ -2,6 +2,14 @@ import { CatalogSource, EntryStatus, MediaType } from "@loomkeep/shared/enums";
 import { IsIn, IsOptional, IsString } from "class-validator";
 import { EntryBaseDto } from "../../work/dto/entry-base.dto";
 
+/** A work is added or put back as any of these; the others follow from viewings. */
+const ADDED_STATUSES = [
+  EntryStatus.PLANNED,
+  EntryStatus.WATCHING,
+  EntryStatus.COMPLETED,
+  EntryStatus.DROPPED,
+] as const;
+
 /** Body for creating/updating a library entry from a catalogue media. */
 export class UpsertEntryDto extends EntryBaseDto {
   @IsIn(Object.values(CatalogSource))
@@ -15,6 +23,6 @@ export class UpsertEntryDto extends EntryBaseDto {
   type!: MediaType;
 
   @IsOptional()
-  @IsIn(Object.values(EntryStatus))
-  status?: EntryStatus;
+  @IsIn(ADDED_STATUSES)
+  status?: (typeof ADDED_STATUSES)[number];
 }

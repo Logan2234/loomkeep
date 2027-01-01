@@ -7,6 +7,7 @@
   } from "@loomkeep/shared/rules";
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
+  import { bulkStatusLabel, statusChoices } from "#lib/media/status-choices.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -48,6 +49,7 @@
     DATE_MEDIUM_OPTIONS,
     formatDate,
     formatRuntime,
+    joinMeta,
   } from "#lib/ui/format.js";
   import {
     ownershipText,
@@ -95,6 +97,16 @@
       ? m.media_episode_count_one({ count })
       : m.media_season_episode_count({ count });
 
+  const isMovieAgain = (entry: LibraryEntryDto) =>
+    entry.mediaItem.type === "MOVIE" && entry.rewatching;
+
+  const rewatchHint = (picked: { eligible: number; count: number } | null) =>
+    !picked?.eligible
+      ? m.media_bulk_rewatch_only()
+      : (picked.eligible === 1
+          ? m.media_bulk_rewatch_eligible_one
+          : m.media_bulk_rewatch_eligible)(picked);
+
   const itemView = (entry: LibraryEntryDto): LibraryItemView => ({
     upcoming: entry.mediaItem.upcoming,
     href: mediaHref(entry),
@@ -104,8 +116,13 @@
     status: {
       value: entry.status,
       ...MEDIA_STATUS_META[entry.status],
-      ...(entry.mediaItem.upcoming ? { label: m.media_upcoming() } : {}),
+      ...(entry.mediaItem.upcoming
+        ? { label: m.media_upcoming() }
+        : isMovieAgain(entry)
+          ? { label: m.media_movie_rewatching() }
+          : {}),
     },
+    statusChoices: statusChoices(entry),
     ownership: entry.ownershipStatus,
     ownershipSource: entry.ownershipSource,
     reviewTarget: { type: "MEDIA", id: entry.mediaItem.id },
@@ -121,7 +138,10 @@
     length: entry.progress?.totalEpisodes
       ? episodeCount(entry.progress.totalEpisodes)
       : entry.mediaItem.runtimeMin
-        ? formatRuntime(entry.mediaItem.runtimeMin)
+        ? joinMeta(
+            isMovieAgain(entry) ? m.media_movie_rewatching() : null,
+            formatRuntime(entry.mediaItem.runtimeMin),
+          )
         : null,
     position: entry.progress?.watchedEpisodes
       ? {
@@ -204,7 +224,8 @@
   const BULK = bulkActions({
     statusOptions: MEDIA_BULK_STATUSES.map((value) => ({
       value,
-      label: MEDIA_STATUS_META[value].label,
+      label: bulkStatusLabel(value),
+      hint: value === "REWATCHING" ? rewatchHint : undefined,
     })),
     ownershipOptions: MEDIA_OWNERSHIP_STATUS_OPTIONS,
     ownershipSources: MEDIA_OWNERSHIP_SOURCES,

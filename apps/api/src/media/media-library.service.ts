@@ -53,6 +53,61 @@ import { MediaBrowseService } from "./media-browse.service";
 import { assertWatchDateNotFuture, ENTRY_INCLUDE } from "./media-entries.util";
 import { MediaEpisodesService } from "./media-episodes.service";
 import { MediaProgressService } from "./media-progress.service";
+import { announcedEpisodes, entryStatus, STATUS_SELECT } from "./status.util";
+
+/**
+ * A status change in the terms of a rewatch: asking for REWATCHING starts one,
+ * and giving up while seeing a title again gives up the rewatch, not a title
+ * already seen.
+ */
+function readStatus(
+  dto: UpdateEntryDto,
+  entry: { status: string; rewatchStartedAt: Date | null },
+  isMovie: boolean,
+): UpdateEntryDto {
+  const { status, ...rest } = dto;
+  if (status === EntryStatus.REWATCHING) return { ...rest, rewatching: true };
+
+  const rewatching =
+    entry.rewatchStartedAt !== null &&
+    entry.status !== EntryStatus.DROPPED &&
+    (!isMovie || entry.status === EntryStatus.COMPLETED);
+  return status === EntryStatus.DROPPED && rewatching
+    ? { ...rest, rewatching: false }
+    : dto;
+}
+
+/** When a rewatch logged by hand ended: null when the viewer can't tell. */
+const dateOf = ({ finishedAt }: AddMovieReplayDto): Date | null =>
+  finishedAt === null ? null : finishedAt ? new Date(finishedAt) : new Date();
+
+/** A film put back to watch, then marked seen: seen once more. */
+const seenAgain = (
+  entry: { status: string; rewatchStartedAt: Date | null },
+  { status }: { status?: string },
+): boolean =>
+  entry.rewatchStartedAt !== null &&
+  entry.status === EntryStatus.COMPLETED &&
+  status === EntryStatus.COMPLETED;
+
+/** A film to see again: only one already seen, until it no longer is. */
+function movieRewatch(
+  entry: { status: string; rewatchStartedAt: Date | null },
+  { rewatching, status }: UpdateEntryDto,
+): Date | null | undefined {
+  if (rewatching === false || (status && status !== EntryStatus.COMPLETED))
+    return null;
+  if (!rewatching) return undefined;
+
+  if (entry.status !== EntryStatus.COMPLETED) {
+    throw new AppException(
+      HttpStatus.CONFLICT,
+      ErrorCode.LibraryRewatchNotFinished,
+    );
+  }
+
+  return entry.rewatchStartedAt ?? new Date();
+}
 
 /**
  * A user's media library: adding, listing, editing and deleting entries, the
@@ -98,22 +153,43 @@ export class MediaLibraryService {
 
     const before = await this.prisma.mediaEntry.findUnique({
       where: { userId_mediaItemId: { userId, mediaItemId: mediaItem.id } },
-      select: { status: true, favorite: true },
+      select: { status: true, favorite: true, rewatchStartedAt: true },
     });
+    const isMovie = mediaItem.type === MediaType.MOVIE;
+    const { status, ...rewatch } = before
+      ? readStatus({ status: dto.status }, before, isMovie)
+      : { status: dto.status };
+
+    if (before && !isMovie) {
+      await this.changeSeriesStatus(
+        userId,
+        { mediaItemId: mediaItem.id },
+        { status, ...rewatch },
+      );
+    }
 
     const changes = {
-      status: dto.status,
+      status,
       notes: dto.notes,
       favorite: dto.favorite,
     };
     const entry = await retryAfterUniqueRace(() =>
       this.prisma.mediaEntry.upsert({
         where: { userId_mediaItemId: { userId, mediaItemId: mediaItem.id } },
-        update: changes,
+        update: {
+          ...changes,
+          rewatchStartedAt:
+            before && isMovie
+              ? movieRewatch(before, { status, ...rewatch })
+              : undefined,
+        },
         create: { userId, mediaItemId: mediaItem.id, ...changes },
         include: ENTRY_INCLUDE,
       }),
     );
+
+    if (before && isMovie && seenAgain(before, dto))
+      await this.addReplay(userId, entry.id, {});
 
     entry.finishedAt = await this.progress.syncFinishedAt(
       userId,
@@ -189,24 +265,32 @@ export class MediaLibraryService {
       where: { userId, id: { in: ids } },
       orderBy: RECENTLY_UPDATED_FIRST,
       select: {
+        ...STATUS_SELECT,
         id: true,
         mediaItemId: true,
-        status: true,
         favorite: true,
         ownershipStatus: true,
         ownershipSource: true,
         mediaItem: {
-          select: { type: true, status: true, movieReleaseDates: true },
+          select: {
+            ...STATUS_SELECT.mediaItem.select,
+            movieReleaseDates: true,
+          },
         },
       },
     });
+    const announced = await announcedEpisodes(
+      this.prisma,
+      userId,
+      entries.map((e) => e.mediaItemId),
+    );
     const mediaOf = new Map(entries.map((e) => [e.id, e.mediaItem]));
 
     const result = await applyBulkUpdate(
       entries.map((e) => ({
         id: e.id,
         itemId: e.mediaItemId,
-        status: e.status,
+        status: entryStatus(e, announced),
         favorite: e.favorite,
         ownershipStatus: e.ownershipStatus,
         ownershipSource: e.ownershipSource,
@@ -220,19 +304,10 @@ export class MediaLibraryService {
         setStatus: async (entry, status) => {
           const media = mediaOf.get(entry.id)!;
 
-          // A series is complete once its episodes are watched: every aired
-          // one gets marked, as the season buttons do, and the status follows.
-          if (
-            status === EntryStatus.COMPLETED &&
-            media.type !== MediaType.MOVIE
-          ) {
-            if (entry.status === EntryStatus.UP_TO_DATE) return false;
-            return this.episodes.watchAllAired(
-              userId,
-              entry.itemId,
-              media.type as MediaType,
-            );
-          }
+          if (media.type !== MediaType.MOVIE)
+            return this.setSeriesStatus(userId, entry, media.type, status);
+          // Seeing a film again is a wish, not where it stands.
+          if (status === EntryStatus.REWATCHING) return false;
 
           // An unreleased film in the selection is passed over, not the whole
           // batch failed on it (as games).
@@ -247,6 +322,46 @@ export class MediaLibraryService {
       },
     );
     return { ...result, next };
+  }
+
+  /**
+   * One series of a bulk change, passed over (false) where the status can't be
+   * reached from the one it has.
+   */
+  private async setSeriesStatus(
+    userId: string,
+    entry: { id: string; itemId: string; status: string },
+    type: MediaType,
+    status: string,
+  ): Promise<boolean> {
+    const isSeen =
+      entry.status === EntryStatus.COMPLETED ||
+      entry.status === EntryStatus.UP_TO_DATE;
+
+    // A series is complete once its episodes are watched: every aired one gets
+    // marked, as the season buttons do, and the status follows.
+    if (status === EntryStatus.COMPLETED) {
+      if (isSeen) return false;
+
+      if (entry.status === EntryStatus.DROPPED) {
+        await this.updateEntry(userId, entry.id, {
+          status: EntryStatus.WATCHING,
+        });
+      }
+
+      return this.episodes.watchAllAired(userId, entry.itemId, type);
+    }
+
+    const reachable =
+      status === EntryStatus.REWATCHING
+        ? isSeen
+        : entry.status !== EntryStatus.COMPLETED;
+    if (!reachable) return false;
+
+    await this.updateEntry(userId, entry.id, {
+      status: status as EntryStatus,
+    });
+    return true;
   }
 
   /** Removes every targeted entry, each through deleteEntry. */
@@ -275,6 +390,12 @@ export class MediaLibraryService {
     acceptLanguage?: string,
   ): Promise<LibraryEntryResponseDto> {
     const owned = await this.progress.assertEntryOwnership(userId, entryId);
+    const { type } = await this.prisma.mediaItem.findUniqueOrThrow({
+      where: { id: owned.mediaItemId },
+      select: { type: true },
+    });
+    const isMovie = type === MediaType.MOVIE;
+    dto = readStatus(dto, owned, isMovie);
 
     if (
       dto.status === "COMPLETED" ||
@@ -284,6 +405,9 @@ export class MediaLibraryService {
     ) {
       await assertMediaReleased(this.prisma, owned.mediaItemId);
     }
+
+    if (!isMovie) await this.changeSeriesStatus(userId, owned, dto);
+    else if (seenAgain(owned, dto)) await this.addReplay(userId, entryId, {});
 
     let reminder: {
       movieReleaseReminderAt?: Date | null;
@@ -319,12 +443,7 @@ export class MediaLibraryService {
         ownershipSource: ownershipSourceUpdate(owned.ownershipStatus, dto),
         ...loanUpdate(owned, dto),
         episodeAlertsMuted: dto.episodeAlertsMuted,
-        rewatchStartedAt: await this.progress.rewatchStartedAtFor(
-          userId,
-          owned,
-          dto.rewatching,
-          dto.rewatchFromWatchId,
-        ),
+        rewatchStartedAt: isMovie ? movieRewatch(owned, dto) : undefined,
       },
       include: ENTRY_INCLUDE,
     });
@@ -373,12 +492,6 @@ export class MediaLibraryService {
 
     this.events.emitToUser(userId, RealtimeEvent.ONBOARDING_UPDATED);
 
-    if (dto.rewatching) {
-      // Every episode may already have been marked seen again.
-      await this.progress.endFinishedRewatches(userId, [entry.mediaItemId]);
-      return this.mediaBrowse.getEntry(userId, entryId);
-    }
-
     return this.progress.entryDto(
       userId,
       entry,
@@ -388,6 +501,52 @@ export class MediaLibraryService {
         entry.mediaItemId,
       ),
     );
+  }
+
+  /** What a status or rewatch change means for a series, refused if it can't. */
+  private async changeSeriesStatus(
+    userId: string,
+    { mediaItemId }: { mediaItemId: string },
+    dto: UpdateEntryDto,
+  ): Promise<void> {
+    if (dto.rewatching) {
+      await this.progress.startSeriesRewatch(
+        userId,
+        mediaItemId,
+        dto.rewatchFromWatchId,
+      );
+    } else if (dto.rewatching === false) {
+      await this.progress.endSeriesRewatch(
+        userId,
+        mediaItemId,
+        dto.rewatchDone === true,
+      );
+    }
+
+    if (
+      dto.status === EntryStatus.DROPPED &&
+      (await this.effectiveStatus(userId, mediaItemId)) ===
+        EntryStatus.COMPLETED
+    ) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.LibraryDropFinished,
+      );
+    }
+  }
+
+  private async effectiveStatus(
+    userId: string,
+    mediaItemId: string,
+  ): Promise<EntryStatus> {
+    const [entry, announced] = await Promise.all([
+      this.prisma.mediaEntry.findUniqueOrThrow({
+        where: { userId_mediaItemId: { userId, mediaItemId } },
+        select: STATUS_SELECT,
+      }),
+      announcedEpisodes(this.prisma, userId, [mediaItemId]),
+    ]);
+    return entryStatus(entry, announced);
   }
 
   /**
@@ -512,10 +671,11 @@ export class MediaLibraryService {
     const replay = await this.prisma.movieReplay.create({
       data: {
         mediaEntryId: entryId,
-        finishedAt: dto.finishedAt ? new Date(dto.finishedAt) : undefined,
+        finishedAt: dateOf(dto),
       },
     });
-    if (dto.finishedAt) return this.mediaBrowse.getEntry(userId, entryId);
+    if (dto.finishedAt !== undefined)
+      return this.mediaBrowse.getEntry(userId, entryId);
 
     await this.eventBus.emitAsync(
       FilmReplayLoggedEvent.NAME,
@@ -549,7 +709,7 @@ export class MediaLibraryService {
     await this.prisma.seriesRewatch.create({
       data: {
         mediaEntryId: entry.id,
-        finishedAt: dto.finishedAt ? new Date(dto.finishedAt) : new Date(),
+        finishedAt: dateOf(dto),
       },
     });
     return this.mediaBrowse.getEntry(userId, entry.id);

@@ -1,23 +1,25 @@
 import { type MediaOwnershipStatus } from "@loomkeep/shared/enums";
 import { isLoanActive, loanFields } from "../work/entry-loan.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
-import type { ProgressResponseDto } from "./dto/progress-response.dto";
-import { EntryWithMedia, toReplayDto } from "./media-entries.util";
+import {
+  type EntryWithMedia,
+  toReplayDto,
+  type Viewing,
+} from "./media-entries.util";
 import { toMediaItemDto } from "./media-item.mapper";
 import { timesSeen } from "./rewatch.util";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
 
 export function toEntryDto(
   entry: EntryWithMedia,
-  progress: ProgressResponseDto | null,
-  watchedAt: Date | null,
+  { progress, counts, lastWatchedAt: watchedAt }: Viewing,
   rating: number | null,
   translatedTitle?: string,
 ): LibraryEntryResponseDto {
   const media = entry.mediaItem;
   const status = deriveStatus(
     media.type,
-    progress,
+    counts,
     normalizeAiringFinished(media.status),
     entry.status,
     !!entry.rewatchStartedAt,
@@ -59,7 +61,6 @@ export function toEntryDto(
       rewatching: !!entry.rewatchStartedAt,
       finishedOnce: entry.finishedOnce,
       rewatches: replays.length,
-      watchedEpisodes: progress?.watchedEpisodes ?? 0,
     }),
     replays: replays.map(toReplayDto),
   };

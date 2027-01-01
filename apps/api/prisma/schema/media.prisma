@@ -264,6 +264,8 @@ enum EntryStatus {
   // Series/anime: everything released is watched but the show is still airing.
   // Never stored — it is a derived, read-time status (see LibraryService).
   UP_TO_DATE
+  // Series/anime: being seen again. Never stored either.
+  REWATCHING
 }
 
 model MediaEntry {
@@ -324,7 +326,8 @@ model MediaEntry {
 model MovieReplay {
   id           String   @id @default(cuid())
   mediaEntryId String
-  finishedAt   DateTime @default(now())
+  // Null when the viewer added it without knowing when.
+  finishedAt   DateTime? @default(now())
 
   mediaEntry MediaEntry @relation(fields: [mediaEntryId], references: [id], onDelete: Cascade)
 
@@ -337,8 +340,9 @@ model MovieReplay {
 model SeriesRewatch {
   id           String    @id @default(cuid())
   mediaEntryId String
-  // Null when added by hand or read from an import. Lets the rewatch go on
-  // when one of its episodes is unticked.
+  // Null when declared (added by hand, finished with episodes skipped) or read
+  // from an import: it stands by itself. Otherwise its episodes' viewings back
+  // it (src/media/series-state.util.ts).
   startedAt    DateTime?
   // Null when nothing says when: undated viewings of an import.
   finishedAt   DateTime?

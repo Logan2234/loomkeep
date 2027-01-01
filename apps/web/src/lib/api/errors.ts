@@ -102,6 +102,7 @@ const MESSAGES = {
   [ErrorCode.LibrarySeasonEmpty]: () => m.apierr_library_season_empty(),
   [ErrorCode.LibraryRewatchNotFinished]: () =>
     m.apierr_library_rewatch_not_finished(),
+  [ErrorCode.LibraryDropFinished]: () => m.apierr_library_drop_finished(),
   [ErrorCode.LibrarySeasonNotFound]: () => m.apierr_library_season_not_found(),
   [ErrorCode.LibraryNoWatchToUndo]: () => m.apierr_library_no_watch_to_undo(),
   [ErrorCode.LibraryWatchBatchTooLarge]: () =>

@@ -31,7 +31,8 @@
     isMovie: boolean;
     now: Date;
     disabled: boolean;
-    onAdd: (finishedAt: string) => void;
+    /** Null: nobody remembers when. */
+    onAdd: (finishedAt: string | null) => void;
     onRemove: (id: string) => void;
   } = $props();
 
@@ -48,9 +49,8 @@
   const folded = $derived(!unfolded && viewings.length > SHOWN + 1);
   const date = (iso: string) => formatDate(iso, DATE_MEDIUM_OPTIONS);
 
-  function add() {
-    // Midday: the same day in every time zone it may be read from.
-    onAdd(new Date(`${day}T12:00:00`).toISOString());
+  function add(finishedAt: string | null) {
+    onAdd(finishedAt);
     adding = false;
     day = "";
   }
@@ -88,7 +88,7 @@
       <li class="flex min-h-12.5 items-center gap-3 px-3 py-1">
         {@render line(
           "refresh",
-          m.library_status_in_progress(),
+          m.media_status_rewatching(),
           entry.rewatchStartedAt &&
             m.media_viewing_since({ date: date(entry.rewatchStartedAt) }),
         )}
@@ -137,13 +137,23 @@
         label={m.media_rewatch_past_date()}
         max={localDateInput(now)}
         bind:value={day} />
-      <button
-        type="button"
-        class="btn btn-primary btn-sm self-start"
-        disabled={disabled || !day}
-        onclick={add}>
-        {m.common_add()}
-      </button>
+      <!-- Midday: the same day in every time zone it may be read from. -->
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          disabled={disabled || !day}
+          onclick={() => add(new Date(`${day}T12:00:00`).toISOString())}>
+          {m.common_add()}
+        </button>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          {disabled}
+          onclick={() => add(null)}>
+          {m.media_rewatch_past_unknown()}
+        </button>
+      </div>
     </div>
   {/if}
 </div>

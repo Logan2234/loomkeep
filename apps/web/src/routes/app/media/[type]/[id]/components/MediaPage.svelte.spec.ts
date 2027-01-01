@@ -2,6 +2,7 @@ import type {
   LibraryEntryDto,
   MediaDetailDto,
 } from "#lib/api/generated/contracts.js";
+import { MEDIA_STATUS_META } from "#lib/constants/status-labels.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
@@ -61,7 +62,11 @@ beforeEach(() => {
   );
 });
 
-function renderPage(over: Partial<LibraryEntryDto> | null, upcoming = false) {
+function renderPage(
+  over: Partial<LibraryEntryDto> | null,
+  upcoming = false,
+  detail = FILM,
+) {
   const handlers = {
     onAdd: vi.fn(),
     onPatch: vi.fn(),
@@ -76,7 +81,7 @@ function renderPage(over: Partial<LibraryEntryDto> | null, upcoming = false) {
     reload: vi.fn(async () => {}),
   };
   renderWithQuery(MediaPage, {
-    detail: FILM,
+    detail,
     extras: undefined,
     entry: over && entry(over),
     upcoming,
@@ -142,6 +147,16 @@ describe("a film's page", () => {
     );
   });
 
+  it("adds a past rewatch nobody can date", async () => {
+    const { onAddPastReplay, user } = renderPage({
+      status: "COMPLETED",
+      timesSeen: 1,
+    });
+    await user.click(button(m.media_rewatch_add_past()));
+    await user.click(button(m.media_rewatch_past_unknown()));
+    expect(onAddPastReplay).toHaveBeenCalledWith(null);
+  });
+
   it("changes the status from its pill", async () => {
     const { onPatch, user } = renderPage({ status: "COMPLETED" });
     await user.click(
@@ -161,5 +176,67 @@ describe("a film's page", () => {
     expect(screen.queryByText(m.reviews_your_rating())).toBeNull();
     await user.click(button(m.work_notify_me()));
     expect(onToggleMovieAlerts).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a series' status", () => {
+  const SERIES = { ...FILM, type: "SERIES", airingFinished: false } as const;
+
+  const menuOf = async (status: LibraryEntryDto["status"]) => {
+    const page = renderPage(
+      { status, rewatching: status === "REWATCHING", timesSeen: 1 },
+      false,
+      SERIES,
+    );
+    const pill = screen
+      .getAllByText(MEDIA_STATUS_META[status].label)
+      .map((face) => face.closest("button"))
+      .find((candidate) => candidate !== null);
+    if (pill) await page.user.click(pill);
+    return {
+      ...page,
+      actions: screen
+        .queryAllByRole("menuitem")
+        .map((item) => item.textContent.trim()),
+    };
+  };
+
+  it("has nothing to change once completed: rewatching is the main action", async () => {
+    const { actions, onPatch, user } = await menuOf("COMPLETED");
+    expect(actions).toEqual([]);
+    await user.click(button(m.media_rewatch()));
+    expect(onPatch).toHaveBeenCalledWith({ rewatching: true });
+  });
+
+  it("offers to rewatch or drop a series caught up on", async () => {
+    const { actions } = await menuOf("UP_TO_DATE");
+    expect(actions).toEqual([m.media_rewatch(), m.media_drop_tracking()]);
+  });
+
+  it("finishes a rewatch, episodes skipped or not", async () => {
+    const finishing = await menuOf("REWATCHING");
+    expect(finishing.actions).toEqual([
+      m.media_rewatch_finish(),
+      m.media_rewatch_stop(),
+    ]);
+    await finishing.user.click(
+      screen.getByRole("menuitem", { name: m.media_rewatch_finish() }),
+    );
+    expect(finishing.onPatch).toHaveBeenCalledWith({
+      rewatching: false,
+      rewatchDone: true,
+    });
+  });
+
+  it("asks before stopping a rewatch, which doesn't count", async () => {
+    const { onPatch, user } = await menuOf("REWATCHING");
+    await user.click(
+      screen.getByRole("menuitem", { name: m.media_rewatch_stop() }),
+    );
+    expect(onPatch).not.toHaveBeenCalled();
+    await user.click(
+      await screen.findByRole("button", { name: m.media_rewatch_stop() }),
+    );
+    expect(onPatch).toHaveBeenCalledWith({ rewatching: false });
   });
 });

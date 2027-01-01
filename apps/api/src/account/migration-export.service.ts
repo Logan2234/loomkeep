@@ -80,7 +80,7 @@ export class MigrationExportService {
       },
       include: {
         mediaItem: { include: { externalIds: true } },
-        replays: { orderBy: { finishedAt: "asc" } },
+        replays: { orderBy: { finishedAt: { sort: "asc", nulls: "first" } } },
       },
       orderBy: { createdAt: "asc" },
     });

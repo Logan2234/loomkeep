@@ -42,6 +42,7 @@ function makeService() {
   const prisma = {
     user: { findUnique: vi.fn() },
     mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    episode: { findMany: vi.fn().mockResolvedValue([]) },
     episodeWatch: { findMany: vi.fn().mockResolvedValue([]) },
     gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
     bookEntry: { findMany: vi.fn().mockResolvedValue([]) },

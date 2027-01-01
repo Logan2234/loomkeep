@@ -42,6 +42,7 @@ const STEP: Record<SagaDomain, Partial<Record<string, SagaStep>>> = {
     COMPLETED: "done",
     UP_TO_DATE: "done",
     WATCHING: "active",
+    REWATCHING: "done",
   } satisfies Partial<Record<EntryStatus, SagaStep>>,
   GAMES: {
     COMPLETED: "done",

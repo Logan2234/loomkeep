@@ -222,6 +222,7 @@ export const ErrorCode = {
   LibraryEntryForbidden: "library.entry_forbidden",
   LibraryRelistenNotListened: "library.relisten_not_listened",
   LibraryRewatchNotFinished: "library.rewatch_not_finished",
+  LibraryDropFinished: "library.drop_finished",
   LibraryMovieNotReleased: "library.movie_not_released",
   LibraryAnimeNotAired: "library.anime_not_aired",
   LibraryGameNotReleased: "library.game_not_released",

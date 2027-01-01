@@ -5,7 +5,10 @@
   import { getEditableLists } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import type { LibraryBulkActions } from "#lib/library/library-view.js";
+  import type {
+    LibraryBulkActions,
+    LibraryItemView,
+  } from "#lib/library/library-view.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { BulkUpdateEntries } from "#lib/library/library-view.js";
@@ -18,6 +21,7 @@
 
   let {
     count,
+    picked,
     bulk,
     busy,
     onUpdate,
@@ -26,6 +30,8 @@
     selectAll,
   }: {
     count: number;
+    /** Null when some aren't loaded. */
+    picked: LibraryItemView[] | null;
     bulk: LibraryBulkActions;
     busy: boolean;
     onUpdate: (action: Omit<BulkUpdateEntries, "ids" | "filters">) => void;
@@ -41,6 +47,14 @@
   // menu, too short for the names until it's wide.
   const ACTION =
     "hover:bg-(--surface-2-hover) flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl pt-2 pb-1.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-[background-color,transform] active:scale-95 disabled:pointer-events-none disabled:opacity-40 md:h-10.5 md:flex-none md:flex-row md:justify-center md:gap-2 md:px-3 md:py-0 md:text-[0.9375rem]";
+
+  // The works already there have nothing to change.
+  const eligibleFor = (target: string) =>
+    picked?.filter(
+      ({ status, statusChoices }) =>
+        status.value !== target &&
+        (!statusChoices || statusChoices.some(({ value }) => value === target)),
+    ).length ?? null;
 
   const listsQuery = createApiQuery(() => ({
     key: keys.lists.editable(),
@@ -83,14 +97,25 @@
 
 {#snippet statusItems(close: () => void)}
   {#each bulk.statusOptions as option (option.value)}
+    {@const eligible = option.hint ? eligibleFor(option.value) : null}
     <button
       role="menuitem"
       class="menu-item"
+      disabled={eligible === 0}
       onclick={() => {
         close();
         onUpdate({ status: option.value });
       }}>
-      {option.label}
+      {#if option.hint && eligible !== count}
+        <span class="min-w-0 text-left">
+          {option.label}
+          <span class="text-dim block text-sm font-normal text-pretty">
+            {option.hint(eligible === null ? null : { eligible, count })}
+          </span>
+        </span>
+      {:else}
+        {option.label}
+      {/if}
     </button>
   {/each}
 {/snippet}

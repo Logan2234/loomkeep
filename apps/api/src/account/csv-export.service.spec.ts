@@ -18,6 +18,7 @@ function makeService(model: string, rows: Record<string, unknown>[]) {
   const idField = ITEM_ID_FIELD[model];
   rows.forEach((r, i) => (r[idField] = `${model}-${i}`));
   const prisma = {
+    episode: { findMany: vi.fn().mockResolvedValue([]) },
     [model]: { findMany: vi.fn().mockResolvedValue(rows) },
   } as unknown as PrismaService;
   const ratings = new Map(

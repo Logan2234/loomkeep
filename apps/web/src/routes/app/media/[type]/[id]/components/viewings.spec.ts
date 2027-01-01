@@ -43,6 +43,18 @@ describe("pastViewings", () => {
     expect(first).toMatchObject({ id: "own", at: null, first: true });
   });
 
+  it("keeps a rewatch nobody can date a rewatch", () => {
+    const replays = [replay("a", null)];
+    expect(ids({ firstFinishedAt: at(2020), replays, timesSeen: 2 })).toEqual([
+      "own (first)",
+      "a",
+    ]);
+    expect(ids({ firstFinishedAt: null, replays, timesSeen: 2 })).toEqual([
+      "a",
+      "own (first)",
+    ]);
+  });
+
   it("leaves out the entry's own viewing of a film marked unwatched", () => {
     expect(
       ids({

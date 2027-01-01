@@ -106,7 +106,7 @@ export class MediaEpisodesService {
       await this.progress.rewatchStartedAt(userId, mediaItemId),
     );
     await this.progress.syncFinishedAt(userId, mediaItemId, type);
-    await this.progress.endFinishedRewatches(userId, [mediaItemId]);
+    await this.progress.settleSeries(userId, mediaItemId);
     await this.publishFinishedSeasons(
       userId,
       mediaItemId,
@@ -240,9 +240,7 @@ export class MediaEpisodesService {
       episode.season.mediaItem.type,
     );
 
-    await this.progress.endFinishedRewatches(userId, [
-      episode.season.mediaItemId,
-    ]);
+    await this.progress.settleSeries(userId, episode.season.mediaItemId);
 
     // A replay redoes the syncs above, which are idempotent: a retry after
     // the first request failed past its insert completes what it left. The
@@ -343,7 +341,7 @@ export class MediaEpisodesService {
       season.mediaItemId,
       season.mediaItem.type,
     );
-    await this.progress.endFinishedRewatches(userId, [season.mediaItemId]);
+    await this.progress.settleSeries(userId, season.mediaItemId);
     await this.publishFinishedSeasons(
       userId,
       season.mediaItemId,
@@ -408,11 +406,7 @@ export class MediaEpisodesService {
       season.mediaItemId,
       season.mediaItem.type,
     );
-    await this.progress.undoFinishes(
-      userId,
-      season.mediaItemId,
-      watches.map((w) => w.episodeId),
-    );
+    await this.progress.settleSeries(userId, season.mediaItemId, watches);
     return { removed: watches.map(toRestoreBody) };
   }
 
@@ -500,9 +494,7 @@ export class MediaEpisodesService {
       target.season.mediaItemId,
       target.season.mediaItem.type,
     );
-    await this.progress.endFinishedRewatches(userId, [
-      target.season.mediaItemId,
-    ]);
+    await this.progress.settleSeries(userId, target.season.mediaItemId);
   }
 
   private async markWatchedIfNew(
@@ -658,10 +650,10 @@ export class MediaEpisodesService {
       latest.episode.season.mediaItemId,
       latest.episode.season.mediaItem.type,
     );
-    await this.progress.undoFinishes(
+    await this.progress.settleSeries(
       userId,
       latest.episode.season.mediaItemId,
-      [episodeId],
+      [latest],
     );
     return { removed: [toRestoreBody(latest)] };
   }

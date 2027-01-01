@@ -41,9 +41,10 @@
   const watchingQuery = createApiQuery(() => ({
     key: keys.library.watching(),
     fetch: () =>
-      listLibrary({ statuses: ["WATCHING"], types: ["SERIES", "ANIME"] }).then(
-        (r) => r.items,
-      ),
+      listLibrary({
+        statuses: ["WATCHING", "REWATCHING"],
+        types: ["SERIES", "ANIME"],
+      }).then((r) => r.items),
     enabled: !!auth.user && wantsShows,
   }));
   const plannedMoviesQuery = createApiQuery(() => ({

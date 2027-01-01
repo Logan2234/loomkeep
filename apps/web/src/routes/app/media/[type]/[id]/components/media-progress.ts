@@ -14,7 +14,7 @@ import {
   type WorkProgressWords,
 } from "#lib/work/stage/progress-words.js";
 import { episodesTimeLeft } from "@loomkeep/shared/rules";
-import { announcedEpisode, isAired } from "./episodes";
+import { announcedEpisode, isAired, viewingSeasons } from "./episodes";
 
 /** How far the viewer is in a show, in the words its page opens with. */
 export function seriesProgress(
@@ -22,24 +22,23 @@ export function seriesProgress(
     MediaDetailDto,
     "type" | "runtimeMin" | "seasons" | "airingFinished"
   >,
-  entry: Pick<LibraryEntryDto, "status" | "rewatching" | "timesSeen">,
+  entry: Pick<
+    LibraryEntryDto,
+    "status" | "rewatching" | "rewatchStartedAt" | "timesSeen"
+  >,
   /** At the viewer's pace, YYYY-MM-DD. */
   estimatedEnd: string | null,
   now: Date,
 ): WorkProgressWords | null {
-  const run = detail.seasons
+  const seasons = viewingSeasons(detail.seasons, entry);
+  const run = seasons
     .filter((season) => season.number !== 0)
     .flatMap((season) => season.episodes);
   if (run.length === 0) return null;
 
   const aired = run.filter((episode) => isAired(episode, now)).length;
   const watched = run.filter((episode) => episode.seen).length;
-  const left = timeLeftToWatch(
-    detail.type,
-    detail.runtimeMin,
-    detail.seasons,
-    now,
-  );
+  const left = timeLeftToWatch(detail.type, detail.runtimeMin, seasons, now);
   const base = {
     share: watched / run.length,
     waiting: (run.length - aired) / run.length,

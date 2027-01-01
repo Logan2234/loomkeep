@@ -13,7 +13,8 @@ export interface PastViewing {
 /**
  * Every time a title was seen to the end, the latest first and what has no date
  * last. The oldest is the first viewing, whichever row holds it: a past
- * rewatch may be added with an earlier date than the entry's own.
+ * rewatch may be added with an earlier date than the entry's own. One added
+ * without a date is a rewatch all the same.
  */
 export function pastViewings(
   entry: Pick<LibraryEntryDto, "firstFinishedAt" | "replays" | "timesSeen">,
@@ -34,7 +35,14 @@ export function pastViewings(
         ]
       : [];
 
-  return [...replays, ...own]
-    .toSorted((a, b) => (b.at ?? "").localeCompare(a.at ?? ""))
-    .map((viewing, i, all) => ({ ...viewing, first: i === all.length - 1 }));
+  const viewings = [...replays, ...own].toSorted((a, b) =>
+    (b.at ?? "").localeCompare(a.at ?? ""),
+  );
+  const first =
+    viewings.findLast(({ at, removable }) => at || !removable) ??
+    viewings.at(-1);
+  return viewings.map((viewing) => ({
+    ...viewing,
+    first: viewing === first,
+  }));
 }

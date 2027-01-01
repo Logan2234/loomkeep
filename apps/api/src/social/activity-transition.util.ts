@@ -12,6 +12,7 @@ const STATUS_ROLE: Record<string, Record<string, StatusRole>> = {
     WATCHING: "started",
     COMPLETED: "completed",
     UP_TO_DATE: "completed",
+    REWATCHING: "completed",
     DROPPED: "dropped",
   },
   GAMES: {

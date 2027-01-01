@@ -12,6 +12,11 @@ import { ImportRunService } from "../../import-run.service";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { TvTimeImportSource } from "./tvtime.source";
 
+// Its own spec covers what it computes, and the rewatch e2e what it writes.
+vi.mock("../../../media/series-state.writer", () => ({
+  changeSeriesState: vi.fn().mockResolvedValue(true),
+}));
+
 // Two watched episodes of one show (TVDB 100), plus a never-started show (200).
 const EPISODES_CSV = [
   "series_name,episode_id,season_number,episode_number,s_id,bulk_type,created_at",

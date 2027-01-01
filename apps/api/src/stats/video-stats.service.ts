@@ -10,10 +10,7 @@ import {
   LOCALIZED_TITLE_SELECT,
   localizedTitle,
 } from "../media/media-title.queries";
-import {
-  materializedStatus,
-  withEpisodeLeftToWatch,
-} from "../media/status.util";
+import { announcedEpisodes, entryStatus } from "../media/status.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { RatingService } from "../reviews/rating.service";
 import { itemHref } from "../work/item-href.util";
@@ -242,7 +239,8 @@ export class VideoStatsService {
   > {
     // In progress the way the library derives it: a series' stored status
     // stays PLANNED however many episodes were ticked.
-    const started = (
+    const announced = await announcedEpisodes(this.prisma, userId);
+    const entries = (
       await this.prisma.mediaEntry.findMany({
         where: {
           userId,
@@ -253,6 +251,7 @@ export class VideoStatsService {
         select: {
           status: true,
           watchedEpisodes: true,
+          rewatchStartedAt: true,
           user: { select: { locale: true } },
           mediaItem: {
             select: {
@@ -267,16 +266,7 @@ export class VideoStatsService {
           },
         },
       })
-    ).filter((entry) => materializedStatus(entry) === "WATCHING");
-    const leftToWatch = await withEpisodeLeftToWatch(
-      this.prisma,
-      userId,
-      started.map((entry) => entry.mediaItem.id),
-      new Date(),
-    );
-    const entries = started.filter((entry) =>
-      leftToWatch.has(entry.mediaItem.id),
-    );
+    ).filter((entry) => entryStatus(entry, announced) === "WATCHING");
 
     // Only series still in progress are ever looked up below, so the watch
     // history is scoped to those rather than loaded whole. Sequential instead

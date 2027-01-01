@@ -103,12 +103,11 @@ const movieDates: DatesQuery = async (prisma, userId, since) => {
       select: { finishedAt: true },
     }),
     prisma.movieReplay.findMany({
-      where: { mediaEntry: { userId }, finishedAt: { gte: since } },
+      where: { mediaEntry: { userId }, finishedAt: dated(since) },
       select: { finishedAt: true },
     }),
   ]);
-  return [
-    ...viewings.flatMap((viewing) => viewing.finishedAt ?? []),
-    ...replays.map((replay) => replay.finishedAt),
-  ];
+  return [...viewings, ...replays].flatMap(
+    ({ finishedAt }) => finishedAt ?? [],
+  );
 };

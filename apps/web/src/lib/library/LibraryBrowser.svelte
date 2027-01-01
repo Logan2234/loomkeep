@@ -689,6 +689,7 @@
   <div class="flex justify-center">
     <LibraryBulkBar
       count={selection.count}
+      picked={selection.picked?.map(itemView) ?? null}
       {bulk}
       busy={bulkRunner.busy}
       onUpdate={bulkRunner.update}
@@ -745,7 +746,9 @@
   {@const item = itemView(entry)}
   <LibraryEntrySheet
     {item}
-    statusOptions={bulk && !item.trackingLocked ? bulk.statusOptions : []}
+    statusOptions={bulk && !item.trackingLocked
+      ? (item.statusChoices ?? bulk.statusOptions)
+      : []}
     onFavorite={(next) => toggleFavorite(entry, next)}
     onStatus={(status) => entryEdit.save(entry, { status })}
     onReview={() => (reviewing = entry)}

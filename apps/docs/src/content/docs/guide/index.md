@@ -32,18 +32,20 @@ copied into Loomkeep once someone tracks it.
 
 Every title in your library has a status. Each domain has its own:
 
-| Domain               | Not started | Under way | Finished              | Given up |
-| -------------------- | ----------- | --------- | --------------------- | -------- |
-| Films, series, anime | To watch    | Watching  | Completed, Up to date | Dropped  |
-| Games                | Backlog     | Playing   | Completed             | Dropped  |
-| Books                | To read     | Reading   | Read                  | Dropped  |
-| Music                | To listen   | —         | Listened              | —        |
-| Podcasts             | To discover | Following | Finished              | Stopped  |
+| Domain               | Not started | Under way               | Finished             | Given up |
+| -------------------- | ----------- | ----------------------- | -------------------- | -------- |
+| Films, series, anime | To watch    | In progress, Rewatching | Completed, Caught up | Dropped  |
+| Games                | Backlog     | Playing                 | Completed            | Dropped  |
+| Books                | To read     | Reading                 | Read                 | Dropped  |
+| Music                | To listen   | —                       | Listened             | —        |
+| Podcasts             | To discover | Following               | Finished             | Stopped  |
 
 For films, series and anime, the status **follows from what you watch**:
-tick episodes and a series moves to Watching, then Completed. **Up to date**
-means you have seen every episode of a show that is still airing. Only
-**Dropped** is set by hand.
+tick episodes and a series moves to In progress, then Completed. **Caught up**
+means you have seen every episode out so far, and more are expected: one that
+is only announced doesn't count as left to watch. **Rewatching** is a series
+you see again (see below). Only **Dropped** is set by hand, and not on a series
+you have completed.
 
 ## Rewatches and cycles
 
@@ -55,10 +57,18 @@ reaches the end. The library shows how many times on the poster (**3×**), and
 the title's page lists them all under **My tracking**, where you can add a past
 one.
 
+Only a series you completed or caught up on can be rewatched. The rewatch
+covers what you had seen when it began: a season out since isn't part of it,
+and the series goes back to In progress for it afterwards. It ends by itself
+once every episode is seen again. From the status on the series' page, you can
+also **finish** it early, episodes skipped or not, and it counts, or **stop**
+it, and it doesn't.
+
+A film you want to see again goes back to To watch, until you mark it watched.
+
 While you rewatch a series, its card shows how far the rewatch has got, but
-the library's **Progress** sort and the **Paused** and **Ghost** filters
-still go by the series as a whole: a series you finished counts as finished
-there, however far the rewatch is.
+the library's **Progress** sort still goes by the series as a whole. A series
+being rewatched is never **Paused** nor a **Ghost**.
 
 ## Sessions
 

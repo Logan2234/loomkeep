@@ -8,9 +8,9 @@ import type { PrismaService } from "../src/prisma/prisma.service";
 import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
 
 /**
- * Rewatching a finished title: the series goes back to in progress with its
- * progress counted from the rewatch, ends by itself once every episode is
- * seen again; the movie goes back to "to watch" until logged as rewatched.
+ * Rewatching a finished title: the series is being rewatched, its progress
+ * counted from the rewatch, which ends by itself once every episode is seen
+ * again; the movie goes back to "to watch" until logged as rewatched.
  */
 describe("Rewatch (e2e)", () => {
   let app: INestApplication<App>;
@@ -35,6 +35,9 @@ describe("Rewatch (e2e)", () => {
         canonicalSource: "TMDB",
         title: `Rewatch ${type}`,
         status: type === "MOVIE" ? "Released" : "Ended",
+        // Known, so that adding it again doesn't ask the stubbed catalogue.
+        movieReleaseDates: type === "MOVIE" ? [] : undefined,
+        lastSyncedAt: new Date(),
         externalIds: {
           create: { source: "TMDB", externalId: `rw-${seeded}`, type },
         },
@@ -97,7 +100,7 @@ describe("Rewatch (e2e)", () => {
       .expect(200);
 
     expect(started.body).toMatchObject({
-      status: "WATCHING",
+      status: "REWATCHING",
       rewatching: true,
       progress: { watchedEpisodes: 1, totalEpisodes: 3 },
     });
@@ -105,7 +108,7 @@ describe("Rewatch (e2e)", () => {
 
     const watching = await app
       .get(MediaBrowseService)
-      .listEntries(userId, { statuses: ["WATCHING"] });
+      .listEntries(userId, { statuses: ["REWATCHING"] });
     expect(watching.items.map((e) => e.id)).toContain(entryId);
 
     // The skipped first episode comes back once the end is reached.
@@ -178,7 +181,7 @@ describe("Rewatch (e2e)", () => {
       .expect(200);
 
     expect(started.body).toMatchObject({
-      status: "WATCHING",
+      status: "REWATCHING",
       rewatching: true,
       progress: { watchedEpisodes: 0, totalEpisodes: 3 },
     });
@@ -567,7 +570,7 @@ describe("Rewatch (e2e)", () => {
       expect((await entryOf(entryId)).status).toBe("COMPLETED");
 
       expect((await startFrom(entryId)).body).toMatchObject({
-        status: "WATCHING",
+        status: "REWATCHING",
         rewatching: true,
         progress: { watchedEpisodes: 0 },
       });
@@ -652,6 +655,202 @@ describe("Rewatch (e2e)", () => {
         rewatching: false,
         timesSeen: 2,
       });
+    });
+  });
+
+  describe("where a rewatch stands among the statuses", () => {
+    const entryOf = async (id: string) =>
+      (await get(`/api/media/entries/${id}`).expect(200)).body;
+    const change = (id: string, body: object) =>
+      patch(`/api/media/entries/${id}`).send(body);
+    const watch = (episodeId: string) =>
+      post(`/api/media/episodes/${episodeId}/watches`).send({}).expect(201);
+
+    async function release(entryId: string, number: number, airDate?: Date) {
+      const { mediaItemId } = await prisma.mediaEntry.findUniqueOrThrow({
+        where: { id: entryId },
+      });
+      const season = await prisma.season.create({
+        data: { mediaItemId, number },
+      });
+      const episode = await prisma.episode.create({
+        data: { seasonId: season.id, number: 1, airDate },
+      });
+      return episode.id;
+    }
+
+    it("ends over what was seen when it began, a season out since or not", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      await change(entryId, { status: "REWATCHING" }).expect(200);
+      await release(entryId, 2);
+      expect(await entryOf(entryId)).toMatchObject({
+        status: "REWATCHING",
+        progress: { watchedEpisodes: 0, totalEpisodes: 2 },
+      });
+
+      await watch(episodeIds[0]);
+      await watch(episodeIds[1]);
+      expect(await entryOf(entryId)).toMatchObject({
+        status: "WATCHING",
+        rewatching: false,
+        timesSeen: 2,
+        progress: { watchedEpisodes: 2, totalEpisodes: 3 },
+      });
+    });
+
+    it("is up to date with only announced episodes left, and can be rewatched", async () => {
+      const { entryId } = await seed("SERIES", 2);
+      await release(entryId, 2, new Date(Date.now() + 30 * 86_400_000));
+      expect(await entryOf(entryId)).toMatchObject({
+        status: "UP_TO_DATE",
+        timesSeen: 0,
+      });
+      const listed = async (status: "WATCHING" | "UP_TO_DATE") =>
+        (
+          await app
+            .get(MediaBrowseService)
+            .listEntries(userId, { statuses: [status] })
+        ).items.map((e) => e.id);
+      expect(await listed("WATCHING")).not.toContain(entryId);
+      expect(await listed("UP_TO_DATE")).toContain(entryId);
+
+      expect((await change(entryId, { rewatching: true })).body).toMatchObject({
+        status: "REWATCHING",
+        progress: { totalEpisodes: 2 },
+      });
+    });
+
+    it("gives up the rewatch, not the series, when dropped during one", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      await change(entryId, { rewatching: true }).expect(200);
+      await watch(episodeIds[0]);
+      expect((await change(entryId, { status: "DROPPED" })).body).toMatchObject(
+        {
+          status: "COMPLETED",
+          rewatching: false,
+          timesSeen: 1,
+        },
+      );
+    });
+
+    it("refuses to drop a series seen to the end", async () => {
+      const { entryId } = await seed("SERIES", 2);
+      const { body } = await change(entryId, {
+        status: "DROPPED",
+        favorite: true,
+      }).expect(409);
+      expect(body.code).toBe("library.drop_finished");
+      expect((await entryOf(entryId)).favorite).toBe(false);
+    });
+
+    it("counts a rewatch called done with an episode skipped", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 3);
+      await change(entryId, { rewatching: true }).expect(200);
+      await watch(episodeIds[0]);
+      const done = await change(entryId, {
+        rewatching: false,
+        rewatchDone: true,
+      }).expect(200);
+      expect(done.body).toMatchObject({ status: "COMPLETED", timesSeen: 2 });
+    });
+
+    it("changes nothing else when the rewatch is refused", async () => {
+      const { entryId } = await seed("SERIES", 1);
+      await release(entryId, 2);
+      await change(entryId, { status: "REWATCHING", favorite: true }).expect(
+        409,
+      );
+      expect((await entryOf(entryId)).favorite).toBe(false);
+    });
+
+    it("rewatches in bulk only the series that can be", async () => {
+      const finished = await seed("SERIES", 1);
+      const started = await seed("SERIES", 1);
+      await release(started.entryId, 2);
+      const film = await seed("MOVIE");
+      const { body } = await post("/api/media/entries/bulk")
+        .send({
+          ids: [finished.entryId, started.entryId, film.entryId],
+          status: "REWATCHING",
+        })
+        .expect(200);
+      expect(body).toMatchObject({ updated: 1, skipped: 2 });
+      expect((await entryOf(finished.entryId)).status).toBe("REWATCHING");
+      expect((await entryOf(film.entryId)).status).toBe("COMPLETED");
+    });
+
+    it("counts once a rewatch two requests end together", async () => {
+      const { entryId, episodeIds } = await seed("SERIES", 2);
+      await change(entryId, { rewatching: true }).expect(200);
+      await Promise.all(episodeIds.map((id) => watch(id)));
+      expect(await entryOf(entryId)).toMatchObject({
+        status: "COMPLETED",
+        timesSeen: 2,
+      });
+    });
+
+    it("counts a film to see again once marked seen, from its page or the search", async () => {
+      const { entryId } = await seed("MOVIE");
+      const again = () => change(entryId, { rewatching: true }).expect(200);
+
+      expect((await again()).body).toMatchObject({
+        status: "PLANNED",
+        rewatching: true,
+        timesSeen: 1,
+      });
+      expect(
+        (await change(entryId, { status: "COMPLETED" }).expect(200)).body,
+      ).toMatchObject({ status: "COMPLETED", rewatching: false, timesSeen: 2 });
+
+      await again();
+      const { mediaItem } = await entryOf(entryId);
+      await request(http)
+        .put("/api/media")
+        .set("Cookie", cookie)
+        .send({
+          source: "TMDB",
+          sourceId: mediaItem.sourceId,
+          type: "MOVIE",
+          status: "COMPLETED",
+        })
+        .expect(200);
+      expect(await entryOf(entryId)).toMatchObject({
+        status: "COMPLETED",
+        rewatching: false,
+        timesSeen: 3,
+      });
+      // Marked seen while it already is: not once more.
+      await change(entryId, { status: "COMPLETED" }).expect(200);
+      expect((await entryOf(entryId)).timesSeen).toBe(3);
+    });
+
+    it("gives up seeing a film again, not the film, when dropped", async () => {
+      const { entryId } = await seed("MOVIE");
+      await change(entryId, { rewatching: true }).expect(200);
+      expect((await change(entryId, { status: "DROPPED" })).body).toMatchObject(
+        {
+          status: "COMPLETED",
+          rewatching: false,
+          timesSeen: 1,
+        },
+      );
+    });
+
+    it("only sees again a film already seen", async () => {
+      const { entryId } = await seed("MOVIE");
+      await change(entryId, { status: "PLANNED" }).expect(200);
+      await change(entryId, { rewatching: true }).expect(409);
+    });
+
+    it("adds a past rewatch nobody can date, of a film as of a series", async () => {
+      for (const type of ["MOVIE", "SERIES"] as const) {
+        const { entryId } = await seed(type, type === "SERIES" ? 1 : 0);
+        const { body } = await post(`/api/media/entries/${entryId}/replays`)
+          .send({ finishedAt: null })
+          .expect(201);
+        expect(body.timesSeen).toBe(2);
+        expect(body.replays[0].finishedAt).toBeNull();
+      }
     });
   });
 });

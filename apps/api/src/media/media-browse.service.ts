@@ -46,7 +46,7 @@ import {
 import { toEntryDto } from "./media-entry.mapper";
 import { MediaProgressService } from "./media-progress.service";
 import { MediaTranslationService } from "./media-translation.service";
-import { deriveStatus, normalizeAiringFinished } from "./status.util";
+import { announcedEpisodes, entryStatus } from "./status.util";
 import { offeredBy } from "./streaming-offers.util";
 
 /**
@@ -109,8 +109,7 @@ export class MediaBrowseService {
           const p = progressByMedia.get(entry.mediaItemId);
           return toEntryDto(
             entry,
-            p?.progress ?? null,
-            p?.lastWatchedAt ?? null,
+            p ?? { progress: null, counts: null, lastWatchedAt: null },
             ratings.get(entry.mediaItemId) ?? null,
             titles.get(entry.mediaItemId),
           );
@@ -179,7 +178,8 @@ export class MediaBrowseService {
         (row) =>
           keep(row) &&
           (row.status === EntryStatus.PLANNED ||
-            row.status === EntryStatus.WATCHING),
+            row.status === EntryStatus.WATCHING ||
+            row.status === EntryStatus.REWATCHING),
       )
       .map((row) => row.id);
     const entries = await this.prisma.mediaEntry.findMany({
@@ -316,7 +316,8 @@ export class MediaBrowseService {
         select: MEDIA_ROW_SELECT,
       });
       const ids = entries.map((e) => e.mediaItemId);
-      const [ratings, titles] = await Promise.all([
+      const [announced, ratings, titles] = await Promise.all([
+        announcedEpisodes(this.prisma, userId),
         sort === "rating"
           ? this.ratings.getRatings(userId, WorkTargetType.MEDIA, ids)
           : new Map<string, number>(),
@@ -331,13 +332,7 @@ export class MediaBrowseService {
         const lastWatchedAt = entry.lastWatchedAt ?? entry.finishedAt;
         return {
           id: entry.id,
-          status: deriveStatus(
-            entry.mediaItem.type,
-            progress,
-            normalizeAiringFinished(entry.mediaItem.status),
-            entry.status,
-            !!entry.rewatchStartedAt,
-          ),
+          status: entryStatus(entry, announced),
           rating: ratings.get(entry.mediaItemId) ?? null,
           startedAt: entry.startedAt?.toISOString() ?? null,
           finishedAt: entry.finishedAt?.toISOString() ?? null,
@@ -412,6 +407,7 @@ export class MediaBrowseService {
         rewatchStartedAt: true,
         mediaItem: {
           select: {
+            id: true,
             type: true,
             status: true,
             episodeCount: true,
@@ -422,6 +418,8 @@ export class MediaBrowseService {
       },
     });
 
+    const announced = await announcedEpisodes(this.prisma, userId);
+
     return entries.flatMap((entry) => {
       const { mediaItem } = entry;
       const sourceId = canonicalExternalId(mediaItem, mediaItem.externalIds);
@@ -430,13 +428,7 @@ export class MediaBrowseService {
         {
           type: mediaItem.type as MediaType,
           sourceId,
-          status: deriveStatus(
-            mediaItem.type,
-            materializedProgress(entry),
-            normalizeAiringFinished(mediaItem.status),
-            entry.status,
-            !!entry.rewatchStartedAt,
-          ),
+          status: entryStatus(entry, announced),
         },
       ];
     });

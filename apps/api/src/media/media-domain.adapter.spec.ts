@@ -23,6 +23,7 @@ describe("MediaDomainAdapter.libraryRows", () => {
       },
     });
     const prisma = {
+      episode: { findMany: vi.fn().mockResolvedValue([]) },
       mediaEntry: {
         findMany: vi.fn().mockResolvedValue([
           entry("Spirited Away", [
