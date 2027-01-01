@@ -33,9 +33,6 @@
   import type { IconName } from "#lib/types/icon-name.js";
   import { m } from "#lib/paraglide/messages.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { toast } from "#lib/ui/toast-store.svelte.js";
-  import { deferUndoable } from "#lib/ui/deferred-action.js";
-  import { SvelteSet } from "svelte/reactivity";
   import { flip } from "svelte/animate";
   import { fade, slide } from "svelte/transition";
 
@@ -49,14 +46,8 @@
     key: keys.admin.backups(),
     fetch: getAdminBackupFiles,
   }));
-  // Deleted files are hidden, not yet deleted, while their undo toast shows.
-  const removedFiles = new SvelteSet<string>();
-  const files = $derived(
-    filesQuery.data?.files.filter((file) => !removedFiles.has(file.id)),
-  );
-  const orphans = $derived(
-    filesQuery.data?.orphans.filter((file) => !removedFiles.has(file.filename)),
-  );
+  const files = $derived(filesQuery.data?.files);
+  const orphans = $derived(filesQuery.data?.orphans);
   const loading = $derived(filesQuery.loading);
   const loadError = $derived(filesQuery.error);
 
@@ -72,7 +63,6 @@
   const runNowMut = createApiMutation(() => ({
     mutate: () => runAdminJob(BACKUP_JOB_KEY),
     invalidates: invalidate.adminBackups(),
-    successToast: m.admin_backup_created(),
     errorToast: true,
   }));
 
@@ -94,45 +84,20 @@
 
   const deleteMut = createApiMutation(() => ({
     mutate: (file: AdminBackupFileDto) => deleteAdminBackupFile(file.id),
-    onError: (_err: unknown, file: AdminBackupFileDto) =>
-      removedFiles.delete(file.id),
+    onSuccess: () => (pendingDelete = null),
+    onError: () => (pendingDelete = null),
     invalidates: invalidate.adminBackups(),
     errorToast: true,
   }));
-
-  // After the confirmation, an undo: a deleted dump is gone for good.
-  function confirmDeleteFile() {
-    const file = pendingDelete;
-    if (!file) return;
-    pendingDelete = null;
-    deferUndoable({
-      message: m.admin_backup_deleted(),
-      hide: () => removedFiles.add(file.id),
-      restore: () => removedFiles.delete(file.id),
-      commit: () => deleteMut.mutate(file),
-    });
-  }
 
   const deleteOrphanMut = createApiMutation(() => ({
     mutate: (file: AdminOrphanBackupFileDto) =>
       deleteAdminOrphanBackupFile(file.filename),
-    onError: (_err: unknown, file: AdminOrphanBackupFileDto) =>
-      removedFiles.delete(file.filename),
+    onSuccess: () => (pendingOrphanDelete = null),
+    onError: () => (pendingOrphanDelete = null),
     invalidates: invalidate.adminBackups(),
     errorToast: true,
   }));
-
-  function confirmDeleteOrphan() {
-    const file = pendingOrphanDelete;
-    if (!file) return;
-    pendingOrphanDelete = null;
-    deferUndoable({
-      message: m.admin_backup_orphan_deleted(),
-      hide: () => removedFiles.add(file.filename),
-      restore: () => removedFiles.delete(file.filename),
-      commit: () => deleteOrphanMut.mutate(file),
-    });
-  }
 
   function pickFile() {
     fileInput?.click();
@@ -159,7 +124,6 @@
     mutate: (file: File) => restoreAdminBackup(file),
     onSuccess: () => {
       restoreDone = true;
-      toast.success(m.admin_backup_restored());
     },
   }));
 
@@ -347,32 +311,36 @@
 </div>
 
 {#if pendingDelete}
+  {@const file = pendingDelete}
   <ConfirmationModal
     title={m.admin_backup_delete_title()}
     icon="archive"
-    message={pendingDelete.status === "MISSING"
+    message={file.status === "MISSING"
       ? m.admin_backup_delete_missing_message({
-          filename: pendingDelete.filename,
+          filename: file.filename,
         })
       : m.admin_backup_delete_message({
-          filename: pendingDelete.filename,
+          filename: file.filename,
         })}
     confirmLabel={m.common_delete()}
     danger
-    onConfirm={confirmDeleteFile}
+    busy={deleteMut.loading}
+    onConfirm={() => deleteMut.mutate(file)}
     onCancel={() => (pendingDelete = null)} />
 {/if}
 
 {#if pendingOrphanDelete}
+  {@const file = pendingOrphanDelete}
   <ConfirmationModal
     title={m.admin_backup_delete_orphan_title()}
     icon="archive"
     message={m.admin_backup_delete_orphan_message({
-      filename: pendingOrphanDelete.filename,
+      filename: file.filename,
     })}
     confirmLabel={m.common_delete()}
     danger
-    onConfirm={confirmDeleteOrphan}
+    busy={deleteOrphanMut.loading}
+    onConfirm={() => deleteOrphanMut.mutate(file)}
     onCancel={() => (pendingOrphanDelete = null)} />
 {/if}
 

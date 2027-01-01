@@ -2,7 +2,8 @@ import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen, waitFor } from "@testing-library/svelte";
+import { toast } from "#lib/ui/toast-store.svelte.js";
+import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,6 +77,36 @@ describe("PushTab", () => {
         type: "FOLLOW_REQUEST",
       }),
     );
+  });
+
+  it("sends a broadcast as soon as it is confirmed, with no toast", async () => {
+    server.use(
+      http.post(apiUrl("/admin/push/broadcast"), async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({
+          accountCount: 1,
+          successCount: 1,
+          failureCount: 0,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(PushTab, {});
+
+    const open = screen.getByRole("button", {
+      name: m.admin_communications_broadcast_all(),
+    });
+    await waitFor(() => expect(open).toHaveProperty("disabled", false));
+    await user.click(open);
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: m.admin_communications_confirm_send(),
+      }),
+    );
+
+    await waitFor(() => expect(sent).toEqual({}));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(toast.items).toEqual([]);
   });
 
   it("still sends a custom push by default", async () => {

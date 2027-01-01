@@ -111,7 +111,7 @@ it("names the mobile renewal action and identifies the invitation before revokin
   ).toBeTruthy();
 });
 
-it("revokes after the confirmation, once the undo toast leaves", async () => {
+it("revokes as soon as it is confirmed, with no toast", async () => {
   const revoked: string[] = [];
   server.use(
     http.get(apiUrl("/admin/invitations"), () =>
@@ -137,13 +137,9 @@ it("revokes after the confirmation, once the undo toast leaves", async () => {
     }),
   );
 
-  expect(
-    await screen.findByText(m.admin_invitations_status_revoked()),
-  ).toBeTruthy();
-  expect(revoked).toEqual([]);
-
-  toast.dismiss(toast.items.at(-1)!.id);
   await waitFor(() => expect(revoked).toEqual([USED.id]));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(toast.items).toEqual([]);
 });
 
 it("sends invitation filters to the API and can reset an empty search", async () => {

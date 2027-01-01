@@ -48,7 +48,6 @@
     mutate: () => addWorkToLibrary(work),
     onSuccess: () => (added = true),
     invalidates: invalidate.library(),
-    successToast: m.chat_work_added({ title: work.title }),
     errorToast: true,
   }));
 </script>

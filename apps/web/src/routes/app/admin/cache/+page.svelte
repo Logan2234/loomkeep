@@ -160,8 +160,6 @@
   const resyncMut = createApiMutation(() => ({
     mutate: (item: AdminCacheItemDto) =>
       resyncAdminCacheItem(item.domain, item.id),
-    successToast: (_data, item) =>
-      m.admin_cache_resynced_item({ title: item.title }),
     invalidates: invalidate.shown(cacheKey),
     errorToast: true,
   }));
@@ -204,7 +202,6 @@
     onSuccess: () => {
       deleting = null;
     },
-    successToast: (_data, { title }) => m.admin_cache_deleted_item({ title }),
     onError: () => {
       deleting = null;
     },

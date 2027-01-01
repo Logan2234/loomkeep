@@ -45,7 +45,6 @@ export function createSessionMutations<
     mutate: (body) => domain.api.create(opts.entryId(), body),
     invalidates: changed(),
     onSuccess: opts.onAdded,
-    successToast: m.session_saved(),
     errorToast: true,
   }));
 
@@ -53,7 +52,6 @@ export function createSessionMutations<
     mutate: finishSessionTimer,
     invalidates: invalidate.all(invalidate.sessionTimer(), changed()),
     onSuccess: opts.onAdded,
-    successToast: m.session_timer_saved(),
     errorToast: true,
   }));
 
@@ -62,7 +60,6 @@ export function createSessionMutations<
       mutate: ({ id, body }) => domain.api.update(id, body),
       invalidates: changed(false),
       onSuccess: opts.onUpdated,
-      successToast: m.session_saved(),
       errorToast: true,
     }),
   );
@@ -71,7 +68,6 @@ export function createSessionMutations<
     mutate: (body) => domain.api.create(opts.entryId(), body),
     invalidates: changed(),
     onSuccess: opts.onRestored,
-    successToast: m.session_restored(),
     errorToast: true,
   }));
 

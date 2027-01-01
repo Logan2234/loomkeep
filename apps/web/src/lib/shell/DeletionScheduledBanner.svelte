@@ -7,7 +7,6 @@
   import { formatDate } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { toast } from "#lib/ui/toast-store.svelte.js";
   import { slide } from "svelte/transition";
 
   const reduced = prefersReducedMotion();
@@ -22,7 +21,6 @@
     mutate: cancelAccountDeletion,
     onSuccess: () => {
       if (auth.user) auth.user = { ...auth.user, deletionScheduledFor: null };
-      toast.success(m.settings_delete_account_cancelled());
     },
   }));
 </script>

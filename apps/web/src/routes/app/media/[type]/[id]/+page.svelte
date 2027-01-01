@@ -197,10 +197,6 @@
     mutate: (enabled: boolean) =>
       updateLibraryEntry(entry!.id, { movieReleaseAlertsEnabled: enabled }),
     invalidates: invalidate.releaseReminder(detailKey),
-    successToast: (_, enabled) =>
-      enabled
-        ? m.media_movie_reminder_enabled_toast()
-        : m.media_movie_reminder_disabled_toast(),
     errorToast: true,
   }));
 </script>

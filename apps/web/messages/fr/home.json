@@ -198,7 +198,6 @@
   "home_editor_already_added": "Déjà sur l'accueil",
   "home_editor_reset": "Revenir à l'accueil par défaut",
   "home_editor_reset_confirm": "Ta disposition sera remplacée par celle d'origine, qui suit les domaines que tu actives. Continuer ?",
-  "home_editor_reset_done": "Accueil par défaut rétabli",
   "home_editor_using_default": "Tu utilises l'accueil par défaut : il suit les domaines que tu actives, jusqu'à ce que tu le modifies.",
   "home_editor_narrow_hint": "Sur cet écran, l'accueil empile les widgets dans l'ordre de la grille : de haut en bas, puis de gauche à droite.",
   "home_editor_keyboard_hint": "Au clavier : flèches pour déplacer un widget, Maj + flèches pour le redimensionner.",

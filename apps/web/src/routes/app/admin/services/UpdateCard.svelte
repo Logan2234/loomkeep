@@ -75,7 +75,6 @@
   const backupMut = createApiMutation(() => ({
     mutate: () => runAdminJob(BACKUP_JOB_KEY),
     invalidates: invalidate.adminBackups(),
-    successToast: m.admin_update_backup_done(),
     errorToast: true,
   }));
 </script>

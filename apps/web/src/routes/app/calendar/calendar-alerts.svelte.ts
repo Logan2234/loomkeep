@@ -6,8 +6,6 @@ import {
 import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
 import { keys } from "#lib/api/keys.js";
 import { createApiMutation } from "#lib/api/mutation.svelte.js";
-import { calendarTitle } from "#lib/media/calendar-entry.js";
-import { m } from "#lib/paraglide/messages.js";
 import { useQueryClient } from "@tanstack/svelte-query";
 
 /**
@@ -22,7 +20,6 @@ export function createCalendarAlerts() {
     mutate: (args: {
       entryId: string;
       muted: boolean;
-      title: string;
       movie: boolean;
       game: boolean;
       album: boolean;
@@ -49,18 +46,6 @@ export function createCalendarAlerts() {
             e.entryId === entryId ? { ...e, episodeAlertsMuted: muted } : e,
           ),
       ),
-    successToast: (_, { muted, title, movie, game, album }) =>
-      movie || game || album
-        ? muted
-          ? m.media_movie_reminder_disabled_toast()
-          : game
-            ? m.game_release_reminder_enabled_toast()
-            : album
-              ? m.music_release_reminder_enabled_toast()
-              : m.media_movie_reminder_enabled_toast()
-        : muted
-          ? m.media_episode_alerts_muted_toast({ title })
-          : m.media_episode_alerts_unmuted_toast({ title }),
     errorToast: true,
   }));
 
@@ -72,7 +57,6 @@ export function createCalendarAlerts() {
       alertsMut.mutate({
         entryId: e.entryId,
         muted: !e.episodeAlertsMuted,
-        title: calendarTitle(e),
         movie: e.mediaItem?.type === "MOVIE",
         game: !!e.game,
         album: !!e.album,

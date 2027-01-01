@@ -34,6 +34,7 @@
   import Modal from "../ui/Modal.svelte";
   import { prefersReducedMotion } from "../ui/motion.js";
   import Poster from "../work/Poster.svelte";
+  import { takeBackDeletion } from "./held-deletions.js";
   import RatingWave from "./RatingWave.svelte";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
   import Switch from "../ui/Switch.svelte";
@@ -181,13 +182,15 @@
   const revisions = $derived(revisionsQuery.data ?? []);
 
   const saveMut = createApiMutation(() => ({
-    mutate: () =>
-      upsertReview(targetType, targetId, {
+    mutate: () => {
+      takeBackDeletion(targetType, targetId);
+      return upsertReview(targetType, targetId, {
         rating: formRating!,
         text: formText.trim() || null,
         visibility: formVisibility,
         spoilerTag: formSpoiler,
-      }),
+      });
+    },
     invalidates: invalidate.reviewSummary(targetType, targetId),
     onSuccess: (updated) => {
       discardDraft();

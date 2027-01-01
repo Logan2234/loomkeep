@@ -133,10 +133,6 @@
     mutate: (enabled: boolean) =>
       updateGameEntry(entry!.id, { releaseAlertsEnabled: enabled }),
     invalidates: invalidate.releaseReminder(detailKey),
-    successToast: (_, enabled) =>
-      enabled
-        ? m.game_release_reminder_enabled_toast()
-        : m.media_movie_reminder_disabled_toast(),
     errorToast: true,
   }));
 

@@ -53,7 +53,6 @@
       draft = resolvePhoneLayout(null, gate);
       confirmingReset = false;
     },
-    successToast: m.home_editor_reset_done(),
     errorToast: true,
   }));
 

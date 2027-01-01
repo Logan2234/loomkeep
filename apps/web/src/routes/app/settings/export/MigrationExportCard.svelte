@@ -74,7 +74,6 @@
       if (service === "letterboxd") {
         letterboxdFiles = data.files.map((f) => f.name);
       }
-      toast.success(m.settings_export_success());
     },
   }));
 </script>
