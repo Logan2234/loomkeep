@@ -48,7 +48,7 @@
     "@codemirror/commands": "^6.11.2",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.5",
-    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
     "@fontsource-variable/hanken-grotesk": "^6.0.1",
     "@fontsource/space-mono": "^6.0.1",
     "@loomkeep/shared": "workspace:*",
