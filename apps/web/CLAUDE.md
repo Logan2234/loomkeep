@@ -33,6 +33,8 @@ identity and motion: [DESIGN.md](DESIGN.md).
   (`settings_`, `admin_`…, `src/catalogs.spec.ts`), in `en`, `fr` and `it`.
 - A success toast is only for an undo that saves something from being lost, or
   for what the screen doesn't already show (a report sent, a text copied).
+  An action confirmed in a window goes out at once, with no undo on top: a
+  passkey it asks for would only open once the toast left.
 - Check the mobile viewport on every UI change, and ship its transitions.
 - A "Nouveau" badge is for a headline feature: a new capability with its own
   entry point (page, nav item, tab) or a whole new section (a settings

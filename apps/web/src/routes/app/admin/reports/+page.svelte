@@ -112,27 +112,14 @@
   type Decision = { report: ReportDto; apply: () => Promise<void> };
   const takeDownMut = createApiMutation(() => ({
     mutate: (decision: Decision) => decision.apply(),
-    // Back in its modal, as filled in, with what the API refused.
-    onError: (_err: unknown, { report }: Decision) => {
-      settledReportIds.delete(report.id);
-      takeDownTarget = report;
-    },
+    onSuccess: () => (takeDownTarget = null),
     invalidates: invalidate.adminReports(),
     coveredFields: ["reasonText", "legalBasis", "tosClause"],
   }));
 
-  // The confirmation is the modal itself; the undo is a second chance, as
-  // the measure notifies the author the moment it applies.
   function decide(report: ReportDto, draft: DecisionDraft) {
     const apply = decisionFor(report, decisionMode, draft, suspendUntil);
-    takeDownMut.reset();
-    takeDownTarget = null;
-    deferUndoable({
-      message: m.admin_reports_decision_toast(),
-      hide: () => settledReportIds.add(report.id),
-      restore: () => settledReportIds.delete(report.id),
-      commit: () => takeDownMut.mutate({ report, apply }),
-    });
+    takeDownMut.mutate({ report, apply });
   }
 
   function openTakeDown(r: ReportDto, mode: DecisionMode = "take-down") {

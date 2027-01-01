@@ -86,6 +86,8 @@ started is not reconstructed.
   saved or a reminder turned on, no longer gets one.
 - Clearing the rating of a review you wrote says that the review goes with it, and
   undoing brings it back whole, votes included.
+- Admin: deleting a backup, revoking an invitation, sending a push to everyone and
+  deciding on a report go out as soon as you confirm, without an undo to wait for.
 
 ### Fixed
 
