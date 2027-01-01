@@ -32,7 +32,7 @@ export function createQuickRating(
   const queryClient = useQueryClient();
   const mine = createMyReview(target);
   let picked = $state<{ rating: number | null; of: string } | null>(null);
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timer: { id: ReturnType<typeof setTimeout>; of: string } | undefined;
 
   type Saved = {
     /** What was rated: the page may show another work by the time it is sent. */
@@ -79,11 +79,11 @@ export function createQuickRating(
       ),
       onSuccess: (saved, { to }) => {
         show(to, saved);
-        picked = null;
+        if (picked?.of === to.targetId) picked = null;
         onSaved?.();
       },
       onError: (_err: unknown, { to, rating, before }) => {
-        picked = null;
+        if (picked?.of === to.targetId) picked = null;
         // Already off screen when its deletion was held.
         if (rating === null) show(to, before);
       },
@@ -126,8 +126,9 @@ export function createQuickRating(
       return mine.loaded;
     },
     rate(rating: number | null) {
-      clearTimeout(timer);
       const to = target();
+      // The rating of the work shown before still has to go out.
+      if (timer?.of === to.targetId) clearTimeout(timer.id);
       const before =
         takeBackDeletion(to.targetType, to.targetId) ?? mine.review;
 
@@ -144,10 +145,13 @@ export function createQuickRating(
         return;
       }
 
-      timer = setTimeout(
-        () => saveMut.mutate({ to, rating, before }),
-        SAVE_DELAY_MS,
-      );
+      timer = {
+        id: setTimeout(
+          () => saveMut.mutate({ to, rating, before }),
+          SAVE_DELAY_MS,
+        ),
+        of: to.targetId,
+      };
     },
     set: mine.set,
     refresh: mine.refresh,
