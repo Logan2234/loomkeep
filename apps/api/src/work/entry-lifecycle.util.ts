@@ -48,7 +48,6 @@ import type { ListEntriesQueryDto } from "./dto/list-entries-query.dto";
  * mode over again.
  */
 
-/** Query contract shared by every library list endpoint. */
 /** Refuses to pause a work that can't be (see `canPause`); a new one can. */
 export function assertPausable(
   before: { status: string } | null,
@@ -77,6 +76,7 @@ export function typedFinishOf(
   return typed.getTime() === current?.getTime() ? undefined : typed;
 }
 
+/** Query contract shared by every library list endpoint. */
 export interface ListEntriesFilters {
   q?: string;
   favorite?: boolean;
