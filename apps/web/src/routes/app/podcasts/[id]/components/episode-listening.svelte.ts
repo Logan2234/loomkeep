@@ -100,8 +100,10 @@ export function createEpisodeListening(options: {
       episodeIds: string[];
     }) => batchEpisodeListens(body),
     onSuccess: (result, { action, episodeIds }) => {
-      // One episode ticked says so itself, and unticks the same way.
-      if (action === "listen" && episodeIds.length === 1) return;
+      // One episode ticked says so itself, and unticks the same way; but
+      // unticking wouldn't put a show it started back to listen.
+      const single = action === "listen" && episodeIds.length === 1;
+      if (single && !result.started) return;
       offerUndo(result);
     },
     onError: () => heardNow.clear(),

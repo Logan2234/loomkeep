@@ -85,6 +85,7 @@ function setup(
   page: Partial<PodcastEpisodesDto>,
   entry: PodcastEntryDto | null = ENTRY,
   progress: Partial<PodcastProgressDto> = {},
+  started = true,
 ) {
   const patched: unknown[] = [];
   const sent: { path: string; body: unknown }[] = [];
@@ -117,7 +118,7 @@ function setup(
     http.post(
       apiUrl("/podcasts/episodes/listens/batch"),
       record(() =>
-        HttpResponse.json({ createdIds: ["l1"], removed: [], started: true }),
+        HttpResponse.json({ createdIds: ["l1"], removed: [], started }),
       ),
     ),
     http.post(
@@ -170,7 +171,7 @@ describe("PodcastPage", () => {
   });
 
   it("marks an episode without a toast", async () => {
-    const { sent } = setup({ items: [episode("a")] });
+    const { sent } = setup({ items: [episode("a")] }, FOLLOWED, {}, false);
 
     await userEvent.click(
       await button(m.podcast_episode_mark_named({ title: "Title a" })),
@@ -185,6 +186,19 @@ describe("PodcastPage", () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(toast.items).toEqual([]);
+  });
+
+  it("offers an undo for the episode that started the show", async () => {
+    setup({ items: [episode("a")] });
+
+    await userEvent.click(
+      await button(m.podcast_episode_mark_named({ title: "Title a" })),
+    );
+    await waitFor(() =>
+      expect(toast.items.map((item) => item.message)).toEqual([
+        m.podcast_listens_marked_one(),
+      ]),
+    );
   });
 
   it("marks everything up to an episode from its details", async () => {
