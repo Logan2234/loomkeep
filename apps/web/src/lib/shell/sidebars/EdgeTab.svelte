@@ -84,6 +84,14 @@
   const place = $derived(mobileNav.edgeTab);
   const right = $derived(place.side === "right");
 
+  // In a conversation, never over the button that sends: above the field,
+  // however short the screen.
+  const top = $derived(
+    page.url.pathname.startsWith("/app/messages/")
+      ? `min(${place.y * 100}%, 100% - var(--bottom-bar-space) - 6.5rem)`
+      : `${place.y * 100}%`,
+  );
+
   let open = $state(false);
   let tucked = $state(false);
   let lifted = $state<{ x: number; y: number } | null>(null);
@@ -248,7 +256,7 @@
       : ''}"
   style={lifted
     ? `left: calc(${lifted.x}px - 1.75rem); top: calc(${lifted.y}px - 1.75rem)`
-    : `${right ? "right" : "left"}: -1.5rem; top: calc(${place.y * 100}% - 1.75rem)`}
+    : `${right ? "right" : "left"}: -1.5rem; top: calc(${top} - 1.75rem)`}
   {onclick}
   {onpointerdown}
   {onpointermove}

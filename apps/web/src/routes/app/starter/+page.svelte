@@ -10,6 +10,7 @@
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
+  import { SIDEWAYS_PHONE_QUERY } from "#lib/constants/media-queries.js";
   import { MediaQuery } from "svelte/reactivity";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
 
@@ -19,6 +20,8 @@
 
   // A short phone: the card needs the room of the lead.
   const short = new MediaQuery("(max-height: 800px)");
+
+  const sideways = new MediaQuery(SIDEWAYS_PHONE_QUERY);
 
   // Nothing to deal without video, games or books: the page is unreachable.
   $effect(() => {
@@ -30,7 +33,9 @@
 <!-- The page is exactly the screen: the deck grows into whatever the header
      and the keys leave, and the keys sit at its foot. -->
 <div
-  class="mx-auto flex max-w-xl flex-col px-4 pt-6 pb-4 md:max-w-4xl md:pt-8 {layout.compact
+  class="mx-auto flex flex-col px-4 {sideways.current
+    ? 'max-w-4xl pt-1 pb-6'
+    : 'max-w-xl pt-6 pb-4 md:max-w-4xl md:pt-8'} {layout.compact
     ? 'h-[calc(100dvh-env(safe-area-inset-top)-var(--bottom-bar-space))]'
     : 'h-dvh'}">
   <PageHeader

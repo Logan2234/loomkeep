@@ -51,6 +51,7 @@
     back,
     done,
     foil = false,
+    beside = false,
     ondecide,
     onundo,
   }: {
@@ -69,6 +70,8 @@
     done: Snippet;
     /** A rainbow in the top card's sheen under the mouse, for a rare card. */
     foil?: boolean;
+    /** The buttons beside the card, where the screen is short: no caption. */
+    beside?: boolean;
     /** Called at once: a throw never waits on the network. */
     /** `from` is where the card stood, for an effect to start from it. */
     ondecide: (
@@ -377,7 +380,9 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
   bind:this={root}
-  class="deck @container flex h-full min-h-0 flex-col"
+  class="deck @container flex h-full min-h-0 {beside
+    ? 'justify-center gap-5'
+    : 'flex-col'}"
   role="group"
   aria-label={label}
   tabindex="-1"
@@ -385,7 +390,9 @@
   <!-- On a tablet, no taller than the shape allows: the buttons stay under
        the card. -->
   <div
-    class="relative min-h-0 flex-1 {finished ? '' : 'max-lg:max-h-[150cqw]'}">
+    class="relative min-h-0 {beside && !finished && !flipped
+      ? 'shrink-0'
+      : 'flex-1'} {finished || beside ? '' : 'max-lg:max-h-[150cqw]'}">
     {#if finished}
       {@render done()}
     {:else}
@@ -393,7 +400,9 @@
            turned over takes the whole width: its back is there to be read. -->
       <div
         class="relative mx-auto aspect-[2/3] h-full max-w-full {flipped
-          ? 'max-md:aspect-auto'
+          ? beside
+            ? 'aspect-auto'
+            : 'max-md:aspect-auto'
           : ''}">
         {#each [...visible].reverse() as item, i (key(item))}
           {@const depth = visible.length - 1 - i}
@@ -490,16 +499,21 @@
   </div>
 
   {#if !finished}
-    {#if caption && items[index] !== undefined}
+    {#if caption && !beside && items[index] !== undefined}
       {@render caption(items[index])}
     {/if}
-    <div class="flex items-center justify-center gap-5 pt-5 pb-1">
+    <div
+      class="flex shrink-0 items-center justify-center {beside
+        ? 'flex-col gap-1.5'
+        : 'gap-5 pt-5 pb-1'}">
       {#each [...actions].sort((a, b) => ORDER[a.direction] - ORDER[b.direction]) as action, i (action.id)}
         <div class="relative">
           {#if i === 0}
             <button
               type="button"
-              class="bg-surface ring-border text-dim hover:text-fg absolute -bottom-1 -left-12 grid h-9 w-9 place-items-center rounded-full ring-1 transition-[color,opacity,translate] duration-150 ease-out hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none"
+              class="bg-surface ring-border text-dim hover:text-fg absolute {beside
+                ? 'top-2.5 -right-12'
+                : '-bottom-1 -left-12'} grid h-9 w-9 place-items-center rounded-full ring-1 transition-[color,opacity,translate] duration-150 ease-out hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none"
               aria-label={undoLabel}
               title={history.length ? undoLabel : undefined}
               disabled={history.length === 0}

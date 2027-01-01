@@ -19,7 +19,7 @@
 {#if timer.state !== "here"}
   <button
     type="button"
-    class="btn btn-ghost h-12 gap-2 px-5 max-[359px]:gap-1.5 max-[359px]:px-2"
+    class="btn btn-ghost h-12 gap-2 px-5 max-[389px]:grow max-[359px]:gap-1.5 max-[359px]:px-2"
     disabled={disabled || timer.busy || elsewhere}
     title={elsewhere ? m.session_timer_other_work() : undefined}
     onclick={timer.start}>

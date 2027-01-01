@@ -250,7 +250,8 @@
         {m.common_or()}
         <span class="bg-border h-px flex-1"></span>
       </div>
-      <div class="grid gap-2 {others.length > 1 ? 'grid-cols-2' : ''}">
+      <div
+        class="grid gap-2 {others.length > 1 ? 'min-[390px]:grid-cols-2' : ''}">
         {#each others as other (other)}
           <button
             type="button"

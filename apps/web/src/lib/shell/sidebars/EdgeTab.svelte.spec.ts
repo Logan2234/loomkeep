@@ -172,3 +172,13 @@ it("takes the icon of what came in last when both wait", async () => {
   await tabCounting(3);
   expect(shownIcon()).toBe("bell");
 });
+
+// On a phone on its side, two thirds down falls on the button that sends.
+it("stays above the message field in a conversation", () => {
+  serve();
+  visit("/app/messages/c1");
+  renderWithQuery(EdgeTab, {});
+  const tab = screen.getByRole("button", { name: m.nav_edge_tab() });
+
+  expect(tab.getAttribute("style")).toContain("--bottom-bar-space");
+});

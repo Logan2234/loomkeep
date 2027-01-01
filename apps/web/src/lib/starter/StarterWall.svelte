@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { SIDEWAYS_PHONE_QUERY } from "#lib/constants/media-queries.js";
+  import { MediaQuery } from "svelte/reactivity";
   import { isCoarsePointer } from "#lib/ui/pointer.js";
   import {
     STARTER_DOMAINS,
@@ -63,6 +65,10 @@
     onfinish: () => void;
   } = $props();
 
+  // A phone on its side has no height to stack a card between its tabs and
+  // its buttons: they go beside it.
+  const sideways = new MediaQuery(SIDEWAYS_PHONE_QUERY);
+  const column = $derived(aside && !sideways.current);
   const domains = $derived(STARTER_DOMAINS.filter(isDomainEnabled));
   // svelte-ignore state_referenced_locally
   let domain = $state<StarterDomain>(initialDomain);
@@ -340,19 +346,25 @@
 
 <div
   style:--deck-tint={tint ?? undefined}
-  class="flex h-full min-h-0 flex-col {aside
+  class="h-full min-h-0 {sideways.current
+    ? 'grid grid-cols-[minmax(0,1fr)_17rem] grid-rows-[auto_auto_1fr] gap-x-14'
+    : 'flex flex-col'} {column
     ? 'md:grid md:grid-cols-[minmax(0,1fr)_minmax(15rem,0.85fr)] md:grid-rows-[auto_auto_auto_1fr] md:gap-x-12'
     : ''}">
-  {#if aside && current?.[answered]}
+  {#if (column || sideways.current) && current?.[answered]}
     <!-- Beside the card rather than over it: a cover already bears its title. -->
     {@const work = current[answered]}
     {#key work.sourceId}
       <div
-        class="mb-6 hidden md:col-start-2 md:row-start-1 md:block"
+        class={sideways.current
+          ? "col-start-2 row-start-1 mb-3"
+          : "mb-6 hidden md:col-start-2 md:row-start-1 md:block"}
         in:fade={{ duration: prefersReducedMotion() ? 0 : 200 }}>
         <p class="text-soft">{workLine(work)}</p>
         <h2
-          class="font-display mt-1 text-3xl leading-tight font-bold text-balance xl:text-4xl">
+          class="font-display leading-tight font-bold {sideways.current
+            ? 'truncate text-xl'
+            : 'mt-1 text-3xl text-balance xl:text-4xl'}">
           {work.title}
         </h2>
         {#if work.creator}<p class="text-soft mt-1.5">{work.creator}</p>{/if}
@@ -361,7 +373,9 @@
   {/if}
   {#if domains.length > 1}
     <div
-      class="mb-3 flex justify-center gap-2 max-[359px]:gap-1.5 {aside
+      class="mb-3 flex gap-2 max-[359px]:gap-1.5 {sideways.current
+        ? 'col-start-2 flex-wrap self-start'
+        : 'justify-center'} {column
         ? 'md:bg-surface/70 md:col-start-2 md:row-start-3 md:flex-col md:justify-start md:gap-0 md:rounded-2xl md:p-1'
         : ''}"
       role="tablist">
@@ -372,11 +386,11 @@
           role="tab"
           aria-selected={d === domain}
           title={DOMAINS[d].label}
-          class="flex items-center justify-center gap-1.5 rounded-[11px] border border-transparent px-3.5 py-2 text-sm text-[0.9375rem] font-semibold transition-colors duration-150 max-[359px]:px-2.5 {aside
+          class="flex items-center justify-center gap-1.5 rounded-[11px] border border-transparent px-3.5 py-2 text-sm text-[0.9375rem] font-semibold transition-colors duration-150 max-[359px]:px-2.5 {column
             ? 'md:min-h-11.5 md:justify-start md:gap-3 md:text-base'
             : ''} {d === domain
             ? 'bg-fg text-bg'
-            : ` bg-surface-2 text-soft ${aside ? 'md:hover:bg-surface-2 md:bg-transparent' : ''}`}"
+            : ` bg-surface-2 text-soft ${column ? 'md:hover:bg-surface-2 md:bg-transparent' : ''}`}"
           onclick={() => moveTo(d)}>
           <span
             class="contents"
@@ -387,10 +401,10 @@
           <!-- A phone has room for three names, or the current one's. -->
           <span
             class={domains.length < 4 || d === domain
-              ? aside
+              ? column
                 ? "md:flex-1 md:text-left"
                 : ""
-              : aside
+              : column
                 ? "max-md:sr-only md:flex-1 md:text-left"
                 : "sr-only"}>
             {DOMAINS[d].label}
@@ -409,9 +423,9 @@
 
   {#if current && answered < current.length}
     <div
-      class="mb-3 flex items-center gap-3 {aside
-        ? 'md:col-start-2 md:row-start-2 md:mb-6'
-        : ''}">
+      class="mb-3 flex items-center gap-3 {sideways.current
+        ? 'col-start-2 row-start-2'
+        : ''} {column ? 'md:col-start-2 md:row-start-2 md:mb-6' : ''}">
       <div class="bg-fg/12 h-1.5 flex-1 overflow-hidden rounded-full">
         <div
           class="bg-accent h-full rounded-full transition-[width,background-color,box-shadow] duration-300 ease-out motion-reduce:transition-none"
@@ -436,9 +450,9 @@
   {/if}
 
   <div
-    class="min-h-0 flex-1 {aside
-      ? `md:col-start-1 md:row-start-1 ${'md:row-span-4'}`
-      : ''}">
+    class="min-h-0 flex-1 {sideways.current
+      ? 'col-start-1 row-span-3 row-start-1'
+      : ''} {column ? `md:col-start-1 md:row-start-1 ${'md:row-span-4'}` : ''}">
     {#if shuffling}
       <StarterShuffle ondone={() => (shuffling = false)} />
     {:else if current === null && deck.error}
@@ -462,6 +476,7 @@
         label={m.starter_title()}
         undoLabel={m.starter_undo()}
         foil={tier === "platinum"}
+        beside={sideways.current}
         ondecide={decide}
         onundo={takeBack}>
         {#snippet back(work)}
@@ -509,7 +524,7 @@
           <div
             class="pt-8 text-center {work.coverUrl
               ? 'max-md:[@media(max-height:800px)]:sr-only'
-              : ''} {aside ? 'md:hidden' : ''}">
+              : ''} {column ? 'md:hidden' : ''}">
             <p
               class="font-display truncate text-xl leading-tight font-bold md:text-2xl">
               {work.title}
@@ -615,19 +630,19 @@
   {#if current && answered < current.length}
     {#if coarse}
       <p
-        class="text-dim pt-2 text-center text-xs [@media(max-height:800px)]:hidden {aside
+        class="text-dim pt-2 text-center text-xs [@media(max-height:800px)]:hidden {column
           ? 'md:col-start-2 md:row-start-4 md:pt-6 md:text-left'
           : ''}">
         {m.starter_hint_touch()}
       </p>
     {:else}
       <dl
-        class="text-soft flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 pt-4 text-[0.9375rem] {aside
+        class="text-soft flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 pt-4 text-[0.9375rem] {column
           ? 'md:col-start-2 md:row-start-4 md:flex-col md:items-start md:justify-start md:pt-6'
           : ''}">
         {#each HINTS as hint (hint.what())}
           <div class="flex items-center gap-3">
-            <dt class="flex gap-1 {aside ? 'md:w-28' : ''}">
+            <dt class="flex gap-1 {column ? 'md:w-28' : ''}">
               {#each hint.keys as key (key)}<KeyCap label={key} />{/each}
             </dt>
             <dd>{hint.what()}</dd>
