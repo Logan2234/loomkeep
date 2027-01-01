@@ -61,7 +61,7 @@
       {#each lines as line (line.events[0].id)}
         {@const event = line.events[0]}
         {@const shown = open.includes(event.id)}
-        <li class="border-border border-b last:border-b-0">
+        <li class="border-border @container border-b last:border-b-0">
           <button
             type="button"
             aria-expanded={shown}
@@ -73,7 +73,7 @@
                 tones[event.type]
               ] ?? 'bg-dim'}"></span>
             <span
-              class="grid min-w-0 flex-1 gap-x-4 md:grid-cols-[18rem_minmax(0,1fr)]">
+              class="grid min-w-0 flex-1 gap-x-4 @min-[560px]:grid-cols-[18rem_minmax(0,1fr)]">
               <span class="font-semibold">{labels[event.type]}</span>
               <span class="text-soft min-w-0 truncate">
                 {event.identifier ?? ""}

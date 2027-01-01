@@ -243,7 +243,7 @@
     </section>
   {:else}
     <div
-      class="card mb-6 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border-0 bg-transparent p-0 text-sm text-[0.9375rem]">
+      class="card mb-6 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border-0 bg-transparent p-0 text-sm text-[0.9375rem] max-md:rounded-none">
       <span
         class="h-2 w-2 rounded-full {status.lastCheckFailed
           ? 'bg-warning'

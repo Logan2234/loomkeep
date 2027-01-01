@@ -64,7 +64,7 @@
 
 {#snippet summary()}
   <span
-    class="grid min-w-0 flex-1 items-center gap-x-4 gap-y-0.5 md:grid-cols-[13rem_minmax(0,1fr)_14rem]">
+    class="grid min-w-0 flex-1 items-center gap-x-4 gap-y-0.5 @min-[560px]:grid-cols-[13rem_minmax(0,1fr)_14rem]">
     <span class="flex min-w-0 items-center gap-3 font-semibold">
       <span
         class="h-2.5 w-2.5 shrink-0 rounded-full {degraded
@@ -75,7 +75,7 @@
       {label}
     </span>
     <span
-      class="text-[0.9375rem] max-md:pl-5.5 {degraded
+      class="pl-5.5 text-[0.9375rem] @min-[560px]:pl-0 {degraded
         ? 'text-danger'
         : 'text-soft'}">
       {status}{service.required && degraded
@@ -83,7 +83,7 @@
         : ""}
     </span>
     {#if quota || service.today}
-      <span class="text-soft text-[0.9375rem] max-md:pl-5.5">
+      <span class="text-soft pl-5.5 text-[0.9375rem] @min-[560px]:pl-0">
         {quota?.text ??
           m.admin_services_calls_today({
             count: formatNumber(service.today ?? 0),
@@ -109,7 +109,7 @@
 <li
   {id}
   use:scrollToAdminAnchor
-  class="border-border scroll-mt-6 border-b last:border-b-0">
+  class="border-border @container scroll-mt-6 border-b last:border-b-0">
   {#if expandable}
     <button
       type="button"

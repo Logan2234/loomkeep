@@ -33,7 +33,8 @@
   });
 </script>
 
-<div class="grid gap-3.5 gap-x-11 gap-y-11 lg:grid-cols-2">
+<div
+  class="grid grid-cols-[minmax(0,1fr)] gap-3.5 gap-x-11 gap-y-11 lg:grid-cols-2">
   <StatsCard
     title={m.admin_catalogue_cache_title()}
     description={m.admin_catalogue_cache_desc()}>

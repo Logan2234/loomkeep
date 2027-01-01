@@ -49,7 +49,7 @@ describe("MediaDiscoverService", () => {
     expect(result).toEqual({
       region: "FR",
       hasServices: false,
-      shelves: ["cinema", "trending"],
+      shelves: ["trending", "cinema"],
     });
   });
 
@@ -58,14 +58,14 @@ describe("MediaDiscoverService", () => {
     const result = await makeService([337]).shelves("u1");
 
     expect(result.hasServices).toBe(false);
-    expect(result.shelves).toEqual(["cinema", "trending"]);
+    expect(result.shelves).toEqual(["trending", "cinema"]);
   });
 
   it("offers the four shelves with a service of the country", async () => {
     const result = await makeService([337, 8]).shelves("u1");
 
     expect(result.hasServices).toBe(true);
-    expect(result.shelves).toEqual(["new", "popular", "cinema", "trending"]);
+    expect(result.shelves).toEqual(["new", "popular", "trending", "cinema"]);
   });
 
   it("merges each service's titles by popularity, a shared one under the first service picked", async () => {

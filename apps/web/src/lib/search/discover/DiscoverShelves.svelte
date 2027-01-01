@@ -7,8 +7,12 @@
   import { formatRegion } from "#lib/ui/format.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { readStorage, writeStorage } from "#lib/ui/local-storage.js";
+  import StarterLink from "#lib/starter/StarterLink.svelte";
   import DiscoverShelf from "./DiscoverShelf.svelte";
   import { createMediaQuickAdd } from "./media-quick-add.svelte.js";
+  import type { StarterDomain } from "@loomkeep/shared/catalog";
+
+  let { starterDomain }: { starterDomain?: StarterDomain } = $props();
 
   // The host shows this only while the video domain is on: the API answers
   // 403 otherwise.
@@ -64,5 +68,12 @@
     <p class="timecode text-dim text-micro">
       {m.media_watch_attribution({ region: formatRegion(discover.region) })}
     </p>
+  </div>
+{/if}
+
+<!-- Held back while the shelves load, or they would push it down. -->
+{#if !discoverQuery.loading}
+  <div class={discover ? "mt-8" : ""}>
+    <StarterLink domain={starterDomain} />
   </div>
 {/if}

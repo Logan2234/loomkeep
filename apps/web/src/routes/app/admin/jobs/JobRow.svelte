@@ -76,22 +76,28 @@
   });
 </script>
 
-<li {id} use:scrollToAdminAnchor class="border-border scroll-mt-6 border-b">
+<!-- Columns only where a line has the room: a tablet, less so beside an open
+     menu, stacks them as a phone does. -->
+<li
+  {id}
+  use:scrollToAdminAnchor
+  class="border-border @container scroll-mt-6 border-b">
   <div class="fold-row flex min-h-14 items-center gap-3 py-2">
     <button
       type="button"
       aria-expanded={open}
       aria-controls="{id}-details"
       onclick={ontoggle}
-      class="grid min-h-10 min-w-0 flex-1 items-center gap-x-4 text-left md:grid-cols-[minmax(0,1fr)_10rem_15.5rem]">
+      class="grid min-h-10 min-w-0 flex-1 items-center gap-x-4 text-left @min-[660px]:grid-cols-[minmax(0,1fr)_10rem_15.5rem]">
       <span class="flex min-w-0 items-center gap-3">
         <span class="h-2.5 w-2.5 shrink-0 rounded-full {status.dot}"></span>
         <span class="min-w-0 font-semibold">{adminJobLabel(job.key)}</span>
       </span>
-      <span class="text-soft hidden truncate text-[0.9375rem] md:block">
+      <span
+        class="text-soft hidden truncate text-[0.9375rem] @min-[660px]:block">
         {adminJobSchedule(job.key)}
       </span>
-      <span class="text-[0.9375rem] max-md:pl-5.5 {status.text}">
+      <span class="pl-5.5 text-[0.9375rem] @min-[660px]:pl-0 {status.text}">
         {status.label}
       </span>
     </button>

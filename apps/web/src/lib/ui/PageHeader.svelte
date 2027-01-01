@@ -141,7 +141,8 @@
     <!-- min-h, not h: with a large system font the title wraps rather
          than being cut. Its longest word is its least width: the actions go
          under it before it breaks. -->
-    <div class="flex min-h-14 flex-wrap items-center gap-2 py-1">
+    <div
+      class="flex min-h-14 flex-wrap items-center gap-2 py-1 max-[359px]:gap-y-3">
       {#if backHref}{@render backLink("")}{/if}
       {#if brand}
         <ProviderMark {brand} decorative class="h-5 w-5 shrink-0" />
@@ -163,7 +164,10 @@
         {#if subtitle}<p class="text-dim text-sm">{subtitle}</p>{/if}
       </div>
     {:else if subtitle}
-      <div class="text-dim -mt-1 flex flex-wrap items-center gap-x-3 text-sm">
+      <div
+        class="text-dim flex flex-wrap items-center gap-x-3 text-sm {actions
+          ? '-mt-1 max-[359px]:mt-1.5'
+          : '-mt-1'}">
         <p>{subtitle}</p>
         {@render afterSubtitle?.()}
       </div>

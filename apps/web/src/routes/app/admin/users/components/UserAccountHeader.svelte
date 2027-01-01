@@ -80,7 +80,7 @@
         title={m.common_online()}></span>
     {/if}
   </button>
-  <div class="min-w-0 flex-1">
+  <div class="min-w-0 flex-1 md:max-lg:basis-72">
     <h1
       class="font-display text-2xl text-[1.75rem] leading-tight font-extrabold text-balance">
       {user.displayName}

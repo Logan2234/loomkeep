@@ -28,6 +28,7 @@
   import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import Avatar from "#lib/ui/Avatar.svelte";
+  import { scrollHint } from "#lib/actions/scroll-hint.js";
   import Combobox from "#lib/ui/Combobox.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
@@ -497,6 +498,7 @@
         <div
           transition:fade={{ duration: reduced ? 0 : 120 }}
           aria-busy={filtering}
+          use:scrollHint
           class="card overflow-x-auto rounded-[18px] border-0 px-4.5 py-1.5">
           <table class="w-full border-collapse text-sm text-[0.9375rem]">
             <thead>
