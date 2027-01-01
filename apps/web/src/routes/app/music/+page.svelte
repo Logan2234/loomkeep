@@ -174,6 +174,7 @@
       query: params.query,
       favorite: params.favoritesOnly,
       loan: params.loan ?? undefined,
+      ownership: params.ownership,
       statuses: params.statuses,
       albumTypes: params.extra,
       sort: params.sort,
@@ -185,6 +186,7 @@
     query: params.query,
     favorite: params.favoritesOnly,
     loan: params.loan ?? undefined,
+    ownership: params.ownership,
     statuses: params.statuses,
     albumTypes: params.extra,
   });

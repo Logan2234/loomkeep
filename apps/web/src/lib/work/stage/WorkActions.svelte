@@ -130,14 +130,14 @@
         </button>
       {/snippet}
       {#snippet children({ close })}
-        {#each lines as line (line.label)}
+        {#each lines as line, i (line.label)}
           {#snippet item()}
             <button
               role="menuitem"
               type="button"
               class="menu-item {line.danger
-                ? 'menu-item-danger border-border border-t'
-                : ''}"
+                ? 'menu-item-danger'
+                : ''} {line.danger && i > 0 ? 'border-border border-t' : ''}"
               disabled={line.disabled}
               onclick={() => {
                 close();

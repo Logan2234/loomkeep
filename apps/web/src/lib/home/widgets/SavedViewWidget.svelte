@@ -91,6 +91,7 @@
       query: v.filters.q,
       favorite: v.filters.favorite,
       loan: v.filters.loan,
+      ownership: v.filters.ownership,
       statuses: v.filters.statuses,
       sort: v.filters.sort,
       order: v.filters.order,

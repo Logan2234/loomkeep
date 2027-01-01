@@ -204,6 +204,7 @@
       query: params.query,
       favorite: params.favoritesOnly,
       loan: params.loan ?? undefined,
+      ownership: params.ownership,
       freeToRead: params.extra,
       statuses: params.statuses,
       sort: params.sort,
@@ -215,6 +216,7 @@
     query: params.query,
     favorite: params.favoritesOnly,
     loan: params.loan ?? undefined,
+    ownership: params.ownership,
     freeToRead: params.extra,
     statuses: params.statuses,
   });

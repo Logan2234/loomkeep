@@ -11,6 +11,7 @@ import SavedViewWidget from "./SavedViewWidget.svelte";
 it.each([
   ["GAMES", "/games", { platforms: ["PC"] }, "platform=PC"],
   ["BOOKS", "/books", { freeToRead: true }, "free=true"],
+  ["BOOKS", "/books", { ownership: ["NONE"] }, "ownership=NONE"],
   ["MEDIA", "/media", { onMyServices: true }, "services=mine"],
 ] as const)("asks %s for the view's own filter", async (...row) => {
   const [domain, path, filters, param] = row;

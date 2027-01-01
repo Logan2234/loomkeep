@@ -52,6 +52,7 @@
   const eeLock = useEeLock();
 
   const picked = $derived(auth.user?.watchRegion ?? null);
+  const pickedCount = $derived(auth.user?.watchProviderIds?.length ?? 0);
   const bilanKey = keys.ee.subscriptions();
 
   const bilanQuery = createApiQuery(() => ({
@@ -461,7 +462,31 @@
     {:else if catalogQuery.error}
       <p class="text-danger mt-4 text-sm">{catalogQuery.error}</p>
     {:else if !bilan || !catalogQuery.data}
-      <p class="timecode mt-4 text-xs">{m.common_loading()}</p>
+      <div class="mt-4" role="status" aria-busy="true">
+        <span class="sr-only">{m.common_loading()}</span>
+        <div aria-hidden="true">
+          {#if pickedCount === 0}
+            <div class="skeleton h-4 w-3/5 rounded"></div>
+          {:else}
+            <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <div class="skeleton col-span-2 h-24 rounded-2xl"></div>
+              <div class="skeleton h-24 rounded-2xl"></div>
+              <div class="skeleton h-24 rounded-2xl"></div>
+            </div>
+            <div class="mt-4">
+              {#each { length: pickedCount } as _, i (i)}
+                <div class="flex items-center gap-3.5 py-3">
+                  <div class="skeleton h-9 w-9 shrink-0 rounded-lg"></div>
+                  <div class="flex min-w-0 flex-1 flex-col gap-2">
+                    <div class="skeleton h-4 w-2/5 rounded"></div>
+                    <div class="skeleton h-3.5 w-3/5 rounded"></div>
+                  </div>
+                </div>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      </div>
     {:else if services.length === 0}
       <p class="text-dim mt-4 text-sm">
         {elsewhere > 0

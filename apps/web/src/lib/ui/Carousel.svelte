@@ -192,7 +192,10 @@
 </script>
 
 {#if items.length > 0}
-  <div class="group/carousel relative {wrapClass}">
+  <!-- flow-root: the strip's negative margins would otherwise collapse through
+       this positioned box and lay it over the title's line, whose link it would
+       cover. -->
+  <div class="group/carousel relative flow-root {wrapClass}">
     <!-- Drag-to-pan is a progressive enhancement over native scroll/touch;
          the strip's content (links/buttons) stays independently reachable. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
