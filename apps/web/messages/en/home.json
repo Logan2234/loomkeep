@@ -198,7 +198,6 @@
   "home_editor_already_added": "Already on your home page",
   "home_editor_reset": "Go back to the default home page",
   "home_editor_reset_confirm": "Your layout will be replaced by the original one, which follows the domains you turn on. Continue?",
-  "home_editor_reset_done": "Default home page restored",
   "home_editor_using_default": "You're using the default home page: it follows the domains you turn on, until you edit it.",
   "home_editor_narrow_hint": "On this screen, the home page stacks the widgets in grid order: top to bottom, then left to right.",
   "home_editor_keyboard_hint": "With a keyboard: arrows move a widget, Shift + arrows resize it.",

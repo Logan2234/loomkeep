@@ -148,7 +148,6 @@
       pickedStatus = null;
       pickedLists = null;
     },
-    successToast: m.quick_add_undone(),
     invalidates,
     errorToast: true,
   }));

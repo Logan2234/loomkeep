@@ -1015,11 +1015,7 @@ describe("EpisodesSection", () => {
         await waitFor(() =>
           expect(undos).toEqual([{ deleteWatchIds: ["new0", "new1"] }]),
         );
-        expect(
-          (await screen
-            .findByText(m.media_action_undone())
-            .catch(() => null)) ?? toast.items.at(-1)?.message,
-        ).toBeTruthy();
+        expect(toast.items).toEqual([]);
       });
     });
 

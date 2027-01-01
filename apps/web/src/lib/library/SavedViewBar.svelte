@@ -90,7 +90,6 @@
     mutate: (viewName: string) =>
       createSavedView({ name: viewName, domain, filters: current }),
     invalidates: invalidate.savedViews(),
-    successToast: m.saved_view_created(),
     onSuccess: (view) => {
       // Into the cached list before it's marked in use: the stale-view
       // effect above would otherwise drop it against the pre-save list,
@@ -108,7 +107,6 @@
     mutate: (args: { id: string; body: UpdateSavedViewBody }) =>
       updateSavedView(args.id, args.body),
     invalidates: invalidate.savedViews(),
-    successToast: m.saved_view_updated(),
     errorToast: true,
     onSuccess: () => (naming = null),
   }));

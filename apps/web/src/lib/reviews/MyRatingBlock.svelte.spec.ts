@@ -66,15 +66,77 @@ describe("MyRatingBlock", () => {
     });
   });
 
-  it("takes a first rating back on undo", async () => {
-    renderBlock(null);
+  const clear = async () =>
+    fireEvent.click(
+      await screen.findByRole("button", { name: m.reviews_rating_clear() }),
+    );
+
+  it("shows no toast for a rating given, changed or cleared without a text", async () => {
+    renderBlock({ ...review, text: null });
     await fireEvent.keyDown(await slider(), { key: "End" });
-    await waitFor(() => expect(toast.items).toHaveLength(1));
-    expect(saved).toHaveLength(1);
+    await waitFor(() => expect(saved).toHaveLength(1));
 
-    toast.items[0].actions[0].onSelect();
-
+    await clear();
     await waitFor(() => expect(removed).toBe(1));
+    expect(toast.items).toEqual([]);
+  });
+
+  it("holds the deletion of a written review until the undo toast leaves", async () => {
+    renderBlock(review);
+    await clear();
+
+    await waitFor(() =>
+      expect(screen.getByText(m.reviews_write_yours())).toBeTruthy(),
+    );
+    expect(toast.items.map((item) => item.message)).toEqual([
+      m.reviews_deleted_toast(),
+    ]);
+    expect(removed).toBe(0);
+
+    toast.dismiss(toast.items[0].id);
+    await waitFor(() => expect(removed).toBe(1));
+  });
+
+  it("brings a written review back on undo, without a call", async () => {
+    renderBlock(review);
+    await clear();
+    toast.selectAction(toast.items[0].id);
+
+    await waitFor(() =>
+      expect(screen.getByText(m.reviews_edit_yours())).toBeTruthy(),
+    );
+    expect((await slider()).getAttribute("aria-valuenow")).toBe("6");
+    expect(removed).toBe(0);
+    expect(saved).toEqual([]);
+  });
+
+  it("keeps the text when rated again before the toast leaves", async () => {
+    renderBlock(review);
+    await clear();
+    await fireEvent.keyDown(await slider(), { key: "End" });
+
+    await waitFor(() =>
+      expect(saved).toMatchObject([{ rating: 10, text: review.text }]),
+    );
+    expect(toast.items).toEqual([]);
+    expect(removed).toBe(0);
+  });
+
+  it("never deletes a review written anew before the toast leaves", async () => {
+    renderBlock(review);
+    await clear();
+    await fireEvent.click(await screen.findByText(m.reviews_write_yours()));
+    const waves = await screen.findAllByRole("slider", {
+      name: m.reviews_rating_out_of_ten(),
+    });
+    await fireEvent.keyDown(waves.at(-1)!, { key: "End" });
+    await fireEvent.click(
+      screen.getByRole("button", { name: m.common_publish() }),
+    );
+
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(toast.items).toEqual([]);
+    expect(removed).toBe(0);
   });
 
   it("offers 0 as a real score", async () => {

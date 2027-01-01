@@ -86,7 +86,6 @@
     mutate: () => updateUsername({ username: usernameInput.trim() }),
     onSuccess: () => {
       openModal = null;
-      toast.success(m.settings_username_updated());
     },
   }));
 
@@ -136,7 +135,6 @@
     mutate: () => confirmEmailChange({ code: emailCodeInput.trim() }),
     onSuccess: () => {
       openModal = null;
-      toast.success(m.settings_email_updated());
     },
   }));
 

@@ -113,10 +113,7 @@ export function createEpisodeWatch({
 
   const undoMut = createWatchMutation(
     (body: UndoBody) => undoEpisodeWatches(body),
-    async () => {
-      await reload();
-      toast.success(m.media_action_undone(), 2000);
-    },
+    () => reload(),
   );
 
   function offerUndo(message: string, body: UndoBody) {

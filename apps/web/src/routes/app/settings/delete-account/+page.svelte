@@ -24,7 +24,6 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { reauth } from "#lib/auth/reauth.svelte.js";
-  import { toast } from "#lib/ui/toast-store.svelte.js";
   import { type AccountDeletionReason } from "@loomkeep/shared/enums";
   import {
     ACCOUNT_DELETION_GRACE_DAYS,
@@ -214,9 +213,6 @@
     mutate: () => scheduleAccountDeletion({ reason: reason ?? undefined }),
     onSuccess: ({ scheduledFor }) => {
       setScheduledFor(scheduledFor);
-      toast.success(
-        m.settings_delete_account_success({ date: formatDate(scheduledFor) }),
-      );
       showModal = false;
     },
   }));
@@ -225,7 +221,6 @@
     mutate: cancelAccountDeletion,
     onSuccess: () => {
       setScheduledFor(null);
-      toast.success(m.settings_delete_account_cancelled());
     },
   }));
 </script>

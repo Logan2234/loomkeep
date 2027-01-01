@@ -17,7 +17,6 @@
   import Modal from "#lib/ui/Modal.svelte";
   import { canShareLink, shareLink } from "#lib/share/share.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { toast } from "#lib/ui/toast-store.svelte.js";
 
   // The member's own sign-up link (SOC-02): whoever signs up with it and the
   // member follow each other.
@@ -48,8 +47,7 @@
     invalidates: invalidate.personalInvitation(),
     onSuccess: async (result) => {
       confirmingRenew = false;
-      if (await copyFeedback.copy(result.url, true))
-        toast.success(m.chat_invite_renewed());
+      await copyFeedback.copy(result.url, true);
     },
   }));
 </script>

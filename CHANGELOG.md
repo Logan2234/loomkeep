@@ -82,6 +82,10 @@ started is not reconstructed.
   view, a selection or, on a phone, a long press.
 - The posters of the statistics lists glow and come closer on hover, like
   everywhere else.
+- Fewer pop-up messages: what the screen already shows, like a rating, a session
+  saved or a reminder turned on, no longer gets one.
+- Clearing the rating of a review you wrote says that the review goes with it, and
+  undoing brings it back whole, votes included.
 
 ### Fixed
 

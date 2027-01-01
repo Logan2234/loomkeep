@@ -33,7 +33,6 @@
   import type { IconName } from "#lib/types/icon-name.js";
   import { m } from "#lib/paraglide/messages.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { toast } from "#lib/ui/toast-store.svelte.js";
   import { deferUndoable } from "#lib/ui/deferred-action.js";
   import { SvelteSet } from "svelte/reactivity";
   import { flip } from "svelte/animate";
@@ -72,7 +71,6 @@
   const runNowMut = createApiMutation(() => ({
     mutate: () => runAdminJob(BACKUP_JOB_KEY),
     invalidates: invalidate.adminBackups(),
-    successToast: m.admin_backup_created(),
     errorToast: true,
   }));
 
@@ -159,7 +157,6 @@
     mutate: (file: File) => restoreAdminBackup(file),
     onSuccess: () => {
       restoreDone = true;
-      toast.success(m.admin_backup_restored());
     },
   }));
 

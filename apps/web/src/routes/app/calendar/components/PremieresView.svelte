@@ -50,8 +50,6 @@
         status: "PLANNED",
       }),
     invalidates: invalidate.library(),
-    successToast: (_, p) =>
-      m.calendar_premieres_added_toast({ title: p.title }),
     errorToast: true,
   }));
 

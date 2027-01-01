@@ -107,7 +107,6 @@
         openRecoveryReveal(recoveryCodes);
       } else {
         openModal = null;
-        toast.success(m.auth_mfa_totp_label());
       }
     },
   }));
@@ -122,7 +121,6 @@
     onSuccess: () => {
       patchStatus({ totpEnabled: false });
       openModal = null;
-      toast.success(m.common_disable());
     },
   }));
 
@@ -167,7 +165,6 @@
         openRecoveryReveal(recoveryCodes);
       } else {
         openModal = null;
-        toast.success(m.settings_mfa_webauthn_added_toast());
       }
     },
   }));
@@ -193,11 +190,11 @@
         ...(result.passwordlessDisabled ? { passwordlessEnabled: false } : {}),
       });
       openModal = null;
-      toast.success(
-        result.passwordlessDisabled
-          ? m.settings_mfa_webauthn_removed_passwordless_disabled_toast()
-          : m.settings_mfa_webauthn_removed_toast(),
-      );
+      if (result.passwordlessDisabled) {
+        toast.success(
+          m.settings_mfa_webauthn_removed_passwordless_disabled_toast(),
+        );
+      }
     },
   }));
 
@@ -218,7 +215,6 @@
         ),
       });
       openModal = null;
-      toast.success(m.settings_mfa_webauthn_renamed_toast());
     },
   }));
 
@@ -240,11 +236,6 @@
     errorToast: true,
     onSuccess: (_result, enabled) => {
       patchStatus({ passwordlessEnabled: enabled });
-      toast.success(
-        enabled
-          ? m.settings_mfa_passwordless_enabled_toast()
-          : m.settings_mfa_passwordless_disabled_toast(),
-      );
     },
   }));
 

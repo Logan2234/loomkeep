@@ -169,31 +169,22 @@ describe("PodcastPage", () => {
     for (const item of [...toast.items]) toast.dismiss(item.id);
   });
 
-  it("marks an episode, and undoing it puts the show back to listen", async () => {
+  it("marks an episode without a toast", async () => {
     const { sent } = setup({ items: [episode("a")] });
 
     await userEvent.click(
       await button(m.podcast_episode_mark_named({ title: "Title a" })),
     );
-    await waitFor(() => expect(toast.items).toHaveLength(1));
-    expect(toast.items[0].message).toBe(m.podcast_listens_marked_one());
-
-    toast.selectAction(toast.items[0].id);
-    await waitFor(() => expect(sent).toHaveLength(3));
-    expect(sent).toEqual([
-      {
-        path: "/episodes/listens/batch",
-        body: { action: "listen", episodeIds: ["a"] },
-      },
-      {
-        path: "/episodes/listens/undo",
-        body: { deleteListenIds: ["l1"], restore: [] },
-      },
-      {
-        path: "/entries/entry",
-        body: { status: "TO_LISTEN", startedAt: null },
-      },
-    ]);
+    await waitFor(() =>
+      expect(sent).toEqual([
+        {
+          path: "/episodes/listens/batch",
+          body: { action: "listen", episodeIds: ["a"] },
+        },
+      ]),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(toast.items).toEqual([]);
   });
 
   it("marks everything up to an episode from its details", async () => {
@@ -213,7 +204,7 @@ describe("PodcastPage", () => {
     expect(sent[0].path).toBe("/episodes/a/listen-through");
   });
 
-  it("marks the picked episodes together", async () => {
+  it("marks the picked episodes together, and undoing it puts the show back to listen", async () => {
     const { sent } = setup({ items: [episode("a"), episode("b")] });
 
     await userEvent.click(await button(m.library_select_start()));
@@ -235,6 +226,20 @@ describe("PodcastPage", () => {
     });
     // The selection is over once done.
     expect(await button(m.library_select_start())).toBeTruthy();
+
+    await waitFor(() => expect(toast.items).toHaveLength(1));
+    toast.selectAction(toast.items[0].id);
+    await waitFor(() => expect(sent).toHaveLength(3));
+    expect(sent.slice(1)).toEqual([
+      {
+        path: "/episodes/listens/undo",
+        body: { deleteListenIds: ["l1"], restore: [] },
+      },
+      {
+        path: "/entries/entry",
+        body: { status: "TO_LISTEN", startedAt: null },
+      },
+    ]);
   });
 
   it("offers what to hear next, and says how much waits", async () => {

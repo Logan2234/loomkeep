@@ -76,7 +76,6 @@
   const removeMut = createApiMutation(() => ({
     mutate: () => clearAnnouncement(),
     invalidates: invalidate.announcement(),
-    successToast: m.admin_announcement_removed(),
     onSuccess: () => (draft = emptyDraft()),
   }));
 

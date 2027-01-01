@@ -20,7 +20,6 @@
   import Icon from "#lib/ui/Icon.svelte";
   import { downloadBlob, datedFilename } from "#lib/ui/download.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { toast } from "#lib/ui/toast-store.svelte.js";
   import { Domain } from "@loomkeep/shared/enums";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
 
@@ -32,7 +31,6 @@
         "application/json",
         datedFilename(`loomkeep-export`, "json"),
       );
-      toast.success(m.settings_export_success());
     },
   }));
 
@@ -79,7 +77,6 @@
         "text/csv",
         datedFilename(`loomkeep-${args.slug}`, "csv"),
       );
-      toast.success(m.settings_export_success());
     },
   }));
 

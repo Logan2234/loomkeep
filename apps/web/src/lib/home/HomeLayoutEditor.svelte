@@ -383,7 +383,6 @@
       draft = clone(saved);
       confirmingReset = false;
     },
-    successToast: m.home_editor_reset_done(),
     errorToast: true,
   }));
 

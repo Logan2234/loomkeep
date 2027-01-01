@@ -75,8 +75,10 @@
     mutate: (patch: UpdateInstanceSettingsRequestDto) =>
       updateAdminInstanceSettings(patch),
     invalidates: invalidate.adminInstanceSettings(),
-    onSuccess: () => {
-      toast.success(m.admin_settings_saved());
+    onSuccess: (_data, patch) => {
+      // A switch shows it was saved; a typed value doesn't.
+      if (Object.values(patch).some((value) => typeof value !== "boolean"))
+        toast.success(m.admin_settings_saved());
       // The app read these at startup: what they show or hide changes now.
       void initConfig();
       if (!isHostedInstance()) void loadInstanceContact();

@@ -35,7 +35,6 @@
   const cancelDeletionMut = createApiMutation(() => ({
     mutate: () => cancelAdminUserDeletion(user.id),
     invalidates: invalidate.adminUser(user.id),
-    successToast: m.admin_users_deletion_cancelled(),
     errorToast: true,
     onSuccess: () => (showCancelDeletionConfirm = false),
   }));

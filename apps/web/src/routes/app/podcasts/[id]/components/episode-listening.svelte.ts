@@ -24,8 +24,8 @@ import { SvelteSet } from "svelte/reactivity";
 const REWARD_MS = 600;
 
 /**
- * Marking a show's episodes, from the next one or from the list: the undo each
- * time, and what was just marked, for its tick and its bar to answer.
+ * Marking a show's episodes, from the next one or from the list: the undo of
+ * what one tap can't take back, and what was just marked, for its tick and its bar to answer.
  */
 export function createEpisodeListening(options: {
   entry: () => PodcastEntryDto | null;
@@ -99,7 +99,11 @@ export function createEpisodeListening(options: {
       action: EpisodeListenBatchAction;
       episodeIds: string[];
     }) => batchEpisodeListens(body),
-    onSuccess: (result) => offerUndo(result),
+    onSuccess: (result, { action, episodeIds }) => {
+      // One episode ticked says so itself, and unticks the same way.
+      if (action === "listen" && episodeIds.length === 1) return;
+      offerUndo(result);
+    },
     onError: () => heardNow.clear(),
     invalidates: touched,
     errorToast: true,
