@@ -38,7 +38,7 @@
     key: keys.games.playing(sort),
     fetch: () =>
       listGames({
-        statuses: ["PLAYING"],
+        statuses: ["PLAYING", "ONGOING"],
         sort: SORTS[sort],
       }).then((r) => r.items),
     enabled: !!auth.user,
@@ -47,20 +47,22 @@
   const games = $derived(gamesQuery.data ?? []);
   const hrefOf = (e: GameEntryDto) =>
     workPath({ domain: "GAMES", sourceId: e.game.sourceId });
+  /** How long it usually takes: nothing to go by for a game without an end. */
+  const usualOf = (e: GameEntryDto) =>
+    e.status === "ONGOING" ? null : e.usualPlaytimeMinutes;
   /** The time played against how long the game usually takes. */
-  const progressOf = (e: GameEntryDto) =>
-    e.usualPlaytimeMinutes
+  const progressOf = (e: GameEntryDto) => {
+    const usual = usualOf(e);
+    return usual
       ? {
-          value: Math.min(
-            100,
-            (e.playtimeMinutes / e.usualPlaytimeMinutes) * 100,
-          ),
+          value: Math.min(100, (e.playtimeMinutes / usual) * 100),
           label: m.common_selection_summary({
             label: m.common_progress(),
             selection: e.game.title,
           }),
         }
       : undefined;
+  };
 </script>
 
 <!-- The first of the shelf, in the widget's own order, with its figures beside
@@ -85,9 +87,9 @@
           class="font-display mt-1.5 block text-[2.1rem] leading-9 font-extrabold tracking-tight">
           {formatHours(e.playtimeMinutes)}
         </span>
-        {#if e.usualPlaytimeMinutes}
+        {#if usualOf(e)}
           <span class="text-soft mt-0.5 mb-2 block text-sm">
-            {m.home_usual_length({ time: formatHours(e.usualPlaytimeMinutes) })}
+            {m.home_usual_length({ time: formatHours(usualOf(e)!) })}
           </span>
           <ProgressBar {...progressOf(e)!} height="h-1.5" />
         {/if}
@@ -113,10 +115,10 @@
         imageUrl: e.game.coverUrl,
         detail: played,
         rowDetail:
-          played && e.usualPlaytimeMinutes
+          played && usualOf(e)
             ? m.home_played_of({
                 played,
-                usual: formatHours(e.usualPlaytimeMinutes),
+                usual: formatHours(usualOf(e)!),
               })
             : played,
         progress: progressOf(e),

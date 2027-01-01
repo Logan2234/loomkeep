@@ -20,6 +20,7 @@ const STATUS_META: Record<WorkDomain, Record<string, { label: string }>> = {
 const TONES: Record<StatusTone, string> = {
   idle: "text-accent",
   active: "text-accent",
+  paused: "text-soft",
   done: "text-success",
   dropped: "text-danger",
 };

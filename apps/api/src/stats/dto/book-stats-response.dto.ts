@@ -10,7 +10,10 @@ export class AuthorPagesResponseDto {
 }
 
 export class BookStatsResponseDto {
-  /** Pages counted from READ books (full) plus READING books (current position). */
+  /**
+   * Pages counted from READ books (full) plus READING and PAUSED ones (current
+   * position).
+   */
   pagesRead!: number;
 
   /** Across READ books with a known page count; null when none do. */
@@ -29,6 +32,5 @@ export class BookStatsResponseDto {
   /** Completed rereads beyond each book's first completion. */
   rereadsCount!: number;
 
-  /** READING entries whose latest session is older than 30 days. */
-  pausedInProgressCount!: number;
+  pausedCount!: number;
 }

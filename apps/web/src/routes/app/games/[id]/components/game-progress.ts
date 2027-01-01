@@ -38,6 +38,8 @@ export function gameProgress(
   /** At the viewer's pace, YYYY-MM-DD. */
   estimatedEnd: string | null,
   now: Date,
+  /** Played since Monday. */
+  weekMinutes = 0,
 ): WorkProgressWords | null {
   const words = { share: null, waiting: 0, done: false, text: null };
 
@@ -89,6 +91,34 @@ export function gameProgress(
       share: scale && Math.min(1, minutes / scale.fullMinutes),
       title: m.work_dropped(),
       text: minutes > 0 ? `${played}.` : null,
+    };
+  }
+
+  if (entry?.status === "ONGOING") {
+    // No end, so nothing to be part of the way through.
+    return {
+      ...words,
+      title: minutes > 0 ? played : m.game_status_ongoing(),
+      text:
+        weekMinutes > 0
+          ? m.work_played_this_week({
+              time: formatRuntime(weekMinutes),
+            })
+          : null,
+    };
+  }
+
+  if (entry?.status === "PAUSED") {
+    return {
+      ...words,
+      share: scale && Math.min(1, minutes / scale.fullMinutes),
+      title: m.media_status_paused(),
+      text: sentences(
+        minutes > 0 && `${played}.`,
+        usual !== null &&
+          minutes < usual &&
+          m.work_left_once_resumed({ amount: formatRuntime(usual - minutes) }),
+      ),
     };
   }
 

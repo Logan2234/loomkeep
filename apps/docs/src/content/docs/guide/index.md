@@ -32,13 +32,13 @@ copied into Loomkeep once someone tracks it.
 
 Every title in your library has a status. Each domain has its own:
 
-| Domain               | Not started | Under way               | Finished             | Given up |
-| -------------------- | ----------- | ----------------------- | -------------------- | -------- |
-| Films, series, anime | To watch    | In progress, Rewatching | Completed, Caught up | Dropped  |
-| Games                | Backlog     | Playing                 | Completed            | Dropped  |
-| Books                | To read     | Reading                 | Read                 | Dropped  |
-| Music                | To listen   | —                       | Listened             | —        |
-| Podcasts             | To discover | Following               | Finished             | Stopped  |
+| Domain               | Not started | Under way                | Finished             | Given up |
+| -------------------- | ----------- | ------------------------ | -------------------- | -------- |
+| Films, series, anime | To watch    | In progress, Rewatching  | Completed, Caught up | Dropped  |
+| Games                | Backlog     | Playing, Ongoing, Paused | Completed            | Dropped  |
+| Books                | To read     | Reading, Paused          | Read                 | Dropped  |
+| Music                | To listen   | —                        | Listened             | —        |
+| Podcasts             | To discover | Following                | Finished             | Stopped  |
 
 For films, series and anime, the status **follows from what you watch**:
 tick episodes and a series moves to In progress, then Completed. **Caught up**
@@ -46,6 +46,20 @@ means you have seen every episode out so far, and more are expected: one that
 is only announced doesn't count as left to watch. **Rewatching** is a series
 you see again (see below). Only **Dropped** is set by hand, and not on a series
 you have completed.
+
+For games and books, you choose the status, and a first session starts what
+you hadn't begun:
+
+- **Paused** is what you set aside and mean to take up again. Logging a new
+  session does it for you; one you add long after the fact doesn't. What you
+  have left still counts in your time to play or pages to read.
+- **Ongoing** is for games without an end: online, sandbox, one more run. They
+  have no time left, can't be paused and never ask for it, but you can still
+  complete or drop them.
+
+A game or book in progress without a session for over 30 days stays in
+progress: its card says how long it has been, and its page proposes to pause
+it.
 
 ## Rewatches and cycles
 

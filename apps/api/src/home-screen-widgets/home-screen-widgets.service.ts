@@ -372,7 +372,7 @@ export class HomeScreenWidgetsService {
     const [games, books, podcasts] = await Promise.all([
       enabled.has(Domain.GAMES)
         ? this.prisma.gameEntry.findMany({
-            where: { userId, status: "PLAYING" },
+            where: { userId, status: { in: ["PLAYING", "ONGOING"] } },
             ...latest,
             include: { gameItem: ENTRY_ITEM },
           })

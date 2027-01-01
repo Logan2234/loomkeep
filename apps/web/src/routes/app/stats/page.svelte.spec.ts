@@ -74,7 +74,7 @@ beforeEach(() => {
         totalPlaytimeMinutes: 29_640,
         avgPlaytimePerCompletedMinutes: null,
         neverLaunchedCount: 7,
-        pausedInProgressCount: 0,
+        pausedCount: 0,
         replaysCount: 0,
         topGamesByPlaytime: [],
         topPlatforms: [],
@@ -92,7 +92,7 @@ beforeEach(() => {
         topAuthorsByPages: [{ author: "Frank Herbert", pages: 2604 }],
         distinctAuthorsCount: 1,
         rereadsCount: 3,
-        pausedInProgressCount: 0,
+        pausedCount: 0,
       }),
     ),
   );

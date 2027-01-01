@@ -8,10 +8,7 @@ import { type SelectOption } from "#lib/types/select-option.js";
 
 import { ownershipSourceLabel } from "#lib/constants/ownership-sources.js";
 import { m } from "#lib/paraglide/messages.js";
-import type {
-  SavedViewDomain,
-  SESSION_FILTER_PAUSED,
-} from "@loomkeep/shared/contracts";
+import type { SavedViewDomain } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { joinMeta } from "../ui/format";
 import { readStorage, removeStorage, writeStorage } from "../ui/local-storage";
@@ -146,6 +143,8 @@ export interface LibraryItemView {
   position: { text: string; short: string } | null;
   /** In progress with nothing new for a while, or for so long it's a ghost. */
   onHold: "paused" | "ghost" | null;
+  /** In progress but left alone: how long, its status being the viewer's call. */
+  idle?: string | null;
   /** Said under the title whatever the status: an album's artists. */
   byline?: string | null;
   finishedAt: string | null;
@@ -254,9 +253,7 @@ export function bulkActions<Status extends string, Ownership extends string>(
     LibraryBulkActions,
     "statusOptions" | "ownershipOptions" | "update"
   > & {
-    // The books' and games' pages also offer their "paused" filter here, which
-    // the bulk endpoints refuse (BG-46 in docs/audit-refacto.md).
-    statusOptions: BulkStatusOption<Status | typeof SESSION_FILTER_PAUSED>[];
+    statusOptions: BulkStatusOption<Status>[];
     ownershipOptions: SelectOption<Ownership>[];
     update: (
       dto: BulkUpdateOf<Status, Ownership>,

@@ -211,6 +211,7 @@
     warning: true,
     play: true,
     pause: true,
+    infinity: true,
     trophy: true,
     question: true,
     flame: true,

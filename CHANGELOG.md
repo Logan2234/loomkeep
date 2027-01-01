@@ -59,6 +59,10 @@ started is not reconstructed.
 - « Rewatching » is a status of its own for series and anime, with its filter.
   Start one from the show's page, a long press or a selection; finish it early
   and it counts, stop it and it doesn't. A season out meanwhile isn't part of it.
+- Games and books can be paused, from their page, a long press, the table or a
+  selection: « Paused » is a status you choose. A new session takes them up again.
+- « Ongoing » is a status for games without an end: they have no time left to play
+  and are never said to be paused.
 - The search page, while its field is empty, ends on a link to « What you already
   know », the deck that fills your library one swipe at a time.
 
@@ -77,6 +81,12 @@ started is not reconstructed.
   completed can't be dropped any more.
 - Public API: a series being rewatched has the status `REWATCHING`, in the phase
   `IN_PROGRESS`, where it was `WATCHING`.
+- A game or book in progress without a session for 30 days no longer turns
+  « Paused » by itself: it says how long it has been, and its page proposes to
+  pause it. The « Paused » filter therefore starts empty.
+- Public API: games can have the status `ONGOING` or `PAUSED`, and books `PAUSED`,
+  all in the phase `IN_PROGRESS`.
+- After a change to a selection, what it left alone reads « unchanged ».
 - In every library's card view, a favorite's star stands before its title. The
   star button that showed over the poster is gone: use the work's page, the table
   view, a selection or, on a phone, a long press.
@@ -115,6 +125,7 @@ started is not reconstructed.
 - Rewatching a series no longer leaves it in progress with episodes still ticked:
   a second rewatch starts from nothing, « Rewatch » right after a viewing is
   kept, and a series marked seen again all at once counts straight away.
+- Selecting games or books and choosing « Paused » no longer fails.
 - Podcasts now appear in the admin's domain filter, account libraries and
   catalogue statistics.
 - A domain the instance doesn't offer no longer shows in the calendar, the

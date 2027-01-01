@@ -87,7 +87,11 @@ export class PlaythroughService {
       return null;
     }
 
-    if (status === GameStatus.PLAYING) {
+    if (
+      status === GameStatus.PLAYING ||
+      status === GameStatus.ONGOING ||
+      status === GameStatus.PAUSED
+    ) {
       if (active) return active;
 
       if (latest) {

@@ -52,6 +52,7 @@
   const TONES: Record<StatusTone, string> = {
     idle: "bg-surface-2 text-dim",
     active: "bg-accent/12 text-accent",
+    paused: "bg-surface-2 text-soft",
     done: "bg-success/12 text-success",
     dropped: "bg-danger/10 text-danger",
   };

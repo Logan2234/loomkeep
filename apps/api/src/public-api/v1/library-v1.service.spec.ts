@@ -7,6 +7,12 @@ describe("statusesFor", () => {
     expect(statusesFor("BOOKS", ["IN_PROGRESS", "PLANNED"])).toEqual([
       "TO_READ",
       "READING",
+      "PAUSED",
+    ]);
+    expect(statusesFor("GAMES", ["IN_PROGRESS"])).toEqual([
+      "PLAYING",
+      "ONGOING",
+      "PAUSED",
     ]);
   });
 

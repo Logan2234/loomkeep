@@ -8,11 +8,11 @@ import type {
   UpsertReadingGoalDto,
 } from "#lib/api/generated/contracts.js";
 import {
-  type BookFilterStatus,
   type BookSortKey,
   type LibrarySagaSort,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
+import type { BookStatus } from "@loomkeep/shared/enums";
 import {
   libraryFilterQuery,
   libraryPageQuery,
@@ -26,7 +26,7 @@ export const searchBooks = (query: string) =>
   typedRequest("/books/search", { query: { q: query, lang: getLocale() } });
 
 export interface ListBooksFilters extends LibraryFilters<
-  BookFilterStatus,
+  BookStatus,
   BookSortKey
 > {
   /** Only books anyone can read online for free. */

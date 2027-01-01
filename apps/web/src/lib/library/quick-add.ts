@@ -65,7 +65,7 @@ interface QuickAddView {
 
 export interface QuickAddDomain {
   listType: ListItemTargetType;
-  /** "Dropped" is left out on purpose: nobody adds a work to drop it. */
+  /** Without "dropped" nor "paused": nobody adds a work to put it aside. */
   statuses: SelectOption[];
   /** Every status the domain has, for an entry already in another one. */
   labels: Record<string, string>;
@@ -175,6 +175,7 @@ function gameDomain(id: string): QuickAddDomain {
     statuses: labeledOptions<GameStatus>(GAME_STATUS_LABELS, [
       "BACKLOG",
       "PLAYING",
+      "ONGOING",
       "COMPLETED",
     ]),
     labels: GAME_STATUS_LABELS,

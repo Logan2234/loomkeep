@@ -47,10 +47,13 @@ const STEP: Record<SagaDomain, Partial<Record<string, SagaStep>>> = {
   GAMES: {
     COMPLETED: "done",
     PLAYING: "active",
+    ONGOING: "active",
+    PAUSED: "active",
   } satisfies Partial<Record<GameStatus, SagaStep>>,
   BOOKS: {
     READ: "done",
     READING: "active",
+    PAUSED: "active",
   } satisfies Partial<Record<BookStatus, SagaStep>>,
 };
 

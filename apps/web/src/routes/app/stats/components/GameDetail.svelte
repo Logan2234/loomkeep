@@ -85,9 +85,7 @@
     <Figure
       value={games.neverLaunchedCount}
       label={m.stats_games_never_launched()} />
-    <Figure
-      value={games.pausedInProgressCount}
-      label={m.stats_games_paused()} />
+    <Figure value={games.pausedCount} label={m.stats_games_paused()} />
     <Figure value={games.replaysCount} label={m.stats_games_replays()} />
   </FigureGrid>
 

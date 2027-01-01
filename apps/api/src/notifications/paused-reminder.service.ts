@@ -71,7 +71,8 @@ function isPausedReminderDueAnywhere(now: Date): boolean {
 
 /**
  * The opt-in monthly `PAUSED_REMINDER`: series, books and games left alone
- * for DORMANT_AFTER_DAYS to GHOST_AFTER_DAYS, nearest their end first. A
+ * for DORMANT_AFTER_DAYS to GHOST_AFTER_DAYS, paused by hand or not, nearest
+ * their end first. A
  * ghost is left out: past six months, a nudge reads as a reproach.
  */
 @Injectable()
@@ -220,7 +221,11 @@ export class PausedReminderService {
         },
       }),
       this.prisma.bookEntry.findMany({
-        where: { userId, status: "READING", sessions: pausedSessions },
+        where: {
+          userId,
+          status: { in: ["READING", "PAUSED"] },
+          sessions: pausedSessions,
+        },
         select: {
           currentPage: true,
           sessions: lastSession,
@@ -235,7 +240,11 @@ export class PausedReminderService {
         },
       }),
       this.prisma.gameEntry.findMany({
-        where: { userId, status: "PLAYING", sessions: pausedSessions },
+        where: {
+          userId,
+          status: { in: ["PLAYING", "PAUSED"] },
+          sessions: pausedSessions,
+        },
         select: {
           playtimeMinutes: true,
           sessions: lastSession,

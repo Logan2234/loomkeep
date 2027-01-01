@@ -3,6 +3,7 @@ import {
   SessionCycleAction,
   TrackingCycleStatus,
 } from "@loomkeep/shared/enums";
+import { resumesPaused } from "@loomkeep/shared/rules";
 import {
   type BookEntry,
   type BookReading,
@@ -21,6 +22,28 @@ interface ReadingSessionRow {
   endPage: number | null;
   occurredAt: Date;
 }
+
+/** What a session makes of the book: one being read again if it was paused. */
+export async function statusOnceRead(
+  tx: Prisma.TransactionClient,
+  entry: { id: string; status: BookStatus },
+  occurredAt: Date,
+): Promise<BookStatus> {
+  if (entry.status !== BookStatus.PAUSED) return BookStatus.READING;
+
+  const last = await tx.bookSession.findFirst({
+    where: { bookEntryId: entry.id },
+    orderBy: { occurredAt: "desc" },
+    select: { occurredAt: true },
+  });
+  return resumesPaused(occurredAt, last?.occurredAt ?? null)
+    ? BookStatus.READING
+    : BookStatus.PAUSED;
+}
+
+/** A paused book stays so when one of its sessions is corrected or removed. */
+export const statusOnceCorrected = (status: BookStatus): BookStatus =>
+  status === BookStatus.PAUSED ? BookStatus.PAUSED : BookStatus.READING;
 
 /** The entry goes back to its previous reading, or to "to read" without one. */
 export async function dropEmptyReading(
@@ -143,10 +166,15 @@ export async function reopenIfItFinished(
   return true;
 }
 
+/**
+ * `completionAt` is the session that may end the reading. `status` is where
+ * the book stands unless it does.
+ */
 export async function recomputeReading(
   tx: Prisma.TransactionClient,
   readingId: string,
   entryId: string,
+  status: BookStatus,
   completionAt?: Date,
 ): Promise<{ completed: boolean }> {
   const [reading, entry, sessions] = await Promise.all([
@@ -205,7 +233,7 @@ export async function recomputeReading(
       currentPage: aggregate.currentPage,
       readingBaselinePage: reading.baselinePage,
       referencePageCount: reading.referencePageCount,
-      status: completed ? BookStatus.READ : BookStatus.READING,
+      status: completed ? BookStatus.READ : status,
       ...(entry.startedAt === null && sessions[0]
         ? { startedAt: sessions[0].occurredAt }
         : {}),
@@ -263,6 +291,7 @@ export async function resolveReading(
   const mayStart =
     entry.status === BookStatus.TO_READ ||
     entry.status === BookStatus.READING ||
+    entry.status === BookStatus.PAUSED ||
     action === SessionCycleAction.RESTART;
   if (!mayStart) return null;
 

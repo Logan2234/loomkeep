@@ -258,11 +258,15 @@ export type GameSource = (typeof GameSource)[keyof typeof GameSource];
 /**
  * Status of a game in a user's library. The first play session moves BACKLOG
  * to PLAYING, but completion and abandonment remain explicit user choices.
- * BACKLOG doubles as the wishlist ("want to play").
+ * BACKLOG doubles as the wishlist ("want to play"). ONGOING is a game without
+ * an end one keeps coming back to; PAUSED, one set aside to be taken up again:
+ * playing it puts it back to PLAYING.
  */
 export const GameStatus = {
   BACKLOG: "BACKLOG",
   PLAYING: "PLAYING",
+  ONGOING: "ONGOING",
+  PAUSED: "PAUSED",
   COMPLETED: "COMPLETED",
   DROPPED: "DROPPED",
 } as const;
@@ -329,12 +333,14 @@ export type BookSource = (typeof BookSource)[keyof typeof BookSource];
 /**
  * Status of a book in a user's library. Reading sessions move TO_READ to
  * READING and then READ once page progress reaches the selected edition's
- * reference page count. DROPPED remains an explicit user choice. TO_READ
+ * reference page count. PAUSED (set aside, until the next session) and
+ * DROPPED remain explicit user choices. TO_READ
  * doubles as the wishlist ("want to read").
  */
 export const BookStatus = {
   TO_READ: "TO_READ",
   READING: "READING",
+  PAUSED: "PAUSED",
   READ: "READ",
   DROPPED: "DROPPED",
 } as const;

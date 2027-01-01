@@ -330,7 +330,7 @@ const LIBRARIES: Partial<Record<Username, Library>> = {
   },
   julie: {
     media: [["theOffice", COMPLETED, { start: 74, end: 12 }]],
-    games: [["stardew", GameStatus.PLAYING, { start: 60, end: 3 }]],
+    games: [["stardew", GameStatus.ONGOING, { start: 60, end: 3 }]],
     music: [["thriller", MusicStatus.LISTENED, { end: 33 }]],
   },
   hugo: {
@@ -406,7 +406,9 @@ async function logActivity(
   const finished = ["COMPLETED", "READ", "LISTENED", "UP_TO_DATE"].includes(
     status,
   );
-  const started = ["WATCHING", "PLAYING", "READING"].includes(status);
+  const started = ["WATCHING", "PLAYING", "ONGOING", "READING"].includes(
+    status,
+  );
   const type = finished
     ? ActivityType.FINISHED
     : started

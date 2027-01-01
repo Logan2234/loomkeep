@@ -1,4 +1,5 @@
 import {
+  BookStatus,
   Domain,
   TrackingCycleStatus,
   WorkTargetType,
@@ -38,6 +39,8 @@ import {
   recomputeReading,
   reopenIfItFinished,
   resolveReading,
+  statusOnceCorrected,
+  statusOnceRead,
 } from "./book-reading.writer";
 import {
   assertEdition,
@@ -92,6 +95,7 @@ export class BookSessionService {
           occurredAt,
           dto.cycleAction,
         );
+        const status = await statusOnceRead(tx, entry, occurredAt);
         const created = await tx.bookSession.create({
           data: {
             bookEntryId: entry.id,
@@ -125,6 +129,7 @@ export class BookSessionService {
           tx,
           reading.id,
           entry.id,
+          status,
           occurredAt,
         );
         return {
@@ -212,6 +217,7 @@ export class BookSessionService {
               tx,
               before.readingId,
               before.bookEntryId,
+              statusOnceCorrected(before.bookEntry.status),
               occurredAt,
             );
             return {
@@ -266,7 +272,8 @@ export class BookSessionService {
 
       if (
         remaining === 0 &&
-        session.reading?.status === TrackingCycleStatus.ACTIVE
+        session.reading?.status === TrackingCycleStatus.ACTIVE &&
+        session.bookEntry.status !== BookStatus.PAUSED
       ) {
         await dropEmptyReading(tx, session);
         return false;
@@ -281,7 +288,12 @@ export class BookSessionService {
       });
 
       if (session.reading?.status === TrackingCycleStatus.ACTIVE) {
-        await recomputeReading(tx, session.readingId, session.bookEntryId);
+        await recomputeReading(
+          tx,
+          session.readingId,
+          session.bookEntryId,
+          statusOnceCorrected(session.bookEntry.status),
+        );
         return false;
       }
 
@@ -487,7 +499,9 @@ export class BookSessionService {
         this.prisma.bookSession.findUnique({
           where: { id: sessionId },
           include: {
-            bookEntry: { select: { userId: true, referencePageCount: true } },
+            bookEntry: {
+              select: { userId: true, status: true, referencePageCount: true },
+            },
             reading: {
               select: {
                 id: true,

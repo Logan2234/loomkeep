@@ -6,6 +6,7 @@ import {
   GameStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
+import { canPause } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { Prisma } from "@prisma/client";
@@ -24,6 +25,7 @@ import {
 } from "../work/bulk-entries.util";
 import {
   assertEntryOwnership,
+  assertPausable,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
   typedFinishOf,
@@ -130,6 +132,8 @@ export class GameLibraryService {
       where: { userId_gameItemId: { userId, gameItemId: gameItem.id } },
       select: { status: true, favorite: true, finishedAt: true },
     });
+
+    assertPausable(before, dto.status);
 
     const changes = {
       status: dto.status,
@@ -259,6 +263,17 @@ export class GameLibraryService {
       {
         update: (id, patch) =>
           this.updateEntry(userId, id, patch as UpdateGameEntryDto),
+        setStatus: async (entry, status) => {
+          if (
+            status === GameStatus.PAUSED &&
+            !canPause(entry.status as GameStatus)
+          )
+            return false;
+          await this.updateEntry(userId, entry.id, {
+            status: status as GameStatus,
+          });
+          return true;
+        },
         addToList: (itemId, listId) =>
           addToList(this.lists, userId, listId, "GAME", itemId),
       },
@@ -330,6 +345,8 @@ export class GameLibraryService {
     if (platform) await this.assertPlatformOf(owned.gameItemId, platform);
 
     const before = owned;
+
+    assertPausable(before, dto.status);
 
     const typedFinish = typedFinishOf(dto.finishedAt, before.finishedAt);
     const completedPlaythrough =

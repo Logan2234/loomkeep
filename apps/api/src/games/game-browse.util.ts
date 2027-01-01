@@ -1,15 +1,11 @@
-import {
-  type GameSortKey,
-  SESSION_FILTER_PAUSED,
-} from "@loomkeep/shared/contracts";
+import { type GameSortKey } from "@loomkeep/shared/contracts";
 import { GameStatus } from "@loomkeep/shared/enums";
-import type { GameStatus as DbGameStatus, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { parseEnumList } from "../common/parse-enum-param.util";
 import { compareTitles } from "../common/sort.util";
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   nullableDateSort,
-  pausedStatusClause,
   searchTerm,
   titleContains,
 } from "../work/entry-lifecycle.util";
@@ -25,6 +21,8 @@ export interface GameListFilters extends ListEntriesFilters {
 const GAME_STATUS_SORT_ORDER = [
   "BACKLOG",
   "PLAYING",
+  "ONGOING",
+  "PAUSED",
   "COMPLETED",
   "DROPPED",
 ] as const;
@@ -98,25 +96,13 @@ export function gameEntryWhere(
   const q = searchTerm(filters);
   const statuses = parseEnumList(
     filters.statuses ?? [],
-    [...Object.values(GameStatus), SESSION_FILTER_PAUSED],
+    Object.values(GameStatus),
     "status",
   );
-  const persistedStatuses = statuses.filter(
-    (status) => status !== SESSION_FILTER_PAUSED,
-  ) as DbGameStatus[];
-  const statusFilters: Prisma.GameEntryWhereInput[] = [];
-
-  if (persistedStatuses.length > 0) {
-    statusFilters.push({ status: { in: persistedStatuses } });
-  }
-
-  if (statuses.includes(SESSION_FILTER_PAUSED)) {
-    statusFilters.push(pausedStatusClause(GameStatus.PLAYING, new Date()));
-  }
 
   return {
     userId,
-    AND: statusFilters.length > 0 ? [{ OR: statusFilters }] : undefined,
+    status: statuses.length > 0 ? { in: statuses } : undefined,
     favorite: filters.favorite ? true : undefined,
     ...possessionWhere(filters),
     platform: filters.platforms?.length ? { in: filters.platforms } : undefined,

@@ -16,10 +16,12 @@ import type { EntryStatus } from "@loomkeep/shared/enums";
 // Functions read the current locale even when a plan was loaded in another one.
 const LABELS = {
   READING: () => m.book_status_reading(),
+  PAUSED: () => m.media_status_paused(),
   TO_READ: () => m.book_status_to_read(),
   READ: () => m.book_status_read(),
   DROPPED: () => m.library_status_dropped(),
   PLAYING: () => m.game_status_playing(),
+  ONGOING: () => m.game_status_ongoing(),
   BACKLOG: () => m.game_status_backlog(),
   COMPLETED: () => m.library_status_completed(),
   LISTENED: () => m.music_status_listened(),

@@ -102,8 +102,9 @@ export interface ReelPerson extends WorkProgressDto {
 const TONE_RANK: Record<StatusTone, number> = {
   done: 0,
   active: 1,
-  idle: 2,
-  dropped: 3,
+  paused: 2,
+  idle: 3,
+  dropped: 4,
 };
 
 /** Everyone on a work, the viewer included: the furthest first. */
@@ -181,7 +182,8 @@ const LANE_ORDER: StatusTone[] = ["idle", "active", "done"];
 
 /**
  * The friends by status, for a work without a progression: to do, under way,
- * done — dropped ones with the done, said so in the column's title.
+ * done — dropped ones with the done and paused ones with those under way, said
+ * so in the column's title.
  */
 export function lanes<T extends WorkProgressDto>(
   domain: WorkDomain,
@@ -189,7 +191,8 @@ export function lanes<T extends WorkProgressDto>(
 ): Lane<T>[] {
   const tone = (p: T) => {
     const t = toneOf(domain, p);
-    return t === "dropped" ? "done" : t;
+    if (t === "dropped") return "done";
+    return t === "paused" ? "active" : t;
   };
 
   const statusOf = (t: StatusTone) =>
@@ -218,12 +221,14 @@ const DID: Record<WorkDomain, Partial<Record<StatusTone, () => string>>> = {
   BOOKS: {
     done: m.work_friends_did_books_done,
     active: m.work_friends_did_books_active,
+    paused: m.work_friends_did_books_paused,
     idle: m.work_friends_did_books_idle,
     dropped: m.work_friends_did_books_dropped,
   },
   GAMES: {
     done: m.work_friends_did_games_done,
     active: m.work_friends_did_games_active,
+    paused: m.work_friends_did_games_paused,
     idle: m.work_friends_did_games_idle,
     dropped: m.work_friends_did_games_dropped,
   },

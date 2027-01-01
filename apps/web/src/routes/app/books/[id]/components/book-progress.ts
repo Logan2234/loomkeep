@@ -52,6 +52,22 @@ export function bookProgress(
     };
   }
 
+  if (entry.status === "PAUSED") {
+    return {
+      ...words,
+      share,
+      title: m.media_status_paused(),
+      text: sentences(
+        page > 0 && `${m.book_page_reached({ page })}.`,
+        total !== null &&
+          total > page &&
+          m.work_left_once_resumed({
+            amount: m.work_friends_pages({ count: total - page }),
+          }),
+      ),
+    };
+  }
+
   if (page === 0) {
     return total
       ? { ...words, share, title: m.work_pages_to_read({ count: total }) }

@@ -8,11 +8,11 @@ import type {
   UpsertGameEntryDto,
 } from "#lib/api/generated/contracts.js";
 import {
-  type GameFilterStatus,
   type GameSortKey,
   type LibrarySagaSort,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
+import type { GameStatus } from "@loomkeep/shared/enums";
 import {
   libraryFilterQuery,
   libraryPageQuery,
@@ -25,7 +25,7 @@ export const searchGames = (query: string) =>
   typedRequest("/games/search", { query: { q: query } });
 
 export interface ListGamesFilters extends LibraryFilters<
-  GameFilterStatus,
+  GameStatus,
   GameSortKey
 > {
   /** The platforms played on. */

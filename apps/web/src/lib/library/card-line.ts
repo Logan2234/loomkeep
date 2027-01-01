@@ -17,6 +17,13 @@ const STAGES: Record<string, LibraryStage> = {
   DROPPED: "dropped",
 };
 
+/** Statuses said before how far it got: they change what that means. */
+const STATUS_ICONS: Record<string, IconName> = {
+  REWATCHING: "refresh",
+  ONGOING: "infinity",
+  PAUSED: "pause",
+};
+
 const stageOf = (item: LibraryItemView): LibraryStage =>
   STAGES[item.status.value] ?? "active";
 
@@ -70,8 +77,9 @@ export function cardLine(item: LibraryItemView): CardLine {
   // Seen in full so far: the count says nothing more.
   if (item.status.value === "UP_TO_DATE")
     return { text: item.status.label, rating: item.rating ?? undefined };
-  if (item.status.value === "REWATCHING")
-    return { icon: "refresh", text: statusLine(item.status.label, item) };
+  if (item.idle) return { icon: "hourglass", text: item.idle };
+  const icon = STATUS_ICONS[item.status.value];
+  if (icon) return { icon, text: statusLine(item.status.label, item) };
   return {
     text:
       item.position?.text ??
@@ -89,5 +97,11 @@ export function cardBar(
   const stage = stageOf(item);
   const percent = item.progress?.percent ?? 0;
   if (stage === "done" || percent <= 0 || percent >= 100) return null;
-  return { percent, stopped: stage === "dropped" || item.onHold !== null };
+  return {
+    percent,
+    stopped:
+      stage === "dropped" ||
+      item.status.value === "PAUSED" ||
+      item.onHold !== null,
+  };
 }

@@ -1,10 +1,11 @@
 import {
   Domain,
+  GameStatus,
   SessionCycleAction,
   TrackingCycleStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
-import { estimateCompletionDate } from "@loomkeep/shared/rules";
+import { estimateCompletionDate, resumesPaused } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import {
@@ -82,6 +83,9 @@ export class GameSessionService {
           occurredAt,
           dto.cycleAction,
         );
+        const status = playthrough
+          ? await this.statusOncePlayed(tx, entry, occurredAt)
+          : undefined;
         const created = await tx.gameSession.create({
           data: {
             gameEntryId: entry.id,
@@ -107,7 +111,7 @@ export class GameSessionService {
             ...(entry.steamPlaytimeMinutes === null
               ? { playtimeMinutes: { increment: dto.durationMinutes } }
               : {}),
-            ...(playthrough ? { status: "PLAYING" as const } : {}),
+            status,
             ...(playthrough && entry.startedAt === null
               ? { startedAt: occurredAt }
               : {}),
@@ -213,9 +217,15 @@ export class GameSessionService {
           where: { playthroughId: session.playthroughId },
         });
 
+        // Ongoing and paused were chosen: a session less doesn't undo them.
+        const chosen =
+          session.gameEntry.status === GameStatus.ONGOING ||
+          session.gameEntry.status === GameStatus.PAUSED;
+
         if (
           remainingInPlaythrough === 0 &&
-          session.playthrough?.status === TrackingCycleStatus.ACTIVE
+          session.playthrough?.status === TrackingCycleStatus.ACTIVE &&
+          !chosen
         ) {
           await tx.gamePlaythrough.delete({
             where: { id: session.playthroughId },
@@ -422,6 +432,8 @@ export class GameSessionService {
     const mayStart =
       entry.status === "BACKLOG" ||
       entry.status === "PLAYING" ||
+      entry.status === "ONGOING" ||
+      entry.status === "PAUSED" ||
       action === SessionCycleAction.RESTART;
     if (!mayStart) return null;
 
@@ -437,6 +449,25 @@ export class GameSessionService {
         startedAt: occurredAt,
       },
     });
+  }
+
+  /** What a session makes of the game: played, unless it has no end. */
+  private async statusOncePlayed(
+    tx: Prisma.TransactionClient,
+    entry: { id: string; status: GameStatus },
+    occurredAt: Date,
+  ): Promise<GameStatus> {
+    if (entry.status === GameStatus.ONGOING) return GameStatus.ONGOING;
+    if (entry.status !== GameStatus.PAUSED) return GameStatus.PLAYING;
+
+    const last = await tx.gameSession.findFirst({
+      where: { gameEntryId: entry.id },
+      orderBy: { occurredAt: "desc" },
+      select: { occurredAt: true },
+    });
+    return resumesPaused(occurredAt, last?.occurredAt ?? null)
+      ? GameStatus.PLAYING
+      : GameStatus.PAUSED;
   }
 
   private activityData(

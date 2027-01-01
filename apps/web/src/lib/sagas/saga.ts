@@ -227,6 +227,7 @@ export const mediaSagaMember = (x: SagaMemberDto): SagaMemberView => ({
 const BOOK_SEGMENT_COLORS: Record<BookStatus, string> = {
   READ: "bg-success",
   READING: "bg-accent",
+  PAUSED: "bg-accent/45",
   TO_READ: "bg-dim/55",
   DROPPED: "bg-danger",
 };
@@ -250,6 +251,8 @@ export const bookSagaMember = (x: BookSagaMemberDto): SagaMemberView => ({
 const GAME_SEGMENT_COLORS: Record<GameStatus, string> = {
   COMPLETED: "bg-success",
   PLAYING: "bg-accent",
+  ONGOING: "bg-accent",
+  PAUSED: "bg-accent/45",
   BACKLOG: "bg-dim/55",
   DROPPED: "bg-danger",
 };

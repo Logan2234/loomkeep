@@ -1,6 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  DORMANT_AFTER_DAYS,
   LOAN_FILTERS,
   type LoanFilter,
   type PagedResult,
@@ -8,16 +7,18 @@ import {
 } from "@loomkeep/shared/contracts";
 import {
   ActivityType,
+  type BookStatus,
   type Domain,
+  type GameStatus,
   OwnershipStatus,
   type WorkTargetType,
 } from "@loomkeep/shared/enums";
+import { canPause } from "@loomkeep/shared/rules";
 import { HttpStatus } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 
 import { eraseUserCommentsOn } from "../comments/comment.writer";
 import { AppException } from "../common/app.exception";
-import { sinceDaysAgo } from "../common/date.util";
 import { safeLang } from "../common/locale.util";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { isRecordNotFound } from "../common/prisma-error.util";
@@ -48,6 +49,20 @@ import type { ListEntriesQueryDto } from "./dto/list-entries-query.dto";
  */
 
 /** Query contract shared by every library list endpoint. */
+/** Refuses to pause a work that can't be (see `canPause`); a new one can. */
+export function assertPausable(
+  before: { status: string } | null,
+  status: string | undefined,
+): void {
+  if (
+    status === "PAUSED" &&
+    before &&
+    !canPause(before.status as GameStatus | BookStatus)
+  ) {
+    throw new AppException(HttpStatus.CONFLICT, ErrorCode.LibraryPauseRefused);
+  }
+}
+
 /**
  * The finish date a write typed, or undefined. One equal to the entry's own
  * is a client echoing it back: on a reread, the entry keeps its first
@@ -374,20 +389,6 @@ export function polymorphicTargetCleanup(
     deleteUserReviewsOn(prisma, userId, targetTypes, targetIds),
     eraseUserCommentsOn(prisma, userId, targetTypes, targetIds),
   ];
-}
-
-export function pausedStatusClause<T extends string>(
-  activeStatus: T,
-  now: Date,
-) {
-  const cutoff = sinceDaysAgo(now, DORMANT_AFTER_DAYS);
-  return {
-    status: activeStatus,
-    sessions: {
-      some: { occurredAt: { lt: cutoff } },
-      none: { occurredAt: { gte: cutoff } },
-    },
-  };
 }
 
 export async function assertSessionOwnership<T>(

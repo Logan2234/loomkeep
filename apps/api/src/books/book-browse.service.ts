@@ -1,9 +1,5 @@
-import {
-  BOOK_SORT_KEYS,
-  type PagedResult,
-  SESSION_FILTER_PAUSED,
-} from "@loomkeep/shared/contracts";
-import { BookStatus, WorkTargetType } from "@loomkeep/shared/enums";
+import { BOOK_SORT_KEYS, type PagedResult } from "@loomkeep/shared/contracts";
+import { WorkTargetType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { RatingService } from "../reviews/rating.service";
@@ -12,7 +8,6 @@ import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.d
 import {
   assertEntryOwnership,
   listEntryPage,
-  pausedStatusClause,
   RECENTLY_UPDATED_FIRST,
 } from "../work/entry-lifecycle.util";
 import {
@@ -129,27 +124,18 @@ export class BookBrowseService {
     );
   }
 
-  /**
-   * How many entries each status pill stands for under the list's other
-   * filters. A paused one counts as in progress too, as it filters.
-   */
+  /** How many entries each status pill stands for under the list's other filters. */
   async countStatuses(
     userId: string,
     filters: BookListFilters,
   ): Promise<EntryStatusCountResponseDto[]> {
     const where = bookEntryWhere(userId, { ...filters, statuses: [] });
-    const [byStatus, paused] = await Promise.all([
-      this.prisma.bookEntry.groupBy({ by: ["status"], where, _count: true }),
-      this.prisma.bookEntry.count({
-        where: {
-          AND: [where, pausedStatusClause(BookStatus.READING, new Date())],
-        },
-      }),
-    ]);
-    return [
-      ...byStatus.map((row) => ({ status: row.status, count: row._count })),
-      { status: SESSION_FILTER_PAUSED, count: paused },
-    ];
+    const byStatus = await this.prisma.bookEntry.groupBy({
+      by: ["status"],
+      where,
+      _count: true,
+    });
+    return byStatus.map(({ status, _count }) => ({ status, count: _count }));
   }
 
   async getEntry(

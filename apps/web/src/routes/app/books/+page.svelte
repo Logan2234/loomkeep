@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { workPath, isSessionPaused } from "@loomkeep/shared/rules";
+  import {
+    idleLabel,
+    pausableChoices,
+    pauseHint,
+  } from "#lib/library/pausing.js";
+  import { workPath } from "@loomkeep/shared/rules";
   import type { BookEntryDto } from "#lib/api/generated/contracts.js";
   import { labeledOptions } from "#lib/ui/options.js";
 
@@ -53,17 +58,10 @@
     COMMON_LIBRARY_SORTS,
   } from "#lib/library/library-view.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { Domain } from "@loomkeep/shared/enums";
-  import {
-    type BookSortKey,
-    type BookFilterStatus,
-    SESSION_FILTER_PAUSED,
-  } from "@loomkeep/shared/contracts";
+  import { Domain, type BookStatus } from "@loomkeep/shared/enums";
+  import { type BookSortKey } from "@loomkeep/shared/contracts";
 
-  const STATUS_OPTIONS = [
-    ...labeledOptions(BOOK_STATUS_LABELS, BOOK_STATUS_ORDER),
-    { label: m.media_status_paused(), value: SESSION_FILTER_PAUSED },
-  ] satisfies SelectOption<BookFilterStatus>[];
+  const STATUS_OPTIONS = labeledOptions(BOOK_STATUS_LABELS, BOOK_STATUS_ORDER);
 
   function pct(entry: BookEntryDto): number {
     if (!entry.book.pageCount) return 0;
@@ -122,7 +120,9 @@
             : m.book_page_reached({ page: entry.currentPage }),
         }
       : null,
-    onHold: isSessionPaused(entry, "READING") ? "paused" : null,
+    onHold: null,
+    idle: idleLabel("BOOKS", entry),
+    statusChoices: pausableChoices(STATUS_OPTIONS, entry.status),
     finishedAt: entry.finishedAt,
     releaseYear: entry.book.releaseYear,
   });
@@ -190,16 +190,17 @@
   ];
 
   const BULK = bulkActions({
-    statusOptions: STATUS_OPTIONS,
+    statusOptions: STATUS_OPTIONS.map((option) => ({
+      ...option,
+      hint: option.value === "PAUSED" ? pauseHint : undefined,
+    })),
     ownershipOptions: BOOK_OWNERSHIP_STATUS_OPTIONS,
     ownershipSources: BOOK_OWNERSHIP_SOURCES,
     update: bulkUpdateBookEntries,
     remove: bulkDeleteBookEntries,
   });
 
-  const load = (
-    params: LibraryLoadParams<"BOOKS", BookFilterStatus, BookSortKey>,
-  ) =>
+  const load = (params: LibraryLoadParams<"BOOKS", BookStatus, BookSortKey>) =>
     listBooks({
       query: params.query,
       favorite: params.favoritesOnly,
@@ -212,7 +213,7 @@
       page: params.page,
     });
 
-  const pileFilters = (params: PileLoadParams<"BOOKS", BookFilterStatus>) => ({
+  const pileFilters = (params: PileLoadParams<"BOOKS", BookStatus>) => ({
     query: params.query,
     favorite: params.favoritesOnly,
     loan: params.loan ?? undefined,
@@ -221,12 +222,11 @@
     statuses: params.statuses,
   });
 
-  const loadPile = (params: PileLoadParams<"BOOKS", BookFilterStatus>) =>
+  const loadPile = (params: PileLoadParams<"BOOKS", BookStatus>) =>
     getBooksPile(pileFilters(params));
 
-  const loadStatusCounts = (
-    params: PileLoadParams<"BOOKS", BookFilterStatus>,
-  ) => getBookStatusCounts(pileFilters(params));
+  const loadStatusCounts = (params: PileLoadParams<"BOOKS", BookStatus>) =>
+    getBookStatusCounts(pileFilters(params));
 
   const mode = $derived(sagasMode(page.url));
 </script>
