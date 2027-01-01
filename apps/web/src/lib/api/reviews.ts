@@ -1,4 +1,5 @@
 import type { UpsertReviewBody } from "#lib/api/generated/contracts.js";
+import { settleDeferred } from "#lib/ui/deferred-action.js";
 import type {
   ReportCategory,
   ReportMotif,
@@ -44,11 +45,13 @@ export const upsertReview = (
   targetId: string,
   body: UpsertReviewBody,
 ) =>
-  typedRequest("/reviews/me/{type}/{id}", {
-    method: "PUT",
-    params: { type: targetType, id: targetId },
-    body,
-  });
+  settleDeferred("reviews").then(() =>
+    typedRequest("/reviews/me/{type}/{id}", {
+      method: "PUT",
+      params: { type: targetType, id: targetId },
+      body,
+    }),
+  );
 
 export const deleteReview = (
   targetType: WorkTargetType,

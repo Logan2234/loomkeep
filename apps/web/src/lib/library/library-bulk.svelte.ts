@@ -106,6 +106,7 @@ export function createLibraryBulk<T>({
           count === 1
             ? m.library_bulk_removed_one({ count })
             : m.library_bulk_removed_many({ count }),
+        scope: "library",
         hide: () => {
           selection.hidePicked();
           selection.exit();

@@ -3,6 +3,7 @@ import type {
   CreateListBody,
   UpdateListBody,
 } from "#lib/api/generated/contracts.js";
+import { settleDeferred } from "#lib/ui/deferred-action.js";
 import type { ListItemTargetType } from "@loomkeep/shared/contracts";
 import type {
   ProfilePreviewAudience,
@@ -39,19 +40,23 @@ export const addListItem = (
   targetType: ListItemTargetType,
   targetId: string,
 ) =>
-  typedRequest("/lists/{id}/items", {
-    method: "POST",
-    params: { id: listId },
-    body: { targetType, targetId },
-  });
+  settleDeferred("lists").then(() =>
+    typedRequest("/lists/{id}/items", {
+      method: "POST",
+      params: { id: listId },
+      body: { targetType, targetId },
+    }),
+  );
 
 /** A work found by search, by its page's path: added without tracking it. */
 export const addWorkToList = (listId: string, work: string) =>
-  typedRequest("/lists/{id}/works", {
-    method: "POST",
-    params: { id: listId },
-    body: { work },
-  });
+  settleDeferred("lists").then(() =>
+    typedRequest("/lists/{id}/works", {
+      method: "POST",
+      params: { id: listId },
+      body: { work },
+    }),
+  );
 
 export const removeListItem = (listId: string, itemId: string): Promise<void> =>
   typedRequest("/lists/{id}/items/{itemId}", {

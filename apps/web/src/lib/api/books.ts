@@ -19,6 +19,7 @@ import {
   type LibraryFilters,
 } from "./query-params";
 
+import { settleDeferred } from "#lib/ui/deferred-action.js";
 import { getLocale } from "../paraglide/runtime.js";
 import { typedRequest } from "./generated/typed-request";
 
@@ -85,14 +86,18 @@ export function getBookEditions(source: string, sourceId: string) {
 }
 
 export const upsertBookEntry = (body: UpsertBookEntryDto) =>
-  typedRequest("/books", { method: "PUT", body });
+  settleDeferred("library").then(() =>
+    typedRequest("/books", { method: "PUT", body }),
+  );
 
 export const updateBookEntry = (entryId: string, body: UpdateBookEntryDto) =>
-  typedRequest("/books/entries/{id}", {
-    method: "PATCH",
-    params: { id: entryId },
-    body,
-  });
+  settleDeferred("library").then(() =>
+    typedRequest("/books/entries/{id}", {
+      method: "PATCH",
+      params: { id: entryId },
+      body,
+    }),
+  );
 
 export const deleteBookEntry = (entryId: string): Promise<void> =>
   typedRequest("/books/entries/{id}", {

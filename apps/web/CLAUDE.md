@@ -35,6 +35,9 @@ identity and motion: [DESIGN.md](DESIGN.md).
   for what the screen doesn't already show (a report sent, a text copied).
   An action confirmed in a window goes out at once, with no undo on top: a
   passkey it asks for would only open once the toast left.
+- A removal behind an undo toast (`deferUndoable`) that the user can write over
+  meanwhile declares its `scope`; the API client's writes settle it first
+  (`settleDeferred`).
 - Check the mobile viewport on every UI change, and ship its transitions.
 - A "Nouveau" badge is for a headline feature: a new capability with its own
   entry point (page, nav item, tab) or a whole new section (a settings

@@ -1,5 +1,6 @@
 import EntryTrackingProbe from "#lib/test/EntryTrackingProbe.svelte";
 import { renderWithQuery } from "#lib/test/render.js";
+import { settleDeferred } from "#lib/ui/deferred-action.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
@@ -27,6 +28,21 @@ describe("createEntryTrackingMutations, removing an entry", () => {
     toast.dismiss(toast.items.at(-1)!.id);
 
     await waitFor(() => expect(props.remove).toHaveBeenCalledWith("e1"));
+  });
+
+  it("removes the entry before it is tracked again from elsewhere", async () => {
+    const { props, user } = renderProbe();
+    const sent: string[] = [];
+    props.remove.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      sent.push("remove");
+    });
+
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await settleDeferred("library");
+    sent.push("add");
+
+    expect(sent).toEqual(["remove", "add"]);
   });
 
   it("keeps the entry, whole, on undo", async () => {

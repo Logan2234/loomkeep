@@ -222,13 +222,14 @@
     const target = { targetType, targetId };
     deferUndoable({
       message: m.reviews_deleted_toast(),
+      scope: "reviews",
       hide: () => {
         discardDraft();
         onDeleted?.(target);
         onClose();
       },
       restore: () => onRestored?.(target),
-      commit: () => deleteMut.mutate(target),
+      commit: () => deleteMut.mutateAsync(target),
     });
   }
 

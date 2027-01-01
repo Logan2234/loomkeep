@@ -6,6 +6,7 @@ import type {
   UpdatePodcastEntryDto,
   UpsertPodcastEntryDto,
 } from "#lib/api/generated/contracts.js";
+import { settleDeferred } from "#lib/ui/deferred-action.js";
 import type {
   PodcastBacklogFilter,
   PodcastSortKey,
@@ -61,17 +62,21 @@ export const getPodcastDetail = (source: string, sourceId: string) =>
   });
 
 export const upsertPodcastEntry = (body: UpsertPodcastEntryDto) =>
-  typedRequest("/podcasts", { method: "PUT", body });
+  settleDeferred("library").then(() =>
+    typedRequest("/podcasts", { method: "PUT", body }),
+  );
 
 export const updatePodcastEntry = (
   entryId: string,
   body: UpdatePodcastEntryDto,
 ) =>
-  typedRequest("/podcasts/entries/{id}", {
-    method: "PATCH",
-    params: { id: entryId },
-    body,
-  });
+  settleDeferred("library").then(() =>
+    typedRequest("/podcasts/entries/{id}", {
+      method: "PATCH",
+      params: { id: entryId },
+      body,
+    }),
+  );
 
 export const deletePodcastEntry = (entryId: string): Promise<void> =>
   typedRequest("/podcasts/entries/{id}", {

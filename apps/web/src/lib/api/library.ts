@@ -21,6 +21,7 @@ import {
   type LibraryFilters,
 } from "./query-params";
 
+import { settleDeferred } from "#lib/ui/deferred-action.js";
 import { getLocale } from "../paraglide/runtime.js";
 import { typedRequest } from "./generated/typed-request";
 
@@ -84,7 +85,9 @@ export function getLibraryStatusCounts(
 }
 
 export const upsertLibraryEntry = (body: UpsertEntryDto) =>
-  typedRequest("/media", { method: "PUT", body });
+  settleDeferred("library").then(() =>
+    typedRequest("/media", { method: "PUT", body }),
+  );
 
 export const updateLibraryEntry = (
   entryId: string,
@@ -110,11 +113,13 @@ export const updateLibraryEntry = (
     rewatchDone?: boolean;
   },
 ) =>
-  typedRequest("/media/entries/{id}", {
-    method: "PATCH",
-    params: { id: entryId },
-    body,
-  });
+  settleDeferred("library").then(() =>
+    typedRequest("/media/entries/{id}", {
+      method: "PATCH",
+      params: { id: entryId },
+      body,
+    }),
+  );
 
 export const deleteLibraryEntry = (entryId: string): Promise<void> =>
   typedRequest("/media/entries/{id}", {

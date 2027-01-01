@@ -1,3 +1,4 @@
+import { upsertBookEntry } from "#lib/api/client.js";
 import { ApiError } from "#lib/api/core.js";
 import { resolveApiError } from "#lib/api/errors.js";
 import type { PileSummaryDto } from "#lib/api/generated/contracts.js";
@@ -537,6 +538,40 @@ describe("LibraryBrowser", () => {
     toast.dismiss(toast.items.at(-1)!.id);
 
     await waitFor(() => expect(bulk.remove).toHaveBeenCalledOnce());
+  });
+
+  it("removes the entries before one of them is tracked again", async () => {
+    const sent: string[] = [];
+    server.use(
+      http.put(apiUrl("/books"), () => {
+        sent.push("add");
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+    const bulk = bulkActions();
+    bulk.remove.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      sent.push("remove");
+      return { updated: 1, skipped: 0, next: null };
+    });
+    renderBrowser(
+      vi.fn(async () => pageOf([DUNE, HYPERION])),
+      undefined,
+      bulk,
+    );
+    await screen.findByRole("link", { name: "Dune" });
+    await startSelecting(user);
+    await user.click(screen.getByRole("button", { name: "Dune" }));
+    await user.click(screen.getByRole("button", { name: m.common_remove() }));
+
+    await upsertBookEntry({
+      source: "OPEN_LIBRARY",
+      sourceId: "dune",
+      status: "TO_READ",
+    });
+
+    expect(sent).toEqual(["remove", "add"]);
   });
 
   it("renders the mode picked, remembered for this library", async () => {

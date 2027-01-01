@@ -13,6 +13,7 @@ import {
   type LibraryFilters,
 } from "./query-params";
 
+import { settleDeferred } from "#lib/ui/deferred-action.js";
 import { typedRequest } from "./generated/typed-request";
 
 export const searchMusic = (query: string) =>
@@ -93,14 +94,18 @@ export const findMusicByBarcode = (code: string) =>
 export const getLibraryArtists = () => typedRequest("/music/artists");
 
 export const upsertMusicEntry = (body: UpsertMusicEntryDto) =>
-  typedRequest("/music", { method: "PUT", body });
+  settleDeferred("library").then(() =>
+    typedRequest("/music", { method: "PUT", body }),
+  );
 
 export const updateMusicEntry = (entryId: string, body: UpdateMusicEntryDto) =>
-  typedRequest("/music/entries/{id}", {
-    method: "PATCH",
-    params: { id: entryId },
-    body,
-  });
+  settleDeferred("library").then(() =>
+    typedRequest("/music/entries/{id}", {
+      method: "PATCH",
+      params: { id: entryId },
+      body,
+    }),
+  );
 
 export const deleteMusicEntry = (entryId: string): Promise<void> =>
   typedRequest("/music/entries/{id}", {
