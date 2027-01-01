@@ -3,7 +3,6 @@
 exports[`Library listing (e2e) > counts each status of the books library as its pill filters it 1`] = `
 {
   "DROPPED": 1,
-  "PAUSED": 0,
   "READ": 2,
   "READING": 2,
   "TO_READ": 1,
@@ -15,7 +14,6 @@ exports[`Library listing (e2e) > counts each status of the games library as its 
   "BACKLOG": 1,
   "COMPLETED": 2,
   "DROPPED": 1,
-  "PAUSED": 1,
   "PLAYING": 2,
 }
 `;

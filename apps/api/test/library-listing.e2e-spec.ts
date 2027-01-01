@@ -717,7 +717,7 @@ describe("Library listing (e2e)", () => {
       ]);
     });
 
-    it("still takes a paused game, a status of the list only", async () => {
+    it("takes several statuses, paused included", async () => {
       await request(http)
         .get("/api/games?status=PAUSED&status=PLAYING")
         .set("Cookie", cookies)
