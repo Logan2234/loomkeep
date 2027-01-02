@@ -6,7 +6,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { getLocale, overwriteGetLocale } from "#lib/paraglide/runtime.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen } from "@testing-library/svelte";
+import { cleanup, screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -100,6 +100,7 @@ beforeEach(() => {
 
 function renderPage(entry: BookEntryDto | null = ENTRY) {
   const onEdition = vi.fn();
+  const onPatch = vi.fn();
   renderWithQuery(BookPage, {
     detail: DETAIL,
     detailKey: ["detail"],
@@ -117,12 +118,12 @@ function renderPage(entry: BookEntryDto | null = ENTRY) {
     },
     saving: false,
     onAdd: vi.fn(),
-    onPatch: vi.fn(),
+    onPatch,
     onRemove: vi.fn(),
     onShare: vi.fn(),
     onEnlargeCover: vi.fn(),
   });
-  return { onEdition, user: userEvent.setup() };
+  return { onEdition, onPatch, user: userEvent.setup() };
 }
 
 const button = (name: string) =>
@@ -155,6 +156,21 @@ describe("BookPage", () => {
     expect(
       await screen.findByText(m.session_cycle_restart_book_help()),
     ).toBeTruthy();
+  });
+
+  it("pauses a book left alone, and takes it up again", async () => {
+    const lastSessionAt = new Date(Date.now() - 36 * 86_400_000).toISOString();
+    const left = renderPage({ ...ENTRY, lastSessionAt });
+    expect(
+      screen.getByText(m.library_idle_read_weeks({ count: 5 })),
+    ).toBeTruthy();
+    await left.user.click(button(m.library_pause()));
+    expect(left.onPatch).toHaveBeenCalledWith({ status: "PAUSED" });
+    cleanup();
+
+    const paused = renderPage({ ...ENTRY, status: "PAUSED", lastSessionAt });
+    await paused.user.click(button(m.media_resume()));
+    expect(paused.onPatch).toHaveBeenCalledWith({ status: "READING" });
   });
 
   it("writes the pages per day as the language does", async () => {

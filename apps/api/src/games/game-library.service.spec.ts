@@ -378,6 +378,11 @@ describe("GameBrowseService.getPile", () => {
         gameItem: { timeToBeatNormallyMin: 1200 },
       },
       {
+        status: "PAUSED",
+        playtimeMinutes: 100,
+        gameItem: { timeToBeatNormallyMin: 400 },
+      },
+      {
         status: "BACKLOG",
         playtimeMinutes: 0,
         gameItem: { timeToBeatNormallyMin: null },
@@ -392,36 +397,15 @@ describe("GameBrowseService.getPile", () => {
 
     expect(pile).toEqual({
       unit: "MINUTES",
-      amount: 3060,
-      entries: 3,
-      counted: 2,
+      amount: 3360,
+      entries: 4,
+      counted: 3,
       estimated: true,
     });
     const [[query]] = findMany.mock.calls;
     expect(query.where.AND).toEqual([
       expect.objectContaining({ userId: "user-1", favorite: true }),
-      { status: { in: ["BACKLOG", "PLAYING"] } },
-    ]);
-  });
-
-  it("turns the paused pseudo-status into a dated-session filter", async () => {
-    const findMany = vi.fn().mockResolvedValue([]);
-    const gameBrowse = new GameBrowseService(
-      { gameEntry: { findMany } } as unknown as PrismaService,
-      {} as unknown as RatingService,
-    );
-
-    await gameBrowse.getPile("user-1", { statuses: ["PAUSED"] });
-
-    const [[query]] = findMany.mock.calls;
-    expect(query.where.AND[0].AND[0].OR).toEqual([
-      {
-        status: "PLAYING",
-        sessions: {
-          some: { occurredAt: { lt: expect.any(Date) } },
-          none: { occurredAt: { gte: expect.any(Date) } },
-        },
-      },
+      { status: { in: ["BACKLOG", "PLAYING", "PAUSED"] } },
     ]);
   });
 });

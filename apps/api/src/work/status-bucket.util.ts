@@ -33,6 +33,8 @@ export function bucketizeGameStatus(status: GameStatus): StatsStatusBucket {
     case "BACKLOG":
       return "PLANNED";
     case "PLAYING":
+    case "ONGOING":
+    case "PAUSED":
       return "IN_PROGRESS";
     case "COMPLETED":
       return "DONE";
@@ -46,6 +48,7 @@ export function bucketizeBookStatus(status: BookStatus): StatsStatusBucket {
     case "TO_READ":
       return "PLANNED";
     case "READING":
+    case "PAUSED":
       return "IN_PROGRESS";
     case "READ":
       return "DONE";

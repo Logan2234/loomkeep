@@ -1,6 +1,3 @@
-import type { GameStatus } from "../enums";
-import type { SESSION_FILTER_PAUSED } from "./session";
-
 /** IGDB platform names run to "Super Nintendo Entertainment System" and beyond. */
 export const GAME_PLATFORM_MAX_LENGTH = 100;
 
@@ -59,5 +56,3 @@ export const GAME_SORT_KEYS = [
   "status",
 ] as const;
 export type GameSortKey = (typeof GAME_SORT_KEYS)[number];
-
-export type GameFilterStatus = GameStatus | typeof SESSION_FILTER_PAUSED;

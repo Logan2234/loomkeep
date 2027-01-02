@@ -1,15 +1,11 @@
-import {
-  type BookSortKey,
-  SESSION_FILTER_PAUSED,
-} from "@loomkeep/shared/contracts";
+import { type BookSortKey } from "@loomkeep/shared/contracts";
 import { BookStatus } from "@loomkeep/shared/enums";
-import type { BookStatus as DbBookStatus, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { parseEnumList } from "../common/parse-enum-param.util";
 import { compareTitles } from "../common/sort.util";
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   nullableDateSort,
-  pausedStatusClause,
   searchTerm,
   titleContains,
 } from "../work/entry-lifecycle.util";
@@ -25,6 +21,7 @@ export interface BookListFilters extends ListEntriesFilters {
 const BOOK_STATUS_SORT_ORDER = [
   "TO_READ",
   "READING",
+  "PAUSED",
   "READ",
   "DROPPED",
 ] as const;
@@ -119,25 +116,13 @@ export function bookEntryWhere(
   const q = searchTerm(filters);
   const statuses = parseEnumList(
     filters.statuses ?? [],
-    [...Object.values(BookStatus), SESSION_FILTER_PAUSED],
+    Object.values(BookStatus),
     "status",
   );
-  const persistedStatuses = statuses.filter(
-    (status) => status !== SESSION_FILTER_PAUSED,
-  ) as DbBookStatus[];
-  const statusFilters: Prisma.BookEntryWhereInput[] = [];
-
-  if (persistedStatuses.length > 0) {
-    statusFilters.push({ status: { in: persistedStatuses } });
-  }
-
-  if (statuses.includes(SESSION_FILTER_PAUSED)) {
-    statusFilters.push(pausedStatusClause(BookStatus.READING, new Date()));
-  }
 
   return {
     userId,
-    AND: statusFilters.length > 0 ? [{ OR: statusFilters }] : undefined,
+    status: statuses.length > 0 ? { in: statuses } : undefined,
     favorite: filters.favorite ? true : undefined,
     ...possessionWhere(filters),
     bookItem:

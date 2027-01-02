@@ -390,6 +390,9 @@
   {:else if name === "circle-check"}
     <circle cx="12" cy="12" r="9" />
     <path d="m8 12.3 2.7 2.7L16 9.6" />
+  {:else if name === "infinity"}
+    <path
+      d="M12 12c-1.8-2.6-3.3-4-5.2-4a4 4 0 0 0 0 8c1.9 0 3.4-1.4 5.2-4s3.3-4 5.2-4a4 4 0 0 1 0 8c-1.9 0-3.4-1.4-5.2-4Z" />
   {:else if name === "pause"}
     <path d="M8.5 5v14M15.5 5v14" />
   {:else if name === "rows"}

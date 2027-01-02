@@ -31,16 +31,17 @@ Each domain has its own statuses (`WATCHING`, `PLAYING`, `TO_READ`,
 `LISTENED`…). An entry keeps that `status` and adds a `phase`, the same
 across domains, which is also what `?phase=` filters on:
 
-| Phase         | Video                     | Games       | Books     | Music, podcasts |
-| ------------- | ------------------------- | ----------- | --------- | --------------- |
-| `PLANNED`     | `PLANNED`                 | `BACKLOG`   | `TO_READ` | `TO_LISTEN`     |
-| `IN_PROGRESS` | `WATCHING`, `REWATCHING`  | `PLAYING`   | `READING` | `LISTENING`     |
-| `DONE`        | `COMPLETED`, `UP_TO_DATE` | `COMPLETED` | `READ`    | `LISTENED`      |
-| `DROPPED`     | `DROPPED`                 | `DROPPED`   | `DROPPED` | `DROPPED`       |
+| Phase         | Video                     | Games                          | Books               | Music, podcasts |
+| ------------- | ------------------------- | ------------------------------ | ------------------- | --------------- |
+| `PLANNED`     | `PLANNED`                 | `BACKLOG`                      | `TO_READ`           | `TO_LISTEN`     |
+| `IN_PROGRESS` | `WATCHING`, `REWATCHING`  | `PLAYING`, `ONGOING`, `PAUSED` | `READING`, `PAUSED` | `LISTENING`     |
+| `DONE`        | `COMPLETED`, `UP_TO_DATE` | `COMPLETED`                    | `READ`              | `LISTENED`      |
+| `DROPPED`     | `DROPPED`                 | `DROPPED`                      | `DROPPED`           | `DROPPED`       |
 
 Video statuses follow from what you have watched; only `DROPPED` is set by
 hand. `UP_TO_DATE` is a series or anime whose every episode out has been seen,
-more being expected; `REWATCHING` is one being seen again.
+more being expected; `REWATCHING` is one being seen again. `ONGOING` is a game
+without an end, and `PAUSED` a game or book set aside.
 
 ## History and cycles
 

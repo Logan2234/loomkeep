@@ -312,8 +312,9 @@ than with an empty field.
   by" opens a small sort menu in place.
 - Cards: the progress bar under the poster, only once started (the room stays,
   so titles line up). A work not started says its length, or its status when
-  the length is unknown. Paused and ghost come first, with their icon ("On
-  hold, 16 / 20"). Hover: `CoverFrame`, and the favourite star.
+  the length is unknown. Paused, ghost, ongoing and rewatching come first, with
+  their icon ("Paused, 38 h"). A game or book in progress left alone says since
+  when instead ("5 weeks without playing"). Hover: `CoverFrame`, and the favourite star.
 - A podcast with episodes waiting wears their count on its cover (`WaitingBadge`),
   light like the waiting bars of its wave. Beside the number of shows, the episodes
   waiting and their length keep only the late ones when pressed.
@@ -370,6 +371,9 @@ than with an empty field.
   percentage on hover. Up to date and finished, it is green; up to date, its end
   is dashed. A film or an album has no bar, only its sentence. A game's runs to
   100% and marks the usual lengths; without a known length there is none.
+- A game or book left alone for 30 days says so under its bar, beside a link to
+  pause it: nothing to dismiss. Paused, its yellow button is "Resume". A game
+  without an end has no bar: its hours, and the week's.
 - A podcast has no end, so no share of it to fill: a wave instead of the bar
   (`EpisodeWave`), one bar per episode, as tall as it is long. Amber is heard,
   light waits, grey came out before the show was followed; green once up to date.

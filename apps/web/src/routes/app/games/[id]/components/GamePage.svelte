@@ -56,6 +56,8 @@
   import FriendsBlock from "#lib/work/stage/FriendsBlock.svelte";
   import ServiceBlock from "#lib/work/stage/ServiceBlock.svelte";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
+  import IdleLine from "#lib/work/stage/IdleLine.svelte";
+  import { idleLabel } from "#lib/library/pausing.js";
   import StatusPill from "#lib/work/stage/StatusPill.svelte";
   import LoanRow from "#lib/work/stage/LoanRow.svelte";
   import OwnershipRow from "#lib/work/stage/OwnershipRow.svelte";
@@ -66,7 +68,11 @@
   import WorkProgress from "#lib/work/stage/WorkProgress.svelte";
   import WorkStage from "#lib/work/stage/WorkStage.svelte";
   import type { GameStore } from "@loomkeep/shared/contracts";
-  import { isVagueGameRelease, workPath } from "@loomkeep/shared/rules";
+  import {
+    canPause,
+    isVagueGameRelease,
+    workPath,
+  } from "@loomkeep/shared/rules";
   import type { QueryKey } from "@tanstack/svelte-query";
   import { slide } from "svelte/transition";
   import { gameProgress } from "./game-progress";
@@ -161,9 +167,15 @@
         ? (sessionsQuery.data?.estimatedCompletionDate ?? null)
         : null,
       now,
+      sessionsQuery.data?.weekMinutes,
     ),
   );
-  const scale = $derived(upcoming ? null : gameScale(detail.timeToBeat));
+  const scale = $derived(
+    upcoming || entry?.status === "ONGOING"
+      ? null
+      : gameScale(detail.timeToBeat),
+  );
+  const idle = $derived(entry && !upcoming ? idleLabel("GAMES", entry) : null);
   const finished = $derived(entry?.status === "COMPLETED");
 
   const primary = $derived.by((): WorkAction | null => {
@@ -190,6 +202,13 @@
         onSelect: timer.finish,
       };
     }
+    if (entry.status === "PAUSED") {
+      return {
+        label: m.media_resume(),
+        icon: "play",
+        onSelect: () => onPatch({ status: "PLAYING" }),
+      };
+    }
     return finished
       ? {
           label: m.work_play_again(),
@@ -212,12 +231,14 @@
           entry.status,
           "BACKLOG",
           entry.playthroughs,
-        ).map((status): WorkAction => ({
-          label: GAME_STATUS_META[status].label,
-          icon: STATUS_LOOKS.GAMES[status].icon,
-          hint: GAME_STATUS_DESC[status],
-          onSelect: () => onPatch({ status }),
-        })),
+        )
+          .filter((status) => status !== "PAUSED" || canPause(entry.status))
+          .map((status): WorkAction => ({
+            label: GAME_STATUS_META[status].label,
+            icon: STATUS_LOOKS.GAMES[status].icon,
+            hint: GAME_STATUS_DESC[status],
+            onSelect: () => onPatch({ status }),
+          })),
   );
 
   const menu = $derived<WorkAction[]>(
@@ -627,7 +648,16 @@
           : undefined}
         friends={progress.share === null
           ? []
-          : friendsOnBar("GAMES", friendsQuery.data, scale?.fullMinutes)} />
+          : friendsOnBar("GAMES", friendsQuery.data, scale?.fullMinutes)}>
+        {#snippet extra()}
+          {#if idle}
+            <IdleLine
+              text={idle}
+              disabled={saving}
+              onPause={() => onPatch({ status: "PAUSED" })} />
+          {/if}
+        {/snippet}
+      </WorkProgress>
     </div>
   {/if}
   {#if entry && upcoming}

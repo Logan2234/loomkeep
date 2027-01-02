@@ -1,6 +1,7 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { RealtimeEvent } from "@loomkeep/shared/contracts";
 import { BookStatus, Domain, WorkTargetType } from "@loomkeep/shared/enums";
+import { canPause } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { Prisma } from "@prisma/client";
@@ -19,6 +20,7 @@ import {
 } from "../work/bulk-entries.util";
 import {
   assertEntryOwnership,
+  assertPausable,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
   typedFinishOf,
@@ -85,6 +87,8 @@ export class BookLibraryService {
       where: { userId_bookItemId: { userId, bookItemId: bookItem.id } },
       select: { status: true, favorite: true },
     });
+
+    assertPausable(before, dto.status);
 
     const changes = {
       status: dto.status,
@@ -211,6 +215,17 @@ export class BookLibraryService {
       {
         update: (id, patch) =>
           this.updateEntry(userId, id, patch as UpdateBookEntryDto),
+        setStatus: async (entry, status) => {
+          if (
+            status === BookStatus.PAUSED &&
+            !canPause(entry.status as BookStatus)
+          )
+            return false;
+          await this.updateEntry(userId, entry.id, {
+            status: status as BookStatus,
+          });
+          return true;
+        },
         addToList: (itemId, listId) =>
           addToList(this.lists, userId, listId, "BOOK", itemId),
       },
@@ -264,6 +279,8 @@ export class BookLibraryService {
       );
     }
 
+    assertPausable(before, dto.status);
+
     const typedFinish = typedFinishOf(dto.finishedAt, before.finishedAt);
     const completedReading =
       dto.status && before?.status !== dto.status
@@ -303,7 +320,11 @@ export class BookLibraryService {
       include: ENTRY_INCLUDE,
     });
 
-    if (dto.currentPage !== undefined && entry.status === BookStatus.READING) {
+    if (
+      dto.currentPage !== undefined &&
+      (entry.status === BookStatus.READING ||
+        entry.status === BookStatus.PAUSED)
+    ) {
       entry.currentPage = await this.readings.moveActiveReadingTo(
         entryId,
         dto.currentPage,

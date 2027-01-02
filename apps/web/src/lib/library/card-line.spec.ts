@@ -73,6 +73,26 @@ describe("cardLine", () => {
     });
   });
 
+  it("says a work is paused or without an end before how far it got", () => {
+    const hours = { text: "38 h played", short: "38 h" };
+    const line = (value: string, label: string) =>
+      cardLine(work({ status: status(value, label), position: hours }));
+    expect(line("PAUSED", "Paused")).toEqual({
+      icon: "pause",
+      text: m.library_card_on_hold({ status: "Paused", position: "38 h" }),
+    });
+    expect(line("ONGOING", "Ongoing").icon).toBe("infinity");
+    expect(
+      cardBar(work({ status: status("PAUSED"), progress: half }))?.stopped,
+    ).toBe(true);
+  });
+
+  it("says how long a work in progress was left alone", () => {
+    expect(
+      cardLine(work({ position, idle: "5 weeks without playing" })),
+    ).toEqual({ icon: "hourglass", text: "5 weeks without playing" });
+  });
+
   it("keeps the rating of a work under way that counts nothing", () => {
     expect(
       cardLine(

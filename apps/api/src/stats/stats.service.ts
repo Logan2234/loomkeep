@@ -4,7 +4,6 @@ import type {
   WatchStaleness,
 } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
-import { isSessionPaused } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { DomainRegistry } from "../library/domain-registry";
@@ -229,11 +228,6 @@ export class StatsService {
           status: true,
           playtimeMinutes: true,
           platform: true,
-          sessions: {
-            orderBy: { occurredAt: "desc" },
-            take: 1,
-            select: { occurredAt: true },
-          },
           gameItem: {
             select: {
               id: true,
@@ -284,15 +278,7 @@ export class StatsService {
             )
           : null,
       neverLaunchedCount: entries.filter((e) => e.playtimeMinutes === 0).length,
-      pausedInProgressCount: entries.filter((entry) =>
-        isSessionPaused(
-          {
-            status: entry.status,
-            lastSessionAt: entry.sessions[0]?.occurredAt ?? null,
-          },
-          "PLAYING",
-        ),
-      ).length,
+      pausedCount: entries.filter((e) => e.status === "PAUSED").length,
       replaysCount,
       ...(advanced ?? EMPTY_GAME_ADVANCED),
     };
@@ -308,11 +294,6 @@ export class StatsService {
         select: {
           status: true,
           currentPage: true,
-          sessions: {
-            orderBy: { occurredAt: "desc" },
-            take: 1,
-            select: { occurredAt: true },
-          },
           bookItem: {
             select: {
               title: true,
@@ -333,7 +314,9 @@ export class StatsService {
     ]);
 
     const read = entries.filter((e) => e.status === "READ");
-    const reading = entries.filter((e) => e.status === "READING");
+    const reading = entries.filter(
+      (e) => e.status === "READING" || e.status === "PAUSED",
+    );
 
     const pagesRead =
       read.reduce(
@@ -347,15 +330,7 @@ export class StatsService {
         : [],
     );
 
-    const pausedInProgressCount = reading.filter((entry) =>
-      isSessionPaused(
-        {
-          status: entry.status,
-          lastSessionAt: entry.sessions[0]?.occurredAt ?? null,
-        },
-        "READING",
-      ),
-    ).length;
+    const pausedCount = entries.filter((e) => e.status === "PAUSED").length;
 
     const advanced = premium
       ? this.advanced.source?.books({
@@ -379,7 +354,7 @@ export class StatsService {
             )
           : null,
       rereadsCount,
-      pausedInProgressCount,
+      pausedCount,
       ...(advanced ?? EMPTY_BOOK_ADVANCED),
     };
   }

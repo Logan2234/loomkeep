@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { workPath } from "@loomkeep/shared/rules";
+  import { canPause, workPath } from "@loomkeep/shared/rules";
   import type {
     BookDetailDto,
     BookEntryDto,
@@ -46,6 +46,8 @@
   import DetailRow from "#lib/work/stage/DetailRow.svelte";
   import FriendsBlock from "#lib/work/stage/FriendsBlock.svelte";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
+  import IdleLine from "#lib/work/stage/IdleLine.svelte";
+  import { idleLabel } from "#lib/library/pausing.js";
   import StatusPill from "#lib/work/stage/StatusPill.svelte";
   import LoanRow from "#lib/work/stage/LoanRow.svelte";
   import OwnershipRow from "#lib/work/stage/OwnershipRow.svelte";
@@ -153,6 +155,13 @@
         onSelect: timer.finish,
       };
     }
+    if (entry.status === "PAUSED") {
+      return {
+        label: m.media_resume(),
+        icon: "book-open",
+        onSelect: () => onPatch({ status: "READING" }),
+      };
+    }
     return {
       label: finished ? m.work_read_again() : m.book_session_add_short(),
       icon: finished ? "refresh" : "plus",
@@ -163,6 +172,8 @@
     };
   });
 
+  const idle = $derived(entry ? idleLabel("BOOKS", entry) : null);
+
   const statusActions = $derived(
     entry
       ? cycleAwareStatusCorrections(
@@ -170,12 +181,14 @@
           entry.status,
           "TO_READ",
           entry.readings,
-        ).map((status): WorkAction => ({
-          label: BOOK_STATUS_META[status].label,
-          icon: STATUS_LOOKS.BOOKS[status].icon,
-          hint: BOOK_STATUS_DESC[status],
-          onSelect: () => onPatch({ status }),
-        }))
+        )
+          .filter((status) => status !== "PAUSED" || canPause(entry.status))
+          .map((status): WorkAction => ({
+            label: BOOK_STATUS_META[status].label,
+            icon: STATUS_LOOKS.BOOKS[status].icon,
+            hint: BOOK_STATUS_DESC[status],
+            onSelect: () => onPatch({ status }),
+          }))
       : [],
   );
 
@@ -550,7 +563,16 @@
         {...progress}
         friends={progress.share === null
           ? []
-          : friendsOnBar("BOOKS", friendsQuery.data)} />
+          : friendsOnBar("BOOKS", friendsQuery.data)}>
+        {#snippet extra()}
+          {#if idle}
+            <IdleLine
+              text={idle}
+              disabled={saving}
+              onPause={() => onPatch({ status: "PAUSED" })} />
+          {/if}
+        {/snippet}
+      </WorkProgress>
     </div>
   {/if}
 

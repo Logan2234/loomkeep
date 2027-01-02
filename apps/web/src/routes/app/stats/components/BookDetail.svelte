@@ -58,9 +58,7 @@
         ? null
         : m.stats_on_average({ amount: pages(books.avgPagesPerRead) })} />
     {@render pile()}
-    <Figure
-      value={books.pausedInProgressCount}
-      label={m.stats_books_paused()} />
+    <Figure value={books.pausedCount} label={m.stats_books_paused()} />
     <Figure value={books.rereadsCount} label={m.book_rereads()} />
   </FigureGrid>
 

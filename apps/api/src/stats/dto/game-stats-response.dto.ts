@@ -19,8 +19,7 @@ export class GameStatsResponseDto {
   avgPlaytimePerCompletedMinutes!: number | null;
   neverLaunchedCount!: number;
 
-  /** PLAYING entries whose latest session is older than 30 days. */
-  pausedInProgressCount!: number;
+  pausedCount!: number;
 
   /** Completed replays beyond each game's first completion. */
   replaysCount!: number;

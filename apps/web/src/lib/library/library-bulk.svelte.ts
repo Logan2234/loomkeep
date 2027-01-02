@@ -26,7 +26,11 @@ function resultMessage(
       : m.library_bulk_done_many({ count: result.updated });
   const parts = [done];
   if (result.skipped > 0)
-    parts.push(m.library_bulk_skipped({ count: result.skipped }));
+    parts.push(
+      result.skipped === 1
+        ? m.library_bulk_skipped_one()
+        : m.library_bulk_skipped({ count: result.skipped }),
+    );
   if (result.stopped) parts.push(m.library_bulk_stopped());
   return parts.join(" · ");
 }

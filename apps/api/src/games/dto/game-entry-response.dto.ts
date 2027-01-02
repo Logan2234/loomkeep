@@ -38,7 +38,7 @@ export class GameEntryResponseDto {
   steamPlaytimeMinutes!: number | null;
   steamSyncedAt!: string | null;
 
-  /** Latest dated Loomkeep session, used for the derived paused signal. */
+  /** Latest dated Loomkeep session, which tells a work left alone. */
   lastSessionAt!: string | null;
   startedAt!: string | null;
   finishedAt!: string | null;

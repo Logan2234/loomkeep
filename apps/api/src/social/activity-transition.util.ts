@@ -2,9 +2,9 @@ import { ActivityType, type Domain } from "@loomkeep/shared/enums";
 
 /**
  * The role a domain status plays in the shared lifecycle. Each domain's status
- * enum maps onto these four so one transition rule fits all of them.
+ * enum maps onto these so one transition rule fits all of them.
  */
-type StatusRole = "planned" | "started" | "completed" | "dropped";
+type StatusRole = "planned" | "started" | "paused" | "completed" | "dropped";
 
 const STATUS_ROLE: Record<string, Record<string, StatusRole>> = {
   MEDIA: {
@@ -18,12 +18,15 @@ const STATUS_ROLE: Record<string, Record<string, StatusRole>> = {
   GAMES: {
     BACKLOG: "planned",
     PLAYING: "started",
+    ONGOING: "started",
+    PAUSED: "paused",
     COMPLETED: "completed",
     DROPPED: "dropped",
   },
   BOOKS: {
     TO_READ: "planned",
     READING: "started",
+    PAUSED: "paused",
     READ: "completed",
     DROPPED: "dropped",
   },
@@ -54,7 +57,8 @@ export interface ActivityTransition {
  * - New entry (`prev` null): FINISHED/STARTED when added straight as
  *   completed/started, else ADDED (planned/backlog — profile-only).
  * - Existing entry: emit the milestone only when the *role* actually changes,
- *   so idle patches (notes, ownership…) stay silent.
+ *   so idle patches (notes, ownership…) stay silent. Pausing and taking up
+ *   again say nothing: followers heard it started.
  *
  * Home-feed flags follow the plan's matrix: STARTED/FINISHED reach the home
  * feed; ADDED and DROPPED stay on the profile timeline.
@@ -87,7 +91,9 @@ export function classifyStatusTransition(
 
   switch (nextRole) {
     case "started":
-      return { type: ActivityType.STARTED, homeFeed: true };
+      return prevRole === "paused"
+        ? null
+        : { type: ActivityType.STARTED, homeFeed: true };
     case "completed":
       return { type: ActivityType.FINISHED, homeFeed: true };
     case "dropped":

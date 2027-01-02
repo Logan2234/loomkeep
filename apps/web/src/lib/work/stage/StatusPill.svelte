@@ -34,6 +34,7 @@
   const TONES = {
     idle: "bg-[#f1efe9] text-[#15171d]",
     active: "bg-[#f5b841] text-[#1a1406]",
+    paused: "bg-[#f1efe9] text-[#15171d]",
     done: "bg-[#5bd6a0] text-[#06281a]",
     dropped: "bg-[#f0647c] text-[#2b050c]",
   };

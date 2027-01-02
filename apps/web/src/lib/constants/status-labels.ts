@@ -2,7 +2,6 @@ import { m } from "#lib/paraglide/messages.js";
 import {
   type MediaFilterStatus,
   type SavedViewDomain,
-  SESSION_FILTER_PAUSED,
 } from "@loomkeep/shared/contracts";
 import {
   type BookStatus,
@@ -82,6 +81,9 @@ export const BOOK_STATUS_LABELS: Record<BookStatus, string> = {
   get READING() {
     return m.book_status_reading();
   },
+  get PAUSED() {
+    return m.media_status_paused();
+  },
   get READ() {
     return m.book_status_read();
   },
@@ -93,6 +95,7 @@ export const BOOK_STATUS_LABELS: Record<BookStatus, string> = {
 export const BOOK_STATUS_ORDER: BookStatus[] = [
   "TO_READ",
   "READING",
+  "PAUSED",
   "READ",
   "DROPPED",
 ];
@@ -112,6 +115,12 @@ export const BOOK_STATUS_META: Record<
       return m.book_status_reading();
     },
     cls: "bg-accent text-accent-fg",
+  },
+  PAUSED: {
+    get label() {
+      return m.media_status_paused();
+    },
+    cls: "bg-surface-2 text-soft",
   },
   READ: {
     get label() {
@@ -134,6 +143,9 @@ export const BOOK_STATUS_DESC: Record<BookStatus, string> = {
   get READING() {
     return m.book_status_reading_description();
   },
+  get PAUSED() {
+    return m.library_status_paused_description();
+  },
   get READ() {
     return m.book_status_read_description();
   },
@@ -145,6 +157,7 @@ export const BOOK_STATUS_DESC: Record<BookStatus, string> = {
 export const BOOK_STATUS_SEG_ACTIVE: Record<BookStatus, string> = {
   TO_READ: "bg-surface text-fg shadow-sm",
   READING: "bg-accent text-accent-fg",
+  PAUSED: "bg-surface text-fg shadow-sm",
   READ: "bg-success/20 text-success",
   DROPPED: "text-danger shadow-[inset_0_0_0_1px_var(--color-danger)]",
 };
@@ -155,6 +168,12 @@ export const GAME_STATUS_LABELS: Record<GameStatus, string> = {
   },
   get PLAYING() {
     return m.game_status_playing();
+  },
+  get ONGOING() {
+    return m.game_status_ongoing();
+  },
+  get PAUSED() {
+    return m.media_status_paused();
   },
   get COMPLETED() {
     return m.library_status_completed();
@@ -167,6 +186,8 @@ export const GAME_STATUS_LABELS: Record<GameStatus, string> = {
 export const GAME_STATUS_ORDER: GameStatus[] = [
   "BACKLOG",
   "PLAYING",
+  "ONGOING",
+  "PAUSED",
   "COMPLETED",
   "DROPPED",
 ];
@@ -186,6 +207,18 @@ export const GAME_STATUS_META: Record<
       return m.game_status_playing();
     },
     cls: "bg-accent text-accent-fg",
+  },
+  ONGOING: {
+    get label() {
+      return m.game_status_ongoing();
+    },
+    cls: "border border-accent text-accent",
+  },
+  PAUSED: {
+    get label() {
+      return m.media_status_paused();
+    },
+    cls: "bg-surface-2 text-soft",
   },
   COMPLETED: {
     get label() {
@@ -208,6 +241,12 @@ export const GAME_STATUS_DESC: Record<GameStatus, string> = {
   get PLAYING() {
     return m.game_status_playing_description();
   },
+  get ONGOING() {
+    return m.game_status_ongoing_description();
+  },
+  get PAUSED() {
+    return m.library_status_paused_description();
+  },
   get COMPLETED() {
     return m.game_status_completed_description();
   },
@@ -219,6 +258,8 @@ export const GAME_STATUS_DESC: Record<GameStatus, string> = {
 export const GAME_STATUS_SEG_ACTIVE: Record<GameStatus, string> = {
   BACKLOG: "bg-surface text-fg shadow-sm",
   PLAYING: "bg-accent text-accent-fg",
+  ONGOING: "bg-accent text-accent-fg",
+  PAUSED: "bg-surface text-fg shadow-sm",
   COMPLETED: "bg-success/20 text-success",
   DROPPED: "text-danger shadow-[inset_0_0_0_1px_var(--color-danger)]",
 };
@@ -392,13 +433,8 @@ export const LIBRARY_UNPICKED_STATUSES = {
     "DORMANT",
     "GHOST",
   ] satisfies MediaFilterStatus[],
-  // Paused is a kind of playing/reading: listed so its pill sits with them.
-  GAMES: ["BACKLOG", "PLAYING", SESSION_FILTER_PAUSED] satisfies (
-    GameStatus | typeof SESSION_FILTER_PAUSED
-  )[],
-  BOOKS: ["TO_READ", "READING", SESSION_FILTER_PAUSED] satisfies (
-    BookStatus | typeof SESSION_FILTER_PAUSED
-  )[],
+  GAMES: ["BACKLOG", "PLAYING", "ONGOING", "PAUSED"] satisfies GameStatus[],
+  BOOKS: ["TO_READ", "READING", "PAUSED"] satisfies BookStatus[],
   MUSIC: ["TO_LISTEN", "LISTENING"] satisfies MusicStatus[],
   PODCASTS: ["TO_LISTEN", "LISTENING"] satisfies PodcastStatus[],
 } satisfies Record<SavedViewDomain, string[]>;

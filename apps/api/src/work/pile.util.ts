@@ -7,12 +7,13 @@ export interface PileItem {
 }
 
 /**
- * Statuses that make a pile: everything planned, plus what's in progress —
- * the rest of it, not all of it. Media's own pair lives in MediaLibraryService,
- * where the effective status is derived rather than stored.
+ * Statuses that make a pile: everything planned, plus what's in progress or
+ * paused — the rest of it, not all of it. A game without an end has no rest.
+ * Media's own pair lives in MediaLibraryService, where the effective status is
+ * derived rather than stored.
  */
-export const GAME_PILE_STATUSES = ["BACKLOG", "PLAYING"] as const;
-export const BOOK_PILE_STATUSES = ["TO_READ", "READING"] as const;
+export const GAME_PILE_STATUSES = ["BACKLOG", "PLAYING", "PAUSED"] as const;
+export const BOOK_PILE_STATUSES = ["TO_READ", "READING", "PAUSED"] as const;
 export const MUSIC_PILE_STATUSES = ["TO_LISTEN", "LISTENING"] as const;
 
 export function summarizePile(
@@ -45,7 +46,7 @@ export function gamePileItem(
 ): PileItem {
   if (normallyMin === null) return { amount: null, estimated: true };
   const amount =
-    status === "PLAYING"
+    status !== "BACKLOG"
       ? Math.max(0, normallyMin - playtimeMinutes)
       : normallyMin;
   return { amount, estimated: true };

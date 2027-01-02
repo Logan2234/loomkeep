@@ -24,7 +24,12 @@
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
   import { savedViewHref } from "#lib/library/saved-views.js";
-  import type { MusicStatus, PodcastStatus } from "@loomkeep/shared/enums";
+  import type {
+    BookStatus,
+    GameStatus,
+    MusicStatus,
+    PodcastStatus,
+  } from "@loomkeep/shared/enums";
   import {
     type MediaSortKey,
     type BookSortKey,
@@ -32,8 +37,6 @@
     type MusicSortKey,
     type PodcastSortKey,
     type MediaFilterStatus,
-    type GameFilterStatus,
-    type BookFilterStatus,
   } from "@loomkeep/shared/contracts";
   import CoverShelf from "../CoverShelf.svelte";
   import { formatHours } from "#lib/ui/format.js";
@@ -127,7 +130,7 @@
           {
             ...filters,
             sort: filters.sort as GameSortKey,
-            statuses: filters.statuses as GameFilterStatus[] | undefined,
+            statuses: filters.statuses as GameStatus[] | undefined,
             platforms: v.filters.platforms,
           },
           (e) => ({
@@ -147,7 +150,7 @@
           {
             ...filters,
             sort: filters.sort as BookSortKey,
-            statuses: filters.statuses as BookFilterStatus[] | undefined,
+            statuses: filters.statuses as BookStatus[] | undefined,
             freeToRead: v.filters.freeToRead,
           },
           (e) => ({

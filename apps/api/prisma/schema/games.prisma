@@ -3,6 +3,8 @@
 enum GameStatus {
   BACKLOG
   PLAYING
+  ONGOING
+  PAUSED
   COMPLETED
   DROPPED
 }

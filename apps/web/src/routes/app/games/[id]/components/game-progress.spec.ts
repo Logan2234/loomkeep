@@ -1,4 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
+import { formatRuntime } from "#lib/ui/format.js";
 import { gameScale, marksFit } from "#lib/work/stage/work-progress.js";
 import { describe, expect, it } from "vitest";
 import { gameProgress, minutesPlayed } from "./game-progress";
@@ -110,6 +111,30 @@ describe("gameProgress", () => {
       title: m.work_game_finished(),
       text: `${m.work_time_played({ time: "8 h" })}, ${m.work_took_months({ count: 3 })}.`,
     });
+  });
+
+  it("has no end to measure a game without one against, only the week", () => {
+    const ongoing = entry({ status: "ONGOING" });
+    expect(gameProgress(detail, ongoing, null, NOW, 200)).toMatchObject({
+      share: null,
+      title: m.work_time_played({ time: "8 h" }),
+      text: m.work_played_this_week({ time: formatRuntime(200) }),
+    });
+    expect(gameProgress(detail, ongoing, null, NOW)?.text).toBeNull();
+  });
+
+  it("says what a paused game will have left", () => {
+    const paused = gameProgress(
+      detail,
+      entry({ status: "PAUSED" }),
+      null,
+      NOW,
+    )!;
+    expect(paused.title).toBe(m.media_status_paused());
+    expect(paused.share).toBeCloseTo(8 / 30);
+    expect(paused.text).toBe(
+      `${m.work_time_played({ time: "8 h" })}. ${m.work_left_once_resumed({ amount: "14 h" })}`,
+    );
   });
 
   it("counts down to a dated release, and names a vague one", () => {

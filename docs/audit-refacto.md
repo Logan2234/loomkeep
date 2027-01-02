@@ -47,7 +47,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-70 pistes : 0 en P0, 9 en P1, 34 en P2, 27 en P3.
+69 pistes : 0 en P0, 9 en P1, 33 en P2, 27 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
@@ -72,7 +72,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | BG-28 | 5   | 🐛 `/spoiler` accepté puis ignoré sur un album                                | moyen  | S      | faible | P2       | L28 |
 | BG-32 | 5   | 🐛 Langue italienne non détectée à l'inscription                              | faible | S      | faible | P2       | L18 |
 | BG-38 | 5   | 🐛 Recherches récentes conservées d'un compte à l'autre                       | faible | S      | faible | P2       | L30 |
-| BG-46 | 5   | 🐛 Livres et jeux : « En pause » proposé à la modification, refusé par l'API  | moyen  | S      | faible | P2       | L29 |
 | BG-39 | 5   | 🐛 Paramètre d'année non contrôlé                                             | moyen  | S      | faible | P2       | L14 |
 | HL-04 | 2   | 🐛 Durées, nombres et pourcentages formatés à la main                         | moyen  | M      | faible | P2       | L15 |
 | HL-05 | 2   | 🐛 Pluriels choisis à la main, avec deux règles opposées                      | moyen  | M      | faible | P2       | L15 |
@@ -313,7 +312,7 @@ _P2 · impact moyen · effort S · risque faible · lot L10_
 - **Bénéfice** : Une adresse fausse mène à la page introuvable, pas à une erreur.
 - **Risques** : Aucun.
 
-### Axe 5 — Autres refactorings (52 pistes)
+### Axe 5 — Autres refactorings (51 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
 
@@ -550,15 +549,6 @@ _P3 · impact faible · effort S · risque faible · lot L13_
 - **Proposition** : Une seule fonction, selon la décision D1.
 - **Bénéfice** : Totaux cohérents.
 - **Risques** : Arbitrage d'affichage.
-
-#### BG-46 · 🐛 Livres et jeux : « En pause » proposé à la modification, refusé par l'API
-
-_P2 · impact moyen · effort S · risque faible · lot L29_
-
-- **Constat** : `STATUS_OPTIONS` de `R/books/+page.svelte` et `R/games/+page.svelte` sert à la fois aux filtres et aux actions groupées. « En pause » est un filtre, pas un statut : `A/books/dto/bulk-update-book-entries.dto.ts:8` le refuse. Il apparaît dans la barre de sélection, le menu de statut du tableau et la feuille d'une œuvre.
-- **Proposition** : Donner à `bulkActions()` les seuls statuts du domaine, puis retirer `SESSION_FILTER_PAUSED` de son type (`L/library/library-view.ts`).
-- **Bénéfice** : Plus de choix qui échoue à coup sûr.
-- **Risques** : Aucun.
 
 #### BG-44 · 🐛 Recherche vidéo : un film et une série de même numéro, un seul affiché
 
@@ -826,7 +816,7 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L26 | Fiches d'œuvre (≥ 2 PR)                          | RF-07, RF-08, RF-09                      | —             |
 | L27 | Listes admin                                     | BG-22, RF-16                             | —             |
 | L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03                             | L16           |
-| L29 | Bibliothèque web (≥ 2 PR)                        | BG-27, BG-45, BG-46, RF-10               | —             |
+| L29 | Bibliothèque web (≥ 2 PR)                        | BG-27, BG-45, RF-10                      | —             |
 | L30 | Connexion et réglages (≥ 2 PR)                   | BG-38, RF-21, RF-22, RF-30               | —             |
 | L31 | Découpe des services API (une PR par fichier)    | RB-17                                    | L17, L18, L19 |
 | L32 | Découpe des écrans web (une PR par fichier)      | RF-25                                    | L07, L24      |

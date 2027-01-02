@@ -39,7 +39,7 @@ export class BookEntryResponseDto {
   /** Sum of dated reading sessions recorded in Loomkeep. */
   trackedReadingMinutes!: number;
 
-  /** Latest dated reading session, used for the derived paused signal. */
+  /** Latest dated reading session, which tells a work left alone. */
   lastSessionAt!: string | null;
   startedAt!: string | null;
   finishedAt!: string | null;

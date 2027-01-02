@@ -128,6 +128,11 @@
         class="h-3.5 w-3.5" />
       {pausedLabel(item)}
     </span>
+  {:else if item.idle}
+    <span class="text-dim flex items-center gap-1 text-xs whitespace-nowrap">
+      <Icon name="hourglass" class="h-3.5 w-3.5" />
+      {item.idle}
+    </span>
   {/if}
 {/snippet}
 
@@ -270,7 +275,7 @@
     <div class="min-w-40 whitespace-nowrap">
       <span class="flex items-center gap-1 {item.position ? '' : 'text-dim'}">
         {text}
-        {#if item.onHold}
+        {#if item.onHold || item.idle}
           <span class="text-dim text-xs">·</span>
           {@render onHoldChip(item)}
         {/if}
@@ -286,7 +291,7 @@
         </span>
       {/if}
     </div>
-  {:else if item.onHold}
+  {:else if item.onHold || item.idle}
     {@render onHoldChip(item)}
   {:else}
     <span class="text-dim">—</span>

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { GHOST_AFTER_DAYS } from "../contracts/library";
-import { isDormant, isGhost, isSessionPaused } from "./staleness";
+import {
+  canPause,
+  isDormant,
+  isGhost,
+  isSetAside,
+  resumesPaused,
+} from "./staleness";
 
 describe("isGhost", () => {
   const now = new Date("2026-10-03T12:00:00.000Z");
@@ -33,12 +39,12 @@ describe("isGhost", () => {
   });
 });
 
-describe("isSessionPaused", () => {
+describe("isSetAside", () => {
   const now = new Date("2026-09-27T12:00:00.000Z");
 
   it("classifies active works from their latest dated session", () => {
     expect(
-      isSessionPaused(
+      isSetAside(
         {
           status: "PLAYING",
           lastSessionAt: "2026-08-20T12:00:00.000Z",
@@ -48,7 +54,7 @@ describe("isSessionPaused", () => {
       ),
     ).toBe(true);
     expect(
-      isSessionPaused(
+      isSetAside(
         {
           status: "PLAYING",
           lastSessionAt: "2026-09-20T12:00:00.000Z",
@@ -59,16 +65,12 @@ describe("isSessionPaused", () => {
     ).toBe(false);
   });
 
-  it("does not pause works without a session or outside the active status", () => {
+  it("leaves out works without a session or outside the active status", () => {
     expect(
-      isSessionPaused(
-        { status: "PLAYING", lastSessionAt: null },
-        "PLAYING",
-        now,
-      ),
+      isSetAside({ status: "PLAYING", lastSessionAt: null }, "PLAYING", now),
     ).toBe(false);
     expect(
-      isSessionPaused(
+      isSetAside(
         {
           status: "COMPLETED",
           lastSessionAt: "2026-01-01T12:00:00.000Z",
@@ -77,5 +79,31 @@ describe("isSessionPaused", () => {
         now,
       ),
     ).toBe(false);
+  });
+});
+
+describe("canPause", () => {
+  it("is for what has an end, not reached yet", () => {
+    const pausable = ["BACKLOG", "TO_READ", "PLAYING", "READING", "DROPPED"];
+    for (const status of pausable as Parameters<typeof canPause>[0][])
+      expect(canPause(status)).toBe(true);
+    for (const status of ["ONGOING", "COMPLETED", "READ"] as const)
+      expect(canPause(status)).toBe(false);
+  });
+});
+
+describe("resumesPaused", () => {
+  const now = new Date("2026-10-03T12:00:00.000Z");
+  const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
+
+  it("takes a recent session, newer than the others", () => {
+    expect(resumesPaused(daysAgo(0), daysAgo(50), now)).toBe(true);
+    expect(resumesPaused(daysAgo(5), null, now)).toBe(true);
+  });
+
+  it("ignores one that only completes the history", () => {
+    expect(resumesPaused(daysAgo(20), daysAgo(10), now)).toBe(false);
+    expect(resumesPaused(daysAgo(45), daysAgo(50), now)).toBe(false);
+    expect(resumesPaused(daysAgo(45), null, now)).toBe(false);
   });
 });

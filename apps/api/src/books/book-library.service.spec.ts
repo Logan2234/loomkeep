@@ -149,25 +149,24 @@ describe("BookLibraryService.deleteEntry", () => {
 });
 
 describe("BookBrowseService.getPile", () => {
-  it("turns the paused pseudo-status into a dated-session filter", async () => {
-    const findMany = vi.fn().mockResolvedValue([]);
+  it("counts the pages left of what is planned, being read or paused", async () => {
+    const findMany = vi.fn().mockResolvedValue([
+      { currentPage: 0, bookItem: { pageCount: 300 } },
+      { currentPage: 120, bookItem: { pageCount: 200 } },
+    ]);
     const bookBrowse = new BookBrowseService(
       { bookEntry: { findMany } } as unknown as PrismaService,
       {} as unknown as RatingService,
     );
 
-    await bookBrowse.getPile("user-1", { statuses: ["PAUSED"] });
-
+    expect(await bookBrowse.getPile("user-1", {})).toMatchObject({
+      unit: "PAGES",
+      amount: 380,
+    });
     const [[query]] = findMany.mock.calls;
-    expect(query.where.AND[0].AND[0].OR).toEqual([
-      {
-        status: "READING",
-        sessions: {
-          some: { occurredAt: { lt: expect.any(Date) } },
-          none: { occurredAt: { gte: expect.any(Date) } },
-        },
-      },
-    ]);
+    expect(query.where.AND[1]).toEqual({
+      status: { in: ["TO_READ", "READING", "PAUSED"] },
+    });
   });
 });
 

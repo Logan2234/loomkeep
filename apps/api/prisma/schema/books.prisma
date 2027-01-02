@@ -3,6 +3,7 @@
 enum BookStatus {
   TO_READ
   READING
+  PAUSED
   READ
   DROPPED
 }

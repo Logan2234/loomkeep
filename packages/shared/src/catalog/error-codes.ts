@@ -223,6 +223,7 @@ export const ErrorCode = {
   LibraryRelistenNotListened: "library.relisten_not_listened",
   LibraryRewatchNotFinished: "library.rewatch_not_finished",
   LibraryDropFinished: "library.drop_finished",
+  LibraryPauseRefused: "library.pause_refused",
   LibraryMovieNotReleased: "library.movie_not_released",
   LibraryAnimeNotAired: "library.anime_not_aired",
   LibraryGameNotReleased: "library.game_not_released",

@@ -16,6 +16,7 @@ export type ImportedBookEntryState = Awaited<
 const STATUS_RANK: Record<BookStatus, number> = {
   TO_READ: 0,
   READING: 1,
+  PAUSED: 1,
   DROPPED: 1,
   READ: 2,
 };

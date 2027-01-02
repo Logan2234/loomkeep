@@ -152,7 +152,7 @@ export class BookReadingService {
       return null;
     }
 
-    if (status === BookStatus.READING) {
+    if (status === BookStatus.READING || status === BookStatus.PAUSED) {
       if (active) return active;
 
       if (latest) {

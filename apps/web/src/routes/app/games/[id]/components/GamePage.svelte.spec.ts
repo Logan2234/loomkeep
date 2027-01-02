@@ -168,6 +168,47 @@ describe("GamePage", () => {
     expect(onPatch).toHaveBeenCalledExactlyOnceWith({ status: "COMPLETED" });
   });
 
+  const daysAgo = (days: number) =>
+    new Date(Date.now() - days * 86_400_000).toISOString();
+
+  it("proposes to pause a game left alone, and only that one", async () => {
+    const { user, onPatch } = renderPage(
+      {},
+      { ...ENTRY, lastSessionAt: daysAgo(36) },
+    );
+
+    expect(
+      screen.getByText(m.library_idle_play_weeks({ count: 5 })),
+    ).toBeTruthy();
+    await user.click(buttons(m.library_pause())[0]);
+    expect(onPatch).toHaveBeenCalledExactlyOnceWith({ status: "PAUSED" });
+  });
+
+  it("takes a paused game up again from its main action", async () => {
+    const { user, onPatch } = renderPage(
+      {},
+      { ...ENTRY, status: "PAUSED", lastSessionAt: daysAgo(36) },
+    );
+
+    expect(buttons(m.library_pause())).toHaveLength(0);
+    await user.click(buttons(m.media_resume())[0]);
+    expect(onPatch).toHaveBeenCalledExactlyOnceWith({ status: "PLAYING" });
+  });
+
+  it("doesn't offer to pause a game without an end", async () => {
+    const { user } = renderPage({}, { ...ENTRY, status: "ONGOING" });
+
+    await user.click(
+      screen.getByRole("button", {
+        name: m.work_status_change({ status: m.game_status_ongoing() }),
+      }),
+    );
+    await screen.findByRole("menuitem", { name: m.library_status_completed() });
+    expect(
+      screen.queryByRole("menuitem", { name: m.media_status_paused() }),
+    ).toBeNull();
+  });
+
   it("puts the store it was bought in first", () => {
     renderPage();
 

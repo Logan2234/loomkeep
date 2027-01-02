@@ -69,6 +69,7 @@ export type IconName =
   | "warning"
   | "play"
   | "pause"
+  | "infinity"
   | "trophy"
   | "question"
   | "flame"

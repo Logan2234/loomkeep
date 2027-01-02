@@ -39,6 +39,7 @@
   "apierr_library_season_empty": "Impossibile trovare questa stagione, oppure non ha episodi.",
   "apierr_library_rewatch_not_finished": "Si può rivedere solo un titolo visto fino alla fine.",
   "apierr_library_drop_finished": "Una serie vista fino alla fine non può essere abbandonata.",
+  "apierr_library_pause_refused": "Un’opera finita o un gioco senza fine non si mette in pausa.",
   "apierr_library_season_not_found": "Impossibile trovare questa stagione.",
   "apierr_library_watch_batch_too_large": "Troppi episodi in una volta: selezionane meno.",
   "apierr_library_no_watch_to_undo": "Nessuna visione da annullare per questo episodio.",

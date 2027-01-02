@@ -48,6 +48,8 @@ const GOODREADS_HEADER = [
 const GOODREADS_SHELF: Record<BookStatus, string> = {
   READ: "read",
   READING: "currently-reading",
+  // Goodreads has no shelf for a book set aside.
+  PAUSED: "currently-reading",
   TO_READ: "to-read",
   DROPPED: "did-not-finish",
 };

@@ -1,11 +1,11 @@
 import type { IconName } from "#lib/types/icon-name.js";
 import type { WorkDomain } from "@loomkeep/shared/catalog";
 
-export type StatusTone = "idle" | "active" | "done" | "dropped";
+export type StatusTone = "idle" | "active" | "paused" | "done" | "dropped";
 
 /**
- * How each domain's statuses read at a glance: to do, under way, done or
- * dropped — the status badge's colours, the friends' columns on a work.
+ * How each domain's statuses read at a glance: to do, under way, paused, done
+ * or dropped — the status badge's colours, the friends' columns on a work.
  */
 export const STATUS_LOOKS: Record<
   WorkDomain,
@@ -22,12 +22,15 @@ export const STATUS_LOOKS: Record<
   BOOKS: {
     TO_READ: { tone: "idle", icon: "book" },
     READING: { tone: "active", icon: "book-open" },
+    PAUSED: { tone: "paused", icon: "pause" },
     READ: { tone: "done", icon: "check" },
     DROPPED: { tone: "dropped", icon: "x" },
   },
   GAMES: {
     BACKLOG: { tone: "idle", icon: "gamepad" },
+    ONGOING: { tone: "active", icon: "infinity" },
     PLAYING: { tone: "active", icon: "play" },
+    PAUSED: { tone: "paused", icon: "pause" },
     COMPLETED: { tone: "done", icon: "check" },
     DROPPED: { tone: "dropped", icon: "x" },
   },

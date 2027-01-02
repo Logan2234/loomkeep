@@ -36,6 +36,18 @@ describe("bookProgress", () => {
     });
   });
 
+  it("says where a paused book was left, and what it will have left", () => {
+    const paused = bookProgress(entry({ status: "PAUSED" }), null, NOW)!;
+    expect(paused.title).toBe(m.media_status_paused());
+    expect(paused.share).toBeCloseTo(142 / 310);
+    expect(paused.text).toContain(m.book_page_reached({ page: 142 }));
+    expect(paused.text).toContain(
+      m.work_left_once_resumed({
+        amount: m.work_friends_pages({ count: 168 }),
+      }),
+    );
+  });
+
   it("congratulates at the end, whatever the page", () => {
     expect(bookProgress(entry({ status: "READ" }), null, NOW)).toMatchObject({
       done: true,

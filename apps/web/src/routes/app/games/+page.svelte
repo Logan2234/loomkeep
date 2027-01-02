@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { workPath, isSessionPaused } from "@loomkeep/shared/rules";
+  import {
+    idleLabel,
+    pausableChoices,
+    pauseHint,
+  } from "#lib/library/pausing.js";
+  import { workPath } from "@loomkeep/shared/rules";
   import type { GameEntryDto } from "#lib/api/generated/contracts.js";
   import { labeledOptions } from "#lib/ui/options.js";
 
@@ -55,17 +60,10 @@
     COMMON_LIBRARY_SORTS,
   } from "#lib/library/library-view.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { Domain } from "@loomkeep/shared/enums";
-  import {
-    type GameSortKey,
-    type GameFilterStatus,
-    SESSION_FILTER_PAUSED,
-  } from "@loomkeep/shared/contracts";
+  import { Domain, type GameStatus } from "@loomkeep/shared/enums";
+  import { type GameSortKey } from "@loomkeep/shared/contracts";
 
-  const STATUS_OPTIONS = [
-    ...labeledOptions(GAME_STATUS_LABELS, GAME_STATUS_ORDER),
-    { label: m.media_status_paused(), value: SESSION_FILTER_PAUSED },
-  ] satisfies SelectOption<GameFilterStatus>[];
+  const STATUS_OPTIONS = labeledOptions(GAME_STATUS_LABELS, GAME_STATUS_ORDER);
 
   const SORTS = [
     { label: COMMON_LIBRARY_SORTS.added, value: "added" },
@@ -108,7 +106,9 @@
             short: formatHours(entry.playtimeMinutes),
           }
         : null,
-    onHold: isSessionPaused(entry, "PLAYING") ? "paused" : null,
+    onHold: null,
+    idle: idleLabel("GAMES", entry),
+    statusChoices: pausableChoices(STATUS_OPTIONS, entry.status),
     finishedAt: entry.finishedAt,
     releaseYear: entry.game.releaseYear,
   });
@@ -185,16 +185,17 @@
   ];
 
   const BULK = bulkActions({
-    statusOptions: STATUS_OPTIONS,
+    statusOptions: STATUS_OPTIONS.map((option) => ({
+      ...option,
+      hint: option.value === "PAUSED" ? pauseHint : undefined,
+    })),
     ownershipOptions: GAME_OWNERSHIP_STATUS_OPTIONS,
     ownershipSources: GAME_OWNERSHIP_SOURCES,
     update: bulkUpdateGameEntries,
     remove: bulkDeleteGameEntries,
   });
 
-  const load = (
-    params: LibraryLoadParams<"GAMES", GameFilterStatus, GameSortKey>,
-  ) =>
+  const load = (params: LibraryLoadParams<"GAMES", GameStatus, GameSortKey>) =>
     listGames({
       query: params.query,
       favorite: params.favoritesOnly,
@@ -207,7 +208,7 @@
       page: params.page,
     });
 
-  const pileFilters = (params: PileLoadParams<"GAMES", GameFilterStatus>) => ({
+  const pileFilters = (params: PileLoadParams<"GAMES", GameStatus>) => ({
     query: params.query,
     favorite: params.favoritesOnly,
     loan: params.loan ?? undefined,
@@ -216,12 +217,11 @@
     platforms: params.extra,
   });
 
-  const loadPile = (params: PileLoadParams<"GAMES", GameFilterStatus>) =>
+  const loadPile = (params: PileLoadParams<"GAMES", GameStatus>) =>
     getGamesPile(pileFilters(params));
 
-  const loadStatusCounts = (
-    params: PileLoadParams<"GAMES", GameFilterStatus>,
-  ) => getGameStatusCounts(pileFilters(params));
+  const loadStatusCounts = (params: PileLoadParams<"GAMES", GameStatus>) =>
+    getGameStatusCounts(pileFilters(params));
 
   const platformsQuery = createApiQuery(() => ({
     key: keys.games.platforms(),
