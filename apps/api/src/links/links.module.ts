@@ -7,11 +7,12 @@ import { PodcastsModule } from "../podcasts/podcasts.module";
 import { LinkResolverService } from "./link-resolver.service";
 import { LinksController } from "./links.controller";
 import { WorkPageService } from "./work-page.service";
+import { WorkPreviewService } from "./work-preview.service";
 
 @Module({
   imports: [MediaModule, GamesModule, BooksModule, MusicModule, PodcastsModule],
   controllers: [LinksController],
-  providers: [LinkResolverService, WorkPageService],
+  providers: [LinkResolverService, WorkPageService, WorkPreviewService],
   exports: [LinkResolverService, WorkPageService],
 })
 export class LinksModule {}
