@@ -46,7 +46,7 @@
   import WorkActions from "#lib/work/stage/WorkActions.svelte";
   import WorkProgress from "#lib/work/stage/WorkProgress.svelte";
   import WorkStage from "#lib/work/stage/WorkStage.svelte";
-  import { isDormant, isGhost, workPath } from "@loomkeep/shared/rules";
+  import { isDormant, workPath } from "@loomkeep/shared/rules";
   import type { ComponentProps } from "svelte";
   import CastSection from "./CastSection.svelte";
   import EpisodesSection from "./EpisodesSection.svelte";
@@ -144,7 +144,6 @@
   );
   const finished = $derived(entry?.status === "COMPLETED");
   const dormant = $derived(entry ? isDormant(entry) : false);
-  const ghost = $derived(entry ? isGhost(entry) : false);
 
   // Nothing seen yet: dropping it never interrupted anything to resume.
   const neverStarted = $derived(
@@ -336,9 +335,7 @@
   const statusLabel = $derived(
     entry
       ? dormant
-        ? ghost
-          ? m.media_status_ghost()
-          : m.media_status_paused()
+        ? m.media_status_paused()
         : isMovie && finished
           ? m.media_episode_watched()
           : isMovie && entry.rewatching
@@ -420,11 +417,9 @@
         status={entry.status}
         label={statusLabel}
         paused={dormant}
-        icon={dormant ? (ghost ? "ghost" : "hourglass") : undefined}
+        icon={dormant ? "hourglass" : undefined}
         hint={dormant
-          ? ghost
-            ? m.media_ghost_hint()
-            : m.media_dormant_hint()
+          ? m.media_dormant_hint()
           : MEDIA_STATUS_DESC[entry.status]}
         actions={statusActions} />
     {/if}

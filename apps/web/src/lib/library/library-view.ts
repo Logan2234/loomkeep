@@ -141,8 +141,8 @@ export interface LibraryItemView {
   length: string | null;
   /** How far it got: "Page 212 of 544", and "212/544" after its status. */
   position: { text: string; short: string } | null;
-  /** In progress with nothing new for a while, or for so long it's a ghost. */
-  onHold: "paused" | "ghost" | null;
+  /** In progress with nothing new for a while. */
+  onHold: boolean;
   /** In progress but left alone: how long, its status being the viewer's call. */
   idle?: string | null;
   /** Said under the title whatever the status: an album's artists. */

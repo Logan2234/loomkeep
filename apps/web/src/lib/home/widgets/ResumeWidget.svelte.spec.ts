@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 describe("ResumeWidget", () => {
-  it("leaves the ghosts to the library and offers only the shows paused lately", async () => {
+  it("leaves the forgotten shows to the library and offers only the shows paused lately", async () => {
     server.use(
       http.get(apiUrl("/media"), () =>
         HttpResponse.json({

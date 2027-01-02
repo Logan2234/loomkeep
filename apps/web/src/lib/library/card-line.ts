@@ -66,13 +66,8 @@ export function cardLine(item: LibraryItemView): CardLine {
   if (stage === "dropped") return { text: statusLine(item.status.label, item) };
   if (item.onHold)
     return {
-      icon: item.onHold === "ghost" ? "ghost" : "pause",
-      text: statusLine(
-        item.onHold === "ghost"
-          ? m.media_status_ghost()
-          : m.media_status_paused(),
-        item,
-      ),
+      icon: "pause",
+      text: statusLine(m.media_status_paused(), item),
     };
   // Seen in full so far: the count says nothing more.
   if (item.status.value === "UP_TO_DATE")
@@ -100,8 +95,6 @@ export function cardBar(
   return {
     percent,
     stopped:
-      stage === "dropped" ||
-      item.status.value === "PAUSED" ||
-      item.onHold !== null,
+      stage === "dropped" || item.status.value === "PAUSED" || item.onHold,
   };
 }

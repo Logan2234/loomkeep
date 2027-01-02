@@ -1,10 +1,5 @@
 <script lang="ts">
-  import {
-    workPath,
-    isDormant,
-    isGhost,
-    progressPercent,
-  } from "@loomkeep/shared/rules";
+  import { workPath, isDormant, progressPercent } from "@loomkeep/shared/rules";
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
   import { bulkStatusLabel, statusChoices } from "#lib/media/status-choices.js";
@@ -152,7 +147,7 @@
           short: `${entry.progress.watchedEpisodes}/${entry.progress.totalEpisodes}`,
         }
       : null,
-    onHold: isGhost(entry) ? "ghost" : isDormant(entry) ? "paused" : null,
+    onHold: isDormant(entry),
     finishedAt: entry.finishedAt,
     releaseYear: entry.mediaItem.releaseYear,
   });

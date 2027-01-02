@@ -123,7 +123,7 @@ describe("Podcast statistics (e2e)", () => {
       // Three episodes only have all their listens dated.
       releaseListening: null,
       pausedCount: 0,
-      ghostCount: 2,
+      forgottenCount: 2,
     });
   });
 
@@ -241,7 +241,7 @@ describe("Podcast statistics (e2e)", () => {
     // With the three episodes above, heard months later: half within 15 days.
     expect(stats.releaseListening.medianHours).toBeCloseTo(15 * 24, 1);
     expect(stats.releaseListening.withinWeekShare).toBe(3 / 8);
-    expect(stats).toMatchObject({ pausedCount: 1, ghostCount: 2 });
+    expect(stats).toMatchObject({ pausedCount: 1, forgottenCount: 2 });
 
     expect(await get("podcasts/shows?kind=PAUSED")).toEqual([
       expect.objectContaining({
@@ -251,7 +251,7 @@ describe("Podcast statistics (e2e)", () => {
       }),
     ]);
     expect(
-      (await get("podcasts/shows?kind=GHOST")).map(
+      (await get("podcasts/shows?kind=FORGOTTEN")).map(
         (show: { title: string }) => show.title,
       ),
     ).toEqual(["Radiolab", "Untimed"]);

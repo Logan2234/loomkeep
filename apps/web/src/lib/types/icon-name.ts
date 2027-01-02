@@ -87,7 +87,6 @@ export type IconName =
   | "volume-off"
   | "timer"
   | "mask"
-  | "ghost"
   | "arrow-right"
   | "crown"
   | "key"

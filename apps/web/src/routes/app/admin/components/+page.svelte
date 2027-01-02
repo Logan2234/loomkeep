@@ -229,7 +229,6 @@
     "volume-off": true,
     timer: true,
     mask: true,
-    ghost: true,
     "arrow-right": true,
     crown: true,
     key: true,

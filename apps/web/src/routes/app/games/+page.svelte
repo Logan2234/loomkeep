@@ -106,7 +106,7 @@
             short: formatHours(entry.playtimeMinutes),
           }
         : null,
-    onHold: null,
+    onHold: false,
     idle: idleLabel("GAMES", entry),
     statusChoices: pausableChoices(STATUS_OPTIONS, entry.status),
     finishedAt: entry.finishedAt,

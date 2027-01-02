@@ -24,7 +24,7 @@ import type {
   UpdateSavedViewBody,
 } from "./dto/saved-view.dto";
 
-/** The statuses each library filters on — media adds its derived DORMANT and GHOST. */
+/** The statuses each library filters on — media adds its derived DORMANT. */
 const STATUSES: Record<SavedViewDomain, readonly string[]> = {
   MEDIA: MEDIA_FILTER_STATUSES,
   GAMES: Object.values(GameStatus),

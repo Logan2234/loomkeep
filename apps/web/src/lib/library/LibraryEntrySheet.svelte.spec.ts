@@ -19,7 +19,7 @@ const item: LibraryItemView = {
   progress: null,
   length: null,
   position: null,
-  onHold: null,
+  onHold: false,
   finishedAt: null,
   releaseYear: null,
 };

@@ -18,7 +18,7 @@ const work = (over: Partial<LibraryItemView> = {}): LibraryItemView => ({
   progress: null,
   length: null,
   position: null,
-  onHold: null,
+  onHold: false,
   finishedAt: null,
   releaseYear: null,
   ...over,
@@ -106,10 +106,10 @@ describe("cardLine", () => {
   });
 
   it("puts what stopped it first", () => {
-    expect(cardLine(work({ position, onHold: "ghost" }))).toEqual({
-      icon: "ghost",
+    expect(cardLine(work({ position, onHold: true }))).toEqual({
+      icon: "pause",
       text: m.library_card_on_hold({
-        status: m.media_status_ghost(),
+        status: m.media_status_paused(),
         position: "8/16",
       }),
     });
@@ -159,9 +159,7 @@ describe("cardBar", () => {
   });
 
   it("goes grey once it stopped", () => {
-    expect(cardBar(work({ progress: half, onHold: "paused" }))?.stopped).toBe(
-      true,
-    );
+    expect(cardBar(work({ progress: half, onHold: true }))?.stopped).toBe(true);
     expect(
       cardBar(work({ progress: half, status: status("DROPPED") }))?.stopped,
     ).toBe(true);

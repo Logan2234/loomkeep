@@ -87,6 +87,8 @@ started is not reconstructed.
 - Public API: games can have the status `ONGOING` or `PAUSED`, and books `PAUSED`,
   all in the phase `IN_PROGRESS`.
 - After a change to a selection, what it left alone reads « unchanged ».
+- « Ghost » is no longer a status for shows: one you haven't watched for months is
+  « Paused », like after 30 days. Saved views that picked it now pick « Paused ».
 - In every library's card view, a favorite's star stands before its title. The
   star button that showed over the poster is gone: use the work's page, the table
   view, a selection or, on a phone, a long press.

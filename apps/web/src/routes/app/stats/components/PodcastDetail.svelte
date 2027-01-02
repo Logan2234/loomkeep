@@ -197,9 +197,11 @@
             {#if podcasts.pausedCount > 0}{@render see("PAUSED")}{/if}
           {/snippet}
         </Figure>
-        <Figure value={podcasts.ghostCount} label={m.stats_waiting_silent()}>
+        <Figure
+          value={podcasts.forgottenCount}
+          label={m.stats_waiting_silent()}>
           {#snippet action()}
-            {#if podcasts.ghostCount > 0}{@render see("GHOST")}{/if}
+            {#if podcasts.forgottenCount > 0}{@render see("FORGOTTEN")}{/if}
           {/snippet}
         </Figure>
       </FigureGrid>

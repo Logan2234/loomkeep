@@ -131,17 +131,17 @@ describe("SavedViewService", () => {
     expect(games.filters.albumTypes).toBeUndefined();
   });
 
-  it("keeps media's derived DORMANT and GHOST statuses and its types", async () => {
+  it("keeps media's derived DORMANT status and its types", async () => {
     const { service } = makeService();
 
     const view = await service.create("user-1", {
       name: "En pause",
       domain: "MEDIA",
-      filters: { statuses: ["DORMANT", "GHOST"], types: ["SERIES"] },
+      filters: { statuses: ["DORMANT"], types: ["SERIES"] },
     });
 
     expect(view.filters).toEqual({
-      statuses: ["DORMANT", "GHOST"],
+      statuses: ["DORMANT"],
       types: ["SERIES"],
     });
   });

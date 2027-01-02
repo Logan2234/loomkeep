@@ -9,7 +9,6 @@ import { EntryStatus, MediaType, WorkTargetType } from "@loomkeep/shared/enums";
 import {
   episodesTimeLeft,
   isDormant,
-  isGhost,
   isRuntimeKnown,
   runtimeFor,
 } from "@loomkeep/shared/rules";
@@ -304,7 +303,10 @@ export class MediaBrowseService {
       mediaItem: byType || offered ? { ...byType, ...offered } : undefined,
     };
     const statuses = parseEnumList(
-      filters.statuses ?? [],
+      // An app still open on an older version asks for the ghosts, now paused.
+      (filters.statuses ?? []).map((s) =>
+        s === "GHOST" ? MEDIA_SYNTHETIC_STATUS.DORMANT : s,
+      ),
       MEDIA_FILTER_STATUSES,
       "status",
     );
@@ -347,13 +349,9 @@ export class MediaBrowseService {
       });
     };
 
-    // "DORMANT" and "GHOST" are synthetic refinements of WATCHING.
+    // "DORMANT" is a synthetic refinement of WATCHING.
     const matches = (row: MediaRow, s: string) =>
-      s === MEDIA_SYNTHETIC_STATUS.DORMANT
-        ? isDormant(row)
-        : s === MEDIA_SYNTHETIC_STATUS.GHOST
-          ? isGhost(row)
-          : row.status === s;
+      s === MEDIA_SYNTHETIC_STATUS.DORMANT ? isDormant(row) : row.status === s;
     const found = (row: MediaRow) =>
       !q || row.mediaItem.title.toLowerCase().includes(q);
     const keep = (row: MediaRow) =>

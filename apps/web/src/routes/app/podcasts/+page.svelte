@@ -96,7 +96,7 @@
     progress: null,
     length: null,
     position: null,
-    onHold: null,
+    onHold: false,
     waiting: entry.episodesToListen,
     byline: toListen(entry) ?? entry.podcast.author,
     finishedAt: entry.finishedAt,

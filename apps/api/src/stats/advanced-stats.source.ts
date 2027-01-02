@@ -34,7 +34,7 @@ export type VideoAdvanced = Pick<
   | "shortestFilm"
   | "genres"
   | "pausedCount"
-  | "ghostCount"
+  | "forgottenCount"
   | "longestBingeCount"
   | "moviesRewatchedCount"
   | "countries"
@@ -58,7 +58,11 @@ export type MusicAdvanced = Pick<
 
 export type PodcastAdvanced = Pick<
   PodcastStatsResponseDto,
-  "topGenres" | "topAuthors" | "releaseListening" | "pausedCount" | "ghostCount"
+  | "topGenres"
+  | "topAuthors"
+  | "releaseListening"
+  | "pausedCount"
+  | "forgottenCount"
 >;
 
 /** What the core already loaded, so ee/ doesn't query it a second time. */
@@ -164,7 +168,7 @@ export const EMPTY_VIDEO_ADVANCED: VideoAdvanced = {
   shortestFilm: null,
   genres: [],
   pausedCount: 0,
-  ghostCount: 0,
+  forgottenCount: 0,
   longestBingeCount: 0,
   moviesRewatchedCount: 0,
   countries: [],
@@ -197,7 +201,7 @@ export const EMPTY_PODCAST_ADVANCED: PodcastAdvanced = {
   topAuthors: [],
   releaseListening: null,
   pausedCount: 0,
-  ghostCount: 0,
+  forgottenCount: 0,
 };
 
 export function emptyPodcastTemporal(): PodcastTemporalResponseDto {

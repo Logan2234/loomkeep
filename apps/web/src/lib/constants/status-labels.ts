@@ -411,13 +411,11 @@ export const MEDIA_STATUS_ORDER = [
   "UP_TO_DATE",
   "COMPLETED",
   "DORMANT",
-  "GHOST",
   "DROPPED",
 ] as const satisfies readonly MediaFilterStatus[];
 
 export function mediaFilterLabel(status: MediaFilterStatus): string {
   if (status === "DORMANT") return m.media_status_paused();
-  if (status === "GHOST") return m.media_status_ghost();
   return MEDIA_STATUS_META[status].label;
 }
 
@@ -431,7 +429,6 @@ export const LIBRARY_UNPICKED_STATUSES = {
     "REWATCHING",
     "PLANNED",
     "DORMANT",
-    "GHOST",
   ] satisfies MediaFilterStatus[],
   GAMES: ["BACKLOG", "PLAYING", "ONGOING", "PAUSED"] satisfies GameStatus[],
   BOOKS: ["TO_READ", "READING", "PAUSED"] satisfies BookStatus[],

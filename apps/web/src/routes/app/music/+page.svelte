@@ -90,7 +90,7 @@
     progress: null,
     length: null,
     position: null,
-    onHold: null,
+    onHold: false,
     byline: entry.album.artists.join(", ") || null,
     finishedAt: entry.finishedAt,
     releaseYear: entry.album.releaseYear,

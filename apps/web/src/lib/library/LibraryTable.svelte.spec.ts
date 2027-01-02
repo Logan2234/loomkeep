@@ -83,7 +83,7 @@ function renderTable(
     progress: null,
     length: null,
     position: null,
-    onHold: null,
+    onHold: false,
     finishedAt: null,
     releaseYear: null,
     ...overrides.view,
@@ -252,7 +252,7 @@ describe("LibraryTable", () => {
     ])("says so %s", (_, columns, itemProgress) => {
       renderTable({
         columns,
-        view: { onHold: "paused", ...itemProgress },
+        view: { onHold: true, ...itemProgress },
       });
 
       const rows = screen.getAllByRole("row").slice(1);

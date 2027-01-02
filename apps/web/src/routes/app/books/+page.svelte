@@ -120,7 +120,7 @@
             : m.book_page_reached({ page: entry.currentPage }),
         }
       : null,
-    onHold: null,
+    onHold: false,
     idle: idleLabel("BOOKS", entry),
     statusChoices: pausableChoices(STATUS_OPTIONS, entry.status),
     finishedAt: entry.finishedAt,

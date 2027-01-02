@@ -43,12 +43,13 @@ Every title in your library has a status. Each domain has its own:
 For films, series and anime, the status **follows from what you watch**:
 tick episodes and a series moves to In progress, then Completed. **Caught up**
 means you have seen every episode out so far, and more are expected: one that
-is only announced doesn't count as left to watch. **Rewatching** is a series
-you see again (see below). Only **Dropped** is set by hand, and not on a series
-you have completed.
+is only announced doesn't count as left to watch. **Paused** is a series in
+progress you haven't watched for over 30 days: the next episode you tick puts
+it back. **Rewatching** is a series you see again (see below). Only **Dropped**
+is set by hand, and not on a series you have completed.
 
-For games and books, you choose the status, and a first session starts what
-you hadn't begun:
+For games and books, you choose the status, since not everyone logs every
+session. A first one starts what you hadn't begun:
 
 - **Paused** is what you set aside and mean to take up again. Logging a new
   session does it for you; one you add long after the fact doesn't. What you
@@ -82,7 +83,7 @@ A film you want to see again goes back to To watch, until you mark it watched.
 
 While you rewatch a series, its card shows how far the rewatch has got, but
 the library's **Progress** sort still goes by the series as a whole. A series
-being rewatched is never **Paused** nor a **Ghost**.
+being rewatched is never **Paused**.
 
 ## Sessions
 
