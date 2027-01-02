@@ -14,6 +14,12 @@ export const getPersonPage = (source: CreatorSource, id: string) =>
     query: { lang: getLocale() },
   });
 
+/** Who an Open Library author is, without their books. */
+export const getAuthorProfile = (id: string) =>
+  typedRequest("/creators/openlibrary/person/{id}/profile", {
+    params: { id },
+  });
+
 /** A production company's, a network's or a game company's page: identity, counts, best known titles. */
 export const getStudioPage = (
   kind: StudioKind,

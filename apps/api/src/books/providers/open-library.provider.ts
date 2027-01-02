@@ -95,6 +95,10 @@ const AUTHOR_WORKS_FIELDS =
 // Stephen King has ~640 works on Open Library; nobody has more than a few
 // thousand, and the page drops most of them anyway.
 const AUTHOR_WORKS_LIMIT = 1000;
+// Picking each work's edition in the viewer's language takes Solr 3 to 10 s
+// for a prolific author. Cutting it at the usual 10 s restarted the query from
+// scratch, until the browser gave up. Stays under the web's 30 s.
+const AUTHOR_WORKS_TIMEOUT_MS = 25_000;
 
 // A series' volumes, each titled in the requested language like a search.
 const SERIES_FIELDS = `${SEARCH_FIELDS_WITH_EDITIONS},series_key,series_name,series_position`;
@@ -440,6 +444,16 @@ export class OpenLibraryProvider {
   }
 
   /**
+   * Who an author is, without their books: one quick call, for the page to
+   * show while {@link getAuthorPage} is still reading them.
+   */
+  async getAuthorProfile(id: string): Promise<PersonPageResponseDto> {
+    assertAuthorKey(id);
+    const author = await this.authorRecord(id);
+    return toAuthorPage(id, author, [], DEFAULT_LANG, 0);
+  }
+
+  /**
    * An author's page: who they are, their books (series and all), and how
    * many rare publications were left out. See `toAuthorPage` for the rules.
    */
@@ -447,28 +461,24 @@ export class OpenLibraryProvider {
     id: string,
     lang: string = DEFAULT_LANG,
   ): Promise<PersonPageResponseDto> {
-    // From the page's URL, then interpolated into a path and a Solr query.
-    if (!AUTHOR_KEY.test(id)) {
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.CatalogPersonNotFound,
-        undefined,
-        `Not an Open Library author id: ${id}`,
-      );
-    }
-
+    assertAuthorKey(id);
     const [author, docs] = await Promise.all([
-      this.get<OpenLibraryAuthor>(
-        `/authors/${id}.json`,
-        "Author not found on Open Library",
-      ),
+      this.authorRecord(id),
       this.searchDocs(`author_key:${id}`, AUTHOR_WORKS_LIMIT, {
         fields: AUTHOR_WORKS_FIELDS,
         lang,
+        timeoutMs: AUTHOR_WORKS_TIMEOUT_MS,
       }),
     ]);
 
     return toAuthorPage(id, author, docs, lang, new Date().getUTCFullYear());
+  }
+
+  private authorRecord(id: string): Promise<OpenLibraryAuthor> {
+    return this.get<OpenLibraryAuthor>(
+      `/authors/${id}.json`,
+      "Author not found on Open Library",
+    );
   }
 
   private async searchDocs(
@@ -479,6 +489,7 @@ export class OpenLibraryProvider {
       fields?: string;
       lang?: string;
       page?: number;
+      timeoutMs?: number;
     } = {},
   ): Promise<OpenLibraryDoc[]> {
     const params = new URLSearchParams({
@@ -492,6 +503,8 @@ export class OpenLibraryProvider {
 
     const data = await this.get<OpenLibrarySearchResponse>(
       `/search.json?${params}`,
+      undefined,
+      options.timeoutMs,
     );
     return data.docs ?? [];
   }
@@ -502,11 +515,26 @@ export class OpenLibraryProvider {
    * (429 rate limit, 5xx) with backoff — a bulk import can fire hundreds of
    * calls in a burst; honours `Retry-After` when Open Library sends one.
    */
-  private async get<T>(path: string, notFoundMessage?: string): Promise<T> {
+  private async get<T>(
+    path: string,
+    notFoundMessage?: string,
+    timeoutMs?: number,
+  ): Promise<T> {
     return this.client.fetchJson<T>(
       `${OPEN_LIBRARY_API_URL}${path}`,
       { headers: { Accept: "application/json" } },
-      { notFoundMessage },
+      { notFoundMessage, timeoutMs },
     );
   }
+}
+
+// An author id comes from the page's URL, then goes into a path and a Solr query.
+function assertAuthorKey(id: string): void {
+  if (AUTHOR_KEY.test(id)) return;
+  throw new AppException(
+    HttpStatus.NOT_FOUND,
+    ErrorCode.CatalogPersonNotFound,
+    undefined,
+    `Not an Open Library author id: ${id}`,
+  );
 }

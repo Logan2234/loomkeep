@@ -140,6 +140,13 @@ export class CreatorService {
     });
   }
 
+  /** An author's identity alone, shown while their books are being read. */
+  getAuthorProfile(id: string): Promise<PersonPageResponseDto> {
+    return this.cached(`author:${id}`, () =>
+      this.openLibrary.getAuthorProfile(id),
+    );
+  }
+
   /** A studio's identity, its most known titles with the viewer's statuses. */
   async getStudio(
     userId: string,

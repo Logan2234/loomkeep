@@ -24,6 +24,7 @@
   import TabPanels from "#lib/ui/TabPanels.svelte";
   import Tabs from "#lib/ui/Tabs.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
+  import TileGrid from "#lib/work/TileGrid.svelte";
   import DetailRow from "#lib/work/stage/DetailRow.svelte";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import WorkProgress from "#lib/work/stage/WorkProgress.svelte";
@@ -40,12 +41,17 @@
     home,
     orderOptions,
     shownKey,
+    worksPending = false,
+    worksError = null,
   }: {
     person: PersonPageDto;
     credits: PersonCredits;
     home: string;
     orderOptions: SelectOption[];
     shownKey: readonly unknown[];
+    /** The works are still being read: `person` only says who they are. */
+    worksPending?: boolean;
+    worksError?: string | null;
   } = $props();
 
   const MENTIONS_SHOWN = 6;
@@ -260,7 +266,11 @@
 {/snippet}
 
 {#snippet works()}
-  {#if credits.group}
+  {#if worksError && !credits.group}
+    <EmptyState padding="py-12"><p>{worksError}</p></EmptyState>
+  {:else if worksPending}
+    <TileGrid loading={12} />
+  {:else if credits.group}
     <div>
       {#if credits.tabs.length > 1}
         <Tabs

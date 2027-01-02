@@ -58,6 +58,17 @@ export class CreatorsController {
     return this.creators.getPerson(user.sub, source, id, safeLang(lang));
   }
 
+  /** Who an author is, without their books: quick, where the whole page isn't. */
+  @Get("openlibrary/person/:id/profile")
+  @ApiOkResponse({ type: PersonPageResponseDto })
+  async getAuthorProfile(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") id: string,
+  ): Promise<PersonPageResponseDto> {
+    await this.domainGate.assertEnabled(user.sub, Domain.BOOKS);
+    return this.creators.getAuthorProfile(id);
+  }
+
   /** A production company (TMDB) or a game company (IGDB): identity and how many works it made. */
   @Get(":source/company/:id")
   @ApiOkResponse({ type: StudioPageResponseDto })

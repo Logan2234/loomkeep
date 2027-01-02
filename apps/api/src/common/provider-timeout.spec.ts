@@ -87,3 +87,33 @@ it("throttles and counts every MusicBrainz retry while only retrying HTTP 503", 
   });
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
+
+// A prolific author's works, each titled in the viewer's language, take Open
+// Library more than the usual 10 s.
+it("waits for a slow list of an author's works instead of asking again", async () => {
+  vi.useFakeTimers();
+  const provider = new OpenLibraryProvider(providerHttp({ record: vi.fn() }));
+  const fetchMock = vi.fn(
+    (url: unknown, init?: RequestInit) =>
+      new Promise<Response>((resolve, reject) => {
+        const works = String(url).includes("/search.json");
+        init?.signal?.addEventListener("abort", () =>
+          reject(new Error("aborted")),
+        );
+        setTimeout(
+          () =>
+            resolve(Response.json(works ? { docs: [] } : { name: "Author" })),
+          works ? 15_000 : 0,
+        );
+      }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+
+  const result = provider
+    .getAuthorPage("OL23919A", "fr")
+    .catch((error: unknown) => error);
+  await vi.advanceTimersByTimeAsync(40_000);
+
+  expect(await result).toMatchObject({ name: "Author" });
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});

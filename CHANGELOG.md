@@ -110,6 +110,9 @@ started is not reconstructed.
 
 ### Fixed
 
+- The page of a prolific author (J.K. Rowling, Stephen King) loads instead of
+  ending in a timeout when Open Library is slow, and shows who they are while
+  their books are still coming.
 - Admin: MusicBrainz is no longer reported as not responding when its servers
   are merely busy.
 - A Trakt import no longer fails after the upload when some titles of the export

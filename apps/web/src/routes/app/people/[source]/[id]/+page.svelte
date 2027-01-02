@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import { getPersonPage } from "#lib/api/client.js";
+  import { getAuthorProfile, getPersonPage } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import PageError from "#lib/ui/PageError.svelte";
@@ -31,7 +31,13 @@
     fetch: () => getPersonPage(source, id),
     enabled: !!source && !!id,
   }));
-  const person = $derived(personQuery.data);
+  // An author's books take seconds to read: who they are shows first.
+  const profileQuery = createApiQuery(() => ({
+    key: keys.creators.authorProfile(id),
+    fetch: () => getAuthorProfile(id),
+    enabled: isAuthor && !!id,
+  }));
+  const person = $derived(personQuery.data ?? profileQuery.data);
   // Open Library's first-publication years are often wrong: an author's
   // books open on the most published ones instead.
   const credits = createPersonCredits(
@@ -47,7 +53,7 @@
       : m.common_loomkeep()}</title>
 </svelte:head>
 
-{#if personQuery.error}
+{#if personQuery.error && !person}
   <PageError message={personQuery.error} icon="user" backHref={home} />
 {:else if person && !landing.held}
   <PersonPage
@@ -55,6 +61,8 @@
     {credits}
     {home}
     {orderOptions}
+    worksPending={!personQuery.data && !personQuery.error}
+    worksError={personQuery.error}
     shownKey={keys.creators.person(source, id)} />
 {:else}
   <StageSkeleton
