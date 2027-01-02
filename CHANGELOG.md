@@ -21,6 +21,8 @@ started is not reconstructed.
 - A shared link to a film, show, game, book, album or podcast shows its title,
   synopsis and image. On a self-hosted instance, with
   `PUBLIC_SEARCH_INDEXING=true` (update your Compose file).
+- The maintenance page follows the app's design, in light and dark, and is now
+  also in Italian.
 - The list of conversations shows when a friend is typing and whether your last
   message was seen, and offers each conversation's actions on hover.
 - On a phone, hold a poster in a page's similar titles, franchise or same-author
