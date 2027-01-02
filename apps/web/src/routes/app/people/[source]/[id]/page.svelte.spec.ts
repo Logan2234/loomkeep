@@ -5,6 +5,7 @@ import type {
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -467,5 +468,75 @@ describe("a person's page, tracked", () => {
         name: m.chat_work_add({ title: "Dune" }),
       }),
     ).toBeNull();
+  });
+});
+
+describe("Author page", () => {
+  const author: PersonPageDto = {
+    ...villeneuve,
+    source: "openlibrary",
+    id: "OL23919A",
+    name: "J. K. Rowling",
+    knownFor: "WRITING",
+    groups: [],
+  };
+  const book = work("OL82563W", "Harry Potter à l'école des sorciers", {
+    domain: "BOOKS",
+    type: null,
+    jobs: [],
+    editionCount: 400,
+  });
+
+  function serveAuthor(works: () => Promise<Response>) {
+    route.params = { source: "openlibrary", id: "OL23919A" };
+    server.use(
+      http.get(apiUrl("/creators/openlibrary/person/OL23919A/profile"), () =>
+        HttpResponse.json(author),
+      ),
+      http.get(apiUrl("/creators/openlibrary/person/OL23919A"), works),
+    );
+  }
+
+  it("shows who the author is while their books are still coming", async () => {
+    let release = () => {};
+
+    const held = new Promise<void>((resolve) => (release = resolve));
+    serveAuthor(async () => {
+      await held;
+      return HttpResponse.json({
+        ...author,
+        groups: [{ key: "WRITING", works: [book] }],
+      });
+    });
+    renderWithQuery(PersonPage);
+
+    expect(
+      await screen.findByRole("heading", { name: "J. K. Rowling" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain(
+      m.common_loading(),
+    );
+    expect(screen.queryByText(m.creator_no_works())).toBeNull();
+
+    release();
+
+    expect(await screen.findAllByText(book.title)).not.toHaveLength(0);
+  });
+
+  it("keeps the author shown when their books can't be read", async () => {
+    serveAuthor(async () =>
+      HttpResponse.json(
+        { code: ErrorCode.CatalogProviderUnavailable },
+        { status: 502 },
+      ),
+    );
+    renderWithQuery(PersonPage);
+
+    expect(
+      await screen.findByRole("heading", { name: "J. K. Rowling" }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByText(m.apierr_catalog_provider_unavailable()),
+    ).toBeTruthy();
   });
 });

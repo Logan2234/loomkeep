@@ -377,6 +377,7 @@ export const keys = {
   creators: {
     person: (source: string, id: string) =>
       ["creators", "person", source, id] as const,
+    authorProfile: (id: string) => ["creators", "authorProfile", id] as const,
     studio: (kind: string, source: string, id: string) =>
       ["creators", "studio", kind, source, id] as const,
     studioWorks: (

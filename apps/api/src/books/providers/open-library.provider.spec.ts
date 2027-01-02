@@ -1375,6 +1375,18 @@ describe("OpenLibraryProvider", () => {
     });
   });
 
+  describe("getAuthorProfile", () => {
+    it("reads who the author is without listing their works", async () => {
+      const fn = mockFetch({ name: "Terry Pratchett" });
+
+      const profile = await providerWith().getAuthorProfile("OL25712A");
+
+      expect(profile).toMatchObject({ name: "Terry Pratchett", groups: [] });
+      expect(fn).toHaveBeenCalledTimes(1);
+      expect(calledUrl(fn)).toContain("/authors/OL25712A.json");
+    });
+  });
+
   describe("getAuthorPage", () => {
     it("reads the author and their works in the viewer's language", async () => {
       const fn = mockFetchByUrl([

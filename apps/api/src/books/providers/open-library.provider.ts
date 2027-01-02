@@ -444,6 +444,16 @@ export class OpenLibraryProvider {
   }
 
   /**
+   * Who an author is, without their books: one quick call, for the page to
+   * show while {@link getAuthorPage} is still reading them.
+   */
+  async getAuthorProfile(id: string): Promise<PersonPageResponseDto> {
+    assertAuthorKey(id);
+    const author = await this.authorRecord(id);
+    return toAuthorPage(id, author, [], DEFAULT_LANG, 0);
+  }
+
+  /**
    * An author's page: who they are, their books (series and all), and how
    * many rare publications were left out. See `toAuthorPage` for the rules.
    */
@@ -451,21 +461,9 @@ export class OpenLibraryProvider {
     id: string,
     lang: string = DEFAULT_LANG,
   ): Promise<PersonPageResponseDto> {
-    // From the page's URL, then interpolated into a path and a Solr query.
-    if (!AUTHOR_KEY.test(id)) {
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.CatalogPersonNotFound,
-        undefined,
-        `Not an Open Library author id: ${id}`,
-      );
-    }
-
+    assertAuthorKey(id);
     const [author, docs] = await Promise.all([
-      this.get<OpenLibraryAuthor>(
-        `/authors/${id}.json`,
-        "Author not found on Open Library",
-      ),
+      this.authorRecord(id),
       this.searchDocs(`author_key:${id}`, AUTHOR_WORKS_LIMIT, {
         fields: AUTHOR_WORKS_FIELDS,
         lang,
@@ -474,6 +472,13 @@ export class OpenLibraryProvider {
     ]);
 
     return toAuthorPage(id, author, docs, lang, new Date().getUTCFullYear());
+  }
+
+  private authorRecord(id: string): Promise<OpenLibraryAuthor> {
+    return this.get<OpenLibraryAuthor>(
+      `/authors/${id}.json`,
+      "Author not found on Open Library",
+    );
   }
 
   private async searchDocs(
@@ -521,4 +526,15 @@ export class OpenLibraryProvider {
       { notFoundMessage, timeoutMs },
     );
   }
+}
+
+// An author id comes from the page's URL, then goes into a path and a Solr query.
+function assertAuthorKey(id: string): void {
+  if (AUTHOR_KEY.test(id)) return;
+  throw new AppException(
+    HttpStatus.NOT_FOUND,
+    ErrorCode.CatalogPersonNotFound,
+    undefined,
+    `Not an Open Library author id: ${id}`,
+  );
 }
