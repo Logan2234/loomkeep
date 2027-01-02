@@ -259,13 +259,13 @@ export function buildImportMovies(
 }
 
 function toExternalIds(ids: {
-  tmdb?: number;
-  tvdb?: number;
-  imdb?: string;
+  tmdb?: number | null;
+  tvdb?: number | null;
+  imdb?: string | null;
 }): ImportShow["externalIds"] {
   return {
-    tmdb: ids.tmdb !== undefined ? String(ids.tmdb) : undefined,
-    tvdb: ids.tvdb !== undefined ? String(ids.tvdb) : undefined,
-    imdb: ids.imdb,
+    tmdb: ids.tmdb ? String(ids.tmdb) : undefined,
+    tvdb: ids.tvdb ? String(ids.tvdb) : undefined,
+    imdb: ids.imdb || undefined,
   };
 }
