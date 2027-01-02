@@ -1,3 +1,4 @@
+import { addListItem } from "#lib/api/client.js";
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { REVIEW_TARGET_LABEL } from "#lib/constants/review-targets.js";
@@ -137,6 +138,31 @@ describe("taking things off a list, with an undo", () => {
 
     toast.dismiss(toast.items.at(-1)!.id);
     await waitFor(() => expect(removed).toEqual(["first"]));
+  });
+
+  it("removes an item before the same work is added again", async () => {
+    const sent: string[] = [];
+    server.use(
+      http.get(apiUrl("/lists/me/list"), () => HttpResponse.json(list)),
+      http.delete(apiUrl("/lists/list/items/:itemId"), async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        sent.push("delete");
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post(apiUrl("/lists/list/items"), () => {
+        sent.push("add");
+        return HttpResponse.json(items[0]);
+      }),
+    );
+    renderWithQuery(ListPage, {});
+    const [removeFirst] = await screen.findAllByRole("button", {
+      name: m.list_item_remove(),
+    });
+    await userEvent.setup().click(removeFirst);
+
+    await addListItem("list", "BOOK", "first");
+
+    expect(sent).toEqual(["delete", "add"]);
   });
 
   it("brings an item back on undo, without removing it", async () => {

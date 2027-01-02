@@ -104,11 +104,12 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
 
     const undoable = deferUndoable({
       message: m.tracking_removed_toast(),
+      scope: "library",
       hide: () => removedIds.add(entryId),
       restore,
       commit: () => {
         cancelPending.delete(work);
-        removeMut.mutate({ entryId, work });
+        return removeMut.mutateAsync({ entryId, work });
       },
     });
     cancelPending.set(work, () => {

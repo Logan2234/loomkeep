@@ -1,3 +1,4 @@
+import { upsertReview } from "#lib/api/client.js";
 import type { MyReviewDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -211,6 +212,45 @@ describe("Reviews page", () => {
 
     toast.dismiss(toast.items.at(-1)!.id);
     await waitFor(() => expect(deleted).toEqual([["dune"]]));
+  });
+
+  it("deletes the selected reviews before another is written", async () => {
+    const sent: string[] = [];
+    server.use(
+      http.post(apiUrl("/reviews/me/batch/delete"), async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        sent.push("delete");
+        return HttpResponse.json({ deleted: 1 });
+      }),
+      http.put(apiUrl("/reviews/me/MEDIA/dune"), () => {
+        sent.push("put");
+        return HttpResponse.json({});
+      }),
+    );
+    renderWithQuery(ReviewsPage, {});
+    const user = userEvent.setup();
+    await screen.findByText("Oppenheimer");
+    await user.click(
+      screen.getByRole("button", { name: m.library_select_start() }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Dune : Deuxième partie" }),
+    );
+    const bar = await screen.findByRole("region", {
+      name: m.reviews_selection_count({ count: 1 }),
+    });
+    await user.click(
+      within(bar).getByRole("button", { name: m.common_delete() }),
+    );
+
+    await upsertReview("MEDIA", "dune", {
+      rating: 8,
+      text: null,
+      visibility: "FRIENDS",
+      spoilerTag: false,
+    });
+
+    expect(sent).toEqual(["delete", "put"]);
   });
 
   it("brings the selected reviews back on undo, without deleting them", async () => {

@@ -170,6 +170,8 @@ started is not reconstructed.
   longer run off the screen.
 - On a phone held sideways, the starter deck shows its cards again, and the
   alerts tab no longer covers a conversation's send button.
+- Rating, tracking or listing a work again right after removing it keeps it: the
+  removal no longer goes out afterwards and deletes what you just saved.
 
 ## 2.0.0 — A new interface, music for everyone, and the end of the beta
 

@@ -82,6 +82,10 @@ export function createApiMutation<TArgs = void, TData = unknown>(
       if (optionsFn().resetErrorOnRun ?? true) mutation.reset();
       mutation.mutate(args);
     },
+    /** For a caller that waits for the answer; rejects with the raw error. */
+    mutateAsync(args: TArgs): Promise<TData> {
+      return mutation.mutateAsync(args);
+    },
     // Clears `error`/`data` without running anything — e.g. when a dialog
     // reopens and a previous attempt's error shouldn't linger.
     reset() {

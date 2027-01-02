@@ -3,7 +3,15 @@ import { toast } from "./toast-store.svelte.js";
 
 export const UNDO_MS = 6000;
 
+/** What a removal touches, and the writes that would collide with it. */
+export type DeferredScope = "library" | "lists" | "reviews";
+
 export interface DeferredAction {
+  /**
+   * Set when what is removed can be written again before the toast leaves:
+   * the API client settles that scope before such a write.
+   */
+  scope?: DeferredScope;
   /** The toast's text, shown while the action can still be taken back. */
   message: string;
   /** Shows the action as done right away, e.g. takes the thing off screen. */
@@ -12,9 +20,33 @@ export interface DeferredAction {
   restore: () => void;
   /**
    * Fires the action's `createApiMutation`, once the toast leaves; its
-   * `onError` shows things as they were.
+   * `onError` shows things as they were. With a scope, returns the call's
+   * promise (`mutateAsync`).
    */
-  commit: () => void;
+  commit: () => unknown;
+}
+
+interface Unsettled {
+  scope: DeferredScope;
+  flush: () => void;
+  sent?: Promise<unknown>;
+}
+const unsettled = new Set<Unsettled>();
+
+/**
+ * Sends the removals of a scope still waiting behind their toast, and waits
+ * for their answer: sent after a later write, they would delete what it just
+ * saved. A refused removal says so itself and doesn't hold the write back.
+ */
+export async function settleDeferred(scope: DeferredScope): Promise<void> {
+  await Promise.all(
+    [...unsettled]
+      .filter((action) => action.scope === scope)
+      .map((action) => {
+        action.flush();
+        return action.sent;
+      }),
+  );
 }
 
 /**
@@ -31,6 +63,10 @@ export function deferUndoable(action: DeferredAction): {
   flush: () => void;
 } {
   let undone = false;
+  const entry: Unsettled | null = action.scope
+    ? { scope: action.scope, flush: () => toast.dismiss(id) }
+    : null;
+  if (entry) unsettled.add(entry);
   action.hide();
   const id = toast.show(
     action.message,
@@ -46,7 +82,11 @@ export function deferUndoable(action: DeferredAction): {
       },
     ],
     () => {
-      if (!undone) action.commit();
+      const sent = undone ? undefined : action.commit();
+      if (!entry) return;
+      entry.sent = Promise.resolve(sent)
+        .catch(() => {})
+        .finally(() => unsettled.delete(entry));
     },
   );
   return {

@@ -175,6 +175,7 @@
         ids.length === 1
           ? m.reviews_batch_deleted_one({ count: ids.length })
           : m.reviews_batch_deleted_other({ count: ids.length }),
+      scope: "reviews",
       hide: () => {
         for (const target of targets) removedReviews.add(target);
         clearSelection();
@@ -182,7 +183,7 @@
       restore: () => {
         for (const target of targets) removedReviews.delete(target);
       },
-      commit: () => batchDeleteMut.mutate({ ids, targets }),
+      commit: () => batchDeleteMut.mutateAsync({ ids, targets }),
     });
   }
 

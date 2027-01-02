@@ -259,9 +259,10 @@
     if (!list) return;
     deferUndoable({
       message: m.list_item_removed_toast(),
+      scope: "lists",
       hide: () => removedItemIds.add(itemId),
       restore: () => removedItemIds.delete(itemId),
-      commit: () => removeMut.mutate(itemId),
+      commit: () => removeMut.mutateAsync(itemId),
     });
   }
 

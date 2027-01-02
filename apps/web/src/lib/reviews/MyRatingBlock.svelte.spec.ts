@@ -122,6 +122,33 @@ describe("MyRatingBlock", () => {
     expect(removed).toBe(0);
   });
 
+  it("deletes a review from its window before sending the rating given next", async () => {
+    const sent: string[] = [];
+    renderBlock(review);
+    server.use(
+      http.delete(URL, async () => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        sent.push("delete");
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.put(URL, () => {
+        sent.push("put");
+        return HttpResponse.json(review);
+      }),
+    );
+    await fireEvent.click(await screen.findByText(m.reviews_edit_yours()));
+    await fireEvent.click(
+      await screen.findByRole("button", { name: m.common_delete() }),
+    );
+    await waitFor(() =>
+      expect(screen.getByText(m.reviews_write_yours())).toBeTruthy(),
+    );
+    await fireEvent.keyDown(await slider(), { key: "End" });
+
+    await waitFor(() => expect(sent).toEqual(["delete", "put"]));
+    expect(toast.items).toEqual([]);
+  });
+
   it("never deletes a review written anew before the toast leaves", async () => {
     renderBlock(review);
     await clear();

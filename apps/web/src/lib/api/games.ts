@@ -19,6 +19,7 @@ import {
   type LibraryFilters,
 } from "./query-params";
 
+import { settleDeferred } from "#lib/ui/deferred-action.js";
 import { typedRequest } from "./generated/typed-request";
 
 export const searchGames = (query: string) =>
@@ -70,14 +71,18 @@ export const getGameDetail = (source: string, sourceId: string) =>
   });
 
 export const upsertGameEntry = (body: UpsertGameEntryDto) =>
-  typedRequest("/games", { method: "PUT", body });
+  settleDeferred("library").then(() =>
+    typedRequest("/games", { method: "PUT", body }),
+  );
 
 export const updateGameEntry = (entryId: string, body: UpdateGameEntryDto) =>
-  typedRequest("/games/entries/{id}", {
-    method: "PATCH",
-    params: { id: entryId },
-    body,
-  });
+  settleDeferred("library").then(() =>
+    typedRequest("/games/entries/{id}", {
+      method: "PATCH",
+      params: { id: entryId },
+      body,
+    }),
+  );
 
 export const deleteGameEntry = (entryId: string): Promise<void> =>
   typedRequest("/games/entries/{id}", {
