@@ -508,7 +508,7 @@ describe("Author page", () => {
         groups: [{ key: "WRITING", works: [book] }],
       });
     });
-    renderWithQuery(PersonPage);
+    renderWithQuery(PersonPage, {});
 
     expect(
       await screen.findByRole("heading", { name: "J. K. Rowling" }),
@@ -530,7 +530,7 @@ describe("Author page", () => {
         { status: 502 },
       ),
     );
-    renderWithQuery(PersonPage);
+    renderWithQuery(PersonPage, {});
 
     expect(
       await screen.findByRole("heading", { name: "J. K. Rowling" }),
