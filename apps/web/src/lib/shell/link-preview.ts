@@ -5,6 +5,8 @@ export type PageMeta = { title: string; description: string };
 export type LinkPreview = PageMeta & {
   url: string;
   image: string;
+  /** False for a portrait image, which a large card would crop. */
+  largeImage?: boolean;
 };
 
 const escapeAttribute = (value: string): string =>
@@ -45,7 +47,11 @@ export function previewTags(preview: LinkPreview): string {
     ["property", "og:url", preview.url],
     ["property", "og:image", preview.image],
     ["name", "description", preview.description],
-    ["name", "twitter:card", "summary_large_image"],
+    [
+      "name",
+      "twitter:card",
+      preview.largeImage === false ? "summary" : "summary_large_image",
+    ],
   ];
   return tags
     .map(

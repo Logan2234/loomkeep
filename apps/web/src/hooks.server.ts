@@ -1,5 +1,6 @@
 import { paraglideMiddleware } from "#lib/paraglide/server.js";
 import { extendCsp, integrationSources } from "#lib/server/csp.js";
+import { workPreview } from "#lib/server/work-preview.js";
 import { previewTags, shellPreview } from "#lib/shell/link-preview.js";
 import * as env from "$app/env/public";
 import type { Handle } from "@sveltejs/kit/hooks";
@@ -46,7 +47,7 @@ export const handle: Handle = ({ event, resolve }) => {
 
   return paraglideMiddleware(event.request, async ({ request, locale }) => {
     const head = CLIENT_RENDERED_ROUTES.test(event.route?.id ?? "")
-      ? previewTags(shellPreview(event.url))
+      ? previewTags(await workPreview(event.url, shellPreview(event.url)))
       : "";
     const response = await resolve(
       { ...event, request },

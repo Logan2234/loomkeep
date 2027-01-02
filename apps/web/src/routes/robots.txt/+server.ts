@@ -52,6 +52,8 @@ export const GET: RequestHandler = ({ url, setHeaders }) => {
           "",
           ...PREVIEW_BOTS.map((bot) => `User-agent: ${bot}`),
           ...PREVIEW_DISALLOWED.map((path) => `Disallow: ${path}`),
+          // Where a podcast's cover is served from.
+          "Allow: /api/podcast-covers",
           "",
           `Sitemap: ${url.origin}/sitemap.xml`,
           "",

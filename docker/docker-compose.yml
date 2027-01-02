@@ -104,6 +104,8 @@ services:
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:8080}
       # Also the Android app's passkey origins (WebauthnService).
       ANDROID_APP_LINKS: ${ANDROID_APP_LINKS:-}
+      # Also opens the public preview of a shared work.
+      PUBLIC_SEARCH_INDEXING: ${PUBLIC_SEARCH_INDEXING:-}
       LOG_LEVEL: ${LOG_LEVEL:-}
       # Empty = TurnstileService.verify() always passes — see https://docs.loomkeep.app/self-hosting/cloudflare/.
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
@@ -160,6 +162,8 @@ services:
       - api
     environment:
       PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:3000/api}
+      # The web server's own way to the API, over the compose network.
+      API_INTERNAL_URL: http://api:3000/api
       PUBLIC_SIMKL_CLIENT_ID: ${SIMKL_CLIENT_ID:-}
       PUBLIC_GLITCHTIP_WEB_DSN: ${PUBLIC_GLITCHTIP_WEB_DSN:-}
       PUBLIC_TURNSTILE_SITE_KEY: ${PUBLIC_TURNSTILE_SITE_KEY:-}

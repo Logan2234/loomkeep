@@ -51,10 +51,15 @@ Being reachable from the internet is enough for the people you give the
 address to.
 
 To be found by search engines (a public instance open to sign-ups, say),
-set `PUBLIC_SEARCH_INDEXING=true` in `.env` and restart the `web` service:
-the landing page and the legal pages become indexable, and `robots.txt`
-points crawlers to the sitemap. The app itself, behind sign-in, is never
-indexed.
+set `PUBLIC_SEARCH_INDEXING=true` in `.env` and restart the `web` and `api`
+services: the landing page and the legal pages become indexable, and
+`robots.txt` points crawlers to the sitemap. The app itself, behind sign-in,
+is never indexed.
+
+It also gives a link to a work, shared in a chat or on a social network, a
+preview with its title, synopsis and image. Anyone with such a link can then
+tell that your instance knows the work, though not who tracks it. Adult works
+are left out.
 
 ## Social features
 
