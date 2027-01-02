@@ -103,6 +103,8 @@ started is not reconstructed.
 
 ### Fixed
 
+- Admin: MusicBrainz is no longer reported as not responding when its servers
+  are merely busy.
 - A Trakt import no longer fails after the upload when some titles of the export
   lack an identifier.
 - Podcasts: a new episode shows up, and is notified, within about an hour of the

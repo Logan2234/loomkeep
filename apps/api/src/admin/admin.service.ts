@@ -65,6 +65,16 @@ interface ServiceSpec {
   quotaLimit?: { max: number; window: QuotaWindow };
 }
 
+/**
+ * MusicBrainz answers 503 when its servers as a whole (or its search server)
+ * are too busy, which happens many times a day. A 503 from any other zone is
+ * about this caller (IP rate, User-Agent) and still counts as down.
+ */
+function isMusicBrainzShedding(response: Response): boolean {
+  const zone = response.headers.get("x-ratelimit-zone");
+  return response.status === 503 && (zone === "global" || zone === "search");
+}
+
 @Injectable()
 export class AdminService {
   constructor(
@@ -197,6 +207,7 @@ export class AdminService {
                 ),
               },
             },
+            isMusicBrainzShedding,
           ),
       },
       {
@@ -511,14 +522,19 @@ export class AdminService {
    * "the host answered". OMDb is a known exception — it replies 200 even for an
    * invalid key — but presence of the key is already reported separately.
    */
-  private async ping(url: string, init: RequestInit): Promise<ProbeResult> {
+  /** `isUp` accepts a non-2xx answer that says nothing about this instance. */
+  private async ping(
+    url: string,
+    init: RequestInit,
+    isUp?: (response: Response) => boolean,
+  ): Promise<ProbeResult> {
     const response = await fetch(url, init);
     const diagnostic = response.ok
       ? undefined
       : await this.responseDiagnostic(response);
 
     return {
-      reachable: response.ok,
+      reachable: response.ok || Boolean(isUp?.(response)),
       detail: diagnostic
         ? `HTTP ${response.status} — ${diagnostic}`
         : `HTTP ${response.status}`,

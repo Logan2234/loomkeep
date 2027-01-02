@@ -94,6 +94,32 @@ describe("AdminService.getServicesStatus", () => {
     });
   });
 
+  // MusicBrainz sheds load with 503s all day: only a refusal aimed at this
+  // instance is something an operator can fix.
+  it.each([
+    ["global", true],
+    ["search", true],
+    ["ip", false],
+    [null, false],
+  ])(
+    "reads a MusicBrainz 503 from the %s zone as reachable: %s",
+    async (zone, reachable) => {
+      global.fetch = vi.fn().mockResolvedValue(
+        new Response(null, {
+          status: 503,
+          headers: zone ? { "x-ratelimit-zone": zone } : {},
+        }),
+      ) as unknown as typeof fetch;
+      const { service } = makeService({});
+
+      const { services } = await service.getServicesStatus();
+
+      expect(services.find((s) => s.key === "musicbrainz")).toMatchObject({
+        reachable,
+      });
+    },
+  );
+
   it("treats a thrown probe (network error / timeout) as down", async () => {
     global.fetch = vi
       .fn()
