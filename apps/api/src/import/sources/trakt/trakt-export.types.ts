@@ -9,9 +9,10 @@
 interface TraktIds {
   trakt: number;
   slug?: string;
-  imdb?: string;
-  tmdb?: number;
-  tvdb?: number;
+  // The export writes `null` for an id Trakt doesn't have.
+  imdb?: string | null;
+  tmdb?: number | null;
+  tvdb?: number | null;
 }
 
 export interface TraktMovieRef {

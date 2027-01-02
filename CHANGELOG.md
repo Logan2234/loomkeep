@@ -101,6 +101,8 @@ started is not reconstructed.
 
 ### Fixed
 
+- A Trakt import no longer fails after the upload when some titles of the export
+  lack an identifier.
 - Podcasts: a new episode shows up, and is notified, within about an hour of the
   catalogue having it, instead of a day.
 - Podcasts: a show nobody had followed for a while is brought up to date as soon as

@@ -174,6 +174,47 @@ describe("TraktImportSource (via ImportJobService)", () => {
     });
   });
 
+  // Trakt writes `null` for an id it lacks: read as one, every such title
+  // shares a key and the review screen cannot draw them.
+  it("gives each title its own key when the export has null ids", async () => {
+    const { service } = makeService();
+    const show = (trakt: number) => ({
+      watched_at: "2024-01-01T00:00:00.000Z",
+      type: "episode",
+      show: {
+        title: `Show ${trakt}`,
+        year: 2020,
+        ids: { trakt, tvdb: null, tmdb: null, imdb: null },
+      },
+      episode: { title: null, season: 1, number: 1 },
+    });
+    const movie = (trakt: number) => ({
+      watched_at: "2024-01-01T00:00:00.000Z",
+      type: "movie",
+      movie: {
+        title: `Movie ${trakt}`,
+        year: 2020,
+        ids: { trakt, tmdb: null, imdb: null },
+      },
+    });
+    const input = zipBase64([
+      {
+        name: "watched-history.json",
+        content: JSON.stringify([show(1), show(2), movie(3), movie(4)]),
+      },
+    ]);
+
+    const started = await service.startAnalyze("u1", "trakt", { input });
+    const job = await runToEnd(service, "u1", started.id);
+
+    expect(items(job.plan!).map((item) => item.key)).toEqual([
+      "show:show 1",
+      "show:show 2",
+      "movie:movie 3:2020",
+      "movie:movie 4:2020",
+    ]);
+  });
+
   it("concatenates paginated watched-history-N.json parts", async () => {
     const { service, tmdb } = makeService();
     tmdb.getMovieSummaryByTmdbId.mockResolvedValue({
