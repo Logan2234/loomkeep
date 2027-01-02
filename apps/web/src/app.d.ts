@@ -9,6 +9,9 @@ declare module "*.ico?inline" {
 // for information about these interfaces
 declare global {
   namespace App {
+    interface PageData {
+      meta?: import("#lib/shell/link-preview.js").PageMeta;
+    }
     // interface Error {}
     // interface Locals {}
     // interface PageData {}

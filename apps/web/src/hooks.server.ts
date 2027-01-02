@@ -1,5 +1,6 @@
 import { paraglideMiddleware } from "#lib/paraglide/server.js";
 import { extendCsp, integrationSources } from "#lib/server/csp.js";
+import { previewTags, shellPreview } from "#lib/shell/link-preview.js";
 import * as env from "$app/env/public";
 import type { Handle } from "@sveltejs/kit/hooks";
 
@@ -29,6 +30,9 @@ const SECURITY_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000",
 };
 
+// The route groups that set `ssr = false`.
+const CLIENT_RENDERED_ROUTES = /^\/(app|\(auth\)|\(verification\))(\/|$)/;
+
 const DEV_ONLY_ROUTES = new Set(["/app/admin/components"]);
 
 export const handle: Handle = ({ event, resolve }) => {
@@ -41,11 +45,16 @@ export const handle: Handle = ({ event, resolve }) => {
   }
 
   return paraglideMiddleware(event.request, async ({ request, locale }) => {
+    const head = CLIENT_RENDERED_ROUTES.test(event.route?.id ?? "")
+      ? previewTags(shellPreview(event.url))
+      : "";
     const response = await resolve(
       { ...event, request },
       {
         transformPageChunk: ({ html }) =>
-          html.replaceAll("%paraglide.lang%", locale),
+          html
+            .replaceAll("%paraglide.lang%", locale)
+            .replace("</head>", () => `${head}</head>`),
       },
     );
     response.headers.append("Vary", "Accept-Language, Cookie");

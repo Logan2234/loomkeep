@@ -93,3 +93,38 @@ describe("security headers", () => {
     );
   });
 });
+
+// `/app` and the sign-in screens are sent as an empty shell: without these
+// tags, a shared link to one of them has no preview at all.
+describe("link preview of a client-rendered page", () => {
+  async function head(routeId: string, path: string) {
+    const url = new URL(path, "https://loomkeep.example");
+    const response = await handle({
+      event: {
+        request: new Request(url),
+        url,
+        route: { id: routeId },
+      } as RequestEvent,
+      resolve: async (_event, options) =>
+        new Response(
+          await options!.transformPageChunk!({
+            html: "<head></head>",
+            done: true,
+          }),
+        ),
+    });
+    return response.text();
+  }
+
+  it("adds the tags to a shell", async () => {
+    expect(await head("/app/u/[username]", "/app/u/someone")).toContain(
+      '<meta property="og:title"',
+    );
+  });
+
+  it("leaves a server-rendered page to its own head", async () => {
+    expect(await head("/legal/transparency", "/legal/transparency")).toBe(
+      "<head></head>",
+    );
+  });
+});

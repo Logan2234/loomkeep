@@ -16,6 +16,8 @@ started is not reconstructed.
 
 ### Added
 
+- Shared links to the app, invitations, legal pages and the API reference now
+  show a preview card of their own.
 - The list of conversations shows when a friend is typing and whether your last
   message was seen, and offers each conversation's actions on hover.
 - On a phone, hold a poster in a page's similar titles, franchise or same-author

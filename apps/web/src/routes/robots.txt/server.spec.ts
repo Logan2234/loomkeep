@@ -35,4 +35,14 @@ describe("GET /robots.txt", () => {
     expect(body).toContain("Disallow: /app/");
     expect(body).toContain("Sitemap: https://tracker.example.org/sitemap.xml");
   });
+
+  it("lets preview bots read the app's screens when switched on", async () => {
+    vi.mocked(env).PUBLIC_SEARCH_INDEXING = "true";
+
+    const groups = (await robots()).split("\n\n");
+    const previewGroup = groups.find((group) => group.includes("Twitterbot"));
+
+    expect(previewGroup).toBeDefined();
+    expect(previewGroup).not.toContain("Disallow: /app/");
+  });
 });

@@ -27,12 +27,31 @@ const DISALLOWED = [
   "/api/",
 ];
 
+// The bots that only fetch a shared link to draw its card: they may read the
+// app's screens, which search engines are kept out of.
+const PREVIEW_BOTS = [
+  "Twitterbot",
+  "facebookexternalhit",
+  "LinkedInBot",
+  "Slackbot",
+  "Slackbot-LinkExpanding",
+  "Discordbot",
+  "TelegramBot",
+  "WhatsApp",
+];
+
+// Their addresses carry a single-use token.
+const PREVIEW_DISALLOWED = ["/verify-email", "/reset-password", "/api/"];
+
 export const GET: RequestHandler = ({ url, setHeaders }) => {
   const body =
     env.PUBLIC_SEARCH_INDEXING === "true"
       ? [
           "User-agent: *",
           ...DISALLOWED.map((path) => `Disallow: ${path}`),
+          "",
+          ...PREVIEW_BOTS.map((bot) => `User-agent: ${bot}`),
+          ...PREVIEW_DISALLOWED.map((path) => `Disallow: ${path}`),
           "",
           `Sitemap: ${url.origin}/sitemap.xml`,
           "",

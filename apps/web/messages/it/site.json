@@ -1,5 +1,7 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "site_invite_meta_title": "Hai un invito per Loomkeep",
+  "site_invite_meta_description": "Crea il tuo account e tieni traccia di tutto ciò che guardi, giochi, leggi e ascolti.",
   "landing_meta_tagline": "Tracker gratuito per film, serie, giochi e libri",
   "landing_meta_description": "Un tracker gratuito e open source per film, serie, anime, giochi, libri e album. Import da TV Time, Trakt e Letterboxd, oppure self-hosting.",
   "landing_theme_toggle": "Cambia tema",

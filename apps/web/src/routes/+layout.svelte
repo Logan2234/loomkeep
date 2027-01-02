@@ -94,6 +94,15 @@
     if (isNativeApp()) void syncSystemBars(theme.mode);
   });
 
+  // A page with its own title and description returns them from its `load`.
+  const ogTitle = $derived(
+    page.data.meta?.title ??
+      `${m.common_loomkeep()} — ${m.landing_meta_tagline()}`,
+  );
+  const ogDescription = $derived(
+    page.data.meta?.description ?? m.landing_meta_description(),
+  );
+
   const userId = $derived(auth.user?.id);
   $effect(() => {
     if (userId) void restorePushHere(userId).catch(() => undefined);
@@ -108,7 +117,10 @@
 </script>
 
 <svelte:head>
-  <title>{m.common_loomkeep()}</title>
+  <title>{page.data.meta?.title ?? m.common_loomkeep()}</title>
+  {#if page.data.meta}
+    <meta name="description" content={page.data.meta.description} />
+  {/if}
 
   {#if env.PUBLIC_SEARCH_INDEXING !== "true"}
     <!-- Self-hosted instances stay out of search results unless their admin
@@ -120,10 +132,8 @@
   <!-- Without the query string: a campaign link (?utm_source=…) must not
        declare itself canonical and compete with the page. -->
   <meta property="og:url" content={page.url.origin + page.url.pathname} />
-  <meta
-    property="og:title"
-    content="{m.common_loomkeep()} — {m.landing_meta_tagline()}" />
-  <meta property="og:description" content={m.landing_meta_description()} />
+  <meta property="og:title" content={ogTitle} />
+  <meta property="og:description" content={ogDescription} />
   <meta property="og:image" content="{page.url.origin}/og.jpg" />
   <meta property="og:image:width" content="1280" />
   <meta property="og:image:height" content="640" />
