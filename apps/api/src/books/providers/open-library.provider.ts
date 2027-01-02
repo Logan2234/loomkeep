@@ -95,6 +95,10 @@ const AUTHOR_WORKS_FIELDS =
 // Stephen King has ~640 works on Open Library; nobody has more than a few
 // thousand, and the page drops most of them anyway.
 const AUTHOR_WORKS_LIMIT = 1000;
+// Picking each work's edition in the viewer's language takes Solr 3 to 10 s
+// for a prolific author. Cutting it at the usual 10 s restarted the query from
+// scratch, until the browser gave up. Stays under the web's 30 s.
+const AUTHOR_WORKS_TIMEOUT_MS = 25_000;
 
 // A series' volumes, each titled in the requested language like a search.
 const SERIES_FIELDS = `${SEARCH_FIELDS_WITH_EDITIONS},series_key,series_name,series_position`;
@@ -465,6 +469,7 @@ export class OpenLibraryProvider {
       this.searchDocs(`author_key:${id}`, AUTHOR_WORKS_LIMIT, {
         fields: AUTHOR_WORKS_FIELDS,
         lang,
+        timeoutMs: AUTHOR_WORKS_TIMEOUT_MS,
       }),
     ]);
 
@@ -479,6 +484,7 @@ export class OpenLibraryProvider {
       fields?: string;
       lang?: string;
       page?: number;
+      timeoutMs?: number;
     } = {},
   ): Promise<OpenLibraryDoc[]> {
     const params = new URLSearchParams({
@@ -492,6 +498,8 @@ export class OpenLibraryProvider {
 
     const data = await this.get<OpenLibrarySearchResponse>(
       `/search.json?${params}`,
+      undefined,
+      options.timeoutMs,
     );
     return data.docs ?? [];
   }
@@ -502,11 +510,15 @@ export class OpenLibraryProvider {
    * (429 rate limit, 5xx) with backoff — a bulk import can fire hundreds of
    * calls in a burst; honours `Retry-After` when Open Library sends one.
    */
-  private async get<T>(path: string, notFoundMessage?: string): Promise<T> {
+  private async get<T>(
+    path: string,
+    notFoundMessage?: string,
+    timeoutMs?: number,
+  ): Promise<T> {
     return this.client.fetchJson<T>(
       `${OPEN_LIBRARY_API_URL}${path}`,
       { headers: { Accept: "application/json" } },
-      { notFoundMessage },
+      { notFoundMessage, timeoutMs },
     );
   }
 }

@@ -32,6 +32,8 @@ const MAX_ATTEMPTS = 3;
  * temporary ban, not a "slow down") — waiting that out inline would just
  * trade a clean error for a client-side timeout.
  *
+ * `timeoutMs` replaces the 10s of each attempt, for a query known to be slow.
+ *
  * `onAttempt`, when given, fires once per actual HTTP attempt (including
  * retries) — the hook a caller uses to count real requests against a
  * provider quota (see QuotaTrackerService), as opposed to counting once per
@@ -48,6 +50,7 @@ export async function fetchJson<T>(
     sourceLabel: string;
     notFoundMessage?: string;
     maxRetryDelayMs?: number;
+    timeoutMs?: number;
     onAttempt?: () => void;
     beforeAttempt?: () => Promise<void>;
     isRetryable?: (status: number) => boolean;
@@ -60,7 +63,10 @@ export async function fetchJson<T>(
     if (opts.beforeAttempt) await opts.beforeAttempt();
     opts.onAttempt?.();
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), HTTP_TIMEOUT_MS);
+    const timeout = setTimeout(
+      () => controller.abort(),
+      opts.timeoutMs ?? HTTP_TIMEOUT_MS,
+    );
 
     let response: Response;
 
