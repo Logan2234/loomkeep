@@ -225,9 +225,9 @@
             {#if video.pausedCount > 0}{@render see("PAUSED")}{/if}
           {/snippet}
         </Figure>
-        <Figure value={video.ghostCount} label={m.stats_waiting_silent()}>
+        <Figure value={video.forgottenCount} label={m.stats_waiting_silent()}>
           {#snippet action()}
-            {#if video.ghostCount > 0}{@render see("GHOST")}{/if}
+            {#if video.forgottenCount > 0}{@render see("FORGOTTEN")}{/if}
           {/snippet}
         </Figure>
         <Figure
@@ -245,7 +245,7 @@
   <StatsWorksModal
     title={staleness === "PAUSED"
       ? m.stats_video_paused_series()
-      : m.stats_video_ghost_series()}
+      : m.stats_waiting_silent()}
     works={seriesQuery.data ?? []}
     loading={seriesQuery.loading}
     error={seriesQuery.error}

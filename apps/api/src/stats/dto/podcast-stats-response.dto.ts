@@ -65,7 +65,7 @@ export class PodcastStatsResponseDto {
   pausedCount!: number;
 
   /** Same, for more than six months. */
-  ghostCount!: number;
+  forgottenCount!: number;
 }
 
 /** When the member listens, within the requested `StatsWindow`. */

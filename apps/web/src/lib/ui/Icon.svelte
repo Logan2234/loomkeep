@@ -333,11 +333,6 @@
   {:else if name === "volume-off"}
     <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
     <path d="m16 9.5 5 5M21 9.5l-5 5" />
-  {:else if name === "ghost"}
-    <path
-      d="M5 20v-9a7 7 0 0 1 14 0v9l-2.3-1.6-2.4 1.6-2.3-1.6-2.3 1.6-2.4-1.6Z" />
-    <circle cx="9.5" cy="11" r="1.1" fill="currentColor" stroke="none" />
-    <circle cx="14.5" cy="11" r="1.1" fill="currentColor" stroke="none" />
   {:else if name === "timer"}
     <circle cx="12" cy="13" r="8" />
     <path d="M12 9v4l2.5 1.5" />

@@ -717,6 +717,20 @@ describe("Library listing (e2e)", () => {
       ]);
     });
 
+    it("still takes GHOST, which an older app asks for, as paused", async () => {
+      const ids = async (status: string) => {
+        const { body } = await request(http)
+          .get(`/api/media?status=${status}`)
+          .set("Cookie", cookies)
+          .expect(200);
+        return body.items.map((e: { id: string }) => e.id);
+      };
+
+      const paused = await ids("DORMANT");
+      expect(paused).not.toEqual([]);
+      expect(await ids("GHOST")).toEqual(paused);
+    });
+
     it("takes several statuses, paused included", async () => {
       await request(http)
         .get("/api/games?status=PAUSED&status=PLAYING")

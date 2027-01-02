@@ -1,7 +1,7 @@
 import type { WatchStaleness } from "@loomkeep/shared/contracts";
 import {
   DORMANT_AFTER_DAYS,
-  GHOST_AFTER_DAYS,
+  FORGOTTEN_AFTER_DAYS,
 } from "@loomkeep/shared/contracts";
 import type { MediaType } from "@loomkeep/shared/enums";
 import { DAY_MS } from "../common/date.util";
@@ -58,14 +58,14 @@ export function lastWatchedPerMediaItem(
 }
 
 // Mutually exclusive with the shared `isDormant` window: 30-180 days is
-// "paused", 180+ is "ghost" — `lastTouched` must already be known (a series
+// "paused", 180+ is "forgotten" — `lastTouched` must already be known (a series
 // never watched at all is neither).
 export function classifyStaleness(
   lastTouched: Date,
   now: Date = new Date(),
 ): WatchStaleness | null {
   const days = (now.getTime() - lastTouched.getTime()) / DAY_MS;
-  if (days >= GHOST_AFTER_DAYS) return "GHOST";
+  if (days >= FORGOTTEN_AFTER_DAYS) return "FORGOTTEN";
   if (days >= DORMANT_AFTER_DAYS) return "PAUSED";
   return null;
 }

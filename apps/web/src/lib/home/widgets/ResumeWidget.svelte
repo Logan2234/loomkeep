@@ -1,6 +1,6 @@
 <script lang="ts">
   import { DAY_MS } from "#lib/ui/date.js";
-  import { isGhost } from "@loomkeep/shared/rules";
+  import { isForgotten } from "@loomkeep/shared/rules";
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { useQueryClient } from "@tanstack/svelte-query";
 
@@ -38,13 +38,13 @@
   }));
 
   // The most recently left aside first: the likeliest to be picked up again.
-  // Ghosts stay in the library's own filter: months-old shows crowd out the
+  // Those left for months stay in the library's own filter: they crowd out the
   // ones you'd actually resume.
   const lastWatched = (e: LibraryEntryDto) =>
     e.lastWatchedAt ? new Date(e.lastWatchedAt).getTime() : 0;
   const dormant = $derived(
     (dormantQuery.data ?? [])
-      .filter((e) => !isGhost(e))
+      .filter((e) => !isForgotten(e))
       .sort((a, b) => lastWatched(b) - lastWatched(a)),
   );
 

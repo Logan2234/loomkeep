@@ -186,7 +186,7 @@ it("counts a podcast's listens, and says when some have no length", async () => 
         topAuthors: [{ label: "WNYC", durationMin: 1500, episodes: 36 }],
         releaseListening: { medianHours: 52, withinWeekShare: 0.64 },
         pausedCount: 0,
-        ghostCount: 1,
+        forgottenCount: 1,
       }),
     ),
     http.get(apiUrl("/stats/podcasts/temporal"), () =>
@@ -223,7 +223,7 @@ it("counts a podcast's listens, and says when some have no length", async () => 
   await userEvent
     .setup()
     .click(screen.getByRole("button", { name: m.common_see() }));
-  expect(await screen.findByRole("link", { name: /GHOST/ })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: /FORGOTTEN/ })).toBeTruthy();
   // Nothing a podcast doesn't have.
   expect(screen.queryByText(m.stats_decade())).toBeNull();
   expect(screen.queryByText(m.stats_how_you_have_them())).toBeNull();
@@ -248,7 +248,7 @@ it("starts the week on Monday, and narrows only when one watches", async () => {
         shortestFilm: null,
         genres: [{ genre: "Drama", count: 184 }],
         pausedCount: 4,
-        ghostCount: 0,
+        forgottenCount: 0,
         longestBingeCount: 11,
         moviesRewatchedCount: 8,
         countries: [],

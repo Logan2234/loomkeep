@@ -41,7 +41,7 @@ export const STATS_WINDOWS = ["ALL", "YEAR", "MONTH", "WEEK"] as const;
 export type StatsWindow = (typeof STATS_WINDOWS)[number];
 
 /** Staleness bucket for a WATCHING series/anime — mutually exclusive. */
-export const WATCH_STALENESS = ["PAUSED", "GHOST"] as const;
+export const WATCH_STALENESS = ["PAUSED", "FORGOTTEN"] as const;
 export type WatchStaleness = (typeof WATCH_STALENESS)[number];
 
 export type RatingVsCommunityDto =

@@ -1,4 +1,4 @@
-import { GHOST_AFTER_DAYS } from "@loomkeep/shared/contracts";
+import { FORGOTTEN_AFTER_DAYS } from "@loomkeep/shared/contracts";
 import {
   classifyStaleness,
   computeTypeSplit,
@@ -65,8 +65,10 @@ describe("classifyStaleness", () => {
     expect(classifyStaleness(daysAgo(179), now)).toBe("PAUSED");
   });
 
-  it("returns GHOST at 180+ days", () => {
-    expect(classifyStaleness(daysAgo(GHOST_AFTER_DAYS), now)).toBe("GHOST");
-    expect(classifyStaleness(daysAgo(400), now)).toBe("GHOST");
+  it("returns FORGOTTEN at 180+ days", () => {
+    expect(classifyStaleness(daysAgo(FORGOTTEN_AFTER_DAYS), now)).toBe(
+      "FORGOTTEN",
+    );
+    expect(classifyStaleness(daysAgo(400), now)).toBe("FORGOTTEN");
   });
 });

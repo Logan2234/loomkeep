@@ -154,7 +154,8 @@ export class AdvancedStatsService implements AdvancedStatsSource {
         .map(([genre, count]) => ({ genre, count }))
         .sort((a, b) => b.count - a.count),
       pausedCount: staleness.filter((s) => s.staleness === "PAUSED").length,
-      ghostCount: staleness.filter((s) => s.staleness === "GHOST").length,
+      forgottenCount: staleness.filter((s) => s.staleness === "FORGOTTEN")
+        .length,
       moviesRewatchedCount,
       countries: computeCountries(episodeWatches, completedMovies),
       longestBingeCount: computeLongestBinge(
@@ -322,7 +323,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
             }
           : null,
       pausedCount: dormant.filter((kind) => kind === "PAUSED").length,
-      ghostCount: dormant.filter((kind) => kind === "GHOST").length,
+      forgottenCount: dormant.filter((kind) => kind === "FORGOTTEN").length,
     };
   }
 

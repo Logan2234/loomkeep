@@ -174,7 +174,7 @@ _P1 · impact moyen · effort S · risque moyen · lot L18_
 
 _P3 · impact faible · effort S · risque faible · lot L22_
 
-- **Constat** : `classifyStaleness` (`A/stats/video-stats.util.ts`) refait `isDormant`/`isGhost` (`P/rules/staleness.ts`) avec `>=` au lieu de `>` pour les 30 jours. `episodeCode` est encore contourné dans `L/social/work-friends.ts`.
+- **Constat** : `classifyStaleness` (`A/stats/video-stats.util.ts`) refait `isDormant`/`isForgotten` (`P/rules/staleness.ts`) avec `>=` au lieu de `>` pour les 30 jours. `episodeCode` est encore contourné dans `L/social/work-friends.ts`.
 - **Proposition** : Faire appeler la règle partagée des deux côtés.
 - **Bénéfice** : Une seule limite entre « en pause » et « en cours ».
 - **Risques** : Le résultat change pour une œuvre vue il y a exactement 30 jours.

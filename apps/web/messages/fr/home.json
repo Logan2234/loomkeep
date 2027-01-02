@@ -295,7 +295,6 @@
   "stats_video_country_titles_one": "{count} titre",
   "stats_video_country_titles_many": "{count} titres",
   "stats_video_paused_series": "Séries en pause",
-  "stats_video_ghost_series": "Séries fantômes",
   "stats_weekday": "Par jour de la semaine",
   "stats_hour": "À quelle heure ?",
   "stats_video_monthly_hours": "Heures vues par mois",

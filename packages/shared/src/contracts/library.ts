@@ -10,8 +10,11 @@ export const OWNERSHIP_SOURCE_MAX_LENGTH = 100;
  */
 export const DORMANT_AFTER_DAYS = 30;
 
-/** A dormant series/anime left alone this many days is a "ghost". */
-export const GHOST_AFTER_DAYS = 180;
+/**
+ * A work left alone this many days is no longer brought up again, by the home
+ * page nor the monthly reminder; the statistics count it apart.
+ */
+export const FORGOTTEN_AFTER_DAYS = 180;
 
 export type EpisodeWatchBatchAction = "watch" | "rewatch" | "unwatch";
 
@@ -30,7 +33,6 @@ export type MediaSortKey = (typeof MEDIA_SORT_KEYS)[number];
 
 export const MEDIA_SYNTHETIC_STATUS = {
   DORMANT: "DORMANT",
-  GHOST: "GHOST",
 } as const;
 export const MEDIA_FILTER_STATUSES = [
   ...Object.values(EntryStatus),

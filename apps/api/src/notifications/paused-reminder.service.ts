@@ -1,7 +1,7 @@
 import { AlertGroup, isAlertEnabled } from "@loomkeep/shared/catalog";
 import {
   DORMANT_AFTER_DAYS,
-  GHOST_AFTER_DAYS,
+  FORGOTTEN_AFTER_DAYS,
 } from "@loomkeep/shared/contracts";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
@@ -71,9 +71,8 @@ function isPausedReminderDueAnywhere(now: Date): boolean {
 
 /**
  * The opt-in monthly `PAUSED_REMINDER`: series, books and games left alone
- * for DORMANT_AFTER_DAYS to GHOST_AFTER_DAYS, paused by hand or not, nearest
- * their end first. A
- * ghost is left out: past six months, a nudge reads as a reproach.
+ * for DORMANT_AFTER_DAYS to FORGOTTEN_AFTER_DAYS, paused by hand or not, nearest
+ * their end first. Past six months, a nudge reads as a reproach.
  */
 @Injectable()
 export class PausedReminderService {
@@ -181,9 +180,11 @@ export class PausedReminderService {
     locale: string,
   ): Promise<PausedWork[]> {
     const pausedBefore = new Date(now.getTime() - DORMANT_AFTER_DAYS * DAY_MS);
-    const ghostBefore = new Date(now.getTime() - GHOST_AFTER_DAYS * DAY_MS);
+    const forgottenBefore = new Date(
+      now.getTime() - FORGOTTEN_AFTER_DAYS * DAY_MS,
+    );
     const pausedSessions = {
-      some: { occurredAt: { gte: ghostBefore, lt: pausedBefore } },
+      some: { occurredAt: { gte: forgottenBefore, lt: pausedBefore } },
       none: { occurredAt: { gte: pausedBefore } },
     };
     const lastSession = {
@@ -199,7 +200,7 @@ export class PausedReminderService {
           status: { not: "DROPPED" },
           watchedEpisodes: { gt: 0 },
           mediaItem: { type: { in: ["SERIES", "ANIME"] } },
-          lastWatchedAt: { gt: ghostBefore, lt: pausedBefore },
+          lastWatchedAt: { gt: forgottenBefore, lt: pausedBefore },
         },
         select: {
           mediaItemId: true,

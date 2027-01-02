@@ -81,12 +81,6 @@
     void goto(href);
   }
 
-  function pausedLabel(item: LibraryItemView): string {
-    return item.onHold === "ghost"
-      ? m.media_status_ghost()
-      : m.media_status_paused();
-  }
-
   // Without a progress column (games, or one hidden), the status says it.
   const saysProgress = $derived(columns.some((c) => c.kind === "progress"));
 </script>
@@ -123,10 +117,8 @@
 {#snippet onHoldChip(item: LibraryItemView)}
   {#if item.onHold}
     <span class="text-dim flex items-center gap-1 text-xs whitespace-nowrap">
-      <Icon
-        name={item.onHold === "ghost" ? "ghost" : "pause"}
-        class="h-3.5 w-3.5" />
-      {pausedLabel(item)}
+      <Icon name="pause" class="h-3.5 w-3.5" />
+      {m.media_status_paused()}
     </span>
   {:else if item.idle}
     <span class="text-dim flex items-center gap-1 text-xs whitespace-nowrap">

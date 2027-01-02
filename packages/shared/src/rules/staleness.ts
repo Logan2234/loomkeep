@@ -1,4 +1,4 @@
-import { DORMANT_AFTER_DAYS, GHOST_AFTER_DAYS } from "../contracts/library";
+import { DORMANT_AFTER_DAYS, FORGOTTEN_AFTER_DAYS } from "../contracts/library";
 import type { BookStatus, EntryStatus, GameStatus } from "../enums";
 
 /** Whether an entry is a WATCHING series/anime with no recent viewing. */
@@ -11,14 +11,14 @@ export function isDormant(
   return elapsedMs > DORMANT_AFTER_DAYS * 24 * 60 * 60 * 1000;
 }
 
-/** Whether a dormant entry has gone untouched long enough to be a ghost. */
-export function isGhost(
+/** Whether a dormant entry has gone untouched too long to be suggested again. */
+export function isForgotten(
   entry: { status: EntryStatus; lastWatchedAt: string | null },
   now: Date = new Date(),
 ): boolean {
   if (entry.status !== "WATCHING" || !entry.lastWatchedAt) return false;
   const elapsedMs = now.getTime() - new Date(entry.lastWatchedAt).getTime();
-  return elapsedMs >= GHOST_AFTER_DAYS * 24 * 60 * 60 * 1000;
+  return elapsedMs >= FORGOTTEN_AFTER_DAYS * 24 * 60 * 60 * 1000;
 }
 
 /**

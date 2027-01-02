@@ -295,7 +295,6 @@
   "stats_video_country_titles_one": "{count} title",
   "stats_video_country_titles_many": "{count} titles",
   "stats_video_paused_series": "Paused series",
-  "stats_video_ghost_series": "Ghost series",
   "stats_weekday": "By day of the week",
   "stats_hour": "At what time?",
   "stats_video_monthly_hours": "Hours watched per month",

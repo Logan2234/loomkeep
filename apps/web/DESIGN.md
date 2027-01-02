@@ -312,7 +312,7 @@ than with an empty field.
   by" opens a small sort menu in place.
 - Cards: the progress bar under the poster, only once started (the room stays,
   so titles line up). A work not started says its length, or its status when
-  the length is unknown. Paused, ghost, ongoing and rewatching come first, with
+  the length is unknown. Paused, ongoing and rewatching come first, with
   their icon ("Paused, 38 h"). A game or book in progress left alone says since
   when instead ("5 weeks without playing"). Hover: `CoverFrame`, and the favourite star.
 - A podcast with episodes waiting wears their count on its cover (`WaitingBadge`),

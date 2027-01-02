@@ -52,7 +52,7 @@ export class VideoStatsResponseDto {
   pausedCount!: number;
 
   /** WATCHING series/anime untouched 180+ days. */
-  ghostCount!: number;
+  forgottenCount!: number;
 
   /** Most episode-watch events within any rolling 24h window. */
   longestBingeCount!: number;
